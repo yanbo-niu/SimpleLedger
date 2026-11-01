@@ -1,8 +1,12 @@
+import SwiftData
 import SwiftUI
 
 struct HomeView: View {
     @State private var input = ""
     @State private var showsProcessingNotice = false
+    @State private var showsManualEntry = false
+    @State private var showsSavedRecords = false
+    @State private var hasSavedTransaction = false
     @FocusState private var isInputFocused: Bool
 
     var body: some View {
@@ -45,10 +49,33 @@ struct HomeView: View {
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
 
-                        Text("记账功能将在后续阶段开放")
+                        Text("自然语言记账将在后续阶段开放")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
+                    }
+
+                    HStack {
+                        Button("手动记账", systemImage: "square.and.pencil") {
+                            isInputFocused = false
+                            hasSavedTransaction = false
+                            showsManualEntry = true
+                        }
+                        .buttonStyle(.bordered)
+
+                        Spacer()
+
+                        Button("已保存记录") {
+                            isInputFocused = false
+                            showsSavedRecords = true
+                        }
+                    }
+
+                    if hasSavedTransaction {
+                        Label("已保存到本机。", systemImage: "checkmark.circle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("manualSaveSuccess")
                     }
                 }
                 .frame(maxWidth: 560)
@@ -71,6 +98,14 @@ struct HomeView: View {
         } message: {
             Text("交易处理将在后续阶段加入，本次输入尚未保存。")
         }
+        .sheet(isPresented: $showsManualEntry) {
+            ManualTransactionView {
+                hasSavedTransaction = true
+            }
+        }
+        .sheet(isPresented: $showsSavedRecords) {
+            SavedTransactionsView()
+        }
     }
 }
 
@@ -79,4 +114,5 @@ struct HomeView: View {
         HomeView()
             .navigationTitle("简记")
     }
+    .modelContainer(for: [Item.self, LedgerTransaction.self], inMemory: true)
 }

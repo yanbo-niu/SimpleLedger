@@ -5,6 +5,7 @@
 //  Created by Niu Yanbo on 1/11/26.
 //
 
+import SwiftData
 import SwiftUI
 
 struct ContentView: View {
@@ -33,4 +34,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .modelContainer(for: [Item.self, LedgerTransaction.self], inMemory: true)
 }
