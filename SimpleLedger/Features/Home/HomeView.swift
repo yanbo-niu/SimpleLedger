@@ -2,8 +2,10 @@ import SwiftData
 import SwiftUI
 
 struct HomeView: View {
-    @State private var input = ""
-    @State private var showsProcessingNotice = false
+    @Environment(\.modelContext) private var modelContext
+    @State private var recorder = RawEntryRecorder()
+    @State private var showsSaveError = false
+    @State private var saveErrorMessage = ""
     @State private var showsManualEntry = false
     @State private var showsSavedRecords = false
     @State private var hasSavedTransaction = false
@@ -22,7 +24,7 @@ struct HomeView: View {
 
                     TextField(
                         "例如：今天中午吃蛋包饭花了5块8",
-                        text: $input,
+                        text: $recorder.input,
                         axis: .vertical
                     )
                     .lineLimit(6...10)
@@ -34,25 +36,40 @@ struct HomeView: View {
                             .strokeBorder(.quaternary, lineWidth: 1)
                     }
                     .focused($isInputFocused)
-                    .accessibilityLabel("记账内容")
+                    .accessibilityLabel("记录内容")
                     .accessibilityIdentifier("transactionInput")
 
                     VStack(spacing: 12) {
                         Button {
                             isInputFocused = false
-                            showsProcessingNotice = true
+                            hasSavedTransaction = false
+                            do {
+                                _ = try recorder.save(in: modelContext.container)
+                            } catch {
+                                saveErrorMessage = error.localizedDescription
+                                showsSaveError = true
+                            }
                         } label: {
-                            Text("记一笔")
+                            Text("保存记录")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
+                        .disabled(!recorder.canSave)
+                        .accessibilityIdentifier("rawEntrySave")
 
-                        Text("自然语言记账将在后续阶段开放")
+                        Text("仅保存原文，不会自动入账。离线也可记录。")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
+
+                        if recorder.hasSavedEntry {
+                            Label("原文已保存到本机，尚未入账。", systemImage: "checkmark.circle")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("rawEntrySaveSuccess")
+                        }
                     }
 
                     HStack {
@@ -93,10 +110,10 @@ struct HomeView: View {
                 }
             }
         }
-        .alert("记账功能尚未开放", isPresented: $showsProcessingNotice) {
+        .alert("无法保存", isPresented: $showsSaveError) {
             Button("知道了", role: .cancel) { }
         } message: {
-            Text("交易处理将在后续阶段加入，本次输入尚未保存。")
+            Text(saveErrorMessage)
         }
         .sheet(isPresented: $showsManualEntry) {
             ManualTransactionView {
@@ -114,5 +131,5 @@ struct HomeView: View {
         HomeView()
             .navigationTitle("简记")
     }
-    .modelContainer(for: [Item.self, LedgerTransaction.self], inMemory: true)
+    .modelContainer(for: [Item.self, LedgerTransaction.self, RawEntry.self], inMemory: true)
 }

@@ -39,5 +39,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Item.self, LedgerTransaction.self], inMemory: true)
+        .modelContainer(for: [Item.self, LedgerTransaction.self, RawEntry.self], inMemory: true)
 }

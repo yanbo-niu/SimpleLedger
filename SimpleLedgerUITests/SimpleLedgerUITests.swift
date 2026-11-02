@@ -14,22 +14,66 @@ final class SimpleLedgerUITests: XCTestCase {
     }
 
     @MainActor
-    func testSubmissionShowsNoticeAndKeepsInput() {
+    func testRawEntrySaveClearsInputAndAllowsNextEntry() {
         let app = launchApp()
         let input = app.descendants(matching: .any)["transactionInput"]
+        let save = app.buttons["rawEntrySave"]
+        let success = app.descendants(matching: .any)["rawEntrySaveSuccess"]
+        let memo = "Stage09-\(UUID().uuidString) lunch 5.80"
         XCTAssertTrue(input.waitForExistence(timeout: 5))
         XCTAssertEqual(input.placeholderValue, "例如：今天中午吃蛋包饭花了5块8")
+        XCTAssertEqual(save.label, "保存记录")
+        XCTAssertFalse(save.isEnabled)
 
+        // Two independent entries may contain identical text. The first double
+        // tap must still create only one entry; disk verification checks the total.
+        for index in 0..<2 {
+            input.tap()
+            input.typeText(memo)
+            XCTAssertTrue(success.waitForNonExistence(timeout: 3))
+            app.buttons["完成"].tap()
+            XCTAssertTrue(save.isEnabled)
+            if index == 0 {
+                save.doubleTap()
+            } else {
+                save.tap()
+            }
+            XCTAssertTrue(success.waitForExistence(timeout: 3))
+            XCTAssertEqual(success.label, "原文已保存到本机，尚未入账。")
+            let value = input.value as? String
+            XCTAssertTrue(value == "" || value == input.placeholderValue)
+            XCTAssertFalse(save.isEnabled)
+            XCTAssertFalse(app.alerts["无法保存"].exists)
+        }
+
+        print("Stage09 UI persistence marker: \(memo)")
+        app.navigationBars.buttons["账本"].tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        XCTAssertEqual(savedRows(app, containing: memo).count, 0)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        app.navigationBars.buttons["账本"].tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        XCTAssertEqual(savedRows(app, containing: memo).count, 0)
+        // RawEntry has no history UI yet. Restart persistence is checked through
+        // the store, rather than treating this navigation check as evidence.
+    }
+
+    @MainActor
+    func testWhitespaceCannotBeSaved() {
+        let app = launchApp(extraArguments: ["-stage07-empty-ledger-test"])
+        let input = app.descendants(matching: .any)["transactionInput"]
+        let save = app.buttons["rawEntrySave"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
         input.tap()
-        input.typeText("今天午饭 5.80")
+        input.typeText(" ")
         app.buttons["完成"].tap()
-        app.buttons["记一笔"].tap()
-
-        let notice = app.alerts["记账功能尚未开放"]
-        XCTAssertTrue(notice.waitForExistence(timeout: 3))
-        XCTAssertTrue(notice.staticTexts["交易处理将在后续阶段加入，本次输入尚未保存。"].exists)
-        notice.buttons["知道了"].tap()
-        XCTAssertEqual(input.value as? String, "今天午饭 5.80")
+        XCTAssertEqual(input.value as? String, " ")
+        XCTAssertFalse(save.isEnabled)
+        XCTAssertFalse(app.descendants(matching: .any)["rawEntrySaveSuccess"].exists)
     }
 
     @MainActor
