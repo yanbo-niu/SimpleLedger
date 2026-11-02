@@ -4,20 +4,20 @@
 
 ## 当前授权与状态
 
-- 当前请求：仅完成新版计划的文档切换，完整阅读三份文件并核对项目及 Git；**仅修改 `AGENTS.md` 和 `PROGRESS.md`，不实施 Stage 08，不改写 `PROJECT_PLAN.txt`，不修改应用、测试、Xcode 项目或本地数据。**
+- 当前请求：用户明确授权 **Stage 08（独立 RawEntry 数据模型）且仅此阶段**；已完整阅读三份文件、核对 Stage 01–07 源码／测试和 Git，完成模型、容器注册及验证。未修改首页保存行为、历史列表、AI、账户或报表。
 - 权威规范：根目录 `PROJECT_PLAN.txt`，Version 2.0，共 **28 阶段**，替代旧 8 阶段／20 阶段路线图及冲突需求。`AGENTS.md` 是执行规则，本文件是实际进度与证据；每次新会话和开发前必须完整阅读三者，不能假设旧聊天记录可用。
 - **下一已批准开发阶段：无。必须等待用户明确批准。**
-- 下一未完成阶段：**Stage 08（独立 SwiftData RawEntry 模型）**；范围是原文、准确创建时间、状态和关联交易 ID，验收为可编译、可持久化、现有数据不丢。仅供定位，**尚未获批，也未开始**。
-- 已完成：Stage 01、02、03、04、05、06、07。**Stage 08–28 全部未开始、未获批，未运行对应验收测试。** 一次请求最多实施一个明确获批阶段，完成更新进度、验证、提交并总结后停止。
+- 下一未完成阶段：**Stage 09（首页仅保存 RawEntry）**；尚未获批，也未开始。
+- 已完成：Stage 01、02、03、04、05、06、07、08。**Stage 09–28 全部未开始、未获批，未运行对应验收测试。** 一次请求最多实施一个明确获批阶段，完成更新进度、验证、提交并总结后停止。
 - 历史说明：中文首页和导航是在原 8 阶段计划的 Stage 1 请求下完成的，之后核对为 Stage 01–03；新版仍保留 01–07 的已完成成果。这不表示文档请求获准推进多个阶段，也不要求重做已有实现。
-- 本次只做文档与只读核查，未运行应用构建／测试。下表和各历史段落中的应用验证结果均为对应开发阶段的历史结果，不是本次重新运行。
+- 本次 iPhone 模拟器构建成功；31 项单元／持久化测试（原 26 项＋新增 5 项）及 2 项首页／导航 UI 回归全部通过，0 失败。其余 4 项 UI 测试未在本次重跑；历史验证按原记录保留。
 
 ## 新会话交接：现状与新版要求
 
 - 现有项目：`SimpleLedger.xcodeproj`；应用在 `SimpleLedger/`，包括 `Models/`、`Transactions/`、`Features/Home/`、`Features/Transactions/`、`Features/Ledger/` 和 `Navigation/`。单元／持久化测试在 `SimpleLedgerTests/`，UI 测试在 `SimpleLedgerUITests/`。继续使用现有项目、配置和本地 SwiftData 容器。
-- 已实现：`LedgerTransaction`、整数分金额与固定分类、手动新增／编辑／删除、按新加坡日期分组的账本及交易编辑入口。模板 `Item` 仍在容器中；账户与设置仍为占位页。无 RawEntry 模型、原文历史、AI 网络服务、账户核算、汇总或导出。
+- 已实现：`LedgerTransaction`、整数分金额与固定分类、手动新增／编辑／删除、按新加坡日期分组的账本及交易编辑入口，以及独立 `RawEntry` 模型。模板 `Item`、交易和 RawEntry 共用原本地容器；账户与设置仍为占位页。尚无首页原文保存、原文历史、AI 网络服务、账户核算、汇总或导出。
 - 首页目前仍为“记一笔”及明确未保存提示，输入只在内存；“已保存记录”指正式账本交易，不是新版原文历史。已有 `originalInput` 是手动表单快照，不能算作独立 RawEntry 或完整来源关联。
-- 最终流程已改为：保存原文和不可随转录改变的准确创建时间，成功后才清空输入，失败保留文字；离线可用，不发 AI 请求、不入账。Stage 08 建模、09 改首页、10 加历史入口和未转录／已转录列表、11 批量删除、12 完善一对多关联。这里只记录目标，未实现这些功能。
+- 最终流程已改为：保存原文和不可随转录改变的准确创建时间，成功后才清空输入，失败保留文字；离线可用，不发 AI 请求、不入账。Stage 08 建模已完成；09 改首页、10 加历史入口和未转录／已转录列表、11 批量删除、12 完善一对多关联均未实现。模型可持久化不等于首页已经能够保存原文。
 - AI 仅在用户从历史记录主动选中一条／多条未转录原文并点击“AI 转录”时调用。Stage 21 只解析验证；Stage 22 才确认生成交易；重要歧义必须复核后入账。相对日期以每条原文的创建时间和 `Asia/Singapore` 为准，不能使用几天后转录的时间。保存时、后台和联网恢复后均不自动转录。
 - CSV 取代 XLSX，按所选含端点日期范围导出正式交易。Stage 26 可选删除默认保留，先由用户确认文件已保存，再二次危险操作确认并显示笔数；仅删除本次导出交易 ID 快照，不重新按日期查询、不删除原文，取消不删，余额须重算。独立账本批量删除属于 Stage 27。
 - 原文与正式交易分别管理；删除任一侧不自动删除另一侧，关联必须安全。只保留 iPhone 本地数据，不添加云同步；CSV 不代表已具备完整恢复能力。
@@ -33,10 +33,12 @@
 | Stage 05 | `be27f7c` | `Add Stage 05 manual transaction entry and local persistence` |
 | Stage 06 | `033470c` | `Add Stage 06 transaction editing and deletion` |
 | Stage 07 | `a44132b` | `Add Stage 07 grouped ledger and transaction access` |
+| 新版计划文档切换 | `ec2590e` | `Align project guidance and progress with 28-stage master plan` |
+| Stage 08 | 本次提交，实际哈希见完成报告 | `Add Stage 08 independent RawEntry model and persistence tests` |
 
 ## 新版 28 个阶段（对应 PROJECT_PLAN.txt 第九节）
 
-状态“已完成”表示已有实现及相应历史验证，不代表后续阶段已获批准。08–28 的验收内容是未来目标，不是通过结果；详细产品要求以 `PROJECT_PLAN.txt` 为准。Stage 16、22、26 若过大，先提出细分建议并取得用户同意。
+状态“已完成”表示已有实现及相应验证，不代表后续阶段已获批准。09–28 的验收内容是未来目标，不是通过结果；详细产品要求以 `PROJECT_PLAN.txt` 为准。Stage 16、22、26 若过大，先提出细分建议并取得用户同意。
 
 | 阶段 | 范围及验收目标 | 状态 | 实际构建 / 测试结果 |
 | --- | --- | --- | --- |
@@ -47,7 +49,7 @@
 | 05 | 手动创建交易并持久保存到本地 | 已完成（2026-11-02） | 当时构建成功；13 项单元／持久化与 4 项 UI 最终均通过（1 项 UI 修正后单独重跑） |
 | 06 | 原生控件编辑和删除交易 | 已完成（2026-11-02） | 当时构建成功；20 项单元／持久化与 5 项 UI 最终均通过（新增 UI 修正定位后单独重跑） |
 | 07 | 按交易日期分组账本及进入交易详情 | 已完成（2026-11-02） | 当时构建成功；26 项单元／持久化与 6 项 UI 一次全部通过，0 失败 |
-| 08 | 独立 RawEntry 模型：原文、准确创建时间、状态、关联交易 ID；可编译、可持久化、旧数据不丢 | 未开始 | 未运行 |
+| 08 | 独立 RawEntry 模型：原文、准确创建时间、状态、关联交易 ID；可编译、可持久化、旧数据不丢 | 已完成（2026-11-02） | 本次构建成功；31 项单元／持久化及 2 项 UI 回归全部通过，含旧 schema 扩展与磁盘重开 |
 | 09 | 首页“保存记录”只写 RawEntry，成功清空、失败保留；离线保存、重启保留、防重复点击，不调用 AI、不生成交易 | 未开始 | 未运行 |
 | 10 | 历史记录入口及未转录／已转录列表，默认未转录；原文及准确时间显示正确，无假数据 | 未开始 | 未运行 |
 | 11 | 两类原文历史均可多选批量删除，危险操作确认；只删选中 ID，重启保持，不影响正式交易 | 未开始 | 未运行 |
@@ -68,6 +70,52 @@
 | 26 | 导出后默认保留，确认已保存及二次删除确认，按导出交易 ID 快照删账保留原文；取消不删、新增不误删、余额更新，过大时经批准拆分 | 未开始 | 未运行 |
 | 27 | 正式账本多选批量删除及二次确认；只删选中交易，原文不受影响，余额与汇总更新 | 未开始 | 未运行 |
 | 28 | 回归测试、界面收敛、迁移／异常检查、Xcode 构建、真机部署说明与交付；完整流程验证，未完成事项如实记录 | 未开始 | 未运行 |
+
+## Stage 08：独立 RawEntry 数据模型
+
+- 日期：2026-11-02（Asia/Singapore）；本次仅授权 Stage 08，已完成并停止。下一未完成阶段为 Stage 09，下一已批准阶段为“无”。
+- 前置核查：完整阅读三份根目录文件，核对实际源码、相关测试及提交；Stage 01–07 与进度一致，Stage 08 尚未实现。初始 `HEAD = ec2590e`，已跟踪文件干净，仅用户原有 `PROJECT_PLAN.txt` 未跟踪。
+- 新增独立 SwiftData `RawEntry`：唯一 UUID、完整原文、完整创建时间戳、处理状态、关联交易 UUID 数组、可选错误信息、更新时间。默认未转录、空关联、无错误，更新时间默认等于创建时间。
+- `id`、`originalText`、`createdAt` 限制外部修改；创建时间不归零到自然日，也不随处理元数据更新。未来相对日期解析仍须以该时间和 `Asia/Singapore` 为依据。
+- 独立稳定 Codable 状态覆盖 `notTranscribed`、`processing`、`needsReview`、`succeeded`、`failed`，分别对应未转录、处理中、待复核、成功、失败。后续写入流程须同步维护 `updatedAt`；本阶段只建模，不实现状态机或转录服务。
+- 关联采用 `[UUID]` 值，能够保存一对多交易 ID，不引入对象关系或级联删除；实际来源关联维护与单侧删除工作流属于 Stage 12。唯一 ID 约束不代表 Stage 09／24 的完整重复操作防护已经完成。
+- 在原应用 schema 中加入 RawEntry，保留 `Item`、`LedgerTransaction`、原数据库位置、Debug 空状态内存开关及 `cloudKitDatabase: .none`；没有重建项目、重置数据库、改动旧交易字段或添加示例数据。
+- 首页仍为“记一笔”及尚未保存提示；无新增可见页面、AI 调用、交易创建或财务计算。
+
+### 变更文件
+
+- `SimpleLedger/Models/RawEntry.swift`：独立原文模型及五种处理状态。
+- `SimpleLedger/SimpleLedgerApp.swift`：在原容器 schema 注册 RawEntry。
+- `SimpleLedgerTests/RawEntryTests.swift`：5 项模型／持久化／旧数据兼容测试。
+- `PROGRESS.md`：本阶段证据、验收、限制及授权状态，补齐文档切换提交引用。
+
+### 本次验证
+
+- Xcode 27.2（27B52），Debug，`SimpleLedger` scheme，iPhone 18 Pro 模拟器，iOS 27.2。
+- 本次应用构建 `BUILD SUCCEEDED`；测试 `TEST SUCCEEDED`，31 项单元／持久化测试（原 26 项＋新增 5 项）及 2 项现有首页／导航 UI 测试全部通过，0 失败，不是沿用历史结果。
+- 新测试确认：原文空白、换行与中文／emoji 完整保存；含小数秒创建时间不归零；默认字段正确；五种状态、多个关联 UUID、错误及更新时间磁盘重开后保留；修改状态／错误／关联／更新时间不改变 ID、原文或创建时间；唯一 ID 约束生效；单独保存 RawEntry 不生成交易。
+- 旧数据兼容测试先以 Stage 07 的 `[Item, LedgerTransaction]` schema 写入临时磁盘，再用含 RawEntry 的 schema 打开，逐字段检查旧交易和 Item（含 `9_007_199_254_740_993` 整数分）；新增原文并修改旧交易后再次重开，确认两者共存、旧交易仍可用。测试只清理自己创建的临时目录，不清空用户存储。
+- 原有 26 项单元／持久化回归及首页未保存提示、输入保留、账本／账户／设置往返通过。应用正常启动也验证了生产容器配置可创建；未声称逐条审计用户真实数据库。
+- 初次只读模拟器枚举因环境权限无法连接 CoreSimulator；获准访问后成功列出设备并完成构建和测试，没有未完成的构建／测试命令。历史 UI-01 再次出现（测试日志第 291、387 行），两项 UI 均通过；没有扩展范围修复布局。App Intents 元数据跳过警告仍存在。
+- `git diff --check` 通过；构建工具自动移除的 `zh-Hans` 支持声明已恢复，Xcode 项目、首页和旧交易模型无最终差异。
+- 本次未运行其余 4 项 UI 测试、真机验收或 RawEntry 的跨进程应用录入／重启流程；原文当前仅通过测试创建，磁盘关闭／重开已验证，首页录入属于 Stage 09。
+- 日志：`/tmp/SimpleLedger-Stage08-build.log`、`/tmp/SimpleLedger-Stage08-tests.log`；测试结果：`/tmp/SimpleLedger-Stage08-tests.xcresult`。
+- 本地提交说明：`Add Stage 08 independent RawEntry model and persistence tests`。仅提交上述四个文件；原有未跟踪主计划不混入提交，不推送、不改写历史；实际哈希在完成报告给出，后续文档更新补齐。
+
+复现命令（在项目根目录运行）：
+
+```sh
+xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
+xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -parallel-testing-enabled NO -only-testing:SimpleLedgerTests -only-testing:SimpleLedgerUITests/SimpleLedgerUITests/testSubmissionShowsNoticeAndKeepsInput -only-testing:SimpleLedgerUITests/SimpleLedgerUITests/testPlaceholderNavigationKeepsInput test
+```
+
+### 手动验收 Stage 08
+
+1. 在现有 Xcode 项目选择 `SimpleLedger` 和 iPhone 模拟器，运行应用；确认首页仍为“记一笔”，输入后仍提示本次尚未保存，账本现有交易可查看。不要卸载应用或清空数据库。
+2. 在 Xcode 测试导航器运行 `RawEntryTests` 的 5 项测试；查看默认字段、五种状态、完整时间戳和元数据更新后的磁盘重开验证结果。本阶段没有 RawEntry 的界面录入／查看入口。
+3. 重点运行 `addingRawEntryToExistingStorePreservesTransactionAndItem`，确认旧 schema → 新 schema → 再次重开的测试通过；该测试使用临时数据库，不需要改动个人账本。
+4. 可运行上述回归命令检查已有交易测试和首页／导航。真机及其他 UI 场景尚未在本阶段验证。
+5. 下一阶段为 **Stage 09（首页“保存记录”仅保存原文）**；尚未获批，必须等待明确批准。
 
 ## 2026-11-02：新版计划文档切换（非开发阶段）
 
@@ -334,8 +382,9 @@ xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration D
 - Stage 07 暂无账户名称可显示：当前模型仅有可选账户 UUID，账户模型与界面属于尚未获批的新版 Stage 13–14；账本不伪造账户信息。
 - 构建产生 App Intents 元数据提取跳过警告，原因是项目未依赖 `AppIntents.framework`；本应用当前没有相关功能，构建成功。
 - 当前最低 iOS 版本仍为项目原有的 27.2；部署兼容性与真机说明留待新版 Stage 28 获批后检查。
-- 当前 `Item` 仍作为模板模型保留，Stage 04 的正式交易模型用于 Stage 05 手动保存及 Stage 06 编辑／删除流程。首页自然语言输入仅为内存草稿，退出后不保证保留；“记一笔”不会处理或保存该输入。离线原文持久化对应新版 Stage 08–09，历史列表与管理对应 10–12，均未获批。
-- 手动收支保存及 Stage 05 相关测试已完成；Stage 06 编辑／删除和 Stage 07 分组账本及相关测试已完成。RawEntry、原文历史、API、Keychain、账户计算、汇总、CSV 及批量管理均尚未实现，也未验证；XLSX 要求已废止，不是待开发功能。
+- 当前 `Item` 仍作为模板模型保留，Stage 04 的正式交易模型用于 Stage 05 手动保存及 Stage 06 编辑／删除流程；Stage 08 已加入 RawEntry。首页自然语言输入仍仅为内存草稿，退出后不保证保留；“记一笔”不会处理或保存该输入。首页离线保存对应 Stage 09，历史列表与管理对应 10–12，均未获批。
+- 手动收支保存、Stage 06 编辑／删除、Stage 07 分组账本以及 Stage 08 RawEntry 模型和持久化已完成相关验证。原文历史、API、Keychain、账户计算、汇总、CSV 及批量管理均尚未实现，也未验证；XLSX 要求已废止，不是待开发功能。
+- Stage 08 的两项首页／导航 UI 回归再次出现 UI-01，见 `/tmp/SimpleLedger-Stage08-tests.log` 第 291、387 行；测试通过，未修改或宣称修复历史布局问题。RawEntry 未提供 UI 入口、实际转录或可靠关联维护流程，详见 Stage 08 的验证边界。
 
 ## 手动验收现有界面
 
@@ -353,4 +402,5 @@ xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration D
 - 2026-11-02：按用户仅 Stage 06 授权实现共用编辑表单、按原 ID 更新和确认删除；应用构建通过，20 项单元／持久化及 5 项 UI 测试最终均通过；新增 UI 测试已适配系统确认弹出框后单独重跑。补充 Stage 05 本地提交并修正遗留的测试等待表述。下一未完成阶段为 Stage 07，下一已批准阶段为“无”；Stage 07 未开始。
 - 2026-11-02：按用户仅 Stage 07 授权实现按日期分组账本、类型金额显示及复用编辑入口；本次构建及 26 项单元／持久化、6 项 UI 测试全部通过，0 失败。当时下一未完成阶段为旧 Stage 08（账户管理），下一已批准阶段为“无”；旧 Stage 08 未开始。
 - 2026-11-02：按本次纯文档授权切换到用户 `PROJECT_PLAN.txt` Version 2.0 的 28 阶段计划，只更新 `AGENTS.md` 和本文件；保留 Stage 01–07 实现、失败／重跑与验证历史，补齐已完成阶段提交引用，明确新版 Stage 08 RawEntry 未开始、下一已批准阶段为“无”。本次只检查文档、差异及受保护文件不变，未重跑应用构建／测试；详见上方文档切换记录。
+- 2026-11-02：按用户仅 Stage 08 授权新增独立 RawEntry 模型并注册原容器；本次构建成功，31 项单元／持久化与 2 项首页／导航 UI 回归全部通过，含旧 schema 扩展和磁盘重开。保留历史及 UI-01，补齐文档切换提交 `ec2590e`；下一未完成阶段为 Stage 09，下一已批准阶段为“无”，未开始 Stage 09。
 - 每次完成一个获批阶段后，必须更新阶段表、完成日期、实际实现、变更文件、构建／测试证据、已知问题、手动验收步骤和 Git 提交引用（新提交先记录准确说明，最终报告给出哈希，后续补齐）。阶段完成后将“下一已批准开发阶段”设为“无”，一个阶段的授权不延续到下一阶段；仅当用户另行明确批准具体下一阶段时记录该授权。保留历史，不依赖旧聊天交接。
