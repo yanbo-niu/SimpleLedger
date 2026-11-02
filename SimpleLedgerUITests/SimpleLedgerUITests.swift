@@ -124,6 +124,92 @@ final class SimpleLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testEditingAndConfirmedDeletionSurviveRelaunch() {
+        let app = launchApp()
+        let description = "Edit-\(UUID().uuidString.prefix(8))"
+        openManualEntry(app)
+        fillManualEntry(app, amount: "5.80", description: description)
+        app.buttons["manualSave"].tap()
+        openSavedRecords(app)
+        let rows = savedRows(app, containing: description)
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 1)
+        rows.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["编辑记录"].waitForExistence(timeout: 3))
+        let amount = app.textFields["manualAmount"]
+        XCTAssertEqual(amount.value as? String, "5.80")
+        amount.tap()
+        // Explicitly target the trailing edge instead of assuming a center tap
+        // puts the caret after every character in a right-aligned field.
+        amount.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "8.50")
+        XCTAssertEqual(amount.value as? String, "8.50")
+        app.buttons["manualCategory"].tap()
+        app.buttons["交通"].tap()
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(rows.firstMatch.label.contains("SGD 8.50"))
+        XCTAssertTrue(rows.firstMatch.label.contains("交通"))
+        XCTAssertEqual(rows.count, 1)
+
+        rows.firstMatch.tap()
+        app.segmentedControls["manualType"].buttons["个人收入"].tap()
+        app.buttons["manualCategory"].tap()
+        XCTAssertTrue(app.buttons["兼职收入"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["交通"].exists)
+        app.buttons["兼职收入"].tap()
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        openSavedRecords(app)
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertTrue(rows.firstMatch.label.contains("SGD 8.50"))
+        XCTAssertTrue(rows.firstMatch.label.contains("个人收入"))
+        XCTAssertTrue(rows.firstMatch.label.contains("兼职收入"))
+
+        rows.firstMatch.tap()
+        let deleteButton = app.buttons["deleteTransaction"]
+        if !deleteButton.isHittable { app.swipeUp() }
+        deleteButton.tap()
+        let confirmation = app.buttons["confirmDeleteTransaction"].firstMatch
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+        let cancelDeletion = app.buttons["cancelDeleteTransaction"].firstMatch
+        if cancelDeletion.exists {
+            cancelDeletion.tap()
+        } else {
+            // Native popover presentation omits the cancel action and provides
+            // an outside dismissal region instead.
+            app.otherElements["PopoverDismissRegion"].firstMatch.tap()
+        }
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["编辑记录"].exists)
+        app.navigationBars.buttons["取消"].tap()
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
+        rows.firstMatch.tap()
+        if !deleteButton.isHittable { app.swipeUp() }
+        deleteButton.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+        confirmation.tap()
+        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 0)
+        app.terminate()
+        app.launch()
+        openSavedRecords(app)
+        XCTAssertEqual(savedRows(app, containing: description).count, 0)
+    }
+
+    @MainActor
+    private func openSavedRecords(_ app: XCUIApplication) {
+        let button = app.buttons["已保存记录"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        if !button.isHittable { app.swipeUp() }
+        button.tap()
+        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     private func openManualEntry(_ app: XCUIApplication) {
         let button = app.buttons["手动记账"]
         XCTAssertTrue(button.waitForExistence(timeout: 5))

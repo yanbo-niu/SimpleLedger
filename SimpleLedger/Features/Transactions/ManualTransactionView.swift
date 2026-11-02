@@ -4,12 +4,30 @@ import SwiftUI
 struct ManualTransactionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @State private var draft = ManualTransactionDraft()
+    @State private var draft: ManualTransactionDraft
     @State private var saver = ManualTransactionSaver()
+    @State private var editor = TransactionEditor()
     @State private var errorMessage: String?
+    @State private var errorTitle = "无法保存"
+    @State private var showsDeleteConfirmation = false
     @FocusState private var isEditing: Bool
 
+    let transactionID: UUID?
     let onSaved: () -> Void
+
+    init(
+        transactionID: UUID? = nil,
+        draft: ManualTransactionDraft = ManualTransactionDraft(),
+        onSaved: @escaping () -> Void
+    ) {
+        self.transactionID = transactionID
+        self._draft = State(initialValue: draft)
+        self.onSaved = onSaved
+    }
+
+    private var operationFinishedOrRunning: Bool {
+        saver.isSaving || saver.savedID != nil || editor.isSaving || editor.isCompleted
+    }
 
     var body: some View {
         NavigationStack {
@@ -57,22 +75,35 @@ struct ManualTransactionView: View {
                 }
 
                 Section {
-                    Text("交易以新加坡元保存到本机，暂不关联账户。")
+                    Text(transactionID == nil
+                         ? "交易以新加坡元保存到本机，暂不关联账户。"
+                         : "修改将保存到本机。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+
+                if transactionID != nil {
+                    Section {
+                        Button("删除记录", role: .destructive) {
+                            isEditing = false
+                            showsDeleteConfirmation = true
+                        }
+                        .accessibilityIdentifier("deleteTransaction")
+                    }
+                }
             }
-            .disabled(saver.isSaving || saver.savedID != nil)
+            .disabled(operationFinishedOrRunning)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("手动记账")
+            .navigationTitle(transactionID == nil ? "手动记账" : "编辑记录")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
+                        .disabled(operationFinishedOrRunning)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存", action: save)
-                        .disabled(saver.isSaving || saver.savedID != nil)
+                    Button(transactionID == nil ? "保存" : "保存修改", action: save)
+                        .disabled(operationFinishedOrRunning)
                         .accessibilityIdentifier("manualSave")
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -85,7 +116,7 @@ struct ManualTransactionView: View {
                     draft.category = category
                 }
             }
-            .alert("无法保存", isPresented: Binding(
+            .alert(errorTitle, isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
             )) {
@@ -93,7 +124,16 @@ struct ManualTransactionView: View {
             } message: {
                 Text(errorMessage ?? "请检查输入后重试。")
             }
+            .confirmationDialog("删除这条记录？", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
+                Button("删除记录", role: .destructive, action: delete)
+                    .accessibilityIdentifier("confirmDeleteTransaction")
+                Button("取消", role: .cancel) { }
+                    .accessibilityIdentifier("cancelDeleteTransaction")
+            } message: {
+                Text("删除后无法恢复。")
+            }
         }
+        .interactiveDismissDisabled(operationFinishedOrRunning)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
         .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
@@ -102,10 +142,27 @@ struct ManualTransactionView: View {
     private func save() {
         isEditing = false
         do {
-            guard try saver.save(draft, in: modelContext.container) != nil else { return }
+            if let transactionID {
+                guard try editor.update(id: transactionID, draft: draft, in: modelContext.container) else { return }
+            } else {
+                guard try saver.save(draft, in: modelContext.container) != nil else { return }
+            }
             onSaved()
             dismiss()
         } catch {
+            errorTitle = "无法保存"
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func delete() {
+        guard let transactionID else { return }
+        do {
+            guard try editor.delete(id: transactionID, in: modelContext.container) else { return }
+            onSaved()
+            dismiss()
+        } catch {
+            errorTitle = "删除失败"
             errorMessage = error.localizedDescription
         }
     }

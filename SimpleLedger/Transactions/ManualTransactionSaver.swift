@@ -20,6 +20,30 @@ struct ManualTransactionDraft: Codable {
     }
 
     func makeTransaction(id: UUID) throws -> LedgerTransaction {
+        let values = try validatedValues()
+        // Keep the full, untrimmed manual form as a structured input snapshot.
+        let originalInput = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
+        return LedgerTransaction(
+            id: id, transactionDate: date, type: type, category: category,
+            transactionDescription: values.description,
+            merchantOrLocation: optionalText(merchantOrLocation), amountCents: values.cents,
+            notes: optionalText(notes), originalInput: originalInput
+        )
+    }
+
+    /// Validate before mutating; leave identity, provenance, accounts and states intact.
+    func apply(to transaction: LedgerTransaction) throws {
+        let values = try validatedValues()
+        transaction.transactionDate = date
+        transaction.type = type
+        transaction.category = category
+        transaction.amountCents = values.cents
+        transaction.transactionDescription = values.description
+        transaction.merchantOrLocation = optionalText(merchantOrLocation)
+        transaction.notes = optionalText(notes)
+    }
+
+    private func validatedValues() throws -> (cents: Int64, description: String) {
         guard categories.contains(category) else {
             throw ManualTransactionError.invalidCategory
         }
@@ -27,20 +51,25 @@ struct ManualTransactionDraft: Codable {
         guard !trimmedDescription.isEmpty else {
             throw ManualTransactionError.missingDescription
         }
-        let cents = try SGDAmount.parse(amountText)
-        // Keep the full, untrimmed manual form as a structured input snapshot.
-        let originalInput = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
-        return LedgerTransaction(
-            id: id, transactionDate: date, type: type, category: category,
-            transactionDescription: trimmedDescription,
-            merchantOrLocation: optionalText(merchantOrLocation), amountCents: cents,
-            notes: optionalText(notes), originalInput: originalInput
-        )
+        return (try SGDAmount.parse(amountText), trimmedDescription)
     }
 
     private func optionalText(_ value: String) -> String? {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
+extension ManualTransactionDraft {
+    /// A value snapshot keeps cancelled or failed edits out of the live model.
+    init(transaction: LedgerTransaction) {
+        date = transaction.transactionDate
+        type = transaction.type
+        category = transaction.category ?? (type == .personalIncome ? .familyTransfer : .meal)
+        amountText = SGDAmount.formatted(transaction.amountCents)
+        description = transaction.transactionDescription
+        merchantOrLocation = transaction.merchantOrLocation ?? ""
+        notes = transaction.notes ?? ""
     }
 }
 

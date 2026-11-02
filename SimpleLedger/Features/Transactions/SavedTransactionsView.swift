@@ -1,13 +1,21 @@
 import SwiftData
 import SwiftUI
 
-/// A small persistence check, without the grouping, details or editing of a ledger.
+/// Basic access to saved records; ledger grouping and filtering come later.
 struct SavedTransactionsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @State private var records: [LedgerTransaction] = []
     @State private var readContext: ModelContext?
     @State private var loadFailed = false
+    @State private var selectedEntry: EditingEntry?
+
+    // A value snapshot keeps the editor independent of a record being deleted
+    // or replaced when the list reloads its read context.
+    private struct EditingEntry: Identifiable {
+        let id: UUID
+        let draft: ManualTransactionDraft
+    }
 
     var body: some View {
         NavigationStack {
@@ -21,20 +29,27 @@ struct SavedTransactionsView: View {
                 } else {
                     Section {
                         ForEach(records) { record in
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(record.transactionDescription)
-                                    .font(.headline)
-                                Text("\(typeName(record.type)) · SGD \(SGDAmount.formatted(record.amountCents))")
-                                    .monospacedDigit()
-                                Text("\(dateText(record.transactionDate)) · \(record.category?.displayName ?? "未分类")")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                            if record.type == .personalExpense || record.type == .personalIncome {
+                                Button {
+                                    selectedEntry = EditingEntry(
+                                        id: record.id,
+                                        draft: ManualTransactionDraft(transaction: record)
+                                    )
+                                } label: {
+                                    recordSummary(record)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("savedTransactionRow")
+                                .accessibilityHint("编辑或删除这条记录")
+                            } else {
+                                recordSummary(record)
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityIdentifier("savedTransactionRow")
                             }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("savedTransactionRow")
                         }
                     } footer: {
-                        Text("仅显示最近保存的 10 笔交易，供确认本地保存。")
+                        Text("点击个人收支记录可编辑或删除。")
                     }
                 }
             }
@@ -46,16 +61,32 @@ struct SavedTransactionsView: View {
                 }
             }
             .onAppear(perform: loadRecords)
+            .sheet(item: $selectedEntry, onDismiss: loadRecords) { entry in
+                ManualTransactionView(transactionID: entry.id, draft: entry.draft) { }
+            }
         }
+    }
+
+    private func recordSummary(_ record: LedgerTransaction) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(record.transactionDescription)
+                .font(.headline)
+            Text("\(typeName(record.type)) · SGD \(SGDAmount.formatted(record.amountCents))")
+                .monospacedDigit()
+            Text("\(dateText(record.transactionDate)) · \(record.category?.displayName ?? "未分类")")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private func loadRecords() {
         let context = ModelContext(modelContext.container)
         context.autosaveEnabled = false
-        var descriptor = FetchDescriptor<LedgerTransaction>(
+        let descriptor = FetchDescriptor<LedgerTransaction>(
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
-        descriptor.fetchLimit = 10
         do {
             records = try context.fetch(descriptor)
             readContext = context
