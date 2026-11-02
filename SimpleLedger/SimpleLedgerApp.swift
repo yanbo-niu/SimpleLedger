@@ -5,6 +5,7 @@
 //  Created by Niu Yanbo on 1/11/26.
 //
 
+import Foundation
 import SwiftUI
 import SwiftData
 
@@ -15,9 +16,16 @@ struct SimpleLedgerApp: App {
             Item.self,
             LedgerTransaction.self,
         ])
+        // Empty-state UI verification uses the same schema without touching the
+        // user's on-disk store. This launch option is absent from release builds.
+        #if DEBUG
+        let usesMemoryStore = ProcessInfo.processInfo.arguments.contains("-stage07-empty-ledger-test")
+        #else
+        let usesMemoryStore = false
+        #endif
         let modelConfiguration = ModelConfiguration(
             schema: schema,
-            isStoredInMemoryOnly: false,
+            isStoredInMemoryOnly: usesMemoryStore,
             cloudKitDatabase: .none
         )
 

@@ -50,6 +50,16 @@ final class LedgerTransaction {
         return calendar
     }
 
+    /// Sort by the stored day, rather than querying the computed date accessor.
+    static var ledgerFetchDescriptor: FetchDescriptor<LedgerTransaction> {
+        var descriptor = FetchDescriptor<LedgerTransaction>(sortBy: [
+            SortDescriptor(\.storedTransactionDate, order: .reverse),
+            SortDescriptor(\.createdAt, order: .reverse)
+        ])
+        descriptor.includePendingChanges = false
+        return descriptor
+    }
+
     init(
         id: UUID = UUID(),
         transactionDate: Date,

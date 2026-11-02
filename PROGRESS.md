@@ -4,12 +4,12 @@
 
 ## 当前授权与状态
 
-- 当前请求：用户确认 Stage 05 已完成，并明确批准仅实现 **Stage 06**；Stage 06 已完成实现、本次构建与相关测试。
+- 当前请求：用户确认 Stage 06 已完成并验收，明确批准仅实现 **Stage 07**；Stage 07 已完成实现、本次构建与相关测试。
 - **下一已批准开发阶段：无。必须等待用户明确批准。**
-- 下一未完成阶段：**Stage 07**（按日期分组的账本列表与交易详情）；这只是进度提示，尚未获批。
-- 已完成：Stage 01、02、03、04、05、06。Stage 07–20 尚未开始。
+- 下一未完成阶段：**Stage 08**（账户管理）；这只是进度提示，尚未获批。
+- 已完成：Stage 01、02、03、04、05、06、07。Stage 08–20 尚未开始。
 - 历史说明：中文首页和导航是在原 8 阶段计划的 Stage 1 请求下完成的，之后核对为新计划的 Stage 01–03；不是在此前文档请求中推进了多个阶段。应保留已有实现，无需重做。
-- Stage 01–03 历史应用实现提交：`3cf8c3a`（`Record verified iPhone scaffold, Chinese home, and placeholder navigation`）。Stage 04 本地提交：`1b320b9`（`Add Stage 04 SwiftData transaction models and persistence tests`）。Stage 05 本地提交：`be27f7c`（`Add Stage 05 manual transaction entry and local persistence`）。
+- Stage 01–03 历史应用实现提交：`3cf8c3a`（`Record verified iPhone scaffold, Chinese home, and placeholder navigation`）。Stage 04 本地提交：`1b320b9`（`Add Stage 04 SwiftData transaction models and persistence tests`）。Stage 05 本地提交：`be27f7c`（`Add Stage 05 manual transaction entry and local persistence`）。Stage 06 本地提交：`033470c`（`Add Stage 06 transaction editing and deletion`）。
 
 ## 20 个阶段
 
@@ -23,7 +23,7 @@
 | 04 | SwiftData 交易模型、交易类型、分类、整数分 SGD、可选账户、原始输入保留 | 已完成（2026-11-01） | 基线和改动后 iPhone 模拟器构建成功；5 项模型/持久化测试及 2 项现有 UI 测试全部通过 |
 | 05 | 手动创建交易并持久保存到本地 | 已完成（2026-11-02） | 本次 iPhone 模拟器构建成功；13 项单元／持久化与 4 项 UI 测试最终均通过（1 项 UI 修正后单独重跑） |
 | 06 | 使用原生控件编辑和删除交易 | 已完成（2026-11-02） | 本次 iPhone 模拟器构建成功；20 项单元／持久化与 5 项 UI 测试最终均通过（新增 UI 修正控件定位后单独重跑） |
-| 07 | 按日期分组的账本列表与交易详情 | 未开始 | 未运行 |
+| 07 | 按日期分组的账本列表与交易详情 | 已完成（2026-11-02） | 本次 iPhone 模拟器构建成功；26 项单元／持久化与 6 项 UI 测试一次全部通过，0 失败 |
 | 08 | 账户模型、创建、重命名、初始余额、账户选择 | 未开始 | 未运行 |
 | 09 | 确定性的个人收入、支出与账户余额计算 | 未开始 | 未运行 |
 | 10 | 非本人付款、结算信息、内部转账、余额调整 | 未开始 | 未运行 |
@@ -37,6 +37,59 @@
 | 18 | 持久离线输入、待处理队列、安全重试、幂等交易创建 | 未开始 | 未运行 |
 | 19 | 指定日期范围的真实 XLSX 导出，包含 Transactions / Summary，兼容 Excel / WPS | 未开始 | 未运行 |
 | 20 | 全面回归测试、修复缺陷、界面完善、iPhone 部署说明 | 未开始 | 未运行 |
+
+## Stage 07：按日期分组账本与交易详情
+
+- 日期：2026-11-02（Asia/Singapore）；本次仅授权 Stage 07，已完成并停止，等待下一阶段明确批准。
+- 首页原“账本”图标进入正式账本；“账户”和“设置”继续保持原目的地。首页“已保存记录”快捷入口复用同一个账本组件，没有第二份列表或存储逻辑。
+- 使用原 SwiftData 模型及容器读取全部已持久保存的记录，按 `Asia/Singapore` 公历日期分组，日期倒序显示中文标题。同一天按创建时间倒序排列，时间相同时按 UUID 排序，结果稳定；界面不显示精确交易时间。
+- 紧凑行显示描述、分类、类型文字及两位小数金额。个人支出为 `-S$5.80`，个人收入为 `+S$12.50`，区别不依赖颜色；非本人付款、内部转账使用独立类型文字和无收支正负号的金额，余额调整按其有符号差额显示。
+- 行宽不足时采用上下排列，金额必要时缩放以显示完整小数位；金额格式仍使用整数分，不进行浮点货币运算或收支汇总。
+- 点击个人收支记录时按稳定 UUID 重新查询已保存字段，再打开 Stage 06 的现有编辑表单。关闭编辑／删除表单、进入账本或应用返回前台时重新读取，日期修改后重新归入对应日期组，不复制交易或编辑表单。尚未支持手动编辑的其他交易类型保持只读显示。
+- 无记录时显示“还没有记账记录”和“添加第一笔交易后，就能在这里查看。”，没有示例数据或生产数据库初始化交易。
+- 当前模型只有可选账户 UUID，没有账户模型或账户名称来源，因此暂不显示账户名称；保留原引用，账户名称接入须待 Stage 08。没有伪造名称、展示内部 UUID 或提前创建账户。
+- 新增模型内的只读查询描述以访问已有存储日期字段，不改变持久化字段或数据库结构。Debug 的空状态 UI 测试启动参数仅启用原 schema 的内存容器，不读取、清空或写入用户磁盘数据库；Release 不启用该选项。
+- 未实现账户管理、余额、财务汇总、日期范围筛选、AI、离线队列、导出、图表或同步。
+
+### 变更文件
+
+- `SimpleLedger/Features/Ledger/LedgerView.swift`：正式分组账本、紧凑行、空状态、错误重试和现有编辑入口。
+- `SimpleLedger/Transactions/LedgerPresentation.swift`：日期分组与稳定排序、中文日期、类型与精确金额格式、按 ID 重新读取草稿。
+- `SimpleLedger/Models/LedgerTransaction.swift`：仅查询已保存数据、按存储日期及创建时间排序的描述。
+- `SimpleLedger/ContentView.swift`：账本图标路由至正式账本。
+- `SimpleLedger/Features/Transactions/SavedTransactionsView.swift`：快捷入口改为共用账本的薄包装。
+- `SimpleLedger/SimpleLedgerApp.swift`：仅 Debug 空状态 UI 测试的内存存储开关，默认仍使用原本地数据库。
+- `SimpleLedgerTests/LedgerTests.swift`：6 项日期分组、排序、金额类型、持久查询、稳定 ID 与改日期／删除后磁盘重开测试。
+- `SimpleLedgerUITests/SimpleLedgerUITests.swift`：适配正式账本及 S$ 金额，新增隔离空状态验证，保留原录入、编辑、删除、导航和重启场景。
+- `PROGRESS.md`：本阶段实现、验证、已知边界及验收步骤。
+
+### 本次验证
+
+- Xcode 27.2，Debug，`SimpleLedger` scheme，iPhone 18 Pro 模拟器，iOS 27.2。
+- 本次应用构建 `BUILD SUCCEEDED`，日志 `/tmp/SimpleLedger-Stage07-build.log`；不是沿用历史结果。
+- 本次 `TEST SUCCEEDED`：26 项单元／持久化测试（原 20 项＋新 6 项）及 6 项 UI 测试（原 5 项适配＋新 1 项）一次全部通过，0 失败。日志 `/tmp/SimpleLedger-Stage07-tests.log`，结果 `/tmp/SimpleLedger-Stage07-tests.xcresult`。测试构建也包含本阶段最后的自适应行布局改动。
+- 已验证：新加坡午夜边界、中文日期与倒序分组、同日稳定顺序、各类型金额符号与 Int64 边界、排除未保存记录、稳定 ID 读取最新字段、修改日期后移动分组、删除和磁盘重开、账本图标导航、实际支出／收入及重启保留、现有编辑删除刷新、隔离空状态和首页／其他导航回归。
+- 原生日期选择器的直接操作、多日期界面视觉检查、大字体／极长金额视觉和真机尚待下列手动验收；不把单元分组测试表述为已执行这些手动步骤。本次仍出现历史 UI-01，未扩大范围修复。
+- `git diff --check` 通过；构建工具自动移除的简体中文支持声明已恢复，Xcode 项目配置没有最终差异。
+- 本阶段本地提交说明为 `Add Stage 07 grouped ledger and transaction access`，不自动推送。
+
+复现命令（在项目根目录运行）：
+
+```sh
+xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
+xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -parallel-testing-enabled NO test
+```
+
+### 手动验收 Stage 07
+
+1. Xcode 打开现有项目，选择 `SimpleLedger` 和 iPhone 模拟器，按 `⌘R`；通过“手动记账”创建今天的支出 `5.80`、收入 `12.50`，再用日期选择器创建昨天的一笔记录。
+2. 点击首页“账本”图标，确认中文日期由新到旧排列，今天的记录位于同组；支出显示 `-S$5.80`、收入显示 `+S$12.50`，类型和分类清晰，较早日期可滚动查看。
+3. 点击其中一笔，核对已保存字段；修改描述或金额并保存，确认账本立即更新且没有重复记录。
+4. 再次编辑，将日期移到其他日期，保存后确认进入正确日期组、原组不残留该笔；结束应用再打开，确认修改保留。
+5. 从编辑页删除一笔并确认，检查账本移除该笔且其他记录保留；重启确认不恢复。
+6. 在 Xcode 测试导航器运行 `testLedgerEmptyStateUsesIsolatedStore`，确认指定空状态文案。该测试使用内存容器，不需要删除现有数据；不要为了验收清空用户账本。
+7. 检查首页输入和“记一笔”的未保存提示、账户与设置往返正常；按 `⌘U` 运行测试。可额外使用较大动态字体和长金额检查行内容是否完整。
+8. 下一阶段 **Stage 08（账户管理）** 尚未获批，不自动开始。
 
 ## Stage 06：交易编辑与删除
 
@@ -230,18 +283,20 @@ xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration D
 - Stage 04 回归再次出现 UI-01，见 `/tmp/SimpleLedger-Stage04-tests.log` 第 510、607 行，两项 UI 测试均通过；本阶段未修改布局，也未宣称修复该历史警告。
 - Stage 05 UI 测试再次出现 UI-01，见 `/tmp/SimpleLedger-Stage05-tests-retry.log` 第 354、521、622、720 行；相关 UI 行为最终通过，未宣称修复历史警告。
 - Stage 06 UI 测试再次出现 UI-01，见 `/tmp/SimpleLedger-Stage06-tests.log` 第 406、682、849、964、1060 行；最终编辑／删除重跑仍有相同警告，测试通过，未扩大范围修复历史布局问题。
+- Stage 07 的既有录入／编辑／导航测试仍记录 UI-01，见 `/tmp/SimpleLedger-Stage07-tests.log` 第 476、782、948、1063、1159 行；本次所有测试通过，未宣称修复历史警告。
+- Stage 07 暂无账户名称可显示：当前模型仅有可选账户 UUID，账户名称来源属于尚未获批的 Stage 08；账本不伪造账户信息。
 - 构建产生 App Intents 元数据提取跳过警告，原因是项目未依赖 `AppIntents.framework`；本应用当前没有相关功能，构建成功。
 - 当前最低 iOS 版本仍为项目原有的 27.2；部署兼容性与真机说明留待 Stage 20 获批后检查。
 - 当前 `Item` 仍作为模板模型保留，Stage 04 的正式交易模型用于 Stage 05 手动保存及 Stage 06 编辑／删除流程。首页自然语言输入仅为内存草稿，退出后不保证保留；“记一笔”不会处理或保存该输入。离线持久输入将在 Stage 18 实现。
-- 手动收支保存及 Stage 05 相关测试已完成；Stage 06 编辑／删除及相关测试已完成。API、Keychain、账户计算、汇总与 XLSX 均尚未实现，也未验证。
+- 手动收支保存及 Stage 05 相关测试已完成；Stage 06 编辑／删除和 Stage 07 分组账本及相关测试已完成。API、Keychain、账户计算、汇总与 XLSX 均尚未实现，也未验证。
 
 ## 手动验收现有界面
 
 1. 在 Xcode 打开现有 `SimpleLedger.xcodeproj`，选择 `SimpleLedger` scheme 和 iPhone 模拟器，按 `⌘R`。
 2. 确认首页为“简记”，输入区显示“例如：今天中午吃蛋包饭花了5块8”。
 3. 输入一句话，点击“完成”收起键盘，再点击“记一笔”；确认明确显示尚未开放、输入尚未保存，关闭提示后文字仍在。
-4. 分别点击账本、账户、设置图标，确认占位页面可进入和返回，输入内容仍在。
-5. 可在 Xcode 测试导航器运行 `SimpleLedgerUITests`；原 2 项首页／导航及 Stage 05 的 2 项手动记账测试继续保留，Stage 06 新增 1 项编辑／删除测试。
+4. 点击账本进入正式分组列表，账户、设置仍进入占位页面；确认各页面均可返回且首页输入仍在。
+5. 可在 Xcode 测试导航器运行 `SimpleLedgerUITests`；原 2 项首页／导航及 Stage 05 的 2 项手动记账测试继续保留，Stage 06 新增的编辑／删除测试继续保留，Stage 07 新增隔离空状态测试并适配正式账本。
 
 ## 文档维护记录
 
@@ -249,4 +304,5 @@ xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration D
 - 2026-11-01：按用户仅 Stage 04 授权完成交易模型、模拟器构建、5 项模型/持久化测试和 2 项 UI 回归；记录保留的 UI-01，更新下一未完成阶段为 Stage 05，下一已批准阶段为“无”。
 - 2026-11-02：按用户仅 Stage 05 授权实现手动创建、精确整数分金额、本地保存与只读验证；应用构建通过，测试编译及界面测试输入方式已修正，13 项单元／持久化与 4 项 UI 测试最终均通过。下一未完成阶段为 Stage 06，下一已批准阶段为“无”；Stage 06 未开始。
 - 2026-11-02：按用户仅 Stage 06 授权实现共用编辑表单、按原 ID 更新和确认删除；应用构建通过，20 项单元／持久化及 5 项 UI 测试最终均通过；新增 UI 测试已适配系统确认弹出框后单独重跑。补充 Stage 05 本地提交并修正遗留的测试等待表述。下一未完成阶段为 Stage 07，下一已批准阶段为“无”；Stage 07 未开始。
+- 2026-11-02：按用户仅 Stage 07 授权实现按日期分组账本、类型金额显示及复用编辑入口；本次构建及 26 项单元／持久化、6 项 UI 测试全部通过，0 失败。下一未完成阶段为 Stage 08，下一已批准阶段为“无”；Stage 08 未开始。
 - 每次完成一个获批阶段后，必须更新阶段表、变更文件、构建/测试证据、已知问题和验收步骤。阶段完成后将“下一已批准开发阶段”设为“无”，除非用户已明确批准具体的下一阶段。

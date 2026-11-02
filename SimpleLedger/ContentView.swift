@@ -26,7 +26,12 @@ struct ContentView: View {
                     }
                 }
                 .navigationDestination(for: AppDestination.self) { destination in
-                    DestinationPlaceholderView(destination: destination)
+                    switch destination {
+                    case .ledger:
+                        LedgerView()
+                    case .accounts, .settings:
+                        DestinationPlaceholderView(destination: destination)
+                    }
                 }
         }
     }

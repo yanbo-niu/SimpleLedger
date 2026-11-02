@@ -44,7 +44,12 @@ final class SimpleLedgerUITests: XCTestCase {
         for title in ["账本", "账户", "设置"] {
             app.navigationBars.buttons[title].tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 3))
-            XCTAssertTrue(app.staticTexts["\(title)功能将在后续阶段开放。"].exists)
+            if title == "账本" {
+                XCTAssertTrue(app.descendants(matching: .any)["ledgerList"].exists
+                              || app.descendants(matching: .any)["ledgerEmptyState"].exists)
+            } else {
+                XCTAssertTrue(app.staticTexts["\(title)功能将在后续阶段开放。"].exists)
+            }
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(input.waitForExistence(timeout: 3))
             XCTAssertEqual(input.value as? String, "交通 2.00")
@@ -75,22 +80,36 @@ final class SimpleLedgerUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        let savedButton = app.buttons["已保存记录"]
-        XCTAssertTrue(savedButton.waitForExistence(timeout: 5))
-        if !savedButton.isHittable { app.swipeUp() }
-        savedButton.tap()
-        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["账本"].tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_Hans_SG")
+        formatter.timeZone = TimeZone(identifier: "Asia/Singapore")
+        formatter.dateFormat = "yyyy年M月d日"
+        let todayHeader = app.staticTexts.matching(identifier: "ledgerDateHeader")
+            .matching(NSPredicate(format: "label == %@", formatter.string(from: Date()))).firstMatch
+        XCTAssertTrue(todayHeader.waitForExistence(timeout: 5))
         let expenseRows = savedRows(app, containing: expenseDescription)
         let incomeRows = savedRows(app, containing: incomeDescription)
         XCTAssertTrue(expenseRows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(expenseRows.count, 1)
         XCTAssertEqual(incomeRows.count, 1)
-        XCTAssertTrue(expenseRows.firstMatch.label.contains("SGD 5.80"))
+        XCTAssertTrue(expenseRows.firstMatch.label.contains("-S$5.80"))
         XCTAssertTrue(expenseRows.firstMatch.label.contains("个人支出"))
-        XCTAssertTrue(incomeRows.firstMatch.label.contains("SGD 12.50"))
+        XCTAssertTrue(incomeRows.firstMatch.label.contains("+S$12.50"))
         XCTAssertTrue(incomeRows.firstMatch.label.contains("兼职收入"))
-        app.navigationBars.buttons["完成"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testLedgerEmptyStateUsesIsolatedStore() {
+        let app = launchApp(extraArguments: ["-stage07-empty-ledger-test"])
+        app.navigationBars.buttons["账本"].tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["添加第一笔交易后，就能在这里查看。"].exists)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
     }
 
     @MainActor
@@ -148,7 +167,7 @@ final class SimpleLedgerUITests: XCTestCase {
         app.buttons["交通"].tap()
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
-        XCTAssertTrue(rows.firstMatch.label.contains("SGD 8.50"))
+        XCTAssertTrue(rows.firstMatch.label.contains("-S$8.50"))
         XCTAssertTrue(rows.firstMatch.label.contains("交通"))
         XCTAssertEqual(rows.count, 1)
 
@@ -165,7 +184,7 @@ final class SimpleLedgerUITests: XCTestCase {
         openSavedRecords(app)
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 1)
-        XCTAssertTrue(rows.firstMatch.label.contains("SGD 8.50"))
+        XCTAssertTrue(rows.firstMatch.label.contains("+S$8.50"))
         XCTAssertTrue(rows.firstMatch.label.contains("个人收入"))
         XCTAssertTrue(rows.firstMatch.label.contains("兼职收入"))
 
@@ -236,10 +255,10 @@ final class SimpleLedgerUITests: XCTestCase {
     }
 
     @MainActor
-    private func launchApp() -> XCUIApplication {
+    private func launchApp(extraArguments: [String] = []) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"]
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"] + extraArguments
         app.launch()
         return app
     }
