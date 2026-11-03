@@ -21,6 +21,7 @@ struct SimpleLedgerApp: App {
         // user's on-disk store. This launch option is absent from release builds.
         #if DEBUG
         let usesMemoryStore = ProcessInfo.processInfo.arguments.contains("-stage07-empty-ledger-test")
+            || Stage11UITestSupport.isEnabled
         #else
         let usesMemoryStore = false
         #endif
@@ -31,7 +32,13 @@ struct SimpleLedgerApp: App {
         )
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            #if DEBUG
+            if Stage11UITestSupport.isEnabled {
+                try Stage11UITestSupport.seed(in: container)
+            }
+            #endif
+            return container
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

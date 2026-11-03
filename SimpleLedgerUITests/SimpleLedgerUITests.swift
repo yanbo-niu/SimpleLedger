@@ -304,6 +304,143 @@ final class SimpleLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testRawEntryBatchSelectionBothTabsAndLedgerIsolation() {
+        let app = launchApp(extraArguments: ["-stage11-history-test"])
+        openRawEntryHistory(app)
+        let filter = app.segmentedControls["rawEntryHistoryFilter"]
+        let delete = app.buttons["rawEntryDelete"]
+        let count = app.staticTexts["rawEntrySelectionCount"]
+        let total = app.staticTexts["rawEntryHistoryCount"]
+        XCTAssertEqual(total.label, "共 3 条记录")
+        app.buttons["rawEntrySelect"].tap()
+        XCTAssertEqual(count.label, "已选 0 条")
+        XCTAssertFalse(delete.isEnabled)
+        rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
+        rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
+        XCTAssertEqual(count.label, "已选 2 条")
+        rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
+        XCTAssertEqual(count.label, "已选 1 条")
+        app.buttons["rawEntryCancelSelection"].tap()
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
+
+        app.buttons["rawEntrySelect"].tap()
+        rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
+        rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
+        delete.tap()
+        let confirmation = app.alerts["删除所选记录？"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "2 条原始记录")).firstMatch.exists)
+        confirmation.buttons["取消"].tap()
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
+        XCTAssertEqual(count.label, "已选 2 条")
+
+        filter.buttons["已转录"].tap()
+        XCTAssertEqual(count.label, "已选 0 条")
+        XCTAssertFalse(delete.isEnabled)
+        rawEntryRows(app, containing: "Stage11 已转录 A").firstMatch.tap()
+        rawEntryRows(app, containing: "Stage11 已转录 B").firstMatch.tap()
+        XCTAssertEqual(count.label, "已选 2 条")
+        delete.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "不会删除已生成的账本交易")).firstMatch.exists)
+        confirmation.buttons["删除 2 条记录"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["rawEntrySelect"].waitForExistence(timeout: 3))
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 已转录").count, 1)
+        XCTAssertTrue(rawEntryRows(app, containing: "Stage11 已转录 C").firstMatch.exists)
+        XCTAssertEqual(total.label, "共 1 条记录")
+
+        // Deleting the final selected original produces the normal empty state.
+        app.buttons["rawEntrySelect"].tap()
+        rawEntryRows(app, containing: "Stage11 已转录 C").firstMatch.tap()
+        confirmRawEntryDeletion(app, count: 1)
+        XCTAssertTrue(app.staticTexts["暂无已转录记录"].waitForExistence(timeout: 3))
+        XCTAssertEqual(total.label, "共 0 条记录")
+        filter.buttons["未转录"].tap()
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
+        app.buttons["rawEntrySelect"].tap()
+        XCTAssertEqual(count.label, "已选 0 条")
+        rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
+        rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
+        confirmRawEntryDeletion(app, count: 2)
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 1)
+        XCTAssertTrue(rawEntryRows(app, containing: "Stage11 未转录 C").firstMatch.exists)
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["账本"].tap()
+        let expense = savedRows(app, containing: "Stage11 正式支出").firstMatch
+        let income = savedRows(app, containing: "Stage11 正式收入").firstMatch
+        XCTAssertTrue(expense.waitForExistence(timeout: 3))
+        XCTAssertTrue(expense.label.contains("-S$5.80"))
+        XCTAssertTrue(income.label.contains("+S$12.50"))
+        XCTAssertEqual(savedRows(app, containing: "Stage11 正式").count, 2)
+    }
+
+    @MainActor
+    func testRawEntryDeletionFailureKeepsVisibleRecords() {
+        let app = launchApp(extraArguments: ["-stage11-history-test", "-stage11-delete-failure-test"])
+        openRawEntryHistory(app)
+        app.buttons["rawEntrySelect"].tap()
+        rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
+        rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
+        confirmRawEntryDeletion(app, count: 2)
+        let error = app.alerts["无法删除记录"]
+        XCTAssertTrue(error.waitForExistence(timeout: 3))
+        XCTAssertTrue(error.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "删除失败")).firstMatch.exists)
+        error.buttons["知道了"].tap()
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
+        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 3 条记录")
+        XCTAssertTrue(app.buttons["rawEntryCancelSelection"].exists)
+        app.buttons["rawEntryCancelSelection"].tap()
+        app.segmentedControls["rawEntryHistoryFilter"].buttons["已转录"].tap()
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 已转录").count, 3)
+    }
+
+    @MainActor
+    func testRawEntrySelectedDeletionSurvivesRelaunch() {
+        let app = launchApp()
+        let marker = "S11-\(UUID().uuidString.prefix(8))"
+        let deletedText = "\(marker)-delete"
+        let keptText = "\(marker)-keep"
+        let input = app.descendants(matching: .any)["transactionInput"]
+        for text in [deletedText, keptText] {
+            XCTAssertTrue(input.waitForExistence(timeout: 3))
+            input.tap()
+            input.typeText(text)
+            app.buttons["完成"].tap()
+            app.buttons["rawEntrySave"].tap()
+            XCTAssertTrue(app.descendants(matching: .any)["rawEntrySaveSuccess"].waitForExistence(timeout: 3))
+        }
+        openRawEntryHistory(app)
+        let keptLabel = rawEntryRows(app, containing: keptText).firstMatch.label
+        app.buttons["rawEntrySelect"].tap()
+        rawEntryRows(app, containing: deletedText).firstMatch.tap()
+        confirmRawEntryDeletion(app, count: 1)
+        XCTAssertTrue(rawEntryRows(app, containing: deletedText).firstMatch.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(rawEntryRows(app, containing: keptText).firstMatch.label, keptLabel)
+        // Selection itself must not survive an application restart.
+        app.buttons["rawEntrySelect"].tap()
+        rawEntryRows(app, containing: keptText).firstMatch.tap()
+        app.terminate()
+        app.launch()
+        openRawEntryHistory(app)
+        XCTAssertEqual(rawEntryRows(app, containing: deletedText).count, 0)
+        XCTAssertEqual(rawEntryRows(app, containing: keptText).firstMatch.label, keptLabel)
+        XCTAssertTrue(app.buttons["rawEntrySelect"].exists)
+        XCTAssertFalse(app.buttons["rawEntryDelete"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["账本"].tap()
+        XCTAssertEqual(savedRows(app, containing: marker).count, 0)
+    }
+
+    @MainActor
+    private func confirmRawEntryDeletion(_ app: XCUIApplication, count: Int) {
+        app.buttons["rawEntryDelete"].tap()
+        let confirmation = app.alerts["删除所选记录？"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+        confirmation.buttons["删除 \(count) 条记录"].firstMatch.tap()
+    }
+
+    @MainActor
     private func openRawEntryHistory(_ app: XCUIApplication) {
         app.navigationBars.buttons["历史记录"].tap()
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
