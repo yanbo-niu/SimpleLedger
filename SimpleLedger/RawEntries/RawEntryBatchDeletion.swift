@@ -39,11 +39,13 @@ struct RawEntryHistorySelection {
 
 enum RawEntryDeletionError: LocalizedError, Equatable {
     case selectionChanged
+    case sourceConflict
     case persistenceFailed
 
     var errorDescription: String? {
         switch self {
         case .selectionChanged: "所选记录已发生变化，请重新选择后删除。"
+        case .sourceConflict: "原文与账本的来源关联存在冲突，尚未删除任何记录。请先核对关联。"
         case .persistenceFailed: "删除失败，请重试。原始记录将按本机保存的数据重新显示。"
         }
     }
@@ -81,12 +83,16 @@ final class RawEntryBatchDeleter {
                 entries.append(entry)
             }
             // Check the entire snapshot before scheduling any deletions.
+            try RawEntryRelationships.preserveSourcesBeforeDeleting(entries, in: context)
             for entry in entries { context.delete(entry) }
             try persist(context)
             lastCompletedRequestID = request.id
             return true
         } catch {
             context.rollback()
+            if error as? RawEntryRelationshipError == .sourceConflict {
+                throw RawEntryDeletionError.sourceConflict
+            }
             if let deletionError = error as? RawEntryDeletionError { throw deletionError }
             throw RawEntryDeletionError.persistenceFailed
         }

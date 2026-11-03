@@ -35,6 +35,25 @@ final class LedgerTransaction {
     var destinationAccountID: UUID?
     var notes: String?
     private(set) var originalInput: String
+    // Optional additive fields keep pre-Stage-12 records valid. These are value
+    // snapshots, not SwiftData relationships or evidence of candidate approval.
+    private(set) var sourceRawEntryID: UUID?
+    private(set) var sourceRawEntryText: String?
+    private(set) var sourceRawEntryCreatedAt: Date?
+
+    var rawEntrySource: RawEntrySourceSnapshot? {
+        guard let id = sourceRawEntryID, let text = sourceRawEntryText,
+              let createdAt = sourceRawEntryCreatedAt else { return nil }
+        return RawEntrySourceSnapshot(id: id, originalText: text, createdAt: createdAt)
+    }
+
+    /// Called only after the relationship service validates the entire batch.
+    func preserveRawEntrySource(_ source: RawEntrySourceSnapshot) {
+        sourceRawEntryID = source.id
+        sourceRawEntryText = source.originalText
+        sourceRawEntryCreatedAt = source.createdAt
+    }
+
     var aiProcessingStatus: AIProcessingStatus
     /// Future totals must exclude needsReview/rejected entries. A missing
     /// optional account alone does not require review.

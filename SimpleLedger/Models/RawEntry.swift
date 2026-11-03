@@ -1,7 +1,9 @@
 import Foundation
 import SwiftData
 
-/// Stable storage values. Processing and retry workflows belong to later stages.
+/// Stable legacy storage values. In particular, succeeded is transcription
+/// history, NOT a candidate approval receipt. Later workflows must store their
+/// own durable approval evidence rather than infer it from this enum or links.
 enum RawEntryStatus: String, Codable, CaseIterable {
     case notTranscribed
     case processing
@@ -21,8 +23,9 @@ final class RawEntry {
     private(set) var createdAt: Date
 
     var status: RawEntryStatus
-    /// Value IDs, not cascading relationships. Removing a transaction must not
-    /// remove its source memo; association workflows are implemented separately.
+    /// Historical value IDs, not cascading relationships or a list of live rows.
+    /// Never remove an ID just because its transaction was deleted: that must
+    /// not make the original eligible for publishing the same transaction again.
     var linkedTransactionIDs: [UUID]
     var errorMessage: String?
     /// Future write workflows must update this together with processing metadata.

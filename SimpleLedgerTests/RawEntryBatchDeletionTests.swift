@@ -103,6 +103,9 @@ struct RawEntryBatchDeletionTests {
         let url = directory.appendingPathComponent("batch-deletion.store")
         let rawIDs = [UUID(), UUID(), UUID()]
         let transactionIDs = [UUID(), UUID()]
+        // Unselected history may refer to absent transactions. Conflicting
+        // legacy claims are now covered by Stage 12's explicit rejection test.
+        let unselectedTransactionIDs = [UUID(), UUID()]
         let source = UUID(), destination = UUID()
         let created = Date(timeIntervalSince1970: 1_793_562_123.125)
         let updated = created.addingTimeInterval(60)
@@ -125,7 +128,7 @@ struct RawEntryBatchDeletionTests {
             context.insert(RawEntry(id: rawIDs[1], originalText: "已转录原文", status: .succeeded,
                                     linkedTransactionIDs: transactionIDs))
             context.insert(RawEntry(id: rawIDs[2], originalText: "  未选中\n原文  ", createdAt: created,
-                                    status: .failed, linkedTransactionIDs: transactionIDs,
+                                    status: .failed, linkedTransactionIDs: unselectedTransactionIDs,
                                     errorMessage: "保留错误", updatedAt: updated))
             try context.save()
             let confirmation = try request([rawIDs[0], rawIDs[1]], in: store)
@@ -142,7 +145,7 @@ struct RawEntryBatchDeletionTests {
             #expect(retained.originalText == "  未选中\n原文  ")
             #expect(retained.createdAt == created)
             #expect(retained.status == .failed)
-            #expect(retained.linkedTransactionIDs == transactionIDs)
+            #expect(retained.linkedTransactionIDs == unselectedTransactionIDs)
             #expect(retained.errorMessage == "保留错误")
             #expect(retained.updatedAt == updated)
             let transactions = try reader.fetch(FetchDescriptor<LedgerTransaction>())
