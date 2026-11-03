@@ -19,14 +19,14 @@ final class SimpleLedgerUITests: XCTestCase {
         let input = app.descendants(matching: .any)["transactionInput"]
         let save = app.buttons["rawEntrySave"]
         let success = app.descendants(matching: .any)["rawEntrySaveSuccess"]
-        let memo = "Stage09-\(UUID().uuidString) lunch 5.80"
+        let memo = "Stage10-\(UUID().uuidString)\n今天午饭5块8，原文保留。"
         XCTAssertTrue(input.waitForExistence(timeout: 5))
         XCTAssertEqual(input.placeholderValue, "例如：今天中午吃蛋包饭花了5块8")
         XCTAssertEqual(save.label, "保存记录")
         XCTAssertFalse(save.isEnabled)
 
         // Two independent entries may contain identical text. The first double
-        // tap must still create only one entry; disk verification checks the total.
+        // tap must still create only one entry; history checks the exact total.
         for index in 0..<2 {
             input.tap()
             input.typeText(memo)
@@ -46,19 +46,41 @@ final class SimpleLedgerUITests: XCTestCase {
             XCTAssertFalse(app.alerts["无法保存"].exists)
         }
 
-        print("Stage09 UI persistence marker: \(memo)")
+        print("Stage10 UI persistence marker: \(memo)")
+        openRawEntryHistory(app)
+        let filter = app.segmentedControls["rawEntryHistoryFilter"]
+        XCTAssertTrue(filter.buttons["未转录"].isSelected)
+        let historyRows = rawEntryRows(app, containing: memo)
+        XCTAssertTrue(historyRows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(historyRows.count, 2)
+        let originalLabels = historyRows.allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(originalLabels.allSatisfy { $0.contains(memo) && $0.contains("未转录") })
+        XCTAssertFalse(app.buttons["AI 转录"].exists)
+        filter.buttons["已转录"].tap()
+        XCTAssertEqual(rawEntryRows(app, containing: memo).count, 0)
+        filter.buttons["未转录"].tap()
+        XCTAssertEqual(historyRows.allElementsBoundByIndex.map(\.label), originalLabels)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
         app.navigationBars.buttons["账本"].tap()
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
         XCTAssertEqual(savedRows(app, containing: memo).count, 0)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openRawEntryHistory(app)
+        XCTAssertEqual(historyRows.allElementsBoundByIndex.map(\.label), originalLabels)
+
         app.terminate()
         app.launch()
         XCTAssertTrue(input.waitForExistence(timeout: 5))
         XCTAssertFalse(save.isEnabled)
+        openRawEntryHistory(app)
+        XCTAssertTrue(filter.buttons["未转录"].isSelected)
+        XCTAssertTrue(historyRows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(historyRows.allElementsBoundByIndex.map(\.label), originalLabels)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons["账本"].tap()
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
         XCTAssertEqual(savedRows(app, containing: memo).count, 0)
-        // RawEntry has no history UI yet. Restart persistence is checked through
-        // the store, rather than treating this navigation check as evidence.
     }
 
     @MainActor
@@ -85,12 +107,14 @@ final class SimpleLedgerUITests: XCTestCase {
         input.typeText("交通 2.00")
         app.buttons["完成"].tap()
 
-        for title in ["账本", "账户", "设置"] {
+        for title in ["历史记录", "账本", "账户", "设置"] {
             app.navigationBars.buttons[title].tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 3))
             if title == "账本" {
                 XCTAssertTrue(app.descendants(matching: .any)["ledgerList"].exists
                               || app.descendants(matching: .any)["ledgerEmptyState"].exists)
+            } else if title == "历史记录" {
+                XCTAssertTrue(app.segmentedControls["rawEntryHistoryFilter"].buttons["未转录"].isSelected)
             } else {
                 XCTAssertTrue(app.staticTexts["\(title)功能将在后续阶段开放。"].exists)
             }
@@ -98,6 +122,22 @@ final class SimpleLedgerUITests: XCTestCase {
             XCTAssertTrue(input.waitForExistence(timeout: 3))
             XCTAssertEqual(input.value as? String, "交通 2.00")
         }
+    }
+
+    @MainActor
+    func testRawEntryHistoryEmptyTabsUseIsolatedStore() {
+        let app = launchApp(extraArguments: ["-stage07-empty-ledger-test"])
+        openRawEntryHistory(app)
+        let filter = app.segmentedControls["rawEntryHistoryFilter"]
+        XCTAssertTrue(filter.buttons["未转录"].isSelected)
+        XCTAssertTrue(app.staticTexts["暂无未转录记录"].waitForExistence(timeout: 3))
+        filter.buttons["已转录"].tap()
+        XCTAssertTrue(filter.buttons["已转录"].isSelected)
+        XCTAssertTrue(app.staticTexts["暂无已转录记录"].waitForExistence(timeout: 3))
+        filter.buttons["未转录"].tap()
+        XCTAssertTrue(app.staticTexts["暂无未转录记录"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "rawEntryHistoryRow").count, 0)
+        XCTAssertFalse(app.buttons["AI 转录"].exists)
     }
 
     @MainActor
@@ -261,6 +301,19 @@ final class SimpleLedgerUITests: XCTestCase {
         app.launch()
         openSavedRecords(app)
         XCTAssertEqual(savedRows(app, containing: description).count, 0)
+    }
+
+    @MainActor
+    private func openRawEntryHistory(_ app: XCUIApplication) {
+        app.navigationBars.buttons["历史记录"].tap()
+        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls["rawEntryHistoryFilter"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func rawEntryRows(_ app: XCUIApplication, containing text: String) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(identifier: "rawEntryHistoryRow")
+            .matching(NSPredicate(format: "label CONTAINS %@", text))
     }
 
     @MainActor

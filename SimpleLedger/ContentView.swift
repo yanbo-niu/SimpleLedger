@@ -27,6 +27,8 @@ struct ContentView: View {
                 }
                 .navigationDestination(for: AppDestination.self) { destination in
                     switch destination {
+                    case .history:
+                        RawEntryHistoryView()
                     case .ledger:
                         LedgerView()
                     case .accounts, .settings:
