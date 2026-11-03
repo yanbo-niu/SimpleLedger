@@ -8,7 +8,7 @@ struct RawEntryRelationshipMigrationTests {
     private func container(at url: URL, legacy: Bool = false) throws -> ModelContainer {
         let schema = legacy
             ? Schema([Item.self, Stage11StoredModels.LedgerTransaction.self, Stage11StoredModels.RawEntry.self])
-            : Schema([Item.self, LedgerTransaction.self, RawEntry.self])
+            : Schema([Item.self, LedgerTransaction.self, RawEntry.self, SGDAccount.self])
         return try ModelContainer(for: schema, configurations: [
             ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         ])
@@ -73,6 +73,7 @@ struct RawEntryRelationshipMigrationTests {
             let originals = try reader.fetch(FetchDescriptor<RawEntry>())
             #expect(transactions.count == transactionIDs.count)
             #expect(originals.count == rawIDs.count)
+            #expect(try reader.fetchCount(FetchDescriptor<SGDAccount>()) == 0)
             #expect(try reader.fetch(FetchDescriptor<Item>()).map(\.timestamp) == [created])
             for index in transactionIDs.indices {
                 let transaction = try #require(transactions.first { $0.id == transactionIDs[index] })

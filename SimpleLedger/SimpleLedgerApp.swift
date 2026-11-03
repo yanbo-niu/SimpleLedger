@@ -16,6 +16,7 @@ struct SimpleLedgerApp: App {
             Item.self,
             LedgerTransaction.self,
             RawEntry.self,
+            SGDAccount.self,
         ])
         // Empty-state UI verification uses the same schema without touching the
         // user's on-disk store. This launch option is absent from release builds.
