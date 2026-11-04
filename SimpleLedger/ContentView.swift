@@ -34,7 +34,7 @@ struct ContentView: View {
                     case .accounts:
                         AccountsView()
                     case .settings:
-                        DestinationPlaceholderView(destination: destination)
+                        OpenAISettingsView()
                     }
                 }
         }

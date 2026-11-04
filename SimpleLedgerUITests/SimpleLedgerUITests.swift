@@ -118,7 +118,7 @@ final class SimpleLedgerUITests: XCTestCase {
             } else if title == "账户" {
                 XCTAssertTrue(app.buttons["accountAdd"].exists)
             } else {
-                XCTAssertTrue(app.staticTexts["\(title)功能将在后续阶段开放。"].exists)
+                XCTAssertTrue(app.buttons["openAISettingsSave"].exists)
             }
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(input.waitForExistence(timeout: 3))

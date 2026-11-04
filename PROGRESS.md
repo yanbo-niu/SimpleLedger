@@ -4,17 +4,17 @@
 
 ## 当前授权与状态
 
-- 当前请求：用户明确授权 **仅 Stage 19（年度／自定义时间范围汇总）**，并同意“日期与汇总测试 → 原生界面 → 验证、文档与提交”三个内部批次连续完成，允许超过 5–10 分钟。三份根文档已完整阅读，Stage 18 源码、测试与历史日志已核实；基线 `a96e3f3`，初始工作区干净。
+- 当前请求：用户明确授权 **仅 Stage 20（OpenAI API 配置）**，并同意“安全配置与界面 → 连接测试与自动测试 → 验证、文档和提交”三个内部批次连续完成，允许超过 5–10 分钟。三份根文档已完整阅读；Stage 19 源码、测试及历史日志核实完成，基线 `61c66f9`，初始工作区干净。
 - 权威规范：根目录 `PROJECT_PLAN.txt` Version 4.0／29 阶段。主计划状态保留修订时快照，实际进度以本文件及源码为准；本次不改写主计划。
-- **Stage 19 已完成并停止。下一未完成阶段：Stage 20；下一已批准阶段：无。Stage 20–29 未获授权。**
-- Stage 18 历史证据：应用构建成功，167 项单元／持久化（23 组）与 2 项汇总 UI 通过；本次已核对 `/tmp/SimpleLedger-Stage18-final-build.log` 与 `tests.log`，不将历史通过冒充 Stage 19 验证。
-- Stage 19 应用和测试构建成功；**178 项单元／持久化（24 组）及最终 3 项汇总 UI 全部通过**。截图复核后补强 UI 范围选中断言并重跑通过，详见阶段记录。隔离测试后，原有 11 笔交易、9 条原文、0 个账户、0 条 Item 的逐行摘要与测试前一致。
-- 保留 Stage 01–18 实现和验证历史。仅扩展汇总日期边界、个人笔数及原生界面；不改数据库 schema、迁移或余额引擎，不重建项目或数据。
+- **Stage 20 已完成并停止。下一未完成阶段：Stage 21；下一已批准阶段：无。Stage 21–29 未获授权。**
+- Stage 19 历史证据已核实：应用及测试构建成功，178 项单元／持久化（24 组）和最终 3 项汇总 UI 全部通过；原库逐行摘要不变。此为上一阶段历史结果，不冒充 Stage 20 验证。
+- Stage 20 已完成 Keychain、原生设置页及只查询模型元数据的主动连接测试。应用／测试构建成功，**207 项单元／持久化（27 组）及 4 项相关 UI 最终全部通过**；首次新增编译问题和 UI 定位失败已修正，历史保留见阶段记录。源码／日志秘密检查通过，原库逐行摘要不变；没有使用真实 API Key 进行线上验证。
+- 保留 Stage 01–19 实现、历史与数据。无持久模型、数据库 schema、迁移、余额核算或生产容器改动。
 
 ## 新会话交接：现状与新版要求
 
 - 现有项目：`SimpleLedger.xcodeproj`；应用在 `SimpleLedger/`，包括 `Models/`、`Transactions/`、`Features/Home/`、`Features/Transactions/`、`Features/Ledger/` 和 `Navigation/`。单元／持久化测试在 `SimpleLedgerTests/`，UI 测试在 `SimpleLedgerUITests/`。继续使用现有项目、配置和本地 SwiftData 容器。
-- Stage 01–14 已验证完成的范围包括：手动正式交易新增／编辑／删除、按新加坡日期分组的账本、独立 RawEntry／首页保存／两类历史／原文多选删除、来源关联与单侧删除安全、SGDAccount 及账户管理界面。模板 Item、交易、RawEntry 和账户仍共用原本地容器。Stage 15 两层财务结构、保守迁移、确定性核算和普通收支界面接入已完成，该阶段单元／持久化及全部 UI 回归通过；Stage 18 已加入账本内每日／月度数值汇总，Stage 19 已扩展年度／含首尾自定义范围、收入及个人总笔数；设置仍为占位页，尚无 AI 或导出。
+- Stage 01–14 已验证完成的范围包括：手动正式交易新增／编辑／删除、按新加坡日期分组的账本、独立 RawEntry／首页保存／两类历史／原文多选删除、来源关联与单侧删除安全、SGDAccount 及账户管理界面。模板 Item、交易、RawEntry 和账户仍共用原本地容器。Stage 15 两层财务结构、保守迁移、确定性核算和普通收支界面接入已完成，该阶段单元／持久化及全部 UI 回归通过；Stage 18 已加入账本内每日／月度数值汇总，Stage 19 已扩展年度／含首尾自定义范围、收入及个人总笔数；Stage 20 已提供安全 OpenAI 配置、模型选择与手动连接测试，尚无 AI 转录或导出。
 - 财务存储保留旧 `amountCents/type/sourceAccountID/destinationAccountID`，新增可空有符号 `actualAmountCents`、最多两组账户 UUID／有符号分、可选支付方式、财务版本／有效状态／复核原因。`nil actual` 表示尚未确定，不等于 0。`FinancialEngine` 独立计算余额及个人总收入／支出／净额；`FinancialLedgerReader` 只读已持久化正式账目，排除未确认／待复核数据，不改初始余额，不以旧类型或变动合计代替 actual。Stage 18 已实现日／月／前一自然日计算和一级分类界面，Stage 19 已完成整年／含首尾自定义范围及统一半开日期判断；实际原文／候选未完成状态查询仍待 Stage 22–24 接入。
 - 普通手动收支保存时写入两层值，明确选择账户默认同额，未指定／人民币消费没有 SGD 账户变动；保存是手动确认。Stage 16 在共用表单加入“资金往来”及可展开编辑的账户变化，支持非个人 SGD 收付、守恒双账户转账、余额调整和部分承担；账户行左滑可记录调整。账本显示 actual、各独立账户变化及复核提示，余额从现存有效记录重新计算。未增加生活场景子类型、RMB 账户或换汇。
 - 旧明确普通手动交易一次迁移为有效两层记录；旧未知／双向／异常方向账户、无效金额／分类、特殊类型及无法证明确认的 AI 状态保留原字段并标待复核。重复启动不重新推断或追加影响。旧复杂引用在普通编辑时默认保留，用户明确选择才能替换；已有有效独立金额记录现在可分别编辑实际个人金额与账户变化，默认保留独立值，不强制改为同额。旧特殊记录财务含义未定时仍不自动解释或批准；未解决记录在账户页明确提示未计入。
@@ -96,11 +96,12 @@
 | Stage 16 | `d0f4178` | `Add Stage 16 special financial entries and independent account movements` |
 | Stage 17 | `3cba29e` | `Verify Stage 17 financial integrity and protect uncertain stored values` |
 | Stage 18 | `a96e3f3` | `Add Stage 18 deterministic daily and monthly financial summaries` |
-| Stage 19 | 本次提交，哈希见完成报告 | `Add Stage 19 yearly and inclusive custom-date summaries` |
+| Stage 19 | `61c66f9` | `Add Stage 19 yearly and inclusive custom-date summaries` |
+| Stage 20 | 本次提交，哈希见完成报告 | `Add Stage 20 secure OpenAI settings and connection testing` |
 
 ## Version 4.0 的 29 个阶段（对应 PROJECT_PLAN.txt 第十三节）
 
-状态“已完成”表示已有实现及相应历史验证，不代表后续阶段已获批准。Stage 01–12、Stage 13 账户模型范围、Stage 14 账户界面范围及 Stage 15–19 已完成；Stage 20–29 的验收内容仍是未获授权的未来目标。详细要求以 `PROJECT_PLAN.txt` 为准；本次内部三个批次均属 Stage 19，不扩展为后续阶段授权。
+状态“已完成”表示已有实现及相应历史验证，不代表后续阶段已获批准。Stage 01–12、Stage 13 账户模型范围、Stage 14 账户界面范围及 Stage 15–20 已完成；Stage 21–29 的验收内容仍是未获授权的未来目标。详细要求以 `PROJECT_PLAN.txt` 为准；本次内部三个批次均属 Stage 20，不扩展为后续阶段授权。
 
 | 阶段 | 范围及验收目标 | 状态 | 实际构建 / 测试结果 |
 | --- | --- | --- | --- |
@@ -123,7 +124,7 @@
 | 17 | 财务专项测试：普通收支/未指定/人民币/非个人/转账/部分承担、编辑删除、改名重分配/方式切换、溢出/重复余额防护、旧 schema 升级；核算仅接收有效正式交易，候选实际隔离测试留待 22–24/29 | 已完成（2026-11-04） | 最终模拟器构建／测试构建成功；151 项单元／持久化通过，5 项不同的财务 UI 最终通过；两处异常数据边界先失败后修复，保留 UI 输入失败／补跑记录；原数据摘要不变 |
 | 18 | 新加坡自然日/月汇总、昨日已批准个人支出笔数与总额；人民币/未指定计入，actual=0 和未批准排除，零笔/历史增改删刷新；不排通知 | 已完成（2026-11-04） | 最终应用及测试构建成功；167 项单元／持久化及 2 项汇总 UI 全通过，新增 16 项测试；独立差异／截图审查通过，原数据摘要不变 |
 | 19 | 年汇总、含端点日期筛选、昨日/未来未完成查询共用半开边界；按实际个人金额及分类、支出/收入/个人总笔数汇总；候选状态待 22–24 接入，无图表/通知 | 已完成（2026-11-04） | 应用及测试构建成功；178 项单元／持久化及最终 3 项汇总 UI 通过，新增 11 项测试；截图发现测试定位不足后补强选中断言重跑通过，原数据摘要不变 |
-| 20 | OpenAI 设置、Keychain、可配置模型 ID、连接测试；Key 不硬编码或记录日志，失败提示明确 | 未开始 | 未运行 |
+| 20 | OpenAI 设置、Keychain、可配置模型 ID、连接测试；Key 不硬编码或记录日志，失败提示明确 | 已完成（2026-11-04） | 模拟器应用／测试构建成功；207 项单元／持久化及 4 项相关 UI 最终通过，新增 29 项安全测试；源码／应用日志检查和原库摘要核对通过，真实 API／真机未测 |
 | 21 | 完整语义/长文多笔候选解析，按原文创建时间解释日期；提供真实账户 ID/名称/类型，唯一银行且明确卡付可匹配，未说明留空、模糊数字不编造；不使用固定关键词触发表，不发布交易 | 未开始 | 未运行 |
 | 22 | 用户主动单条/批量转录，候选组本地持久化/来源状态/基本防重、三分区与原文删除安全；重启保留，待补充可保存但不入账，不影响余额/汇总/CSV，无批准发布入口 | 未开始 | 未运行 |
 | 23 | 全部候选逐笔编辑日期/类别/描述/actual/账户变化/支付方式，删除错误项、添加遗漏项；用户明确批准整组才一致发布，取消仍待确认，重要歧义解决、首次发布即幂等且不留半组账目 | 未开始 | 未运行 |
@@ -133,6 +134,52 @@
 | 27 | 正式账本多选批量删除及二次确认；只删选中交易，原文不受影响，余额与汇总更新 | 未开始 | 未运行 |
 | 28 | 可选每日支出本地通知：默认新加坡 08:00、改时/停用/权限、每日最多一次且不提前；昨日未完成优先提醒，否则已批准支出笔数/金额；不保证定点后台重算，必要时通用提醒与应用内实时摘要 | 未开始 | 未运行 |
 | 29 | 原文→三分区→语义长文 AI→候选持久化/编辑增删→明确批准→两层核算→昨日汇总/通知→CSV/安全删除端到端回归；幂等/恢复、Stage 01–11 数据迁移、界面及 iPhone 交付，未实测如实记录 | 未开始 | 未运行 |
+
+## Stage 20：OpenAI API 配置、Keychain 与连接测试（已完成）
+
+- 日期：2026-11-04（Asia/Singapore）。用户仅授权 Stage 20，并同意三个内部批次连续完成及超过时间指南。完整阅读根三份文档后核实 Stage 19 源码、11 项新增测试、最终 UI 选中断言、历史构建／178 项单元和最终 3 项 UI 日志；基线 `61c66f9ac2a82440abb09b2d926fa458310d2429`，初始工作区干净。
+
+### 实际实现与安全边界
+
+- 原“设置”占位页改为原生 Form：SecureField 输入 API Key、只显示已保存／未配置状态、模型选择、保存设置、手动测试及确认移除密钥。已存密钥不回填或展示；留空保存保留原密钥，替换成功后清空输入，失败保留草稿。离开设置或应用不再活跃时清空未保存密钥并取消测试；移除密钥不删除财务数据。
+- Keychain 使用精确 service/account 的 generic password，`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`、`kSecAttrSynchronizable=false`。先更新、仅不存在时新增，不以先删后存替换；读／写／删失败不假报成功。状态检查不请求密钥数据。非空、ASCII、无内嵌空白／控制字符、最多 1024 字节校验；不以固定前缀代替服务鉴权。
+- 普通 UserDefaults 只保存白名单模型 ID：默认 `gpt-5.4-mini`，可选 `gpt-5.4`。模型使用选择器，非法旧偏好不显示／不发出，需重新保存有效选择；不允许把误填密钥当作模型字符串持久化或放进 URL。未建立普通文件、数据库字段、日志或导出中的凭据副本。
+- 只有主动点击“测试连接”才读取已保存密钥，向固定 `https://api.openai.com/v1/models/{model}` 发送 GET 和 Authorization。无请求正文、不生成内容、不读取 RawEntry／交易／账户／余额。必须先保存变更，禁止重复并发测试；支持取消，任务标识抑制取消后晚到结果，不自动重试或在后台／联网恢复后调用。
+- URLSession 为 ephemeral，禁用缓存、Cookie 和凭据存储，20 秒请求／30 秒资源超时，不等待网络恢复，拒绝所有重定向。仅 200 且返回 object=model、ID 与所选一致才成功；401／403／404／429／5xx、超时、断网、异常响应及取消均映射固定中文，不展示或记录响应正文／底层 error／请求头。
+- 成功仅表示鉴权及模型元数据可访问，不宣称生成权限、API 额度或转录已验证。没有解析、候选、批准、自动转录、CSV 或通知；SwiftData 四实体、schema、存储位置、迁移、核算、CloudKit 关闭配置均保持不变。无后端、ATS 例外、后台模式或 Keychain Sharing。
+- 官方依据（2026-11-04 核对）：[OpenAI 模型查询](https://developers.openai.com/api/reference/resources/models/methods/retrieve)、[GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)、[GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4)、[Apple 本机解锁 Keychain 保护](https://developer.apple.com/documentation/security/ksecattraccessiblewhenunlockedthisdeviceonly)。模型可用性还取决于用户项目权限，连接失败不会改动本地记账数据。
+
+### 变更文件
+
+- `SimpleLedger/Settings/APIKeyStore.swift`：安全存储与可注入失败边界。
+- `SimpleLedger/Settings/OpenAIConnectionTester.swift`：模型元数据连接、请求／响应校验和脱敏错误。
+- `SimpleLedger/Settings/OpenAISettings.swift`：设置状态、凭据／模型保存、明确测试与取消；Debug UI 隔离需同时指定测试参数与有效 UUID，Release 排除。
+- `SimpleLedger/Features/Settings/OpenAISettingsView.swift`、`SimpleLedger/ContentView.swift`：原生界面及原路由替换。
+- `SimpleLedgerTests/APIKeyStoreTests.swift`、`OpenAIConnectionTests.swift`、`OpenAISettingsTests.swift`：分别新增 8／11／10 项测试。
+- `SimpleLedgerUITests/OpenAISettingsUITests.swift`：2 项新 UI；`SimpleLedgerUITests.swift`：原导航断言改为实际设置页。
+- `PROGRESS.md`、`AGENTS.md`：实际完成、证据、Stage 19 提交引用与下一授权。主计划和 Xcode 配置无最终差异。
+
+### 验证与限制
+
+- Xcode 27.2（27B52）、现有 SimpleLedger scheme、Debug、iPhone 18 Pro／iOS 27.2。独立应用 **BUILD SUCCEEDED**；测试构建 **TEST BUILD SUCCEEDED**。首次新增 Keychain 默认参数触发 actor 隔离编译错误，改为在初始化主体构造后通过；未把失败构建记为通过。
+- **207 项单元／持久化（27 组，原 178＋新 29）全部通过，0 失败**。包含真实模拟器 Keychain 新增／覆盖／重开／删除／命名空间隔离／访问与同步属性、失败不删旧凭据、只存模型、失败保留草稿／重试、缺失或非法凭据、未保存配置拒测、成功／取消／晚到结果、请求无正文、模型白名单、200 身份校验、HTTP／网络／恶意错误脱敏、无缓存和全部重定向阻断。
+- **4 项相关 UI 最终通过**：新设置 2 项（54.942／72.790 秒）及既有首页导航保留输入、原文保存／历史／重启不入账 2 项。首轮新设置测试在系统合并 LabeledContent 的状态行精确文本定位失败；改为专属状态节点并等待其 label/value 包含准确状态，重新编译后仅补跑这 2 项，0 失败、**TEST EXECUTE SUCCEEDED**。生产实现未因该失败改动；原有 2 项与单元结果仍有效，不将首轮整体失败记为全通过。
+- UI 验证密钥保存后输入清空、模型保存／重启、替换、移除取消／确认／重启、未保存密钥离开丢弃、留空保留密钥、缺凭据和断网中文提示。导出并实际查看保存／断网两张截图，中文布局完整，未展示密钥。未进行真机、大字体、真实锁屏 Keychain 可用性、真实网络断开或真实 API 线上成功／失败测试；网络响应使用注入、UI 使用固定离线测试器，没有使用或要求用户提供真实密钥。
+- 单元宿主使用 `-stage07-empty-ledger-test`，UI 设置使用独立 UUID Keychain／偏好和内存账本，旧首页 UI 沿用独立磁盘库。真实模拟器库测试前后只读逐行摘要一致：**11 笔交易、9 条 RawEntry、0 个账户、0 条 Item**；没有卸载／清空／替换真实数据库。
+- 安全检查：新生产设置代码无 print／NSLog／Logger 等输出、无 SwiftData 或普通文件写入，唯一普通偏好写入为受支持模型 ID；全仓源文件／文档／测试及最终改动检查未发现真实密钥格式。采集本轮应用日志检查 OpenAI key 格式、Bearer 凭据和 Authorization 头，无匹配。测试只使用运行时假凭据；此检查不等同于真实线上日志全场景保证，未来网络／导出阶段仍须保持该边界。
+- 独立生产／测试审查和 `git diff --check` 通过。构建工具移除的 `zh-Hans` 声明已原位恢复；iPhone、简体中文配置保持，无 ATS 或后台扩展。保留历史 UI-01、Debug 原文删除 actor 隔离和 App Intents 元数据跳过警告，不扩展修复。
+- 证据前缀 `/tmp/SimpleLedger-Stage20-`：`test-build.log`（首次失败）、`test-build-retry.log`、`tests.log`／`tests.xcresult`（207 单元通过、2 旧 UI 通过、2 新 UI 失败）、`ui-build.log`、`ui-retry.log`／`ui-retry.xcresult`（2 新 UI 通过）、`build.log`、`attachments/`、`app.log`、`data-before.json`／`data-after.json`。临时证据可能被系统清理。
+- 复现：`xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build-for-testing`；生成 `.xctestrun` 的 SimpleLedgerTests `CommandLineArguments` 设为 `[-stage07-empty-ledger-test]`，再 `test-without-building -parallel-testing-enabled NO -only-testing:SimpleLedgerTests -only-testing:SimpleLedgerUITests/OpenAISettingsUITests`，另选既有两项导航／保存 UI。本轮配置 `/tmp/SimpleLedger-Stage20-DerivedData/Build/Products/Stage20-Isolated.xctestrun`。
+
+### 手动验收与交接
+
+1. 首页→设置，未配置时点击测试应提示先保存 API Key。自行在应用中输入自己的密钥，选择受支持模型并保存；确认“已安全保存”、输入清空，保存本身不联网。不要把真实密钥发到聊天或日志。
+2. 点击测试，检查成功或对应中文错误。此测试只验证模型访问；受限 Key 需要模型读取权限，不能据此认定生成权限或额度可用。缺网络、密钥失效或模型无权限均不影响本地记账。
+3. 修改模型或输入替换密钥后，先保存再测试；留空保存保留旧密钥。重启应保留密钥状态和模型、不回显密钥。未保存密钥离开设置后清空；测试中可取消，离开也取消，不后台重试。
+4. 移除密钥先取消确认，再确认移除，重启后为未配置；原文、账本和账户仍在。首页保存原文只保存本机，不产生任何 AI 请求或正式交易。
+5. 测试结束仅移除自己的测试密钥／数据，不清空数据库。Stage 21 解析、22–24 候选／批准及以后阶段仍未获批。
+
+- 本地提交说明：`Add Stage 20 secure OpenAI settings and connection testing`；仅提交本阶段文件，实际哈希在完成报告给出，后续补齐引用；不推送、不改写历史。**Stage 20 已完成并停止；下一未完成 Stage 21，下一已批准无。**
 
 ## Stage 19：年度／自定义时间范围汇总（已完成）
 
@@ -993,7 +1040,7 @@ xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration D
 - 构建产生 App Intents 元数据提取跳过警告，原因是项目未依赖 `AppIntents.framework`；本应用当前没有相关功能，构建成功。
 - 当前最低 iOS 版本仍为项目原有的 27.2；部署兼容性与真机说明留待 Version 4.0 的 Stage 29 获批后检查（旧计划为 Stage 28）。
 - 当前 `Item` 仍作为模板模型保留；Stage 04 的正式交易模型用于手动保存／编辑／删除，Stage 08–09 的 RawEntry 用于首页原文保存。只有成功点击“保存记录”的原文才持久化，未提交草稿仍仅在内存。Stage 10 历史、Stage 11 原文多选删除、Stage 12 关联维护及 Stage 13 账户模型已完成；Stage 14 本次账户界面范围已完成，验证见本阶段记录。
-- 手动收支保存、Stage 06 编辑／删除、Stage 07 分组账本以及 Stage 08–11 RawEntry 已完成相应历史验证。Stage 15 两层字段、账户计算及普通收支迁移已完成本次构建／单元／持久化／UI 验证；Stage 18 日／月分类汇总和昨日已批准数值、Stage 19 年度／含端点自定义范围已完成，见各阶段记录；API、Keychain、三分区／候选持久化／全量批准、昨日未完成判断、CSV、正式账本批量管理及每日通知仍未实现／未验证。XLSX 要求已废止，不是待开发功能。
+- 手动收支保存、Stage 06 编辑／删除、Stage 07 分组账本以及 Stage 08–11 RawEntry 已完成相应历史验证。Stage 15 两层字段、账户计算及普通收支迁移已完成本次构建／单元／持久化／UI 验证；Stage 18 日／月分类汇总和昨日已批准数值、Stage 19 年度／含端点自定义范围已完成，见各阶段记录；Stage 20 API 配置／Keychain／连接测试已完成（真实线上 API 未测）；三分区／候选持久化／全量批准、昨日未完成判断、CSV、正式账本批量管理及每日通知仍未实现／未验证。XLSX 要求已废止，不是待开发功能。
 - Stage 08 的两项首页／导航 UI 回归再次出现 UI-01，见 `/tmp/SimpleLedger-Stage08-tests.log` 第 291、387 行；测试通过，未修改或宣称修复历史布局问题。Stage 08 当时未提供 RawEntry UI，Stage 09 加入首页保存；Stage 10 已完成历史查看，Stage 12 已补关联维护；仍无实际 AI 转录/候选批准流程。
 - Stage 09 的 UI 测试仍出现 UI-01，全部通过；实际断网、真机、真实磁盘故障及账户余额验证的限制见 Stage 09 记录。
 - Stage 10 所选 15 项单元／持久化及 4 项 UI 最终通过；中断后的补跑及仍保留的 UI-01、长文本视觉／大字体／真机未测范围见本阶段完成记录。
@@ -1003,7 +1050,7 @@ xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration D
 1. 在 Xcode 打开现有 `SimpleLedger.xcodeproj`，选择 `SimpleLedger` scheme 和 iPhone 模拟器，按 `⌘R`。
 2. 确认首页为“简记”，输入区显示“例如：今天中午吃蛋包饭花了5块8”。
 3. 输入一句话，点击“完成”收起键盘，再点击“保存记录”；确认原文已保存但尚未入账，输入清空。空白输入不能保存。
-4. 进入“历史记录”查看原文与新加坡创建时间，默认未转录，切换两类后重开应用确认保留；“账本”仍是正式分组交易，账户页可管理 SGD 账户，设置仍为占位页面。四个入口往返均保留未提交草稿。
+4. 进入“历史记录”查看原文与新加坡创建时间，默认未转录，切换两类后重开应用确认保留；“账本”仍是正式分组交易，账户页可管理 SGD 账户，设置可配置 API Key／模型并手动测试连接。四个入口往返均保留首页未提交草稿，未保存的密钥草稿离开设置即清空。
 5. 可在 Xcode 测试导航器运行 `SimpleLedgerUITests`；历史保存/切换/重启和隔离空态、原空白拒绝/导航/手动记账/编辑删除及 Stage 11 原文批量删除测试均保留。各阶段实际运行范围见对应记录，Stage 12 运行了两项原文删除 UI 回归；Stage 13 无界面改动，当次未运行 UI；Stage 14 新增账户 UI 验证见本阶段记录。
 
 ## 文档维护记录
@@ -1037,3 +1084,5 @@ xcodebuild -project SimpleLedger.xcodeproj -scheme SimpleLedger -configuration D
 - 2026-11-04：仅 Stage 18 获批并完成，用户同意三个内部批次连续执行。先核实 Stage 17 提交、历史通过记录及两处财务修复，未发现严重未解决缺陷；新增固定新加坡日／月／前一日计算、一级分类／支出笔数及极简汇总页。最终构建、167 项单元／持久化和 2 项汇总 UI 全通过，原有数据逐行摘要不变；补齐 Stage 17 提交 `3cba29e`，同步 AGENTS，保留主计划及历史。提交说明 `Add Stage 18 deterministic daily and monthly financial summaries`；下一未完成 Stage 19，下一已批准无，停止。
 
 - 2026-11-04：仅 Stage 19 获批，用户同意三个内部批次连续完成。核实 Stage 18 提交与历史验证后扩展固定新加坡整年／含首尾自定义日期、收入／个人总笔数及共用半开边界，账户核算和持久模型不变。构建与 178 项单元／持久化通过；首轮 3 项 UI 通过后截图发现滚动切换断言不足，补强真实选中状态并重跑 3 项全部通过，最终截图核对通过。原 11 笔交易／9 条原文和空账户／Item 摘要不变，补齐 Stage 18 提交 `a96e3f3`。同步 AGENTS，保留主计划和历史；提交说明 `Add Stage 19 yearly and inclusive custom-date summaries`。下一未完成 Stage 20，下一已批准无，停止。
+
+- 2026-11-04：仅 Stage 20 获批，用户同意三个内部批次连续完成。核实 Stage 19 提交 `61c66f9` 与历史通过证据后，完成 Keychain、白名单模型选择、原生设置及仅模型元数据的连接测试。修正首次新增编译错误及两项 UI 定位后，应用／测试构建、207 项单元／持久化及 4 项相关 UI 最终通过；源码／应用日志秘密检查及真实数据摘要核对通过。没有真实 API 密钥／线上验证，不实施转录或后续阶段。同步 AGENTS，保留主计划与历史；提交说明 `Add Stage 20 secure OpenAI settings and connection testing`。下一未完成 Stage 21，下一已批准无，停止。
