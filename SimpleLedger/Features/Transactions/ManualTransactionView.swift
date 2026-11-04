@@ -10,6 +10,8 @@ struct ManualTransactionView: View {
     @State private var errorMessage: String?
     @State private var errorTitle = "无法保存"
     @State private var showsDeleteConfirmation = false
+    @State private var accounts: [AccountSnapshot] = []
+    @State private var accountLoadFailed = false
     @FocusState private var isEditing: Bool
 
     let transactionID: UUID?
@@ -64,6 +66,35 @@ struct ManualTransactionView: View {
                         .accessibilityIdentifier("manualDescription")
                 }
 
+                Section {
+                    Picker("账户", selection: $draft.accountSelection) {
+                        if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil {
+                            Text("保留现有账户").tag(ManualAccountSelection.keepExisting)
+                        }
+                        Text("未指定账户").tag(ManualAccountSelection.unspecified)
+                        ForEach(accounts) { account in
+                            Text("\(account.draft.name) · \(account.draft.type.displayName)")
+                                .tag(ManualAccountSelection.account(account.id))
+                        }
+                    }
+                    .accessibilityIdentifier("manualAccount")
+                    if draft.accountSelection == .keepExisting {
+                        if let id = draft.originalSourceAccountID {
+                            Text("原来源账户：\(accountName(id))")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                        if let id = draft.originalDestinationAccountID {
+                            Text("原目标账户：\(accountName(id))")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    if accountLoadFailed {
+                        Button("账户读取失败，重试", action: loadAccounts)
+                    }
+                } footer: {
+                    Text("账户可留空。当前仅保存账户关联，尚未计算账户余额。")
+                }
+
                 Section("可选信息") {
                     TextField("商户或地点", text: $draft.merchantOrLocation)
                         .focused($isEditing)
@@ -76,7 +107,7 @@ struct ManualTransactionView: View {
 
                 Section {
                     Text(transactionID == nil
-                         ? "交易以新加坡元保存到本机，暂不关联账户。"
+                         ? "交易以新加坡元保存到本机。"
                          : "修改将保存到本机。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -94,6 +125,7 @@ struct ManualTransactionView: View {
             }
             .disabled(operationFinishedOrRunning)
             .scrollDismissesKeyboard(.interactively)
+            .onAppear(perform: loadAccounts)
             .navigationTitle(transactionID == nil ? "手动记账" : "编辑记录")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -111,7 +143,10 @@ struct ManualTransactionView: View {
                     Button("完成") { isEditing = false }
                 }
             }
-            .onChange(of: draft.type) { _, _ in
+            .onChange(of: draft.type) { previousType, _ in
+                draft.moveKnownAccountWhenChangingType(
+                    from: previousType, availableAccountIDs: Set(accounts.map(\.id))
+                )
                 if let category = draft.categories.first {
                     draft.category = category
                 }
@@ -137,6 +172,19 @@ struct ManualTransactionView: View {
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
         .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
+    }
+
+    private func loadAccounts() {
+        do {
+            accounts = try AccountStore.load(in: modelContext.container)
+            accountLoadFailed = false
+        } catch {
+            accountLoadFailed = true
+        }
+    }
+
+    private func accountName(_ id: UUID) -> String {
+        accounts.first { $0.id == id }?.draft.name ?? "原账户不可用（保留关联）"
     }
 
     private func save() {

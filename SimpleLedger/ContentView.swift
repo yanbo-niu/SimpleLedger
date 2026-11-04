@@ -31,7 +31,9 @@ struct ContentView: View {
                         RawEntryHistoryView()
                     case .ledger:
                         LedgerView()
-                    case .accounts, .settings:
+                    case .accounts:
+                        AccountsView()
+                    case .settings:
                         DestinationPlaceholderView(destination: destination)
                     }
                 }
@@ -41,5 +43,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Item.self, LedgerTransaction.self, RawEntry.self], inMemory: true)
+        .modelContainer(for: [Item.self, LedgerTransaction.self, RawEntry.self, SGDAccount.self], inMemory: true)
 }

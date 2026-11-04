@@ -131,5 +131,5 @@ struct HomeView: View {
         HomeView()
             .navigationTitle("简记")
     }
-    .modelContainer(for: [Item.self, LedgerTransaction.self, RawEntry.self], inMemory: true)
+    .modelContainer(for: [Item.self, LedgerTransaction.self, RawEntry.self, SGDAccount.self], inMemory: true)
 }

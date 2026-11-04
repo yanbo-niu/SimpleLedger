@@ -115,6 +115,8 @@ final class SimpleLedgerUITests: XCTestCase {
                               || app.descendants(matching: .any)["ledgerEmptyState"].exists)
             } else if title == "历史记录" {
                 XCTAssertTrue(app.segmentedControls["rawEntryHistoryFilter"].buttons["未转录"].isSelected)
+            } else if title == "账户" {
+                XCTAssertTrue(app.buttons["accountAdd"].exists)
             } else {
                 XCTAssertTrue(app.staticTexts["\(title)功能将在后续阶段开放。"].exists)
             }

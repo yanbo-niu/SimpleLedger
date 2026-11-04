@@ -33,7 +33,12 @@ struct SimpleLedgerApp: App {
         )
 
         do {
-            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            #if DEBUG
+            let configuration = try Stage14UITestSupport.configuration(for: schema) ?? modelConfiguration
+            #else
+            let configuration = modelConfiguration
+            #endif
+            let container = try ModelContainer(for: schema, configurations: [configuration])
             #if DEBUG
             if Stage11UITestSupport.isEnabled {
                 try Stage11UITestSupport.seed(in: container)

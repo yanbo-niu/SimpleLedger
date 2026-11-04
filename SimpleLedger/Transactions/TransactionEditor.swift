@@ -41,6 +41,7 @@ final class TransactionEditor {
             guard transaction.type == .personalExpense || transaction.type == .personalIncome else {
                 throw TransactionEditError.unsupportedType
             }
+            try draft.validateAccountSelection(in: context)
             try draft.apply(to: transaction)
             transaction.modifiedAt = .now
             try persist(context)
