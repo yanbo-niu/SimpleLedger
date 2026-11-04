@@ -10,6 +10,12 @@ struct LedgerView: View {
     @State private var openError: String?
     @State private var selectedEntry: EditingEntry?
     @State private var accountNames: [UUID: String] = [:]
+    @State private var selection = LedgerBatchSelection()
+    @State private var deletionSession: LedgerBatchDeletionSession?
+    @State private var pendingDeletion: LedgerBatchDeletionConfirmation?
+    @State private var showsDeleteConfirmation = false
+    @State private var deleteError: String?
+    @State private var deletionMessage: String?
 
     var title = "账本"
 
@@ -19,7 +25,28 @@ struct LedgerView: View {
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            if selection.isSelecting {
+                HStack {
+                    Text("共 \(records.count) 笔交易")
+                    Spacer()
+                    Text("已选 \(selection.selectedIDs.count) 笔")
+                        .accessibilityIdentifier("ledgerSelectionCount")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                Text("仅可选择已批准交易。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .padding(.horizontal).padding(.bottom, 8)
+            }
+            if let deletionMessage {
+                Text(deletionMessage)
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .padding(.horizontal).padding(.vertical, 8)
+                    .accessibilityIdentifier("ledgerDeletionResult")
+            }
             if loadFailed {
                 ContentUnavailableView {
                     Label("无法读取账本", systemImage: "exclamationmark.triangle")
@@ -36,11 +63,20 @@ struct LedgerView: View {
                 )
                 .accessibilityIdentifier("ledgerEmptyState")
             } else {
-                List {
+                List(selection: Binding(
+                    get: { selection.selectedIDs },
+                    set: { if selection.isSelecting { selection.selectedIDs = $0 } }
+                )) {
                     ForEach(LedgerPresentation.groups(records)) { group in
                         Section {
                             ForEach(group.transactions, id: \.id) { record in
-                                if ManualTransactionDraft.canEditFinancials(record) {
+                                if selection.isSelecting {
+                                    recordSummary(record)
+                                        .accessibilityElement(children: .combine)
+                                        .accessibilityIdentifier("savedTransactionRow")
+                                        .tag(record.id)
+                                        .selectionDisabled(!LedgerBatchDeletionSession.isEligible(record))
+                                } else if ManualTransactionDraft.canEditFinancials(record) {
                                     Button {
                                         openRecord(id: record.id)
                                     } label: {
@@ -63,6 +99,7 @@ struct LedgerView: View {
                         }
                     }
                 }
+                .environment(\.editMode, .constant(selection.isSelecting ? .active : .inactive))
                 .accessibilityIdentifier("ledgerList")
             }
         }
@@ -70,25 +107,51 @@ struct LedgerView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    CSVExportView()
-                } label: {
-                    Text("导出 CSV")
+                if selection.isSelecting {
+                    Button("取消", action: cancelSelection)
+                        .accessibilityIdentifier("ledgerCancelSelection")
+                } else {
+                    Button("选择") {
+                        deletionMessage = nil
+                        selection.begin()
+                    }
+                    .disabled(loadFailed || eligibleIDs.isEmpty)
+                    .accessibilityIdentifier("ledgerSelect")
                 }
-                .accessibilityIdentifier("ledgerCSVExport")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    FinancialSummaryView()
-                } label: {
-                    Text("汇总")
+                if !selection.isSelecting {
+                    NavigationLink {
+                        CSVExportView()
+                    } label: {
+                        Text("导出 CSV")
+                    }
+                    .accessibilityIdentifier("ledgerCSVExport")
                 }
-                .accessibilityIdentifier("ledgerSummary")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                if !selection.isSelecting {
+                    NavigationLink {
+                        FinancialSummaryView()
+                    } label: {
+                        Text("汇总")
+                    }
+                    .accessibilityIdentifier("ledgerSummary")
+                }
+            }
+            ToolbarItem(placement: .bottomBar) {
+                if selection.isSelecting {
+                    Button("删除", role: .destructive, action: prepareDeletion)
+                        .disabled(selection.selectedIDs.isEmpty || loadFailed || pendingDeletion != nil)
+                        .accessibilityIdentifier("ledgerDeleteSelected")
+                }
             }
         }
         .onAppear(perform: loadRecords)
+        .onDisappear(perform: cancelSelection)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { loadRecords() }
+            else { cancelSelection() }
         }
         .sheet(item: $selectedEntry, onDismiss: loadRecords) { entry in
             ManualTransactionView(transactionID: entry.id, draft: entry.draft) { }
@@ -101,6 +164,70 @@ struct LedgerView: View {
         } message: {
             Text(openError ?? "请刷新后重试。")
         }
+        .alert("删除所选交易？", isPresented: $showsDeleteConfirmation, presenting: pendingDeletion) { request in
+            Button("保留全部", role: .cancel, action: cancelConfirmation)
+            Button("确认删除 \(request.count) 笔", role: .destructive) {
+                confirmDeletion(request)
+            }
+            .accessibilityIdentifier("ledgerConfirmDeletion")
+        } message: { request in
+            Text("将永久删除选中的 \(request.count) 笔交易，此操作无法撤销。\n原文、待确认候选和处理结果均保留，账户余额与收支汇总将重新计算。")
+        }
+        .alert("无法删除交易", isPresented: Binding(
+            get: { deleteError != nil },
+            set: { if !$0 { deleteError = nil } }
+        )) {
+            Button("知道了", role: .cancel) { deleteError = nil }
+        } message: {
+            Text(deleteError ?? "请重新选择并确认。")
+        }
+    }
+
+    private var eligibleIDs: Set<UUID> {
+        Set(records.filter { LedgerBatchDeletionSession.isEligible($0) }.map(\.id))
+    }
+
+    private func cancelConfirmation() {
+        deletionSession?.cancel()
+        deletionSession = nil
+        pendingDeletion = nil
+        showsDeleteConfirmation = false
+    }
+
+    private func cancelSelection() {
+        cancelConfirmation()
+        selection.cancel()
+    }
+
+    private func prepareDeletion() {
+        guard selection.isSelecting, !selection.selectedIDs.isEmpty, !loadFailed else { return }
+        cancelConfirmation()
+        do {
+            let session = try LedgerBatchDeletionSession(records: records, selectedIDs: selection.selectedIDs)
+            let request = try session.prepareDeletion(in: modelContext.container)
+            deletionSession = session
+            pendingDeletion = request
+            showsDeleteConfirmation = true
+        } catch {
+            deleteError = (error as? LocalizedError)?.errorDescription ?? "无法读取所选交易，请重新选择。"
+            loadRecords()
+        }
+    }
+
+    private func confirmDeletion(_ request: LedgerBatchDeletionConfirmation) {
+        guard let session = deletionSession, pendingDeletion?.id == request.id else { return }
+        // Remove the UI authorization before the synchronous destructive call.
+        deletionSession = nil
+        pendingDeletion = nil
+        showsDeleteConfirmation = false
+        do {
+            let count = try session.delete(confirmationID: request.id, in: modelContext.container)
+            selection.cancel()
+            deletionMessage = "已删除 \(count) 笔交易。原文、候选及其他交易均保留。"
+        } catch {
+            deleteError = (error as? LocalizedError)?.errorDescription ?? "未能确认删除结果，请重新读取账本核对。"
+        }
+        loadRecords()
     }
 
     private func recordSummary(_ record: LedgerTransaction) -> some View {
@@ -150,6 +277,7 @@ struct LedgerView: View {
     }
 
     private func loadRecords() {
+        cancelConfirmation()
         let context = ModelContext(modelContext.container)
         context.autosaveEnabled = false
         do {
@@ -158,12 +286,15 @@ struct LedgerView: View {
                 ((try? AccountStore.load(in: modelContext.container)) ?? []).map { ($0.id, $0.draft.name) })
             readContext = context
             loadFailed = false
+            selection.reconcile(eligibleIDs: eligibleIDs)
         } catch {
+            selection.cancel()
             loadFailed = true
         }
     }
 
     private func openRecord(id: UUID) {
+        guard !selection.isSelecting else { return }
         do {
             let draft = try LedgerReader.loadDraft(id: id, in: modelContext.container)
             selectedEntry = EditingEntry(id: id, draft: draft)
