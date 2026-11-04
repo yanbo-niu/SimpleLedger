@@ -346,8 +346,12 @@ struct FinancialIntegrationTests {
         #expect(result.expenseCents == 1_000)
         #expect(result.balances[ids[0]] == 8_000)
         edit.amountText = "15"
-        #expect(throws: (any Error).self) { try TransactionEditor().update(id: record.id, draft: edit, in: store) }
-        #expect(try calculation(store) == result)
+        #expect(try TransactionEditor().update(id: record.id, draft: edit, in: store))
+        let updated = try transaction(record.id, in: store)
+        #expect(try updated.readFinancials() == TransactionFinancials(actualAmountCents: -1_500,
+            movements: [.init(accountID: ids[0], deltaCents: -2_000)], paymentMethod: .sgdAccount))
+        #expect(try calculation(store).expenseCents == 1_500)
+        #expect(try calculation(store).balances[ids[0]] == 8_000)
     }
 
     @Test func missingSelectedAccountCannotChangeSavedFinancialValues() throws {

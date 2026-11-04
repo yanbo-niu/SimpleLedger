@@ -9,6 +9,7 @@ struct LedgerView: View {
     @State private var loadFailed = false
     @State private var openError: String?
     @State private var selectedEntry: EditingEntry?
+    @State private var accountNames: [UUID: String] = [:]
 
     var title = "账本"
 
@@ -39,7 +40,7 @@ struct LedgerView: View {
                     ForEach(LedgerPresentation.groups(records)) { group in
                         Section {
                             ForEach(group.transactions, id: \.id) { record in
-                                if record.type == .personalExpense || record.type == .personalIncome {
+                                if ManualTransactionDraft.canEditFinancials(record) {
                                     Button {
                                         openRecord(id: record.id)
                                     } label: {
@@ -106,11 +107,20 @@ struct LedgerView: View {
                         .minimumScaleFactor(0.25)
                 }
             }
-            Text("\(LedgerPresentation.typeName(record.type)) · \(record.category?.displayName ?? "未分类")")
+            Text(record.actualAmountCents == 0
+                 ? "\(LedgerPresentation.typeName(record.type)) · 不计个人收支"
+                 : "\(LedgerPresentation.typeName(record.type)) · \(record.category?.displayName ?? "未分类")")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if let payment = LedgerPresentation.paymentText(for: record) {
                 Text(payment).font(.caption).foregroundStyle(.secondary)
+            }
+            if let values = try? record.readFinancials(),
+               values.actualAmountCents == 0 || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
+                ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
+                    Text("\(accountNames[movement.accountID] ?? "账户不可用") \(LedgerPresentation.signedAmountText(movement.deltaCents))")
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
             }
             if let status = LedgerPresentation.financialStatusText(for: record) {
                 Text(status).font(.caption).foregroundStyle(.orange)
@@ -126,6 +136,8 @@ struct LedgerView: View {
         context.autosaveEnabled = false
         do {
             records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
+            accountNames = Dictionary(uniqueKeysWithValues:
+                ((try? AccountStore.load(in: modelContext.container)) ?? []).map { ($0.id, $0.draft.name) })
             readContext = context
             loadFailed = false
         } catch {

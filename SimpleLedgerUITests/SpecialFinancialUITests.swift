@@ -1,0 +1,335 @@
+import XCTest
+
+/// Stage 16 flows use a separate store per test, retained only for that test's
+/// relaunch checks. No fixture or deletion touches the normal simulator ledger.
+final class SpecialFinancialUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    @MainActor
+    func testNonPersonalPaymentsReceiptsAndAccountAdjustmentSurviveRelaunch() {
+        let app = launchIsolatedApp()
+        openAccounts(app)
+        addAccount(app, name: "Bank A", balance: "100.00")
+        goHome(app)
+
+        beginSpecial(app, description: "Pay for friend")
+        setMovement(app, index: 0, account: "Bank A", amount: "12.00")
+        dismissKeyboard(app)
+        let outgoing = app.switches.matching(identifier: "movementNegative0").firstMatch
+        reveal(app, element: outgoing)
+        XCTAssertEqual(outgoing.value as? String, "0")
+        outgoing.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(app.textFields["movementAmount0"].value as? String, "-12.00")
+        saveNew(app)
+        assertBalances(app, values: ["Bank A": "88.00"])
+
+        beginSpecial(app, description: "Receive SGD give RMB")
+        setMovement(app, index: 0, account: "Bank A", amount: "100.00")
+        saveNew(app)
+        assertBalances(app, values: ["Bank A": "188.00"])
+
+        openAccounts(app)
+        let adjustmentHelp = app.staticTexts["账户行左滑可记录余额调整，不计个人收入或支出。"]
+        XCTAssertTrue(adjustmentHelp.exists && adjustmentHelp.isHittable)
+        let row = account(app, name: "Bank A")
+        row.swipeLeft()
+        let adjust = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "accountAdjust-")).firstMatch
+        XCTAssertTrue(adjust.waitForExistence(timeout: 3))
+        adjust.tap()
+        XCTAssertTrue(app.buttons["manualSave"].waitForExistence(timeout: 3))
+        replace(app, field: app.textFields["manualDescription"], with: "Counted balance adjustment")
+        // This entry must already target Bank A, without changing its opening balance.
+        let chosenAccount = app.buttons.matching(identifier: "movementAccount0").firstMatch
+        reveal(app, element: chosenAccount)
+        XCTAssertTrue(chosenAccount.label.contains("Bank A") || (chosenAccount.value as? String)?.contains("Bank A") == true)
+        replace(app, field: app.textFields["movementAmount0"], with: "5.00")
+        dismissKeyboard(app)
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.navigationBars["账户"].waitForExistence(timeout: 5))
+        XCTAssertTrue(account(app, name: "Bank A").label.contains("初始余额 SGD 100.00"))
+        XCTAssertTrue(account(app, name: "Bank A").label.contains("当前余额 SGD 193.00"))
+        goHome(app)
+
+        app.terminate()
+        app.launch()
+        assertBalances(app, values: ["Bank A": "193.00"])
+        app.navigationBars.buttons["账本"].tap()
+        for name in ["Pay for friend", "Receive SGD give RMB", "Counted balance adjustment"] {
+            let saved = record(app, description: name)
+            XCTAssertTrue(saved.waitForExistence(timeout: 5))
+            XCTAssertTrue(saved.label.contains("S$0.00"), saved.label)
+            XCTAssertFalse(saved.label.contains("-S$0.00"), saved.label)
+            XCTAssertFalse(saved.label.contains("+S$0.00"), saved.label)
+            XCTAssertFalse(saved.label.contains("正餐"), saved.label)
+        }
+    }
+
+    @MainActor
+    func testTransferRequiresConservationAndEditsAndDeletionReplaceBothMovements() {
+        let app = launchIsolatedApp()
+        openAccounts(app)
+        addAccount(app, name: "Bank A", balance: "100.00")
+        addAccount(app, name: "Bank B", balance: "20.00")
+        goHome(app)
+
+        beginSpecial(app, description: "Internal transfer", purpose: "内部转账")
+        setMovement(app, index: 0, account: "Bank A", amount: "-50.00")
+        setMovement(app, index: 1, account: "Bank B", amount: "40.00")
+        dismissKeyboard(app)
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.alerts["无法保存"].waitForExistence(timeout: 3))
+        app.alerts.buttons["知道了"].tap()
+        XCTAssertTrue(app.buttons["manualSave"].exists)
+        replace(app, field: app.textFields["movementAmount1"], with: "50.00")
+        saveNew(app)
+        assertBalances(app, values: ["Bank A": "50.00", "Bank B": "70.00"])
+
+        openRecord(app, description: "Internal transfer")
+        replace(app, field: app.textFields["movementAmount0"], with: "-20.00")
+        replace(app, field: app.textFields["movementAmount1"], with: "20.00")
+        saveEdit(app)
+        assertBalances(app, values: ["Bank A": "80.00", "Bank B": "40.00"])
+        app.terminate()
+        app.launch()
+        assertBalances(app, values: ["Bank A": "80.00", "Bank B": "40.00"])
+
+        openRecord(app, description: "Internal transfer")
+        let delete = app.buttons["deleteTransaction"]
+        reveal(app, element: delete)
+        delete.tap()
+        let confirm = app.buttons.matching(identifier: "confirmDeleteTransaction").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        XCTAssertFalse(record(app, description: "Internal transfer").exists)
+        goHome(app)
+        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "20.00"])
+        app.terminate()
+        app.launch()
+        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "20.00"])
+    }
+
+    @MainActor
+    func testIndependentPersonalAmountKeepsOverrideUntilPaymentMethodChanges() {
+        let app = launchIsolatedApp()
+        openAccounts(app)
+        addAccount(app, name: "Bank A", balance: "100.00")
+        goHome(app)
+
+        openManual(app)
+        replace(app, field: app.textFields["manualAmount"], with: "10.00")
+        replace(app, field: app.textFields["manualDescription"], with: "Shared lunch")
+        choose(app, picker: "manualAccount", option: "Bank A · 银行卡")
+        let disclosure = app.buttons["账户变化"].firstMatch
+        reveal(app, element: disclosure)
+        disclosure.tap()
+        let independent = app.switches.matching(identifier: "customMovements").firstMatch
+        reveal(app, element: independent)
+        independent.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        replace(app, field: app.textFields["movementAmount0"], with: "-20.00")
+        saveNew(app)
+        assertBalances(app, values: ["Bank A": "80.00"])
+
+        openRecord(app, description: "Shared lunch")
+        replace(app, field: app.textFields["manualAmount"], with: "15.00")
+        saveEdit(app)
+        assertBalances(app, values: ["Bank A": "80.00"])
+        openRecord(app, description: "Shared lunch")
+        XCTAssertEqual(app.textFields["manualAmount"].value as? String, "15.00")
+        let delta = app.textFields["movementAmount0"]
+        reveal(app, element: delta)
+        XCTAssertEqual(delta.value as? String, "-20.00")
+        choose(app, picker: "manualAccount", option: "人民币支付", scrollUpFirst: true)
+        saveEdit(app)
+        assertBalances(app, values: ["Bank A": "100.00"])
+
+        openRecord(app, description: "Shared lunch")
+        XCTAssertEqual(app.textFields["manualAmount"].value as? String, "15.00")
+        choose(app, picker: "manualAccount", option: "Bank A · 银行卡")
+        saveEdit(app)
+        assertBalances(app, values: ["Bank A": "85.00"])
+        app.terminate()
+        app.launch()
+        assertBalances(app, values: ["Bank A": "85.00"])
+        app.navigationBars.buttons["账本"].tap()
+        let saved = record(app, description: "Shared lunch")
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        XCTAssertTrue(saved.label.contains("-S$15.00"), saved.label)
+    }
+
+    @MainActor
+    private func launchIsolatedApp() -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG", "-stage14-account-test"]
+        app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func openAccounts(_ app: XCUIApplication) {
+        XCTAssertTrue(app.navigationBars.buttons["账户"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["账户"].tap()
+        XCTAssertTrue(app.buttons["accountAdd"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func account(_ app: XCUIApplication, name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "accountRow-"))
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    @MainActor
+    private func addAccount(_ app: XCUIApplication, name: String, balance: String) {
+        app.buttons["accountAdd"].tap()
+        replace(app, field: app.textFields["accountName"], with: name)
+        replace(app, field: app.textFields["accountInitialBalance"], with: balance)
+        app.buttons["accountSave"].tap()
+        XCTAssertTrue(account(app, name: name).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func goHome(_ app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func assertBalances(_ app: XCUIApplication, values: [String: String]) {
+        openAccounts(app)
+        for (name, amount) in values {
+            let row = account(app, name: name)
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertTrue(row.label.contains("当前余额 SGD \(amount)"), row.label)
+        }
+        goHome(app)
+    }
+
+    @MainActor
+    private func openManual(_ app: XCUIApplication) {
+        let manual = app.buttons["手动记账"]
+        reveal(app, element: manual)
+        manual.tap()
+        XCTAssertTrue(app.buttons["manualSave"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func beginSpecial(_ app: XCUIApplication, description: String, purpose: String = "非个人收付") {
+        openManual(app)
+        app.segmentedControls["manualType"].buttons["资金往来"].tap()
+        if purpose != "非个人收付" { choose(app, picker: "manualPurpose", option: purpose) }
+        replace(app, field: app.textFields["manualDescription"], with: description)
+    }
+
+    @MainActor
+    private func setMovement(_ app: XCUIApplication, index: Int, account: String, amount: String) {
+        choose(app, picker: "movementAccount\(index)", option: "\(account) · 银行卡")
+        replace(app, field: app.textFields["movementAmount\(index)"], with: amount)
+    }
+
+    @MainActor
+    private func choose(_ app: XCUIApplication, picker id: String, option label: String, scrollUpFirst: Bool = false) {
+        dismissKeyboard(app)
+        let picker = app.buttons.matching(identifier: id).firstMatch
+        if scrollUpFirst && !picker.isHittable { app.swipeDown() }
+        reveal(app, element: picker)
+        picker.tap()
+        let option = app.buttons[label].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 3))
+        option.tap()
+    }
+
+    @MainActor
+    private func record(_ app: XCUIApplication, description: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
+            .matching(NSPredicate(format: "label CONTAINS %@", description)).firstMatch
+    }
+
+    @MainActor
+    private func openRecord(_ app: XCUIApplication, description: String) {
+        app.navigationBars.buttons["账本"].tap()
+        let row = record(app, description: description)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.buttons["manualSave"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func saveNew(_ app: XCUIApplication) {
+        dismissKeyboard(app)
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func saveEdit(_ app: XCUIApplication) {
+        dismissKeyboard(app)
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        goHome(app)
+    }
+
+    @MainActor
+    private func dismissKeyboard(_ app: XCUIApplication) {
+        let done = app.buttons["完成"]
+        if done.exists && done.isHittable { done.tap() }
+    }
+
+    @MainActor
+    private func reveal(_ app: XCUIApplication, element: XCUIElement) {
+        for _ in 0..<3 {
+            if element.exists && element.isHittable { return }
+            app.swipeUp()
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "无法显示 \(element.identifier)")
+    }
+
+    @MainActor
+    private func replace(_ app: XCUIApplication, field: XCUIElement, with text: String) {
+        // A decimal field may scroll when its keyboard appears. Do not issue a
+        // second edge tap: its hit area can include the row's label, and the
+        // resulting caret position is not a reliable way to clear signed text.
+        dismissKeyboard(app)
+        reveal(app, element: field)
+        let value = field.value as? String ?? ""
+        // This field contains a real default "0.00", identical to its hint.
+        // Other new fields expose their hint as the accessibility value while
+        // empty; populated fields must be selected in full before replacement.
+        let containsOpeningBalance = field.identifier == "accountInitialBalance"
+        let current = value == field.placeholderValue && !containsOpeningBalance ? "" : value
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        if !current.isEmpty {
+            // The element interaction resolves keyboard-driven scrolling before
+            // using coordinates; a coordinate created immediately after tap can
+            // retain the pre-keyboard frame and hit the keyboard's Done button.
+            field.press(forDuration: 1.0)
+            let selectAll = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label IN %@", ["全选", "Select All"]))
+                .firstMatch
+            var canSelectAll = selectAll.waitForExistence(timeout: 1)
+            if !canSelectAll && field.identifier.hasPrefix("movementAmount") {
+                // Movement fields include their label and empty center in the
+                // AX frame. Once scrolling resolves, press the numeric text.
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5))
+                    .press(forDuration: 1.0)
+                canSelectAll = selectAll.waitForExistence(timeout: 3)
+            }
+            if !canSelectAll {
+                let screen = XCTAttachment(screenshot: app.screenshot())
+                screen.name = "Text replacement menu - \(field.identifier)"
+                screen.lifetime = .keepAlways
+                add(screen)
+                let hierarchy = XCTAttachment(string: app.debugDescription)
+                hierarchy.name = "Text replacement hierarchy - \(field.identifier)"
+                hierarchy.lifetime = .keepAlways
+                add(hierarchy)
+            }
+            XCTAssertTrue(canSelectAll, "无法全选 \(field.identifier) 中的原值")
+            selectAll.tap()
+        }
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text)
+    }
+}

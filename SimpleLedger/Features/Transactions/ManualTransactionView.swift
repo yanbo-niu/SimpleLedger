@@ -12,6 +12,7 @@ struct ManualTransactionView: View {
     @State private var showsDeleteConfirmation = false
     @State private var accounts: [AccountSnapshot] = []
     @State private var accountLoadFailed = false
+    @State private var showsMovements: Bool
     @FocusState private var isEditing: Bool
 
     let transactionID: UUID?
@@ -24,6 +25,7 @@ struct ManualTransactionView: View {
     ) {
         self.transactionID = transactionID
         self._draft = State(initialValue: draft)
+        self._showsMovements = State(initialValue: !draft.isPersonal || draft.usesCustomMovements)
         self.onSaved = onSaved
     }
 
@@ -38,30 +40,43 @@ struct ManualTransactionView: View {
                     DatePicker("日期", selection: $draft.date, displayedComponents: .date)
                         .accessibilityIdentifier("manualDate")
 
-                    Picker("类型", selection: $draft.type) {
+                    Picker("类型", selection: Binding(
+                        get: { draft.isPersonal ? draft.type : .nonPersonalPayment },
+                        set: { draft.type = $0 }
+                    )) {
                         Text("个人支出").tag(TransactionType.personalExpense)
                         Text("个人收入").tag(TransactionType.personalIncome)
+                        Text("资金往来").tag(TransactionType.nonPersonalPayment)
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("manualType")
-                    .disabled(draft.preservesIndependentMovements)
+                    if !draft.isPersonal {
+                        Picker("用途", selection: $draft.type) {
+                            Text("非个人收付").tag(TransactionType.nonPersonalPayment)
+                            Text("内部转账").tag(TransactionType.internalTransfer)
+                            Text("余额调整").tag(TransactionType.balanceAdjustment)
+                        }
+                        .accessibilityIdentifier("manualPurpose")
+                    }
 
-                    LabeledContent("金额（SGD）") {
+                    LabeledContent(draft.isPersonal ? "金额（SGD）" : "实际个人收支（SGD）") {
                         TextField("例如 5.80", text: $draft.amountText)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .focused($isEditing)
                             .accessibilityLabel("金额（SGD）")
                             .accessibilityIdentifier("manualAmount")
-                            .disabled(draft.preservesIndependentMovements)
+                            .disabled(!draft.isPersonal)
                     }
 
-                    Picker("分类", selection: $draft.category) {
-                        ForEach(draft.categories, id: \.self) { category in
-                            Text(category.displayName).tag(category)
+                    if draft.isPersonal {
+                        Picker("分类", selection: $draft.category) {
+                            ForEach(draft.categories, id: \.self) { category in
+                                Text(category.displayName).tag(category)
+                            }
                         }
+                        .accessibilityIdentifier("manualCategory")
                     }
-                    .accessibilityIdentifier("manualCategory")
 
                     TextField("描述（必填）", text: $draft.description)
                         .focused($isEditing)
@@ -69,29 +84,36 @@ struct ManualTransactionView: View {
                 }
 
                 Section {
-                    Picker("支付方式", selection: $draft.accountSelection) {
-                        if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil
-                            || draft.originalFinancials?.movements.isEmpty == false
-                            || draft.preservesIndependentMovements {
-                            Text("保留现有账户").tag(ManualAccountSelection.keepExisting)
+                    if draft.isPersonal {
+                        Picker("支付方式", selection: Binding(
+                            get: { draft.accountSelection },
+                            set: { draft.selectPayment($0) }
+                        )) {
+                            if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil
+                                || draft.originalFinancials?.movements.isEmpty == false
+                                || draft.preservesIndependentMovements {
+                                Text("保留现有账户").tag(ManualAccountSelection.keepExisting)
+                            }
+                            Text("未指定账户").tag(ManualAccountSelection.unspecified)
+                            Text("人民币支付").tag(ManualAccountSelection.rmb)
+                            if draft.usesCustomMovements {
+                                Text("在账户变化中指定").tag(ManualAccountSelection.customAccounts)
+                            }
+                            ForEach(accounts) { account in
+                                Text("\(account.draft.name) · \(account.draft.type.displayName)")
+                                    .tag(ManualAccountSelection.account(account.id))
+                            }
                         }
-                        Text("未指定账户").tag(ManualAccountSelection.unspecified)
-                        Text("人民币支付").tag(ManualAccountSelection.rmb)
-                        ForEach(accounts) { account in
-                            Text("\(account.draft.name) · \(account.draft.type.displayName)")
-                                .tag(ManualAccountSelection.account(account.id))
-                        }
-                    }
-                    .accessibilityIdentifier("manualAccount")
-                    .disabled(draft.preservesIndependentMovements)
-                    if draft.accountSelection == .keepExisting {
-                        if let id = draft.originalSourceAccountID {
-                            Text("原来源账户：\(accountName(id))")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        if let id = draft.originalDestinationAccountID {
-                            Text("原目标账户：\(accountName(id))")
-                                .font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("manualAccount")
+                        if draft.accountSelection == .keepExisting {
+                            if let id = draft.originalSourceAccountID {
+                                Text("原来源账户：\(accountName(id))")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            if let id = draft.originalDestinationAccountID {
+                                Text("原目标账户：\(accountName(id))")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     if accountLoadFailed {
@@ -102,16 +124,21 @@ struct ManualTransactionView: View {
                             .font(.footnote).foregroundStyle(.orange)
                             .accessibilityIdentifier("manualFinancialReview")
                     }
-                    if draft.preservesIndependentMovements {
-                        Text("此记录的实际收支与账户变化分别保留。目前可修改日期、分类和说明。")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    DisclosureGroup("账户变化") {
+                    DisclosureGroup("账户变化", isExpanded: $showsMovements) {
+                        if draft.isPersonal && draft.accountSelection != .rmb {
+                            Toggle("单独填写账户变化", isOn: Binding(
+                                get: { draft.usesCustomMovements },
+                                set: { draft.setCustomMovements($0) }
+                            ))
+                            .accessibilityIdentifier("customMovements")
+                        }
+                        if draft.usesCustomMovements {
+                            movementFields
+                        }
                         financialPreview
                     }
-                    .accessibilityIdentifier("manualMovements")
                 } footer: {
-                    Text("金额均为 SGD。选定账户时默认同额增减；未指定账户或人民币支付不影响 SGD 账户余额。人民币支付请填写对应的 SGD 消费金额。")
+                    Text(financialHelp)
                 }
 
                 Section("可选信息") {
@@ -163,12 +190,10 @@ struct ManualTransactionView: View {
                 }
             }
             .onChange(of: draft.type) { previousType, _ in
-                draft.moveKnownAccountWhenChangingType(
+                draft.prepareForTypeChange(
                     from: previousType, availableAccountIDs: Set(accounts.map(\.id))
                 )
-                if let category = draft.categories.first {
-                    draft.category = category
-                }
+                if !draft.isPersonal || draft.usesCustomMovements { showsMovements = true }
             }
             .alert(errorTitle, isPresented: Binding(
                 get: { errorMessage != nil },
@@ -206,9 +231,51 @@ struct ManualTransactionView: View {
         accounts.first { $0.id == id }?.draft.name ?? "原账户不可用（保留关联）"
     }
 
+    private var financialHelp: String {
+        switch draft.type {
+        case .personalExpense, .personalIncome:
+            return "金额为实际个人收支，均用 SGD。选定账户默认同额增减，可展开单独修改。人民币支付请填写 SGD 等值，不影响 SGD 账户，也不进行换算。"
+        case .nonPersonalPayment:
+            return "实际个人收支为 0。替别人付款选账户减少；收到 SGD 并给对方人民币、或朋友归还代付款，选账户增加。人民币信息只记备注。"
+        case .internalTransfer:
+            return "实际个人收支为 0。选择两个不同的 SGD 账户，转出减少、转入增加，金额必须相等。取现和交通卡充值也使用此用途。"
+        case .balanceAdjustment:
+            return "只记录指定账户增加或减少的差额，实际个人收支为 0。保存后可在账本查看、修改或删除，不会更改初始余额。"
+        }
+    }
+
+    @ViewBuilder
+    private var movementFields: some View {
+        ForEach(Array(draft.movementDrafts.enumerated()), id: \.element.id) { index, movement in
+            ManualMovementFields(
+                movement: Binding(
+                    get: { draft.movementDrafts.first { $0.id == movement.id } ?? movement },
+                    set: { value in
+                        if let position = draft.movementDrafts.firstIndex(where: { $0.id == movement.id }) {
+                            draft.movementDrafts[position] = value
+                        }
+                    }
+                ),
+                accounts: accounts, index: index, isEditing: $isEditing
+            )
+            if draft.isPersonal {
+                Button("移除账户变化 \(index + 1)", role: .destructive) {
+                    draft.movementDrafts.removeAll { $0.id == movement.id }
+                }
+                .accessibilityIdentifier("movementRemove\(index)")
+            }
+        }
+        if draft.isPersonal && draft.movementDrafts.count < 2 {
+            Button("添加账户变化") { draft.movementDrafts.append(ManualMovementDraft()) }
+                .accessibilityIdentifier("movementAdd")
+        }
+    }
+
     @ViewBuilder
     private var financialPreview: some View {
-        if let values = try? draft.financialPreview(accountIDs: Set(accounts.map(\.id))) {
+        let result = Result { try draft.financialPreview(accountIDs: Set(accounts.map(\.id))) }
+        switch result {
+        case let .success(.some(values)):
             Text("实际个人收支：\(LedgerPresentation.signedAmountText(values.actualAmountCents))")
                 .monospacedDigit()
                 .accessibilityIdentifier("manualActualPreview")
@@ -221,10 +288,11 @@ struct ManualTransactionView: View {
                         .monospacedDigit()
                 }
             }
-        } else {
-            Text(draft.accountSelection == .keepExisting
-                 ? "原账户影响尚未确定，保留原记录并等待复核。"
-                 : "请先填写有效金额并检查支付方式。")
+        case .success(nil):
+            Text("原账户影响尚未确定，保留原记录并等待复核。")
+                .font(.footnote).foregroundStyle(.secondary)
+        case let .failure(error):
+            Text(error.localizedDescription)
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -255,5 +323,46 @@ struct ManualTransactionView: View {
             errorTitle = "删除失败"
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// A single signed movement editor, shared by every manual financial scenario.
+private struct ManualMovementFields: View {
+    @Binding var movement: ManualMovementDraft
+    let accounts: [AccountSnapshot]
+    let index: Int
+    @FocusState.Binding var isEditing: Bool
+
+    var body: some View {
+        Picker("账户 \(index + 1)", selection: $movement.accountID) {
+            Text("请选择 SGD 账户").tag(nil as UUID?)
+            if let id = movement.accountID, !accounts.contains(where: { $0.id == id }) {
+                Text("原账户不可用，请重新选择").tag(Optional(id))
+            }
+            ForEach(accounts) { account in
+                Text("\(account.draft.name) · \(account.draft.type.displayName)")
+                    .tag(Optional(account.id))
+            }
+        }
+        .accessibilityIdentifier("movementAccount\(index)")
+        LabeledContent("变化金额（SGD）") {
+            TextField("例如 20.00", text: $movement.amountText)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .focused($isEditing)
+                .accessibilityIdentifier("movementAmount\(index)")
+        }
+        Toggle("减少账户余额", isOn: Binding(
+            get: { movement.amountText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("-") },
+            set: { negative in
+                var amount = movement.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
+                if amount.hasPrefix("-") || amount.hasPrefix("+") { amount.removeFirst() }
+                movement.amountText = (negative ? "-" : "") + amount
+            }
+        ))
+        .accessibilityIdentifier("movementNegative\(index)")
+        Text(movement.amountText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("-")
+             ? "此账户减少" : "此账户增加")
+            .font(.caption).foregroundStyle(.secondary)
     }
 }

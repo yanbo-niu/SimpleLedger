@@ -10,6 +10,7 @@ struct AccountsView: View {
     @State private var adding = false
     @State private var calculation: FinancialCalculation?
     @State private var financialError: String?
+    @State private var adjusting: AccountSnapshot?
 
     var body: some View {
         Group {
@@ -54,15 +55,23 @@ struct AccountsView: View {
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("accountRow-\(account.id)")
                             .accessibilityHint("编辑账户名称、类型、别名或初始余额")
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("调整余额") { adjusting = account }
+                                    .tint(.orange)
+                                    .accessibilityIdentifier("accountAdjust-\(account.id)")
+                            }
                         }
                     } footer: {
-                        Text("当前余额由初始余额与已确认有效账目的账户变化重新计算。")
-                        if let calculation, !calculation.excludedTransactionIDs.isEmpty {
-                            Text("另有 \(calculation.excludedTransactionIDs.count) 笔未确认或待复核记录未计入，请在账本核对；当前余额仅反映已核实账目。")
-                        }
-                        if let financialError {
-                            Text(financialError)
-                            Button("重试核算", action: load)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("当前余额由初始余额与已确认有效账目的账户变化重新计算。")
+                            Text("账户行左滑可记录余额调整，不计个人收入或支出。")
+                            if let calculation, !calculation.excludedTransactionIDs.isEmpty {
+                                Text("另有 \(calculation.excludedTransactionIDs.count) 笔未确认或待复核记录未计入，请在账本核对；当前余额仅反映已核实账目。")
+                            }
+                            if let financialError {
+                                Text(financialError)
+                                Button("重试核算", action: load)
+                            }
                         }
                     }
                 }
@@ -83,6 +92,18 @@ struct AccountsView: View {
         .sheet(item: $editing, onDismiss: load) { account in
             AccountEditorView(account: account)
         }
+        .sheet(item: $adjusting, onDismiss: load) { account in
+            ManualTransactionView(draft: adjustmentDraft(for: account)) { }
+        }
+    }
+
+    private func adjustmentDraft(for account: AccountSnapshot) -> ManualTransactionDraft {
+        var draft = ManualTransactionDraft()
+        draft.type = .balanceAdjustment
+        draft.prepareForTypeChange(from: .personalExpense, availableAccountIDs: Set(accounts.map(\.id)))
+        draft.description = "\(account.draft.name)余额调整"
+        draft.movementDrafts = [ManualMovementDraft(accountID: account.id, amountText: "")]
+        return draft
     }
 
     private func load() {

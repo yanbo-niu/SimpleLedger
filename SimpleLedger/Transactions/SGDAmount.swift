@@ -2,6 +2,39 @@ import Foundation
 
 /// Decimal text is converted directly to integer cents; no floating-point money.
 enum SGDAmount {
+    /// Independent account changes allow zero and either sign. Parse decimal
+    /// digits directly, including Int64.min, without a floating-point conversion.
+    static func parseSigned(_ text: String) throws -> Int64 {
+        var input = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let negative = input.first == "-"
+        if input.first == "-" || input.first == "+" { input.removeFirst() }
+        let parts = input.split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count), !parts[0].isEmpty,
+              parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
+              parts.count == 1 || (1...2).contains(parts[1].count) else {
+            throw ManualTransactionError.invalidMovementAmount
+        }
+        var digits = String(parts[0])
+        if parts.count == 2 {
+            digits += parts[1]
+            if parts[1].count == 1 { digits += "0" }
+        } else {
+            digits += "00"
+        }
+        let limit = negative ? Int64.min.magnitude : UInt64(Int64.max)
+        var magnitude: UInt64 = 0
+        for digit in digits.utf8 {
+            let (scaled, multiplyOverflow) = magnitude.multipliedReportingOverflow(by: 10)
+            let (next, addOverflow) = scaled.addingReportingOverflow(UInt64(digit - 48))
+            guard !multiplyOverflow, !addOverflow, next <= limit else {
+                throw ManualTransactionError.amountOutOfRange
+            }
+            magnitude = next
+        }
+        if negative && magnitude == Int64.min.magnitude { return Int64.min }
+        return negative ? -Int64(magnitude) : Int64(magnitude)
+    }
+
     static func parse(_ text: String) throws -> Int64 {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = input.split(separator: ".", omittingEmptySubsequences: false)

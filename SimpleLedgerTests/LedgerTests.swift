@@ -62,7 +62,7 @@ struct LedgerTests {
         let examples: [(TransactionType, Int64, String, String)] = [
             (.personalExpense, 580, "-S$5.80", "个人支出"),
             (.personalIncome, 1250, "+S$12.50", "个人收入"),
-            (.nonPersonalPayment, 580, "S$5.80", "非本人付款"),
+            (.nonPersonalPayment, 580, "S$5.80", "非个人收付"),
             (.internalTransfer, 10000, "S$100.00", "内部转账"),
             (.balanceAdjustment, -580, "-S$5.80", "余额调整"),
             (.balanceAdjustment, 580, "+S$5.80", "余额调整"),

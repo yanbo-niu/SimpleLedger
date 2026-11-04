@@ -39,7 +39,7 @@ enum LedgerPresentation {
         switch type {
         case .personalExpense: "个人支出"
         case .personalIncome: "个人收入"
-        case .nonPersonalPayment: "非本人付款"
+        case .nonPersonalPayment: "非个人收付"
         case .internalTransfer: "内部转账"
         case .balanceAdjustment: "余额调整"
         }
@@ -79,7 +79,7 @@ enum LedgerPresentation {
         guard transaction.financialVersion == 1, transaction.actualAmountCents != nil else { return nil }
         switch transaction.paymentMethod {
         case .rmb: return "人民币支付"
-        case .sgdAccount: return "SGD 账户支付"
+        case .sgdAccount: return transaction.actualAmountCents == 0 ? "SGD 账户变动" : "SGD 账户支付"
         case nil:
             return (try? transaction.readFinancials().movements.isEmpty) == false
                 ? "支付方式未指定" : "未指定账户"
@@ -98,7 +98,7 @@ enum LedgerReader {
         guard let transaction = try context.fetch(descriptor).first else {
             throw TransactionEditError.notFound
         }
-        guard transaction.type == .personalExpense || transaction.type == .personalIncome else {
+        guard ManualTransactionDraft.canEditFinancials(transaction) else {
             throw TransactionEditError.unsupportedType
         }
         return ManualTransactionDraft(transaction: transaction)

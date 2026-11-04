@@ -11,7 +11,7 @@ enum TransactionEditError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notFound: "这条记录已不存在，请关闭后刷新列表。"
-        case .unsupportedType: "目前仅支持编辑个人支出和个人收入。"
+        case .unsupportedType: "这条旧记录的财务含义尚未确定，暂不支持在此编辑。"
         case .saveFailed: "保存修改失败，输入内容已保留，请重试。"
         case .deleteFailed: "删除失败，记录尚未删除，请重试。"
         }
@@ -38,10 +38,9 @@ final class TransactionEditor {
         context.autosaveEnabled = false
         do {
             let transaction = try find(id: id, in: context)
-            guard transaction.type == .personalExpense || transaction.type == .personalIncome else {
+            guard ManualTransactionDraft.canEditFinancials(transaction) else {
                 throw TransactionEditError.unsupportedType
             }
-            try draft.validateAccountSelection(in: context)
             let accountIDs = try draft.accountIDsForEditing(transaction, in: context)
             try draft.apply(to: transaction, accountIDs: accountIDs)
             transaction.modifiedAt = .now
