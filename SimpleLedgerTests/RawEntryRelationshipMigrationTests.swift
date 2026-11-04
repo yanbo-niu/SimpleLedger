@@ -136,7 +136,7 @@ struct RawEntryRelationshipMigrationTests {
 
 /// Frozen Stage 11 persisted fields from commit 44182f2. Keep the entity names and
 /// stored property names unchanged so this creates a real pre-Stage-12 store.
-private enum Stage11StoredModels {
+enum Stage11StoredModels {
     @Model
     final class LedgerTransaction {
         @Attribute(.unique) private(set) var id: UUID

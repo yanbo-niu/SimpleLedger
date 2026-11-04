@@ -8,7 +8,7 @@ struct RawEntryTests {
     private func container(at url: URL? = nil, includesRawEntry: Bool = true) throws -> ModelContainer {
         let schema = includesRawEntry
             ? Schema([Item.self, LedgerTransaction.self, RawEntry.self])
-            : Schema([Item.self, LedgerTransaction.self])
+            : Schema([Item.self, Stage11StoredModels.LedgerTransaction.self])
         let configuration: ModelConfiguration
         if let url {
             configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
@@ -165,7 +165,9 @@ struct RawEntryTests {
                 let context = ModelContext(oldStore)
                 context.autosaveEnabled = false
                 context.insert(Item(timestamp: created))
-                context.insert(LedgerTransaction(
+                // Stage 07 and Stage 11 have the same transaction fields;
+                // reuse the frozen pre-Stage-12 model rather than today's one.
+                context.insert(Stage11StoredModels.LedgerTransaction(
                     id: transactionID, transactionDate: created, type: .nonPersonalPayment,
                     category: .meal, transactionDescription: "旧代付", merchantOrLocation: "食阁",
                     amountCents: amount, sourceAccountID: source, destinationAccountID: destination,

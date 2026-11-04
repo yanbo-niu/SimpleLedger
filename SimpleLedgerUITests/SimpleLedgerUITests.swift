@@ -495,6 +495,13 @@ final class SimpleLedgerUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"] + extraArguments
+        // Every disk regression owns a unique store, retained only for that
+        // test's process relaunches. Never run schema experiments in user data.
+        if !extraArguments.contains("-stage07-empty-ledger-test")
+            && !extraArguments.contains("-stage11-history-test") {
+            app.launchArguments.append("-stage14-account-test")
+            app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
+        }
         app.launch()
         return app
     }

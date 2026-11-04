@@ -46,6 +46,9 @@ enum LedgerPresentation {
     }
 
     static func amountText(for transaction: LedgerTransaction) -> String {
+        if let actual = transaction.actualAmountCents {
+            return signedAmountText(actual)
+        }
         let formatted = SGDAmount.formatted(transaction.amountCents)
         // Strip the text sign without negating Int64.min or using floating point.
         let magnitude = transaction.amountCents < 0 ? String(formatted.dropFirst()) : formatted
@@ -56,6 +59,30 @@ enum LedgerPresentation {
         case .balanceAdjustment:
             let sign = transaction.amountCents < 0 ? "-" : (transaction.amountCents > 0 ? "+" : "")
             return "\(sign)S$\(magnitude)"
+        }
+    }
+
+    static func signedAmountText(_ cents: Int64) -> String {
+        let formatted = SGDAmount.formatted(cents)
+        let magnitude = cents < 0 ? String(formatted.dropFirst()) : formatted
+        let sign = cents < 0 ? "-" : (cents > 0 ? "+" : "")
+        return "\(sign)S$\(magnitude)"
+    }
+
+    static func financialStatusText(for transaction: LedgerTransaction) -> String? {
+        guard !FinancialLedgerReader.isApproved(transaction)
+            || (try? transaction.readFinancials()) == nil else { return nil }
+        return "待复核 · 未计入核算"
+    }
+
+    static func paymentText(for transaction: LedgerTransaction) -> String? {
+        guard transaction.financialVersion == 1, transaction.actualAmountCents != nil else { return nil }
+        switch transaction.paymentMethod {
+        case .rmb: return "人民币支付"
+        case .sgdAccount: return "SGD 账户支付"
+        case nil:
+            return (try? transaction.readFinancials().movements.isEmpty) == false
+                ? "支付方式未指定" : "未指定账户"
         }
     }
 }

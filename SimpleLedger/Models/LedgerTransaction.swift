@@ -1,8 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Local transaction data only. Creation, validation and financial calculations
-/// are handled by the corresponding future workflows, not by SwiftUI views.
+/// Local formal transaction storage. FinancialEngine owns the calculations.
 @Model
 final class LedgerTransaction {
     @Attribute(.unique) private(set) var id: UUID
@@ -22,11 +21,72 @@ final class LedgerTransaction {
     var transactionDescription: String
     var merchantOrLocation: String?
 
-    /// Exact SGD cents. Expense, income, payment and transfer amounts represent
-    /// positive magnitudes; balance adjustments represent signed deltas.
-    /// Future input validation must enforce that contract before saving.
-    /// No currency conversion or arithmetic is performed by this storage model.
+    /// Legacy SGD cents: expense/income/payment/transfer use positive magnitudes;
+    /// adjustments use signed deltas. Retained for historical interpretation and
+    /// the ordinary manual form. Financial calculations use the independent
+    /// actual amount and movements below, never this field plus a type guess.
     var amountCents: Int64
+
+    // Additive, optional primitive columns retain the exact pre-Stage-15 schema
+    // values. nil actual is unknown/unmigrated, never a fabricated zero. The two
+    // movement slots avoid relationships, cascades and opaque monetary blobs.
+    private(set) var actualAmountCents: Int64?
+    private(set) var movement1AccountID: UUID?
+    private(set) var movement1DeltaCents: Int64?
+    private(set) var movement2AccountID: UUID?
+    private(set) var movement2DeltaCents: Int64?
+    private(set) var paymentMethodRawValue: String?
+    private(set) var financialStateRawValue: String?
+    private(set) var financialVersion: Int?
+    private(set) var financialReviewReason: String?
+
+    var paymentMethod: PaymentMethod? { paymentMethodRawValue.flatMap(PaymentMethod.init(rawValue:)) }
+    var financialState: FinancialState? { financialStateRawValue.flatMap(FinancialState.init(rawValue:)) }
+
+    func readFinancials() throws -> TransactionFinancials {
+        guard financialVersion == 1, let actualAmountCents,
+              paymentMethodRawValue == nil || paymentMethod != nil else {
+            throw FinancialError.incompleteRecord
+        }
+        var movements: [AccountMovement] = []
+        for (id, delta) in [(movement1AccountID, movement1DeltaCents), (movement2AccountID, movement2DeltaCents)] {
+            switch (id, delta) {
+            case let (.some(id), .some(delta)):
+                movements.append(AccountMovement(accountID: id, deltaCents: delta))
+            case (.none, .none): break
+            default: throw FinancialError.incompleteRecord
+            }
+        }
+        guard movement2AccountID == nil || movement1AccountID != nil else {
+            throw FinancialError.incompleteRecord
+        }
+        let values = TransactionFinancials(actualAmountCents: actualAmountCents,
+                                           movements: movements, paymentMethod: paymentMethod)
+        try FinancialEngine.validateStructure(values)
+        return values
+    }
+
+    /// Call within an isolated, explicitly saved write. Approval must be supplied
+    /// by the manual-save or conservative legacy-migration boundary, never inferred
+    /// from a successful AI status or a RawEntry relationship.
+    func setFinancials(_ values: TransactionFinancials, state: FinancialState) throws {
+        try FinancialEngine.validateStructure(values)
+        actualAmountCents = values.actualAmountCents
+        movement1AccountID = values.movements.first?.accountID
+        movement1DeltaCents = values.movements.first?.deltaCents
+        movement2AccountID = values.movements.count == 2 ? values.movements[1].accountID : nil
+        movement2DeltaCents = values.movements.count == 2 ? values.movements[1].deltaCents : nil
+        paymentMethodRawValue = values.paymentMethod?.rawValue
+        financialStateRawValue = state.rawValue
+        financialVersion = 1
+        financialReviewReason = state == .needsReview ? "这笔记录尚需复核，未计入核算。" : nil
+    }
+
+    func markFinancialReview(_ reason: String) {
+        financialVersion = 1
+        financialStateRawValue = FinancialState.needsReview.rawValue
+        financialReviewReason = reason
+    }
 
     /// Expense/payment: source; income: destination; transfer: both.
     /// Adjustment: destination identifies the adjusted account.
@@ -55,12 +115,12 @@ final class LedgerTransaction {
     }
 
     var aiProcessingStatus: AIProcessingStatus
-    /// Future totals must exclude needsReview/rejected entries. A missing
-    /// optional account alone does not require review.
+    /// needsReview/rejected entries remain excluded from financial calculations.
+    /// An unspecified optional account alone does not require review.
     var reviewStatus: ReviewStatus
     var settlementStatus: SettlementStatus?
     private(set) var createdAt: Date
-    /// Future write workflows must update this together with their edits.
+    /// User edits update this; schema migration preserves the original value.
     var modifiedAt: Date
 
     static var transactionCalendar: Calendar {

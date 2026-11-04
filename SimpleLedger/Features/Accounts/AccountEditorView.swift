@@ -55,7 +55,7 @@ struct AccountEditorView: View {
                 } header: {
                     Text("初始余额")
                 } footer: {
-                    Text("开始记账时的余额，可为零或负数。更正会替换初始值，不会新增交易。当前余额尚未计算。")
+                    Text("开始记账时的余额，可为零或负数。更正会替换初始值，不会新增交易；当前余额将据此重新计算。")
                 }
                 Section {
                     ForEach(draft.aliases.indices, id: \.self) { index in

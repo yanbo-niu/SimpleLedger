@@ -44,6 +44,7 @@ struct ManualTransactionView: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("manualType")
+                    .disabled(draft.preservesIndependentMovements)
 
                     LabeledContent("金额（SGD）") {
                         TextField("例如 5.80", text: $draft.amountText)
@@ -52,6 +53,7 @@ struct ManualTransactionView: View {
                             .focused($isEditing)
                             .accessibilityLabel("金额（SGD）")
                             .accessibilityIdentifier("manualAmount")
+                            .disabled(draft.preservesIndependentMovements)
                     }
 
                     Picker("分类", selection: $draft.category) {
@@ -67,17 +69,21 @@ struct ManualTransactionView: View {
                 }
 
                 Section {
-                    Picker("账户", selection: $draft.accountSelection) {
-                        if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil {
+                    Picker("支付方式", selection: $draft.accountSelection) {
+                        if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil
+                            || draft.originalFinancials?.movements.isEmpty == false
+                            || draft.preservesIndependentMovements {
                             Text("保留现有账户").tag(ManualAccountSelection.keepExisting)
                         }
                         Text("未指定账户").tag(ManualAccountSelection.unspecified)
+                        Text("人民币支付").tag(ManualAccountSelection.rmb)
                         ForEach(accounts) { account in
                             Text("\(account.draft.name) · \(account.draft.type.displayName)")
                                 .tag(ManualAccountSelection.account(account.id))
                         }
                     }
                     .accessibilityIdentifier("manualAccount")
+                    .disabled(draft.preservesIndependentMovements)
                     if draft.accountSelection == .keepExisting {
                         if let id = draft.originalSourceAccountID {
                             Text("原来源账户：\(accountName(id))")
@@ -91,8 +97,21 @@ struct ManualTransactionView: View {
                     if accountLoadFailed {
                         Button("账户读取失败，重试", action: loadAccounts)
                     }
+                    if let reviewMessage = draft.financialReviewMessage {
+                        Text(reviewMessage)
+                            .font(.footnote).foregroundStyle(.orange)
+                            .accessibilityIdentifier("manualFinancialReview")
+                    }
+                    if draft.preservesIndependentMovements {
+                        Text("此记录的实际收支与账户变化分别保留。目前可修改日期、分类和说明。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    DisclosureGroup("账户变化") {
+                        financialPreview
+                    }
+                    .accessibilityIdentifier("manualMovements")
                 } footer: {
-                    Text("账户可留空。当前仅保存账户关联，尚未计算账户余额。")
+                    Text("金额均为 SGD。选定账户时默认同额增减；未指定账户或人民币支付不影响 SGD 账户余额。人民币支付请填写对应的 SGD 消费金额。")
                 }
 
                 Section("可选信息") {
@@ -185,6 +204,29 @@ struct ManualTransactionView: View {
 
     private func accountName(_ id: UUID) -> String {
         accounts.first { $0.id == id }?.draft.name ?? "原账户不可用（保留关联）"
+    }
+
+    @ViewBuilder
+    private var financialPreview: some View {
+        if let values = try? draft.financialPreview(accountIDs: Set(accounts.map(\.id))) {
+            Text("实际个人收支：\(LedgerPresentation.signedAmountText(values.actualAmountCents))")
+                .monospacedDigit()
+                .accessibilityIdentifier("manualActualPreview")
+            if values.movements.isEmpty {
+                Text("无 SGD 账户变化")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
+                    Text("\(accountName(movement.accountID))：\(LedgerPresentation.signedAmountText(movement.deltaCents))")
+                        .monospacedDigit()
+                }
+            }
+        } else {
+            Text(draft.accountSelection == .keepExisting
+                 ? "原账户影响尚未确定，保留原记录并等待复核。"
+                 : "请先填写有效金额并检查支付方式。")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
     }
 
     private func save() {

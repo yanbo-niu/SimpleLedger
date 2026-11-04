@@ -6,12 +6,11 @@ import Testing
 @MainActor
 struct SGDAccountMigrationTests {
     private func container(at url: URL, includesAccounts: Bool) throws -> ModelContainer {
-        // Stage 13 leaves all three existing entity definitions unchanged. The
-        // old entity list therefore creates a real Stage 12 schema, not merely
-        // an empty current-schema store. Only the new account entity is added.
+        // Freeze the Stage 12 transaction fields: the current model also has
+        // Stage 15 financial fields and cannot represent the previous schema.
         let schema = includesAccounts
             ? Schema([Item.self, LedgerTransaction.self, RawEntry.self, SGDAccount.self])
-            : Schema([Item.self, LedgerTransaction.self, RawEntry.self])
+            : Schema([Item.self, Stage14StoredModels.LedgerTransaction.self, RawEntry.self])
         return try ModelContainer(for: schema, configurations: [
             ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         ])
@@ -32,7 +31,7 @@ struct SGDAccountMigrationTests {
             context.autosaveEnabled = false
             fixture.insert(into: context)
             try context.save()
-            try fixture.verify(in: context)
+            #expect(try context.fetchCount(FetchDescriptor<Stage14StoredModels.LedgerTransaction>()) == 5)
         }
 
         try autoreleasepool {
@@ -118,7 +117,7 @@ struct SGDAccountMigrationTests {
         func insert(into context: ModelContext) {
             context.insert(Item(timestamp: created))
             for index in transactionIDs.indices {
-                let transaction = LedgerTransaction(
+                let transaction = Stage14StoredModels.LedgerTransaction(
                     id: transactionIDs[index], transactionDate: created, type: types[index],
                     category: categories[index], transactionDescription: "旧交易 \(index)",
                     merchantOrLocation: index == 0 ? nil : "商家 \(index)",
@@ -128,11 +127,9 @@ struct SGDAccountMigrationTests {
                     notes: index == 0 ? nil : "旧备注 \(index)",
                     originalInput: "  原始表单 \(index)\n保留  ",
                     aiProcessingStatus: aiStates[index], reviewStatus: reviews[index],
-                    settlementStatus: settlements[index], createdAt: created, modifiedAt: modified
+                    settlementStatus: settlements[index], createdAt: created, modifiedAt: modified,
+                    source: sourceSnapshot(at: index)
                 )
-                if let snapshot = sourceSnapshot(at: index) {
-                    transaction.preserveRawEntrySource(snapshot)
-                }
                 context.insert(transaction)
                 context.insert(RawEntry(
                     id: rawIDs[index], originalText: "  原文 \(index)\n保留 🥤  ", createdAt: created,

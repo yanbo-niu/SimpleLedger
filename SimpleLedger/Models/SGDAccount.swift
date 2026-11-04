@@ -33,8 +33,8 @@ final class SGDAccount {
 
     /// Exact signed SGD cents, including zero or an opening overdraft. This is
     /// only the opening amount, not a cached balance or personal income.
-    /// Future balance calculation adds validated formal transaction movements
-    /// with checked integer arithmetic; it must never accumulate into this field.
+    /// FinancialEngine adds validated formal transaction movements using checked
+    /// integer arithmetic; it never accumulates into this field.
     var initialBalanceCents: Int64
 
     /// Fixed by the model; callers cannot configure an RMB account or balance.

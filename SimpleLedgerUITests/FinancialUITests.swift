@@ -1,0 +1,199 @@
+import XCTest
+
+/// All entry, edit and relaunch checks use a unique explicitly selected disk
+/// store. The normal simulator ledger is never seeded, cleared or edited.
+final class FinancialUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    @MainActor
+    func testBalancesFollowExpenseEditsReassignmentAndDeletion() {
+        let app = launchIsolatedApp()
+        openAccounts(app)
+        addAccount(app, name: "Bank A", balance: "100.00")
+        addAccount(app, name: "Bank B", balance: "50.00")
+        goHome(app)
+
+        createTransaction(app, description: "Balance expense", amount: "5.80", payment: "Bank A · 银行卡")
+        assertBalances(app, values: ["Bank A": "94.20", "Bank B": "50.00"])
+        openRecord(app, description: "Balance expense")
+        replace(app.textFields["manualAmount"], with: "8.50")
+        saveEdit(app)
+        assertBalances(app, values: ["Bank A": "91.50", "Bank B": "50.00"])
+
+        openRecord(app, description: "Balance expense")
+        choosePayment(app, "Bank B · 银行卡")
+        saveEdit(app)
+        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "41.50"])
+        // Re-entering the account list must recompute, never apply another debit.
+        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "41.50"])
+        app.terminate()
+        app.launch()
+        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "41.50"])
+
+        openRecord(app, description: "Balance expense")
+        let delete = app.buttons["deleteTransaction"]
+        if !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirm = app.buttons.matching(identifier: "confirmDeleteTransaction").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        XCTAssertFalse(record(app, description: "Balance expense").exists)
+        goHome(app)
+        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "50.00"])
+        app.terminate()
+        app.launch()
+        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "50.00"])
+    }
+
+    @MainActor
+    func testRMBUnspecifiedAndAccountSwitchingSurviveRelaunch() {
+        let app = launchIsolatedApp()
+        openAccounts(app)
+        addAccount(app, name: "Daily bank", balance: "100.00")
+        goHome(app)
+        createTransaction(app, description: "RMB lunch", amount: "8.00", payment: "人民币支付")
+        assertBalances(app, values: ["Daily bank": "100.00"])
+        app.terminate()
+        app.launch()
+
+        openRecord(app, description: "RMB lunch")
+        let picker = app.buttons["manualAccount"]
+        XCTAssertTrue(picker.label.contains("人民币支付") || (picker.value as? String) == "人民币支付")
+        XCTAssertEqual(app.textFields["manualAmount"].value as? String, "8.00")
+        choosePayment(app, "Daily bank · 银行卡")
+        saveEdit(app)
+        assertBalances(app, values: ["Daily bank": "92.00"])
+
+        openRecord(app, description: "RMB lunch")
+        choosePayment(app, "未指定账户")
+        saveEdit(app)
+        assertBalances(app, values: ["Daily bank": "100.00"])
+        createTransaction(app, description: "Approved income", amount: "12.50",
+                          payment: "Daily bank · 银行卡", isIncome: true)
+        assertBalances(app, values: ["Daily bank": "112.50"])
+        app.terminate()
+        app.launch()
+        assertBalances(app, values: ["Daily bank": "112.50"])
+        app.navigationBars.buttons["账本"].tap()
+        let expense = record(app, description: "RMB lunch")
+        XCTAssertTrue(expense.waitForExistence(timeout: 5))
+        XCTAssertTrue(expense.label.contains("-S$8.00"))
+        XCTAssertTrue(expense.label.contains("未指定账户"))
+        XCTAssertTrue(record(app, description: "Approved income").label.contains("+S$12.50"))
+    }
+
+    @MainActor
+    private func launchIsolatedApp() -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
+                               "-stage14-account-test"]
+        app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func openAccounts(_ app: XCUIApplication) {
+        XCTAssertTrue(app.navigationBars.buttons["账户"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["账户"].tap()
+        XCTAssertTrue(app.buttons["accountAdd"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func account(_ app: XCUIApplication, name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "accountRow-"))
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    @MainActor
+    private func addAccount(_ app: XCUIApplication, name: String, balance: String) {
+        app.buttons["accountAdd"].tap()
+        replace(app.textFields["accountName"], with: name)
+        replace(app.textFields["accountInitialBalance"], with: balance)
+        app.buttons["accountSave"].tap()
+        XCTAssertTrue(account(app, name: name).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func goHome(_ app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func assertBalances(_ app: XCUIApplication, values: [String: String]) {
+        openAccounts(app)
+        for (name, amount) in values {
+            let row = account(app, name: name)
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertTrue(row.label.contains("当前余额 SGD \(amount)"), row.label)
+        }
+        goHome(app)
+    }
+
+    @MainActor
+    private func createTransaction(_ app: XCUIApplication, description: String, amount: String,
+                                   payment: String, isIncome: Bool = false) {
+        let manual = app.buttons["手动记账"]
+        if !manual.isHittable { app.swipeUp() }
+        manual.tap()
+        if isIncome { app.segmentedControls["manualType"].buttons["个人收入"].tap() }
+        replace(app.textFields["manualAmount"], with: amount)
+        replace(app.textFields["manualDescription"], with: description)
+        choosePayment(app, payment)
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func choosePayment(_ app: XCUIApplication, _ label: String) {
+        dismissKeyboard(app)
+        let picker = app.buttons["manualAccount"]
+        if !picker.isHittable { app.swipeUp() }
+        picker.tap()
+        let option = app.buttons[label].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 3))
+        option.tap()
+    }
+
+    @MainActor
+    private func record(_ app: XCUIApplication, description: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
+            .matching(NSPredicate(format: "label CONTAINS %@", description)).firstMatch
+    }
+
+    @MainActor
+    private func openRecord(_ app: XCUIApplication, description: String) {
+        app.navigationBars.buttons["账本"].tap()
+        let row = record(app, description: description)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func saveEdit(_ app: XCUIApplication) {
+        dismissKeyboard(app)
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        goHome(app)
+    }
+
+    @MainActor
+    private func dismissKeyboard(_ app: XCUIApplication) {
+        let done = app.buttons["完成"]
+        if done.exists && done.isHittable { done.tap() }
+    }
+
+    @MainActor
+    private func replace(_ field: XCUIElement, with text: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        let current = field.value as? String ?? ""
+        field.tap()
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
+        XCTAssertEqual(field.value as? String, text)
+    }
+}

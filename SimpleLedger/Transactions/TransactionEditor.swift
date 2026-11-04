@@ -42,7 +42,8 @@ final class TransactionEditor {
                 throw TransactionEditError.unsupportedType
             }
             try draft.validateAccountSelection(in: context)
-            try draft.apply(to: transaction)
+            let accountIDs = try draft.accountIDsForEditing(transaction, in: context)
+            try draft.apply(to: transaction, accountIDs: accountIDs)
             transaction.modifiedAt = .now
             try persist(context)
             isCompleted = true
@@ -51,6 +52,7 @@ final class TransactionEditor {
             context.rollback()
             if let validation = error as? ManualTransactionError { throw validation }
             if let editError = error as? TransactionEditError { throw editError }
+            if let financialError = error as? FinancialError { throw financialError }
             throw TransactionEditError.saveFailed
         }
     }

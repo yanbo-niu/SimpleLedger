@@ -109,6 +109,12 @@ struct LedgerView: View {
             Text("\(LedgerPresentation.typeName(record.type)) · \(record.category?.displayName ?? "未分类")")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if let payment = LedgerPresentation.paymentText(for: record) {
+                Text(payment).font(.caption).foregroundStyle(.secondary)
+            }
+            if let status = LedgerPresentation.financialStatusText(for: record) {
+                Text(status).font(.caption).foregroundStyle(.orange)
+            }
         }
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)

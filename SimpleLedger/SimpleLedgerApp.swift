@@ -21,8 +21,11 @@ struct SimpleLedgerApp: App {
         // Empty-state UI verification uses the same schema without touching the
         // user's on-disk store. This launch option is absent from release builds.
         #if DEBUG
+        let isUnitTestHost = Stage15TestIsolation.isUnitTestHost
+        Stage15TestIsolation.detectedAtContainerCreation = isUnitTestHost
         let usesMemoryStore = ProcessInfo.processInfo.arguments.contains("-stage07-empty-ledger-test")
             || Stage11UITestSupport.isEnabled
+            || isUnitTestHost
         #else
         let usesMemoryStore = false
         #endif
@@ -52,7 +55,7 @@ struct SimpleLedgerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            FinancialStartupView()
         }
         .modelContainer(sharedModelContainer)
     }
