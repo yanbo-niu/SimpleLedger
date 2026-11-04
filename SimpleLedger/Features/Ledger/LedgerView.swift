@@ -68,6 +68,16 @@ struct LedgerView: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    FinancialSummaryView()
+                } label: {
+                    Text("汇总")
+                }
+                .accessibilityIdentifier("ledgerSummary")
+            }
+        }
         .onAppear(perform: loadRecords)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { loadRecords() }
