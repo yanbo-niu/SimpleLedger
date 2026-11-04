@@ -11,6 +11,9 @@ import SwiftData
 
 @main
 struct SimpleLedgerApp: App {
+    @UIApplicationDelegateAdaptor(DailyNotificationAppDelegate.self) private var notificationDelegate
+    @State private var notifications = DailyNotificationRuntime.makeScheduler()
+    @Environment(\.scenePhase) private var scenePhase
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Item.self,
@@ -48,6 +51,7 @@ struct SimpleLedgerApp: App {
             if Stage11UITestSupport.isEnabled {
                 try Stage11UITestSupport.seed(in: container)
             }
+            try Stage28NotificationTestSupport.seed(in: container)
             #endif
             return container
         } catch {
@@ -58,6 +62,17 @@ struct SimpleLedgerApp: App {
     var body: some Scene {
         WindowGroup {
             FinancialStartupView()
+                .environment(notifications)
+                .task { await notifications.refresh() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { Task { await notifications.refresh() } }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+                    Task { await notifications.refresh() }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    Task { await notifications.refresh() }
+                }
         }
         .modelContainer(sharedModelContainer)
     }

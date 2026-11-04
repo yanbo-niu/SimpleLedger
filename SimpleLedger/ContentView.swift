@@ -9,6 +9,7 @@ import SwiftData
 import SwiftUI
 
 struct ContentView: View {
+    @State private var dailyRoute = DailyNotificationRoute.shared
     var body: some View {
         NavigationStack {
             HomeView()
@@ -38,6 +39,21 @@ struct ContentView: View {
                     }
                 }
         }
+        .sheet(isPresented: $dailyRoute.showsReport) {
+            NavigationStack {
+                DailySpendingReportView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("完成") { dailyRoute.showsReport = false }
+                        }
+                    }
+            }
+        }
+        #if DEBUG
+        .task {
+            if Stage28NotificationTestSupport.opensReport { dailyRoute.showsReport = true }
+        }
+        #endif
     }
 }
 

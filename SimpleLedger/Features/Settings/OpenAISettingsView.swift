@@ -9,6 +9,10 @@ struct OpenAISettingsView: View {
     var body: some View {
         Form {
             Section {
+                NavigationLink("每日提醒") { DailyNotificationSettingsView() }
+                    .accessibilityIdentifier("dailyNotificationSettingsLink")
+            }
+            Section {
                 LabeledContent("API Key", value: settings.hasSavedKey ? "已安全保存" : "未配置")
                     .accessibilityIdentifier("openAIKeyStatus")
                 SecureField(settings.hasSavedKey ? "输入新密钥以替换" : "输入 OpenAI API Key",

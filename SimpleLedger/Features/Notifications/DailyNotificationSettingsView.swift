@@ -1,0 +1,83 @@
+import SwiftUI
+import UIKit
+
+struct DailyNotificationSettingsView: View {
+    @Environment(DailyNotificationScheduler.self) private var scheduler
+    @Environment(\.openURL) private var openURL
+    @State private var selectedTime = Date.now
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("每日提醒", isOn: Binding(get: { scheduler.settings.isEnabled }, set: { enabled in
+                    var settings = scheduler.settings
+                    settings.isEnabled = enabled
+                    Task { await scheduler.update(settings) }
+                }))
+                .accessibilityIdentifier("dailyNotificationEnabled")
+                .disabled(scheduler.isBusy)
+                DatePicker("新加坡时间", selection: $selectedTime, displayedComponents: .hourAndMinute)
+                    .environment(\.calendar, LedgerTransaction.transactionCalendar)
+                    .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
+                    .accessibilityIdentifier("dailyNotificationTime")
+                    .disabled(scheduler.isBusy)
+                Button("保存提醒时间") {
+                    let parts = LedgerTransaction.transactionCalendar.dateComponents([.hour, .minute], from: selectedTime)
+                    var settings = scheduler.settings
+                    settings.hour = parts.hour!
+                    settings.minute = parts.minute!
+                    Task { await scheduler.update(settings) }
+                }
+                .disabled(scheduler.isBusy)
+                .accessibilityIdentifier("dailyNotificationSaveTime")
+                LabeledContent("已保存时间", value: String(format: "%02d:%02d", scheduler.settings.hour, scheduler.settings.minute))
+                    .accessibilityIdentifier("dailyNotificationSavedTime")
+            } footer: {
+                Text("默认 08:00，始终按新加坡时间提醒。当天时间已过或提醒可能已发出时，从次日安排；改时不会补发当天提醒。")
+            }
+            Section {
+                LabeledContent("通知权限", value: scheduler.permission.label)
+                    .accessibilityIdentifier("dailyNotificationPermission")
+                if !scheduler.permission.permitsScheduling && scheduler.permission != .notDetermined {
+                    Button("打开系统通知设置") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                }
+                if scheduler.isBusy { ProgressView("正在核对通知…") }
+                if let message = scheduler.message {
+                    Text(message).foregroundStyle(.red).accessibilityIdentifier("dailyNotificationError")
+                }
+                if !scheduler.settings.isEnabled {
+                    Text("每日提醒已关闭")
+                        .accessibilityIdentifier("dailyNotificationDisabled")
+                } else if !scheduler.permission.permitsScheduling {
+                    Text("尚未安排提醒；本地记账不受影响。")
+                } else if let through = scheduler.scheduledThrough {
+                    Text("已安排 \(scheduler.scheduledCount) 次提醒，至 \(LedgerPresentation.dateTitle(through))")
+                        .accessibilityIdentifier("dailyNotificationSchedule")
+                } else {
+                    Text("暂无待发提醒，请重试核对。")
+                }
+                LabeledContent("待发提醒", value: "\(scheduler.scheduledCount) 次")
+                    .accessibilityIdentifier("dailyNotificationPendingCount")
+                Button("重新核对通知") { Task { await scheduler.refresh() } }
+                    .disabled(scheduler.isBusy)
+            } footer: {
+                Text("每次打开自动续排未来 60 天。连续超过 60 天未打开时，请再次打开续排。iOS 可能延迟或抑制通知，无法保证准点送达。")
+            }
+            Section {
+                NavigationLink("查看昨日记录与支出") { DailySpendingReportView() }
+                    .accessibilityIdentifier("dailyReportLink")
+            } footer: {
+                Text("通知只发送通用提醒，不预存支出数字。打开后按新加坡前一自然日重新计算；有未转录或待确认记录时先提示处理。通知不会调用 AI 或自动批准。")
+            }
+        }
+        .navigationTitle("每日提醒")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await scheduler.refresh()
+            selectedTime = LedgerTransaction.transactionCalendar.date(bySettingHour: scheduler.settings.hour,
+                minute: scheduler.settings.minute, second: 0, of: .now)!
+        }
+    }
+}
