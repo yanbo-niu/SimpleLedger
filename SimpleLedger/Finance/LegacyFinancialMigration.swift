@@ -26,6 +26,15 @@ final class LegacyFinancialMigration {
             let transactions = try context.fetch(descriptor)
             var migrated = 0
             for transaction in transactions where transaction.financialVersion == nil {
+                // A missing version alone does not prove this is an old-schema
+                // record. Preserve partial/unknown new metadata without guessing
+                // over it; the reader and ledger already exclude/flag this row.
+                guard transaction.actualAmountCents == nil,
+                      transaction.movement1AccountID == nil, transaction.movement1DeltaCents == nil,
+                      transaction.movement2AccountID == nil, transaction.movement2DeltaCents == nil,
+                      transaction.paymentMethodRawValue == nil,
+                      transaction.financialStateRawValue == nil,
+                      transaction.financialReviewReason == nil else { continue }
                 if let values = Self.resolve(transaction, accountIDs: accountIDs) {
                     try FinancialEngine.validate(values, accountIDs: accountIDs)
                     try transaction.setFinancials(values, state: .approved)

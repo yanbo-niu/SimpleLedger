@@ -184,10 +184,24 @@ struct ManualTransactionDraft: Codable {
     /// Existing unknown special records and inconsistent type/actual combinations
     /// cannot be silently interpreted by a form whose special actual is zero.
     static func canEditFinancials(_ transaction: LedgerTransaction) -> Bool {
+        let isLegacyPersonal = transaction.type == .personalExpense || transaction.type == .personalIncome
+        let hasNoFinancialValues = transaction.actualAmountCents == nil
+            && transaction.movement1AccountID == nil && transaction.movement1DeltaCents == nil
+            && transaction.movement2AccountID == nil && transaction.movement2DeltaCents == nil
+            && transaction.paymentMethodRawValue == nil
+        if transaction.financialVersion == nil {
+            return isLegacyPersonal && hasNoFinancialValues && transaction.financialStateRawValue == nil
+                && transaction.financialReviewReason == nil
+        }
+        // Unknown versions/states and malformed new values are not legacy data.
+        // A metadata edit must never downgrade them or infer replacement amounts.
+        guard transaction.financialVersion == 1, let state = transaction.financialState else { return false }
         if let values = try? transaction.readFinancials() {
             return (try? SpecialFinancialValidation.validate(values, type: transaction.type)) != nil
         }
-        return transaction.type == .personalExpense || transaction.type == .personalIncome
+        // Conservative migration intentionally leaves uncertain old amounts nil.
+        // Preserve their existing explicit account-resolution path only.
+        return isLegacyPersonal && state == .needsReview && hasNoFinancialValues
     }
 
     /// Validate before mutating; preserve identity, provenance and processing states.

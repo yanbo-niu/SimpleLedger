@@ -16,7 +16,7 @@ final class FinancialUITests: XCTestCase {
         createTransaction(app, description: "Balance expense", amount: "5.80", payment: "Bank A · 银行卡")
         assertBalances(app, values: ["Bank A": "94.20", "Bank B": "50.00"])
         openRecord(app, description: "Balance expense")
-        replace(app.textFields["manualAmount"], with: "8.50")
+        replace(app, field: app.textFields["manualAmount"], with: "8.50")
         saveEdit(app)
         assertBalances(app, values: ["Bank A": "91.50", "Bank B": "50.00"])
 
@@ -110,8 +110,8 @@ final class FinancialUITests: XCTestCase {
     @MainActor
     private func addAccount(_ app: XCUIApplication, name: String, balance: String) {
         app.buttons["accountAdd"].tap()
-        replace(app.textFields["accountName"], with: name)
-        replace(app.textFields["accountInitialBalance"], with: balance)
+        replace(app, field: app.textFields["accountName"], with: name)
+        replace(app, field: app.textFields["accountInitialBalance"], with: balance)
         app.buttons["accountSave"].tap()
         XCTAssertTrue(account(app, name: name).waitForExistence(timeout: 5))
     }
@@ -140,8 +140,8 @@ final class FinancialUITests: XCTestCase {
         if !manual.isHittable { app.swipeUp() }
         manual.tap()
         if isIncome { app.segmentedControls["manualType"].buttons["个人收入"].tap() }
-        replace(app.textFields["manualAmount"], with: amount)
-        replace(app.textFields["manualDescription"], with: description)
+        replace(app, field: app.textFields["manualAmount"], with: amount)
+        replace(app, field: app.textFields["manualDescription"], with: description)
         choosePayment(app, payment)
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
@@ -188,12 +188,31 @@ final class FinancialUITests: XCTestCase {
     }
 
     @MainActor
-    private func replace(_ field: XCUIElement, with text: String) {
+    private func replace(_ app: XCUIApplication, field: XCUIElement, with text: String) {
+        dismissKeyboard(app)
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        let current = field.value as? String ?? ""
+        for _ in 0..<3 {
+            if field.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(field.isHittable)
+        let value = field.value as? String ?? ""
+        // Empty fields expose their hint as value. Opening balance instead has
+        // a real default 0.00, which happens to match its placeholder.
+        let current = value == field.placeholderValue && field.identifier != "accountInitialBalance" ? "" : value
         field.tap()
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        if !current.isEmpty {
+            // Native selection resolves the field after keyboard-driven scroll.
+            // A second edge-coordinate tap can use its old frame and lose focus.
+            field.press(forDuration: 1.0)
+            let selectAll = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label IN %@", ["全选", "Select All"]))
+                .firstMatch
+            XCTAssertTrue(selectAll.waitForExistence(timeout: 3), "无法全选 \(field.identifier) 中的原值")
+            selectAll.tap()
+        }
+        field.typeText(text)
         XCTAssertEqual(field.value as? String, text)
     }
 }
