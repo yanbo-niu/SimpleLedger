@@ -71,6 +71,14 @@ struct LedgerView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
+                    CSVExportView()
+                } label: {
+                    Text("导出 CSV")
+                }
+                .accessibilityIdentifier("ledgerCSVExport")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
                     FinancialSummaryView()
                 } label: {
                     Text("汇总")
