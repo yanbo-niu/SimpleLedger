@@ -8,6 +8,10 @@ enum RawEntryHistoryFilter: String, CaseIterable, Identifiable {
     case approved = "已入账"
 
     var id: Self { self }
+
+    var explanation: String? {
+        self == .approved ? "也包含已明确处理为无需入账的原文；此类记录不会生成交易。" : nil
+    }
 }
 
 /// Immutable snapshots keep history browsing independent of model mutations.
@@ -19,10 +23,12 @@ struct RawEntryHistoryRecord: Identifiable {
     var errorMessage: String? = nil
     var candidateGroupID: UUID? = nil
     var hasHistoricalLinks = false
+    var hasValidCompletionReceipt = false
+    var completedWithoutPosting = false
 
     var filter: RawEntryHistoryFilter {
-        // Stage 22 cannot issue an approval receipt. Old succeeded/links alone
-        // also cannot establish that the entire original was approved.
+        if hasValidCompletionReceipt { return .approved }
+        // Old succeeded/links alone cannot establish complete group approval.
         if candidateGroupID != nil || hasHistoricalLinks || status == .succeeded || status == .needsReview {
             return .pending
         }
@@ -30,11 +36,14 @@ struct RawEntryHistoryRecord: Identifiable {
     }
 
     var canTranscribe: Bool {
-        candidateGroupID == nil && !hasHistoricalLinks
+        !hasValidCompletionReceipt && candidateGroupID == nil && !hasHistoricalLinks
             && (status == .notTranscribed || status == .failed)
     }
 
     var displayStatus: String {
+        if hasValidCompletionReceipt {
+            return completedWithoutPosting ? "已处理，无需入账" : "已批准入账"
+        }
         if candidateGroupID != nil { return "待确认，尚未入账" }
         if filter == .pending { return "待核对（旧转录或来源记录）" }
         return RawEntryHistoryPresentation.statusText(status)
@@ -50,16 +59,21 @@ enum RawEntryHistoryReader {
         var groupsDescriptor = FetchDescriptor<PendingCandidateGroup>()
         groupsDescriptor.includePendingChanges = false
         let groups = try context.fetch(groupsDescriptor)
-        let groupIDs = Dictionary(groups.map { ($0.sourceRawEntryID, $0.id) },
-                                  uniquingKeysWith: { first, _ in first })
+        let groupsBySource = Dictionary(grouping: groups, by: \.sourceRawEntryID)
         let linkedSources = Set(try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             .compactMap(\.sourceRawEntryID))
-        return try context.fetch(descriptor).map {
-            RawEntryHistoryRecord(
-                id: $0.id, originalText: $0.originalText,
-                createdAt: $0.createdAt, status: $0.status,
-                errorMessage: $0.errorMessage, candidateGroupID: groupIDs[$0.id],
-                hasHistoricalLinks: !$0.linkedTransactionIDs.isEmpty || linkedSources.contains($0.id)
+        return try context.fetch(descriptor).map { entry in
+            let sourceGroups = groupsBySource[entry.id] ?? []
+            let group = sourceGroups.first
+            let completed = sourceGroups.count == 1 && group?.hasValidCompletionReceipt == true
+                && group?.source == RawEntrySourceSnapshot(entry)
+            return RawEntryHistoryRecord(
+                id: entry.id, originalText: entry.originalText,
+                createdAt: entry.createdAt, status: entry.status,
+                errorMessage: entry.errorMessage, candidateGroupID: group?.id,
+                hasHistoricalLinks: !entry.linkedTransactionIDs.isEmpty || linkedSources.contains(entry.id),
+                hasValidCompletionReceipt: completed,
+                completedWithoutPosting: completed && group?.stateRaw == "completedWithoutPosting"
             )
         }
     }

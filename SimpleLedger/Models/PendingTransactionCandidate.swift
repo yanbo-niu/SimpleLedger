@@ -27,6 +27,8 @@ final class PendingTransactionCandidate {
     var sourceExcerpt: String
     var ambiguities: [String]
     var validationStatusRaw: String
+    /// Retained history of questions explicitly resolved while editing a draft.
+    var resolvedAmbiguities: [String]?
 
     init(parsed: ParsedTransactionCandidate, groupID: UUID, sourceRawEntryID: UUID, position: Int) {
         id = parsed.id

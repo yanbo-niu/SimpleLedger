@@ -85,10 +85,26 @@ final class RawEntryBatchDeleter {
                 var groups = FetchDescriptor<PendingCandidateGroup>(
                     predicate: #Predicate { $0.sourceRawEntryID == id })
                 groups.includePendingChanges = false
-                guard entry.status != .processing, entry.transcriptionAttemptID == nil,
-                      try context.fetchCount(groups) == 0 else {
+                guard entry.status != .processing, entry.transcriptionAttemptID == nil else {
                     throw RawEntryDeletionError.candidateProtected
                 }
+                let sourceGroups = try context.fetch(groups)
+                guard sourceGroups.count <= 1 else { throw RawEntryDeletionError.candidateProtected }
+                for group in sourceGroups {
+                    guard group.hasValidCompletionReceipt,
+                          group.source == RawEntrySourceSnapshot(entry) else {
+                        throw RawEntryDeletionError.candidateProtected
+                    }
+                    let groupID = group.id
+                    var candidates = FetchDescriptor<PendingTransactionCandidate>(
+                        predicate: #Predicate { $0.groupID == groupID })
+                    candidates.includePendingChanges = false
+                    guard (try? PendingCandidateReader.snapshot(group, candidates: context.fetch(candidates))) != nil else {
+                        throw RawEntryDeletionError.candidateProtected
+                    }
+                }
+                // Completed groups, candidate snapshots and durable receipts
+                // remain stored; only the explicitly selected original is deleted.
                 entries.append(entry)
             }
             // Check the entire snapshot before scheduling any deletions.

@@ -6,7 +6,7 @@ final class TranscriptionUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     @MainActor
-    func testSingleTranscriptionPersistsMultipleReadOnlyCandidatesWithoutPosting() {
+    func testSingleTranscriptionPersistsMultiplePendingCandidatesWithoutPosting() {
         let app = launchIsolatedApp()
         let memo = "Stage22 单条 今天午饭5.8，饮料2元。"
         saveMemo(memo, in: app)
@@ -234,7 +234,7 @@ final class TranscriptionUITests: XCTestCase {
         }
         XCTAssertEqual(app.textFields.count, 0)
         XCTAssertEqual(app.datePickers.count, 0)
-        XCTAssertFalse(app.buttons["批准入账"].exists)
+        XCTAssertTrue(app.buttons["candidateApprove"].exists)
         XCTAssertFalse(app.buttons["保存修改"].exists)
     }
 

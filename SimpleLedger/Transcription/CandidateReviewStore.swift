@@ -1,0 +1,304 @@
+import Foundation
+import SwiftData
+
+enum CandidateReviewError: LocalizedError, Equatable {
+    case changed, invalidCandidate, unresolved, persistenceFailed, alreadyCompleted, busy
+
+    var errorDescription: String? {
+        switch self {
+        case .changed: "候选或来源已变化，请重新打开后核对。尚未入账。"
+        case .invalidCandidate: "日期、分类、金额方向、支付方式或账户变化不一致，请核对后保存。"
+        case .unresolved: "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再批准。"
+        case .persistenceFailed: "本机保存失败，本次修改或入账均未完成，请重试。"
+        case .alreadyCompleted: "这组记录已完成处理，不能再次修改候选或入账。"
+        case .busy: "正在保存这组记录，请稍后重新查看。"
+        }
+    }
+}
+
+/// A review confirmation freezes the exact group revision and membership.
+/// Creating or discarding this value performs no writes.
+struct CandidateApprovalRequest: Identifiable {
+    let id = UUID()
+    let groupID: UUID
+    let revision: Int
+    let candidateIDs: [UUID]
+    var count: Int { candidateIDs.count }
+}
+
+struct CandidateApprovalResult {
+    let transactionIDs: [UUID]
+    let wasAlreadyCompleted: Bool
+}
+
+/// All mutations are synchronous on the main actor, with no suspension between
+/// re-reading committed values and the single atomic save. Neither view contexts
+/// nor manual transaction saving services participate in this transaction.
+@MainActor
+final class CandidateReviewStore {
+    private let persist: (ModelContext) throws -> Void
+    private static var activeGroups: Set<UUID> = []
+
+    init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) {
+        self.persist = persist
+    }
+
+    func saveCandidate(groupID: UUID, expectedRevision: Int, draft: CandidateEditDraft,
+                       in container: ModelContainer) throws {
+        try mutate(groupID: groupID, in: container) { context, group in
+            let rows = try self.pendingRows(group, revision: expectedRevision, in: context)
+            let old = rows.first { $0.id == draft.id }
+            if old == nil {
+                let id = draft.id
+                guard try context.fetchCount(FetchDescriptor<PendingTransactionCandidate>(
+                    predicate: #Predicate { $0.id == id })) == 0 else { throw CandidateReviewError.changed }
+            }
+            let accounts = try self.accounts(in: context)
+            // Reasons come from committed storage, never from a caller's stale
+            // draft. Clearing them requires an explicit resolution choice.
+            let candidate = try CandidateReviewValidation.validate(
+                draft.candidate(preserving: old?.ambiguities ?? []), source: group.source,
+                accountIDs: Set(accounts.map(\.id)))
+            let row = old ?? PendingTransactionCandidate(parsed: candidate, groupID: group.id,
+                                                         sourceRawEntryID: group.sourceRawEntryID, position: rows.count)
+            if draft.resolvesAmbiguities {
+                let resolved = (old?.ambiguities ?? []).filter { !candidate.ambiguities.contains($0) }
+                row.resolvedAmbiguities = Self.unique((row.resolvedAmbiguities ?? []) + resolved)
+            }
+            Self.apply(candidate, to: row)
+            if old == nil {
+                context.insert(row)
+                group.candidateIDs.append(row.id)
+            }
+            self.updateValidation(group, rows: old == nil ? rows + [row] : rows)
+            try self.advance(group)
+        }
+    }
+
+    func removeCandidate(groupID: UUID, expectedRevision: Int, candidateID: UUID,
+                         in container: ModelContainer) throws {
+        try mutate(groupID: groupID, in: container) { context, group in
+            let rows = try self.pendingRows(group, revision: expectedRevision, in: context)
+            guard let removed = rows.first(where: { $0.id == candidateID }) else { throw CandidateReviewError.changed }
+            let remaining = rows.filter { $0.id != candidateID }
+            for (position, row) in remaining.enumerated() { row.position = position }
+            group.candidateIDs = remaining.map(\.id)
+            context.delete(removed)
+            self.updateValidation(group, rows: remaining)
+            try self.advance(group)
+        }
+    }
+
+    func resolveGroupAmbiguities(groupID: UUID, expectedRevision: Int, in container: ModelContainer) throws {
+        try mutate(groupID: groupID, in: container) { context, group in
+            let rows = try self.pendingRows(group, revision: expectedRevision, in: context)
+            group.resolvedAmbiguities = Self.unique((group.resolvedAmbiguities ?? []) + group.ambiguities)
+            group.ambiguities = []
+            self.updateValidation(group, rows: rows)
+            try self.advance(group)
+        }
+    }
+
+    func prepareApproval(groupID: UUID, expectedRevision: Int, in container: ModelContainer) throws -> CandidateApprovalRequest {
+        let context = Self.context(container)
+        let group = try find(groupID, in: context)
+        let rows = try pendingRows(group, revision: expectedRevision, in: context)
+        _ = try validatedCandidates(group, rows: rows, in: context)
+        return CandidateApprovalRequest(groupID: group.id, revision: expectedRevision, candidateIDs: group.candidateIDs)
+    }
+
+    func approve(_ request: CandidateApprovalRequest, in container: ModelContainer) throws -> CandidateApprovalResult {
+        guard Self.activeGroups.insert(request.groupID).inserted else { throw CandidateReviewError.busy }
+        defer { Self.activeGroups.remove(request.groupID) }
+        let context = Self.context(container)
+        do {
+            let group = try find(request.groupID, in: context)
+            // Durable receipts win before source/account/ledger lookups. Deleting
+            // a posted transaction or the original can never republish a group.
+            if group.hasValidCompletionReceipt {
+                return CandidateApprovalResult(transactionIDs: group.postedTransactionIDs!, wasAlreadyCompleted: true)
+            }
+            let rows = try pendingRows(group, revision: request.revision, in: context)
+            guard request.candidateIDs == group.candidateIDs else { throw CandidateReviewError.changed }
+            let source = try sourceForMutation(group, in: context)
+            let candidates = try validatedCandidates(group, rows: rows, in: context)
+            let values = try candidates.map { try CandidateReviewValidation.financials($0) }
+            let transactions = try zip(candidates, values).map { try makeTransaction($0.0, values: $0.1, source: group.source) }
+
+            // Check the whole resulting financial state before inserting any
+            // record, so overflows cannot leave a newly unusable balance/total.
+            if !transactions.isEmpty {
+                let stored = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
+                let records = try stored.map { row in
+                    let approved = FinancialLedgerReader.isApproved(row)
+                    return FinancialRecord(id: row.id, financials: approved ? try row.readFinancials() : nil, isApproved: approved)
+                } + zip(transactions, values).map { FinancialRecord(id: $0.0.id, financials: $0.1, isApproved: true) }
+                _ = try FinancialEngine.calculate(accounts: accounts(in: context).map {
+                    FinancialAccount(id: $0.id, initialBalanceCents: $0.initialBalanceCents)
+                }, transactions: records)
+            }
+
+            for transaction in transactions { context.insert(transaction) }
+            let now = Date.now
+            let ids = transactions.map(\.id)
+            group.approvalID = request.id
+            group.approvedAt = now
+            group.approvedCandidateIDs = group.candidateIDs
+            group.postedTransactionIDs = ids
+            group.stateRaw = ids.isEmpty ? "completedWithoutPosting" : "approved"
+            group.validationStatusRaw = "awaitingConfirmation"
+            group.updatedAt = now
+            source.linkedTransactionIDs = ids
+            source.status = .succeeded
+            source.errorMessage = nil
+            source.transcriptionAttemptID = nil
+            source.updatedAt = now
+            guard group.hasValidCompletionReceipt else { throw CandidateReviewError.changed }
+            try persist(context)
+            return CandidateApprovalResult(transactionIDs: ids, wasAlreadyCompleted: false)
+        } catch {
+            context.rollback()
+            throw Self.safe(error)
+        }
+    }
+
+    private func mutate(groupID: UUID, in container: ModelContainer,
+                        operation: (ModelContext, PendingCandidateGroup) throws -> Void) throws {
+        guard Self.activeGroups.insert(groupID).inserted else { throw CandidateReviewError.busy }
+        defer { Self.activeGroups.remove(groupID) }
+        let context = Self.context(container)
+        do {
+            let group = try find(groupID, in: context)
+            try operation(context, group)
+            try persist(context)
+        } catch {
+            context.rollback()
+            throw Self.safe(error)
+        }
+    }
+
+    private func pendingRows(_ group: PendingCandidateGroup, revision: Int,
+                             in context: ModelContext) throws -> [PendingTransactionCandidate] {
+        guard !group.hasValidCompletionReceipt else { throw CandidateReviewError.alreadyCompleted }
+        guard group.stateRaw == "pending", group.hasNoApprovalReceipt,
+              (group.revision ?? 0) == revision, revision >= 0 else { throw CandidateReviewError.changed }
+        let id = group.id
+        var descriptor = FetchDescriptor<PendingTransactionCandidate>(predicate: #Predicate { $0.groupID == id })
+        descriptor.includePendingChanges = false
+        let rows = try context.fetch(descriptor).sorted { $0.position < $1.position }
+        _ = try PendingCandidateReader.snapshot(group, candidates: rows)
+        _ = try sourceForMutation(group, in: context)
+        return rows
+    }
+
+    private func sourceForMutation(_ group: PendingCandidateGroup, in context: ModelContext) throws -> RawEntry {
+        let sourceID = group.sourceRawEntryID
+        var descriptor = FetchDescriptor<RawEntry>(predicate: #Predicate { $0.id == sourceID })
+        descriptor.includePendingChanges = false
+        let entries = try context.fetch(descriptor)
+        guard entries.count == 1, let source = entries.first,
+              RawEntrySourceSnapshot(source) == group.source, source.status == .needsReview,
+              source.transcriptionAttemptID == nil, source.linkedTransactionIDs.isEmpty else {
+            throw CandidateReviewError.changed
+        }
+        var reverse = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.sourceRawEntryID == sourceID })
+        reverse.includePendingChanges = false
+        guard try context.fetchCount(reverse) == 0 else { throw CandidateReviewError.changed }
+        return source
+    }
+
+    private func validatedCandidates(_ group: PendingCandidateGroup, rows: [PendingTransactionCandidate],
+                                     in context: ModelContext) throws -> [ParsedTransactionCandidate] {
+        guard group.ambiguities.isEmpty else { throw CandidateReviewError.unresolved }
+        let accountIDs = Set(try accounts(in: context).map(\.id))
+        return try rows.map { row in
+            let candidate = try CandidateReviewValidation.validate(row.snapshot(), source: group.source, accountIDs: accountIDs)
+            _ = try CandidateReviewValidation.financials(candidate)
+            return candidate
+        }
+    }
+
+    private func makeTransaction(_ candidate: ParsedTransactionCandidate, values: TransactionFinancials,
+                                 source: RawEntrySourceSnapshot) throws -> LedgerTransaction {
+        guard let date = candidate.transactionDate, let type = candidate.type else { throw CandidateReviewError.unresolved }
+        let signed = values.actualAmountCents != 0 ? values.actualAmountCents : (values.movements.first?.deltaCents ?? 0)
+        let amount: Int64
+        if type == .balanceAdjustment { amount = signed }
+        else {
+            guard signed.magnitude <= UInt64(Int64.max) else { throw FinancialError.overflow }
+            amount = Int64(signed.magnitude)
+        }
+        let transaction = LedgerTransaction(
+            transactionDate: date, type: type, category: candidate.category,
+            transactionDescription: candidate.transactionDescription, merchantOrLocation: candidate.merchantOrLocation,
+            amountCents: amount,
+            sourceAccountID: type == .balanceAdjustment ? nil : values.movements.first { $0.deltaCents < 0 }?.accountID,
+            destinationAccountID: type == .balanceAdjustment ? values.movements.first?.accountID : values.movements.first { $0.deltaCents > 0 }?.accountID,
+            notes: candidate.notes, originalInput: source.originalText,
+            aiProcessingStatus: .succeeded, reviewStatus: .approved)
+        try transaction.setFinancials(values, state: .approved)
+        transaction.preserveRawEntrySource(source)
+        return transaction
+    }
+
+    private func advance(_ group: PendingCandidateGroup) throws {
+        let (next, overflow) = (group.revision ?? 0).addingReportingOverflow(1)
+        guard !overflow else { throw CandidateReviewError.changed }
+        group.revision = next
+        group.updatedAt = .now
+    }
+
+    private func updateValidation(_ group: PendingCandidateGroup, rows: [PendingTransactionCandidate]) {
+        group.validationStatusRaw = group.ambiguities.isEmpty && rows.allSatisfy { $0.ambiguities.isEmpty }
+            ? "awaitingConfirmation" : "needsReview"
+    }
+
+    private static func apply(_ value: ParsedTransactionCandidate, to row: PendingTransactionCandidate) {
+        row.transactionDate = value.transactionDate
+        row.typeRaw = value.type?.rawValue
+        row.categoryRaw = value.category?.rawValue
+        row.transactionDescription = value.transactionDescription
+        row.actualAmountCents = value.actualAmountCents
+        row.amountBasisRaw = value.amountBasis.rawValue
+        row.paymentMethodRaw = value.paymentMethod?.rawValue
+        row.movementCount = value.movements.count
+        row.firstAccountID = value.movements.first?.accountID
+        row.firstDeltaCents = value.movements.first?.deltaCents
+        row.secondAccountID = value.movements.count == 2 ? value.movements[1].accountID : nil
+        row.secondDeltaCents = value.movements.count == 2 ? value.movements[1].deltaCents : nil
+        row.merchantOrLocation = value.merchantOrLocation
+        row.notes = value.notes
+        row.ambiguities = value.ambiguities
+        row.validationStatusRaw = value.ambiguities.isEmpty ? "awaitingConfirmation" : "needsReview"
+    }
+
+    private func find(_ id: UUID, in context: ModelContext) throws -> PendingCandidateGroup {
+        var descriptor = FetchDescriptor<PendingCandidateGroup>(predicate: #Predicate { $0.id == id })
+        descriptor.includePendingChanges = false
+        guard let group = try context.fetch(descriptor).first else { throw CandidateReviewError.changed }
+        return group
+    }
+
+    private func accounts(in context: ModelContext) throws -> [SGDAccount] {
+        var descriptor = FetchDescriptor<SGDAccount>()
+        descriptor.includePendingChanges = false
+        return try context.fetch(descriptor)
+    }
+
+    private static func context(_ container: ModelContainer) -> ModelContext {
+        let result = ModelContext(container)
+        result.autosaveEnabled = false
+        return result
+    }
+
+    private static func unique(_ values: [String]) -> [String] {
+        var seen: Set<String> = []
+        return values.filter { seen.insert($0).inserted }
+    }
+
+    private static func safe(_ error: Error) -> Error {
+        if error is CandidateReviewError || error is FinancialError || error is ManualTransactionError { return error }
+        if error is TranscriptionError { return CandidateReviewError.changed }
+        return CandidateReviewError.persistenceFailed
+    }
+}

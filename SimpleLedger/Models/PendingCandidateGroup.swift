@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// A durable draft, never a LedgerTransaction or an approval receipt.
+/// A durable draft and, after explicit approval, its retained completion receipt.
 /// Value references avoid cascading deletion of either source or candidates.
 @Model
 final class PendingCandidateGroup {
@@ -16,6 +16,15 @@ final class PendingCandidateGroup {
     var candidateIDs: [UUID]
     private(set) var createdAt: Date
     var updatedAt: Date
+
+    // Optional additions preserve Stage 22 stores. A legacy nil revision is 0;
+    // absent receipt fields never establish approval from an old status alone.
+    var revision: Int?
+    var approvalID: UUID?
+    var approvedAt: Date?
+    var approvedCandidateIDs: [UUID]?
+    var postedTransactionIDs: [UUID]?
+    var resolvedAmbiguities: [String]?
 
     init(parsed: ParsedCandidateGroup, createdAt: Date = .now) {
         id = parsed.id
@@ -36,5 +45,30 @@ final class PendingCandidateGroup {
 
     var source: RawEntrySourceSnapshot {
         RawEntrySourceSnapshot(id: sourceRawEntryID, originalText: originalText, createdAt: sourceCreatedAt)
+    }
+
+    var hasNoApprovalReceipt: Bool {
+        approvalID == nil && approvedAt == nil
+            && approvedCandidateIDs == nil && postedTransactionIDs == nil
+    }
+
+    /// Completion survives deletion of any published transaction or its source.
+    /// Do not consult live ledger rows or current accounts to recognize a receipt.
+    var hasValidCompletionReceipt: Bool {
+        guard formatVersion == 1, (revision ?? 0) >= 0, approvalID != nil,
+              let approvedAt, approvedAt.timeIntervalSinceReferenceDate.isFinite,
+              let approvedCandidateIDs, let postedTransactionIDs,
+              approvedCandidateIDs == candidateIDs,
+              approvedCandidateIDs.count == postedTransactionIDs.count,
+              Set(approvedCandidateIDs).count == approvedCandidateIDs.count,
+              Set(postedTransactionIDs).count == postedTransactionIDs.count else { return false }
+        let calendar = LedgerTransaction.transactionCalendar
+        guard calendar.component(.era, from: approvedAt) == 1,
+              (1...9999).contains(calendar.component(.year, from: approvedAt)) else { return false }
+        switch stateRaw {
+        case "approved": return !approvedCandidateIDs.isEmpty
+        case "completedWithoutPosting": return candidateIDs.isEmpty && postedTransactionIDs.isEmpty
+        default: return false
+        }
     }
 }

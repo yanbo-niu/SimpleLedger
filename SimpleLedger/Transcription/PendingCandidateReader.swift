@@ -10,6 +10,9 @@ struct PendingCandidateSnapshot: Identifiable {
     let createdAt: Date
     let updatedAt: Date
     let validationStatus: ParsingValidationStatus
+    let revision: Int
+    let isCompleted: Bool
+    let postedTransactionIDs: [UUID]
 }
 
 enum PendingCandidateReader {
@@ -43,20 +46,28 @@ enum PendingCandidateReader {
         }
     }
 
-    private static func snapshot(_ group: PendingCandidateGroup,
-                                 candidates: [PendingTransactionCandidate]) throws -> PendingCandidateSnapshot {
+    static func snapshot(_ group: PendingCandidateGroup,
+                         candidates: [PendingTransactionCandidate]) throws -> PendingCandidateSnapshot {
         let rows = candidates.sorted { $0.position < $1.position }
-        guard group.formatVersion == 1, group.stateRaw == "pending",
+        let completed = group.hasValidCompletionReceipt
+        guard group.formatVersion == 1, (group.revision ?? 0) >= 0,
+              completed || (group.stateRaw == "pending" && group.hasNoApprovalReceipt),
               ["needsReview", "awaitingConfirmation"].contains(group.validationStatusRaw),
+              group.validationStatusRaw == (group.ambiguities.isEmpty && rows.allSatisfy({ $0.ambiguities.isEmpty })
+                  ? "awaitingConfirmation" : "needsReview"),
+              rows.allSatisfy({ $0.validationStatusRaw == ($0.ambiguities.isEmpty ? "awaitingConfirmation" : "needsReview") }),
+              Set(group.candidateIDs).count == group.candidateIDs.count,
               rows.map(\.id) == group.candidateIDs,
               rows.map(\.position) == Array(rows.indices),
-              rows.allSatisfy({ $0.sourceRawEntryID == group.sourceRawEntryID }) else {
+              rows.allSatisfy({ $0.groupID == group.id && $0.sourceRawEntryID == group.sourceRawEntryID }) else {
             throw TranscriptionError.invalidStoredCandidate
         }
         return PendingCandidateSnapshot(
             id: group.id, source: group.source, candidates: try rows.map { try $0.snapshot() },
             ambiguities: group.ambiguities, formatVersion: group.formatVersion,
             createdAt: group.createdAt, updatedAt: group.updatedAt,
-            validationStatus: group.validationStatusRaw == "needsReview" ? .needsReview : .awaitingConfirmation)
+            validationStatus: group.validationStatusRaw == "needsReview" ? .needsReview : .awaitingConfirmation,
+            revision: group.revision ?? 0, isCompleted: completed,
+            postedTransactionIDs: group.postedTransactionIDs ?? [])
     }
 }

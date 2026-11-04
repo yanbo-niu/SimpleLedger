@@ -58,6 +58,11 @@ struct RawEntryHistoryView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 8)
             }
+            if let explanation = filter.explanation {
+                Text(explanation)
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .padding(.horizontal).padding(.bottom, 8)
+            }
 
             if isTranscribing {
                 HStack {
@@ -104,7 +109,7 @@ struct RawEntryHistoryView: View {
                                         .accessibilityIdentifier("rawEntryTranscribeSingle")
                                 }
                                 if record.candidateGroupID != nil {
-                                    Button("查看待确认候选") { candidateSource = record }
+                                    Button(record.filter == .approved ? "查看处理结果" : "查看待确认候选") { candidateSource = record }
                                         .buttonStyle(.borderless)
                                         .accessibilityIdentifier("rawEntryViewCandidates")
                                 }
@@ -166,7 +171,7 @@ struct RawEntryHistoryView: View {
         } message: {
             Text(deleteError ?? "请重试。")
         }
-        .sheet(item: $candidateSource) { source in
+        .sheet(item: $candidateSource, onDismiss: loadRecords) { source in
             NavigationStack { PendingCandidateDetailView(sourceID: source.id) }
         }
         .onAppear(perform: recoverAndLoad)

@@ -197,7 +197,8 @@ struct ManualTransactionDraft: Codable {
         // A metadata edit must never downgrade them or infer replacement amounts.
         guard transaction.financialVersion == 1, let state = transaction.financialState else { return false }
         if let values = try? transaction.readFinancials() {
-            return (try? SpecialFinancialValidation.validate(values, type: transaction.type)) != nil
+            return (try? SpecialFinancialValidation.validate(values, type: transaction.type,
+                allowUnassignedNonPersonal: FinancialLedgerReader.isApproved(transaction))) != nil
         }
         // Conservative migration intentionally leaves uncertain old amounts nil.
         // Preserve their existing explicit account-resolution path only.
@@ -334,7 +335,8 @@ struct ManualTransactionDraft: Codable {
                     movements: movements, paymentMethod: baseline.paymentMethod)
             }
         }
-        try SpecialFinancialValidation.validate(values, type: type)
+        try SpecialFinancialValidation.validate(values, type: type,
+            allowUnassignedNonPersonal: baseline?.actualAmountCents == 0 && baseline?.movements.isEmpty == true)
         return values
     }
 

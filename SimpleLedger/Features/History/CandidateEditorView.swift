@@ -1,0 +1,312 @@
+import SwiftData
+import SwiftUI
+
+/// The form owns only a value draft; cancel, dismissal and app closure never post money.
+struct CandidateEditorView: View {
+    let session: CandidateEditingSession
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: CandidateEditDraft
+    @State private var store = CandidateReviewStore()
+    @State private var accounts: [AccountSnapshot] = []
+    @State private var accountLoadFailed = false
+    @State private var showsMovements: Bool
+    @State private var sameAsActual: Bool
+    @State private var saved = false
+    @State private var errorMessage: String?
+    @FocusState private var isEditing: Bool
+
+    init(session: CandidateEditingSession) {
+        self.session = session
+        _draft = State(initialValue: session.draft)
+        _showsMovements = State(initialValue: !session.draft.movementDrafts.isEmpty)
+        _sameAsActual = State(initialValue: session.draft.movementDrafts.count == 1
+            && session.draft.movementDrafts[0].amountText == session.draft.actualAmountText
+            && (session.draft.type == .personalExpense || session.draft.type == .personalIncome))
+    }
+
+    private var categories: [TransactionCategory] {
+        switch draft.type {
+        case .personalExpense: TransactionCategory.expenseCategories
+        case .personalIncome: TransactionCategory.incomeCategories
+        default: []
+        }
+    }
+
+    private var isPersonal: Bool { draft.type == .personalExpense || draft.type == .personalIncome }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("只保存待确认候选，不会入账。可先保存尚未补齐的内容，批准前必须完成全部校验。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                transactionFields
+                paymentFields
+                if !draft.ambiguities.isEmpty {
+                    Section("逐项待补充或复核") {
+                        ForEach(Array(draft.ambiguities.enumerated()), id: \.offset) { _, reason in
+                            Text(verbatim: reason)
+                        }
+                        Toggle("已逐项核对并解决以上疑问", isOn: $draft.resolvesAmbiguities)
+                            .accessibilityIdentifier("candidateResolveIssues")
+                        Text("请先修正或补充相关字段。勾选后保存候选，缺失或不一致的财务内容仍会阻止批准。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Section("可选信息") {
+                    TextField("商家／地点", text: $draft.merchantOrLocation)
+                        .focused($isEditing).accessibilityIdentifier("candidateMerchant")
+                    TextField("备注", text: $draft.notes, axis: .vertical)
+                        .lineLimit(2...5).focused($isEditing).accessibilityIdentifier("candidateNotes")
+                }
+                Section("原始记录") {
+                    Text(verbatim: session.source.originalText).textSelection(.enabled)
+                    Text(RawEntryHistoryPresentation.timestampText(session.source.createdAt))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .disabled(saved)
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(session.isNew ? "添加候选" : "编辑候选")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }.accessibilityIdentifier("candidateCancelEdit")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存候选", action: save).disabled(saved)
+                        .accessibilityIdentifier("candidateSave")
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("完成") { isEditing = false }
+                }
+            }
+            .onAppear(perform: loadAccounts)
+            .onChange(of: draft.type) { _, _ in
+                if let category = draft.category, !categories.contains(category) { draft.category = nil }
+                if !isPersonal { sameAsActual = false }
+            }
+            .onChange(of: draft.actualAmountText) { _, text in
+                if sameAsActual && isPersonal && draft.movementDrafts.count == 1 {
+                    draft.movementDrafts[0].amountText = text
+                }
+            }
+            .alert("无法保存候选", isPresented: Binding(
+                get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
+            )) {
+                Button("知道了", role: .cancel) { errorMessage = nil }
+            } message: { Text(errorMessage ?? "输入内容已保留，请检查后重试。") }
+        }
+        .environment(\.calendar, LedgerTransaction.transactionCalendar)
+        .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
+        .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
+    }
+
+    private var transactionFields: some View {
+        Section("交易信息") {
+            Toggle("日期已确定", isOn: Binding(
+                get: { draft.date != nil },
+                set: { draft.date = $0 ? LedgerTransaction.transactionCalendar.startOfDay(for: session.source.createdAt) : nil }
+            ))
+            .accessibilityIdentifier("candidateHasDate")
+            if draft.date != nil {
+                DatePicker("日期", selection: Binding(
+                    get: { draft.date ?? session.source.createdAt }, set: { draft.date = $0 }
+                ), displayedComponents: .date)
+                .accessibilityIdentifier("candidateDate")
+            }
+            Picker("类型／用途", selection: $draft.type) {
+                Text("待确认").tag(Optional<TransactionType>.none)
+                ForEach(TransactionType.allCases, id: \.self) { type in
+                    Text(LedgerPresentation.typeName(type)).tag(Optional(type))
+                }
+            }
+            .accessibilityIdentifier("candidateType")
+            if !categories.isEmpty {
+                Picker("分类", selection: $draft.category) {
+                    Text("待补充").tag(Optional<TransactionCategory>.none)
+                    ForEach(categories, id: \.self) { category in
+                        Text(category.displayName).tag(Optional(category))
+                    }
+                }
+                .accessibilityIdentifier("candidateCategory")
+            }
+            TextField("描述（必填）", text: $draft.description)
+                .focused($isEditing).accessibilityIdentifier("candidateDescription")
+            CandidateSignedAmountField(
+                title: "实际个人收支（SGD）", text: $draft.actualAmountText,
+                defaultNegative: draft.type == .personalExpense, identifier: "candidateActual", isEditing: $isEditing)
+            if !isPersonal && draft.type != nil {
+                Button("设为无个人收支（0）") { draft.actualAmountText = "0.00" }
+                    .accessibilityIdentifier("candidateSetZero")
+            }
+            Text("支出为负数、收入为正数；无个人收支为 0。未知金额请留空，人民币支付请填写自己确认的 SGD 等值。")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private var paymentFields: some View {
+        Section {
+            Picker("支付方式", selection: Binding(
+                get: { draft.paymentMethod },
+                set: { method in
+                    draft.selectPayment(method)
+                    sameAsActual = false
+                    if method == .sgdAccount {
+                        if draft.movementDrafts.isEmpty {
+                            draft.movementDrafts.append(ManualMovementDraft(amountText: isPersonal ? draft.actualAmountText : ""))
+                            sameAsActual = isPersonal
+                        }
+                        showsMovements = true
+                    }
+                }
+            )) {
+                Text("未指定账户").tag(Optional<PaymentMethod>.none)
+                Text("SGD 账户").tag(Optional(PaymentMethod.sgdAccount))
+                Text("人民币支付").tag(Optional(PaymentMethod.rmb))
+            }
+            .accessibilityIdentifier("candidatePayment")
+            if draft.paymentMethod == .rmb {
+                Text("使用已确认的 SGD 等值，不换汇，也不改变 SGD 账户余额。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if accountLoadFailed {
+                Button("账户读取失败，重试", action: loadAccounts)
+            }
+            if draft.paymentMethod == .sgdAccount || !draft.movementDrafts.isEmpty {
+                DisclosureGroup("账户变化", isExpanded: $showsMovements) {
+                    if isPersonal && draft.movementDrafts.count == 1 {
+                        Toggle("账户变化与实际收支同额", isOn: Binding(
+                            get: { sameAsActual },
+                            set: { value in
+                                sameAsActual = value
+                                if value { draft.movementDrafts[0].amountText = draft.actualAmountText }
+                            }
+                        ))
+                        .accessibilityIdentifier("candidateSameAmount")
+                    }
+                    movementFields
+                }
+            }
+        } footer: {
+            Text("只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。内部转账须两个不同账户一减一增且同额。可选账户未指定时不会自动分配。")
+        }
+    }
+
+    @ViewBuilder
+    private var movementFields: some View {
+        ForEach(Array(draft.movementDrafts.enumerated()), id: \.element.id) { index, movement in
+            Picker("账户 \(index + 1)", selection: movementBinding(movement).accountID) {
+                Text("待选择").tag(Optional<UUID>.none)
+                if let id = movement.accountID, !accounts.contains(where: { $0.id == id }) {
+                    Text("原账户不可用").tag(Optional(id))
+                }
+                ForEach(accounts) { account in
+                    Text("\(account.draft.name) · \(account.draft.type.displayName)").tag(Optional(account.id))
+                }
+            }
+            .accessibilityIdentifier("candidateMovementAccount\(index)")
+            CandidateSignedAmountField(
+                title: "账户 \(index + 1) 变化（SGD）", text: movementBinding(movement).amountText,
+                defaultNegative: index == 0, identifier: "candidateMovementAmount\(index)", isEditing: $isEditing)
+                .disabled(sameAsActual && isPersonal && draft.movementDrafts.count == 1)
+            Button("移除账户变化 \(index + 1)", role: .destructive) {
+                draft.movementDrafts.removeAll { $0.id == movement.id }
+                sameAsActual = false
+            }
+            .accessibilityIdentifier("candidateMovementRemove\(index)")
+        }
+        if draft.movementDrafts.count < 2 {
+            Button("添加账户变化") {
+                draft.movementDrafts.append(ManualMovementDraft())
+                sameAsActual = false
+            }
+            .accessibilityIdentifier("candidateMovementAdd")
+        }
+    }
+
+    private func movementBinding(_ row: ManualMovementDraft) -> Binding<ManualMovementDraft> {
+        Binding(get: { draft.movementDrafts.first { $0.id == row.id } ?? row }, set: { value in
+            if let index = draft.movementDrafts.firstIndex(where: { $0.id == row.id }) {
+                draft.movementDrafts[index] = value
+            }
+        })
+    }
+
+    private func loadAccounts() {
+        do { accounts = try AccountStore.load(in: modelContext.container); accountLoadFailed = false }
+        catch { accountLoadFailed = true }
+    }
+
+    private func save() {
+        guard !saved else { return }
+        isEditing = false
+        do {
+            try store.saveCandidate(groupID: session.groupID, expectedRevision: session.revision,
+                                    draft: draft, in: modelContext.container)
+            saved = true
+            dismiss()
+        } catch { errorMessage = error.localizedDescription }
+    }
+}
+
+/// Sign controls allow ordinary decimal-pad input without floating-point conversion.
+private struct CandidateSignedAmountField: View {
+    let title: String
+    @Binding var text: String
+    let defaultNegative: Bool
+    let identifier: String
+    let isEditing: FocusState<Bool>.Binding
+    @State private var negative: Bool
+
+    init(title: String, text: Binding<String>, defaultNegative: Bool, identifier: String,
+         isEditing: FocusState<Bool>.Binding) {
+        self.title = title
+        _text = text
+        self.defaultNegative = defaultNegative
+        self.identifier = identifier
+        self.isEditing = isEditing
+        _negative = State(initialValue: text.wrappedValue.isEmpty ? defaultNegative : text.wrappedValue.hasPrefix("-"))
+    }
+
+    var body: some View {
+        LabeledContent(title) {
+            TextField("待补充", text: Binding(
+                get: { magnitude(text) },
+                set: { value in
+                    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if trimmed.hasPrefix("-") || trimmed.hasPrefix("+") {
+                        negative = trimmed.hasPrefix("-")
+                        text = trimmed
+                    } else {
+                        text = trimmed.isEmpty ? "" : (negative ? "-" : "") + trimmed
+                    }
+                }
+            ))
+            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+            .focused(isEditing).accessibilityIdentifier(identifier)
+        }
+        Picker("金额方向", selection: Binding(get: { negative }, set: { value in
+            negative = value
+            if !text.isEmpty { text = (value ? "-" : "") + magnitude(text) }
+        })) {
+            Text("负数（−）").tag(true)
+            Text("正数／零（＋）").tag(false)
+        }
+        .pickerStyle(.segmented).accessibilityIdentifier(identifier + "Sign")
+        .onChange(of: text) { _, value in
+            if !value.isEmpty { negative = value.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("-") }
+        }
+        .onChange(of: defaultNegative) { _, value in
+            if text.isEmpty { negative = value }
+        }
+    }
+
+    private func magnitude(_ value: String) -> String {
+        if value.hasPrefix("-") || value.hasPrefix("+") { return String(value.dropFirst()) }
+        return value
+    }
+}
