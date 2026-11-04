@@ -1,0 +1,62 @@
+import Foundation
+import SwiftData
+
+struct PendingCandidateSnapshot: Identifiable {
+    let id: UUID
+    let source: RawEntrySourceSnapshot
+    let candidates: [ParsedTransactionCandidate]
+    let ambiguities: [String]
+    let formatVersion: Int
+    let createdAt: Date
+    let updatedAt: Date
+    let validationStatus: ParsingValidationStatus
+}
+
+enum PendingCandidateReader {
+    static func load(sourceID: UUID, in container: ModelContainer) throws -> PendingCandidateSnapshot? {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        var groups = FetchDescriptor<PendingCandidateGroup>(predicate: #Predicate { $0.sourceRawEntryID == sourceID })
+        groups.includePendingChanges = false
+        groups.fetchLimit = 1
+        guard let group = try context.fetch(groups).first else { return nil }
+        let groupID = group.id
+        var candidates = FetchDescriptor<PendingTransactionCandidate>(predicate: #Predicate { $0.groupID == groupID })
+        candidates.includePendingChanges = false
+        return try snapshot(group, candidates: context.fetch(candidates))
+    }
+
+    static func loadAll(in container: ModelContainer) throws -> [PendingCandidateSnapshot] {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        var groupDescriptor = FetchDescriptor<PendingCandidateGroup>()
+        groupDescriptor.includePendingChanges = false
+        var candidateDescriptor = FetchDescriptor<PendingTransactionCandidate>()
+        candidateDescriptor.includePendingChanges = false
+        let groups = try context.fetch(groupDescriptor)
+        let candidates = try context.fetch(candidateDescriptor)
+        return try groups.map { group in
+            try snapshot(group, candidates: candidates.filter { $0.groupID == group.id })
+        }.sorted {
+            if $0.source.createdAt != $1.source.createdAt { return $0.source.createdAt > $1.source.createdAt }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
+    private static func snapshot(_ group: PendingCandidateGroup,
+                                 candidates: [PendingTransactionCandidate]) throws -> PendingCandidateSnapshot {
+        let rows = candidates.sorted { $0.position < $1.position }
+        guard group.formatVersion == 1, group.stateRaw == "pending",
+              ["needsReview", "awaitingConfirmation"].contains(group.validationStatusRaw),
+              rows.map(\.id) == group.candidateIDs,
+              rows.map(\.position) == Array(rows.indices),
+              rows.allSatisfy({ $0.sourceRawEntryID == group.sourceRawEntryID }) else {
+            throw TranscriptionError.invalidStoredCandidate
+        }
+        return PendingCandidateSnapshot(
+            id: group.id, source: group.source, candidates: try rows.map { try $0.snapshot() },
+            ambiguities: group.ambiguities, formatVersion: group.formatVersion,
+            createdAt: group.createdAt, updatedAt: group.updatedAt,
+            validationStatus: group.validationStatusRaw == "needsReview" ? .needsReview : .awaitingConfirmation)
+    }
+}

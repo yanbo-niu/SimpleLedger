@@ -40,12 +40,14 @@ struct RawEntryHistorySelection {
 enum RawEntryDeletionError: LocalizedError, Equatable {
     case selectionChanged
     case sourceConflict
+    case candidateProtected
     case persistenceFailed
 
     var errorDescription: String? {
         switch self {
         case .selectionChanged: "所选记录已发生变化，请重新选择后删除。"
         case .sourceConflict: "原文与账本的来源关联存在冲突，尚未删除任何记录。请先核对关联。"
+        case .candidateProtected: "所选原文正在转录或仍有待确认候选，尚未删除任何记录。请先处理候选或停止转录。"
         case .persistenceFailed: "删除失败，请重试。原始记录将按本机保存的数据重新显示。"
         }
     }
@@ -79,6 +81,13 @@ final class RawEntryBatchDeleter {
                 guard let entry = try context.fetch(descriptor).first,
                       entry.status == expectedStatus else {
                     throw RawEntryDeletionError.selectionChanged
+                }
+                var groups = FetchDescriptor<PendingCandidateGroup>(
+                    predicate: #Predicate { $0.sourceRawEntryID == id })
+                groups.includePendingChanges = false
+                guard entry.status != .processing, entry.transcriptionAttemptID == nil,
+                      try context.fetchCount(groups) == 0 else {
+                    throw RawEntryDeletionError.candidateProtected
                 }
                 entries.append(entry)
             }

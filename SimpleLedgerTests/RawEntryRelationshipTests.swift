@@ -9,7 +9,7 @@ struct RawEntryRelationshipTests {
     private let text = "  午饭5.8\n饮料2块 🥤  "
 
     private func container(at url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema([Item.self, LedgerTransaction.self, RawEntry.self])
+        let schema = Schema([Item.self, LedgerTransaction.self, RawEntry.self, PendingCandidateGroup.self, PendingTransactionCandidate.self])
         let configuration: ModelConfiguration
         if let url {
             configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)

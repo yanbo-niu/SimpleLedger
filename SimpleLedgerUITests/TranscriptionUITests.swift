@@ -1,0 +1,286 @@
+import XCTest
+
+/// Explicitly selected UUID stores and a DEBUG parser isolate both data and
+/// networking. All original records are created through the real home screen.
+final class TranscriptionUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    @MainActor
+    func testSingleTranscriptionPersistsMultipleReadOnlyCandidatesWithoutPosting() {
+        let app = launchIsolatedApp()
+        let memo = "Stage22 单条 今天午饭5.8，饮料2元。"
+        saveMemo(memo, in: app)
+        openHistory(app)
+        let original = row(memo, in: app)
+        XCTAssertTrue(original.waitForExistence(timeout: 5))
+        let timestamp = sourceTimestamp(from: original.label)
+        XCTAssertFalse(timestamp.isEmpty)
+
+        // Browsing and relaunching do not invoke the injected successful parser.
+        selectFilter("待确认", in: app)
+        assertRecordCount(0, in: app)
+        app.terminate()
+        app.launch()
+        openHistory(app)
+        XCTAssertTrue(row(memo, in: app).label.contains("未转录"))
+        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
+        app.buttons["rawEntryTranscribeSingle"].firstMatch.tap()
+        waitForTranscription(in: app)
+        selectFilter("待确认", in: app)
+        assertRecordCount(1, in: app)
+        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
+        openCandidates(in: app)
+        assertDetailTimestamp(timestamp, in: app)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Stage22 persisted pending candidates"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        assertTwoCandidates(in: app)
+
+        app.terminate()
+        app.launch()
+        openHistory(app)
+        selectFilter("待确认", in: app)
+        assertRecordCount(1, in: app)
+        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
+        XCTAssertFalse(app.buttons["rawEntryTranscribeSingle"].exists)
+        app.buttons["rawEntrySelect"].tap()
+        row(memo, in: app).tap()
+        app.buttons["rawEntryDelete"].tap()
+        let confirmation = app.alerts["删除所选记录？"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+        confirmation.buttons["删除 1 条记录"].firstMatch.tap()
+        let protected = app.alerts["无法删除记录"]
+        XCTAssertTrue(protected.waitForExistence(timeout: 3))
+        XCTAssertTrue(protected.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "仍有待确认候选")).firstMatch.exists)
+        protected.buttons["知道了"].tap()
+        app.buttons["rawEntryCancelSelection"].tap()
+        assertRecordCount(1, in: app)
+        openCandidates(in: app)
+        assertDetailTimestamp(timestamp, in: app)
+        assertTwoCandidates(in: app)
+        backToHome(in: app)
+        assertNoFinancialPosting(in: app)
+    }
+
+    @MainActor
+    func testBatchKeepsPartialSuccessFailureAndUnselectedSourceWithoutAutomaticRetry() {
+        let app = launchIsolatedApp()
+        let success = "Stage22 批量成功 今天午饭5.8，饮料2元。"
+        let failure = "Stage22 网络失败 今天午饭5.8，饮料2元。"
+        let unselected = "Stage22 未选择 今天午饭5.8，饮料2元。"
+        for memo in [success, failure, unselected] { saveMemo(memo, in: app) }
+        openHistory(app)
+        app.buttons["rawEntrySelect"].tap()
+        XCTAssertFalse(app.buttons["rawEntryTranscribeSelected"].isEnabled)
+        row(success, in: app).tap()
+        row(failure, in: app).tap()
+        XCTAssertEqual(app.staticTexts["rawEntrySelectionCount"].label, "已选 2 条")
+        app.buttons["rawEntryTranscribeSelected"].tap()
+        waitForTranscription(in: app)
+        selectFilter("未转录", in: app)
+        assertRecordCount(2, in: app)
+        XCTAssertTrue(row(failure, in: app).label.contains("转录失败"))
+        XCTAssertTrue(row(failure, in: app).label.contains("无法连接网络"))
+        XCTAssertTrue(row(unselected, in: app).label.contains("未转录"))
+        let failureLabel = row(failure, in: app).label
+        let unselectedLabel = row(unselected, in: app).label
+        selectFilter("待确认", in: app)
+        assertRecordCount(1, in: app)
+        XCTAssertTrue(row(success, in: app).exists)
+
+        // The transport can now succeed; restart/foreground must still retain
+        // the failure until the user explicitly chooses it again.
+        app.terminate()
+        app.launchEnvironment["STAGE22_NETWORK_AVAILABLE"] = "1"
+        app.launch()
+        openHistory(app)
+        XCTAssertEqual(row(failure, in: app).label, failureLabel)
+        XCTAssertEqual(row(unselected, in: app).label, unselectedLabel)
+        selectFilter("待确认", in: app)
+        assertRecordCount(1, in: app)
+        selectFilter("未转录", in: app)
+        app.buttons["rawEntrySelect"].tap()
+        row(failure, in: app).tap()
+        app.buttons["rawEntryTranscribeSelected"].tap()
+        waitForTranscription(in: app)
+        selectFilter("待确认", in: app)
+        assertRecordCount(2, in: app)
+        XCTAssertTrue(row(success, in: app).exists)
+        XCTAssertTrue(row(failure, in: app).exists)
+        selectFilter("未转录", in: app)
+        assertRecordCount(1, in: app)
+        XCTAssertEqual(row(unselected, in: app).label, unselectedLabel)
+        selectFilter("已入账", in: app)
+        assertRecordCount(0, in: app)
+        backToHome(in: app)
+        assertNoFinancialPosting(in: app)
+    }
+
+    @MainActor
+    func testInterruptedProcessingRecoversLocallyAndWaitsForExplicitRetry() {
+        let app = launchIsolatedApp(delaySeconds: 30)
+        let memo = "Stage22 中断恢复 今天午饭5.8，饮料2元。"
+        saveMemo(memo, in: app)
+        openHistory(app)
+        let timestamp = sourceTimestamp(from: row(memo, in: app).label)
+        app.buttons["rawEntryTranscribeSingle"].firstMatch.tap()
+        let progress = app.descendants(matching: .any).matching(identifier: "rawEntryTranscriptionProgress").firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "STAGE22_DELAY_SECONDS")
+        app.launch()
+        openHistory(app)
+        let recovered = row(memo, in: app)
+        XCTAssertTrue(recovered.waitForExistence(timeout: 5))
+        XCTAssertTrue(recovered.label.contains(timestamp))
+        XCTAssertTrue(recovered.label.contains("转录失败"))
+        XCTAssertFalse(progress.exists)
+        selectFilter("待确认", in: app)
+        assertRecordCount(0, in: app)
+        selectFilter("未转录", in: app)
+        app.buttons["rawEntryTranscribeSingle"].firstMatch.tap()
+        waitForTranscription(in: app)
+        selectFilter("待确认", in: app)
+        assertRecordCount(1, in: app)
+        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
+        openCandidates(in: app)
+        assertTwoCandidates(in: app)
+    }
+
+    @MainActor
+    private func launchIsolatedApp(delaySeconds: Int? = nil) -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
+                               "-stage14-account-test", "-stage22-transcription-test"]
+        app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
+        if let delaySeconds { app.launchEnvironment["STAGE22_DELAY_SECONDS"] = String(delaySeconds) }
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func saveMemo(_ memo: String, in app: XCUIApplication) {
+        let input = app.descendants(matching: .any)["transactionInput"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText(memo)
+        app.buttons["完成"].tap()
+        app.buttons["rawEntrySave"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["rawEntrySaveSuccess"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func openHistory(_ app: XCUIApplication) {
+        app.navigationBars.buttons["历史记录"].tap()
+        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls["rawEntryHistoryFilter"].buttons["未转录"].isSelected)
+    }
+
+    @MainActor
+    private func selectFilter(_ title: String, in app: XCUIApplication) {
+        let button = app.segmentedControls["rawEntryHistoryFilter"].buttons[title]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+        XCTAssertTrue(button.isSelected)
+    }
+
+    @MainActor
+    private func row(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "rawEntryHistoryRow")
+            .matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    @MainActor
+    private func assertRecordCount(_ count: Int, in app: XCUIApplication) {
+        let text = app.staticTexts["rawEntryHistoryCount"]
+        let expected = NSPredicate(format: "label == %@", "共 \(count) 条记录")
+        expectation(for: expected, evaluatedWith: text)
+        waitForExpectations(timeout: 5)
+    }
+
+    @MainActor
+    private func waitForTranscription(in app: XCUIApplication) {
+        // Counts and persisted statuses below are the actual outcome assertions.
+        let progress = app.descendants(matching: .any).matching(identifier: "rawEntryTranscriptionProgress").firstMatch
+        XCTAssertTrue(progress.waitForNonExistence(timeout: 10))
+        let filter = app.segmentedControls["rawEntryHistoryFilter"]
+        let ready = NSPredicate(format: "exists == true AND enabled == true")
+        expectation(for: ready, evaluatedWith: filter)
+        waitForExpectations(timeout: 10)
+    }
+
+    @MainActor
+    private func openCandidates(in app: XCUIApplication) {
+        let button = app.buttons["rawEntryViewCandidates"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+        XCTAssertTrue(app.navigationBars["待确认候选"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func assertTwoCandidates(in app: XCUIApplication) {
+        let count = app.descendants(matching: .any).matching(identifier: "candidateCount").firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.label.contains("2") || (count.value as? String)?.contains("2") == true)
+        for description in ["Stage22 午饭候选", "Stage22 饮料候选"] {
+            let text = app.staticTexts[description]
+            for _ in 0..<3 {
+                if text.exists { break }
+                app.swipeUp()
+            }
+            XCTAssertTrue(text.waitForExistence(timeout: 3))
+        }
+        XCTAssertEqual(app.textFields.count, 0)
+        XCTAssertEqual(app.datePickers.count, 0)
+        XCTAssertFalse(app.buttons["批准入账"].exists)
+        XCTAssertFalse(app.buttons["保存修改"].exists)
+    }
+
+    @MainActor
+    private func assertDetailTimestamp(_ timestamp: String, in app: XCUIApplication) {
+        let text = app.descendants(matching: .any).matching(identifier: "candidateSourceTimestamp").firstMatch
+        for _ in 0..<4 {
+            if text.exists { break }
+            app.swipeDown()
+        }
+        XCTAssertTrue(text.waitForExistence(timeout: 3))
+        XCTAssertTrue(text.label.contains(timestamp) || (text.value as? String)?.contains(timestamp) == true)
+    }
+
+    @MainActor
+    private func backToHome(in app: XCUIApplication) {
+        for _ in 0..<3 {
+            if app.navigationBars["简记"].exists { return }
+            let done = app.buttons["完成"]
+            if app.navigationBars["待确认候选"].exists && done.exists { done.tap() }
+            else { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        }
+        XCTAssertTrue(app.navigationBars["简记"].exists)
+    }
+
+    @MainActor
+    private func assertNoFinancialPosting(in app: XCUIApplication) {
+        app.navigationBars.buttons["账本"].tap()
+        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
+        app.buttons["ledgerSummary"].tap()
+        for (id, expected) in [("summaryExpense", "SGD 0.00"), ("summaryExpenseCount", "0 笔")] {
+            let value = app.descendants(matching: .any).matching(identifier: id).firstMatch
+            XCTAssertTrue(value.waitForExistence(timeout: 5))
+            XCTAssertEqual(value.value as? String, expected)
+        }
+        backToHome(in: app)
+        app.navigationBars.buttons["账户"].tap()
+        XCTAssertTrue(app.staticTexts["还没有 SGD 账户"].waitForExistence(timeout: 5))
+    }
+
+    private func sourceTimestamp(from label: String) -> String {
+        let expression = try! NSRegularExpression(pattern: #"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}"#)
+        let range = NSRange(label.startIndex..<label.endIndex, in: label)
+        guard let match = expression.firstMatch(in: label, range: range),
+              let result = Range(match.range, in: label) else { return "" }
+        return String(label[result])
+    }
+}

@@ -1,0 +1,62 @@
+import Foundation
+
+/// Reuses Stage 21's exact schema and financial safety validation before storing
+/// a group. The typed parser boundary is still checked, including injected APIs.
+enum PendingCandidateSafety {
+    static func validate(_ group: ParsedCandidateGroup, source: RawEntrySourceSnapshot,
+                         accounts: [ParsingAccount]) throws -> ParsedCandidateGroup {
+        guard group.source == source, group.formatVersion == 1,
+              Set(group.candidates.map(\.id)).count == group.candidates.count,
+              group.candidates.allSatisfy({ candidate in
+                  // The parser adds local review reasons after the API's
+                  // 16-item schema validation. Preserve all those reasons.
+                  candidate.ambiguities.count <= 40 && candidate.ambiguities.allSatisfy {
+                      !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                          && $0.unicodeScalars.count <= 512
+                  } && (candidate.transactionDate?.timeIntervalSinceReferenceDate.isFinite ?? true)
+              }) else {
+            throw ParsingError.invalidCandidate
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = ParsingContract.calendar
+        formatter.timeZone = ParsingContract.calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        let rows = group.candidates.map { candidate -> [String: Any] in
+            ["transactionDate": candidate.transactionDate.map { formatter.string(from: $0) } ?? NSNull() as Any,
+             "type": candidate.type?.rawValue ?? NSNull() as Any,
+             "category": candidate.category?.rawValue ?? NSNull() as Any,
+             "description": candidate.transactionDescription,
+             "actualAmount": candidate.actualAmountCents.map { SGDAmount.formatted($0) } ?? NSNull() as Any,
+             "amountBasis": candidate.amountBasis.rawValue,
+             "paymentMethod": candidate.paymentMethod?.rawValue ?? NSNull() as Any,
+             "movements": candidate.movements.map { movement -> [String: Any] in
+                 ["accountID": movement.accountID?.uuidString ?? NSNull() as Any,
+                  "deltaAmount": movement.deltaCents.map { SGDAmount.formatted($0) } ?? NSNull() as Any]
+             },
+             "merchantOrLocation": candidate.merchantOrLocation ?? NSNull() as Any,
+             "notes": candidate.notes ?? NSNull() as Any,
+             "sourceExcerpt": candidate.sourceExcerpt,
+             // Recheck structural safety without treating already enriched
+             // local reasons as a second API response. Merge them below.
+             "ambiguities": [String]()]
+        }
+        let data = try JSONSerialization.data(withJSONObject: ["candidates": rows, "ambiguities": group.ambiguities])
+        let verified = try ParsingCandidateValidator.decode(data, source: source, accounts: accounts)
+        let candidates = zip(group.candidates, verified.candidates).map { original, checked in
+            ParsedTransactionCandidate(
+                id: original.id, transactionDate: checked.transactionDate, type: checked.type, category: checked.category,
+                transactionDescription: checked.transactionDescription, actualAmountCents: checked.actualAmountCents,
+                amountBasis: checked.amountBasis, paymentMethod: checked.paymentMethod, movements: checked.movements,
+                merchantOrLocation: checked.merchantOrLocation, notes: checked.notes,
+                sourceExcerpt: checked.sourceExcerpt,
+                ambiguities: unique(original.ambiguities + checked.ambiguities))
+        }
+        return ParsedCandidateGroup(id: group.id, source: source, candidates: candidates, ambiguities: verified.ambiguities)
+    }
+
+    private static func unique(_ values: [String]) -> [String] {
+        var seen: Set<String> = []
+        return values.filter { seen.insert($0).inserted }
+    }
+}

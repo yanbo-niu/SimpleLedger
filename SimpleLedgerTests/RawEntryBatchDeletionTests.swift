@@ -6,7 +6,7 @@ import Testing
 @MainActor
 struct RawEntryBatchDeletionTests {
     private func container(at url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema([Item.self, LedgerTransaction.self, RawEntry.self])
+        let schema = Schema([Item.self, LedgerTransaction.self, RawEntry.self, PendingCandidateGroup.self, PendingTransactionCandidate.self])
         let configuration: ModelConfiguration
         if let url {
             configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)

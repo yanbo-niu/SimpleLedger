@@ -11,14 +11,24 @@ struct RawEntryHistoryView: View {
     @State private var pendingDeletion: RawEntryDeletionRequest?
     @State private var showsDeleteConfirmation = false
     @State private var deleteError: String?
+    @State private var transcriptionTask: Task<Void, Never>?
+    @State private var candidateSource: RawEntryHistoryRecord?
     #if DEBUG
     @State private var deleter = RawEntryBatchDeleter(persist: Stage11UITestSupport.persistDeletion)
+    @State private var transcriber = Stage22UITestSupport.makeTranscriber() ?? RawEntryTranscriber()
     #else
     @State private var deleter = RawEntryBatchDeleter()
+    @State private var transcriber = RawEntryTranscriber()
     #endif
 
     private var visibleRecords: [RawEntryHistoryRecord] {
         RawEntryHistoryPresentation.records(records, filter: filter)
+    }
+
+    private var isTranscribing: Bool { transcriptionTask != nil || transcriber.isProcessing }
+
+    private var selectedTranscriptionIDs: Set<UUID> {
+        Set(visibleRecords.filter { selection.selectedIDs.contains($0.id) && $0.canTranscribe }.map(\.id))
     }
 
     var body: some View {
@@ -30,7 +40,7 @@ struct RawEntryHistoryView: View {
             }
             .pickerStyle(.segmented)
             .padding()
-            .disabled(deleter.isDeleting)
+            .disabled(deleter.isDeleting || isTranscribing)
             .accessibilityIdentifier("rawEntryHistoryFilter")
 
             if !loadFailed {
@@ -49,6 +59,23 @@ struct RawEntryHistoryView: View {
                 .padding(.bottom, 8)
             }
 
+            if isTranscribing {
+                HStack {
+                    ProgressView()
+                    Text("正在转录 \(transcriber.completedCount)/\(transcriber.totalCount)")
+                        .accessibilityIdentifier("rawEntryTranscriptionProgress")
+                    Spacer()
+                    Button("停止转录", action: cancelTranscription)
+                }
+                .font(.footnote)
+                .padding(.horizontal)
+            }
+            if let message = transcriber.message {
+                Text(message).font(.footnote).foregroundStyle(.secondary)
+                    .padding(.horizontal).padding(.bottom, 8)
+                    .accessibilityIdentifier("rawEntryTranscriptionMessage")
+            }
+
             if loadFailed {
                 ContentUnavailableView {
                     Label("无法读取历史记录", systemImage: "exclamationmark.triangle")
@@ -59,7 +86,7 @@ struct RawEntryHistoryView: View {
                 }
             } else if visibleRecords.isEmpty {
                 ContentUnavailableView(
-                    filter == .untranscribed ? "暂无未转录记录" : "暂无已转录记录",
+                    "暂无\(filter.rawValue)记录",
                     systemImage: "doc.text",
                     description: Text("这里只展示已保存的原文。")
                 )
@@ -67,8 +94,23 @@ struct RawEntryHistoryView: View {
             } else {
                 List(selection: $selection.selectedIDs) {
                     ForEach(visibleRecords) { record in
-                        recordSummary(record)
-                            .tag(record.id)
+                        VStack(alignment: .leading, spacing: 8) {
+                            recordSummary(record)
+                            if !selection.isSelecting {
+                                if record.canTranscribe {
+                                    Button("AI 转录") { startTranscription([record.id]) }
+                                        .buttonStyle(.borderless)
+                                        .disabled(isTranscribing)
+                                        .accessibilityIdentifier("rawEntryTranscribeSingle")
+                                }
+                                if record.candidateGroupID != nil {
+                                    Button("查看待确认候选") { candidateSource = record }
+                                        .buttonStyle(.borderless)
+                                        .accessibilityIdentifier("rawEntryViewCandidates")
+                                }
+                            }
+                        }
+                        .tag(record.id)
                     }
                 }
                 .environment(\.editMode, .constant(selection.isSelecting ? .active : .inactive))
@@ -87,15 +129,23 @@ struct RawEntryHistoryView: View {
                     .accessibilityIdentifier("rawEntryCancelSelection")
                 } else {
                     Button("选择") { selection.begin() }
-                        .disabled(loadFailed || visibleRecords.isEmpty)
+                        .disabled(loadFailed || visibleRecords.isEmpty || isTranscribing)
                         .accessibilityIdentifier("rawEntrySelect")
                 }
             }
             ToolbarItem(placement: .bottomBar) {
                 if selection.isSelecting {
-                    Button("删除", role: .destructive, action: prepareDeletion)
-                        .disabled(selection.selectedIDs.isEmpty || loadFailed || deleter.isDeleting)
-                        .accessibilityIdentifier("rawEntryDelete")
+                    HStack {
+                        if filter == .untranscribed {
+                            Button("AI 转录") { startTranscription(selectedTranscriptionIDs) }
+                                .disabled(selectedTranscriptionIDs.isEmpty || isTranscribing || loadFailed)
+                                .accessibilityIdentifier("rawEntryTranscribeSelected")
+                            Spacer()
+                        }
+                        Button("删除", role: .destructive, action: prepareDeletion)
+                            .disabled(selection.selectedIDs.isEmpty || loadFailed || deleter.isDeleting || isTranscribing)
+                            .accessibilityIdentifier("rawEntryDelete")
+                    }
                 }
             }
         }
@@ -106,7 +156,7 @@ struct RawEntryHistoryView: View {
             }
             .accessibilityIdentifier("rawEntryConfirmDelete")
         } message: { request in
-            Text("将永久删除选中的 \(request.count) 条原始记录。此操作无法撤销。\n仅删除原始文字记录，不会删除已生成的账本交易。")
+            Text("将永久删除选中的 \(request.count) 条原始记录。此操作无法撤销。\n仅删除原始文字记录，不会删除已生成的账本交易。正在转录或有待确认候选的原文不可删除。")
         }
         .alert("无法删除记录", isPresented: Binding(
             get: { deleteError != nil },
@@ -116,8 +166,12 @@ struct RawEntryHistoryView: View {
         } message: {
             Text(deleteError ?? "请重试。")
         }
-        .onAppear(perform: loadRecords)
+        .sheet(item: $candidateSource) { source in
+            NavigationStack { PendingCandidateDetailView(sourceID: source.id) }
+        }
+        .onAppear(perform: recoverAndLoad)
         .onDisappear {
+            cancelTranscription()
             selection.cancel()
             dismissConfirmation()
         }
@@ -126,8 +180,10 @@ struct RawEntryHistoryView: View {
             loadRecords()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { loadRecords() }
+            if phase == .active { recoverAndLoad() }
+            else { cancelTranscription() }
         }
+        .onChange(of: transcriber.completedCount) { _, _ in loadRecords() }
     }
 
     private func recordSummary(_ record: RawEntryHistoryRecord) -> some View {
@@ -144,13 +200,43 @@ struct RawEntryHistoryView: View {
                 .font(.caption)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-            Text(RawEntryHistoryPresentation.statusText(record.status))
+            Text(record.displayStatus)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if let error = record.errorMessage {
+                Text(verbatim: error).font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("rawEntryHistoryRow")
+    }
+
+    private func recoverAndLoad() {
+        do {
+            _ = try RawEntryTranscriber.recoverInterrupted(in: modelContext.container)
+            loadRecords()
+        } catch {
+            records = []
+            loadFailed = true
+        }
+    }
+
+    private func startTranscription(_ ids: Set<UUID>) {
+        guard !isTranscribing, !ids.isEmpty else { return }
+        dismissConfirmation()
+        selection.cancel()
+        let container = modelContext.container
+        transcriptionTask = Task {
+            await transcriber.transcribe(ids: ids, in: container)
+            transcriptionTask = nil
+            loadRecords()
+        }
+    }
+
+    private func cancelTranscription() {
+        transcriber.cancel()
+        transcriptionTask?.cancel()
     }
 
     private func loadRecords() {

@@ -6,7 +6,7 @@ import Testing
 @MainActor
 struct RawEntryHistoryTests {
     private func container(at url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema([Item.self, LedgerTransaction.self, RawEntry.self])
+        let schema = Schema([Item.self, LedgerTransaction.self, RawEntry.self, PendingCandidateGroup.self, PendingTransactionCandidate.self])
         let configuration: ModelConfiguration
         if let url {
             configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
@@ -35,9 +35,11 @@ struct RawEntryHistoryTests {
         try context.save()
         let loaded = try RawEntryHistoryReader.load(in: store)
         let untranscribed = RawEntryHistoryPresentation.records(loaded, filter: .untranscribed)
-        let transcribed = RawEntryHistoryPresentation.records(loaded, filter: .transcribed)
-        #expect(untranscribed.map(\.id) == [ids[4], ids[0], ids[1], ids[2]])
-        #expect(transcribed.map(\.id) == [ids[3]])
+        let transcribed = RawEntryHistoryPresentation.records(loaded, filter: .pending)
+        #expect(RawEntryHistoryPresentation.records(loaded, filter: .approved).isEmpty)
+        #expect(loaded.filter { $0.status == .succeeded || $0.status == .needsReview }.allSatisfy { !$0.canTranscribe })
+        #expect(untranscribed.map(\.id) == [ids[4], ids[0], ids[1]])
+        #expect(transcribed.map(\.id) == [ids[2], ids[3]])
         #expect(Set((untranscribed + transcribed).map(\.id)) == Set(ids))
         #expect(Set(untranscribed.map(\.id)).isDisjoint(with: Set(transcribed.map(\.id))))
         for index in statuses.indices {
@@ -84,7 +86,7 @@ struct RawEntryHistoryTests {
         for _ in 0..<3 {
             let loaded = try RawEntryHistoryReader.load(in: store)
             #expect(RawEntryHistoryPresentation.records(loaded, filter: .untranscribed).map(\.id) == [id])
-            #expect(RawEntryHistoryPresentation.records(loaded, filter: .transcribed).isEmpty)
+            #expect(RawEntryHistoryPresentation.records(loaded, filter: .pending).isEmpty)
             #expect(context.hasChanges)
         }
         recorder.input = "第二次从首页保存"
@@ -131,7 +133,7 @@ struct RawEntryHistoryTests {
                 ))
             }
             try writer.save()
-            for filter in [RawEntryHistoryFilter.untranscribed, .transcribed, .untranscribed] {
+            for filter in [RawEntryHistoryFilter.untranscribed, .pending, .untranscribed] {
                 _ = RawEntryHistoryPresentation.records(try RawEntryHistoryReader.load(in: store), filter: filter)
             }
         }
@@ -139,8 +141,8 @@ struct RawEntryHistoryTests {
             let reopened = try container(at: url)
             let history = try RawEntryHistoryReader.load(in: reopened)
             #expect(history.count == 5)
-            #expect(RawEntryHistoryPresentation.records(history, filter: .transcribed).map(\.id) == [ids[3]])
-            #expect(RawEntryHistoryPresentation.records(history, filter: .untranscribed).count == 4)
+            #expect(RawEntryHistoryPresentation.records(history, filter: .pending).count == 5)
+            #expect(RawEntryHistoryPresentation.records(history, filter: .untranscribed).isEmpty)
             let reader = ModelContext(reopened)
             let stored = try reader.fetch(FetchDescriptor<RawEntry>())
             #expect(stored.count == 5)

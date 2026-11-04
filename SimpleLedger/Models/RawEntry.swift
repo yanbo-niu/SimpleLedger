@@ -31,6 +31,10 @@ final class RawEntry {
     /// Future write workflows must update this together with processing metadata.
     var updatedAt: Date
 
+    /// Optional additive claim token. A stale processing claim is recovered
+    /// locally; it is never permission to send this memo automatically.
+    var transcriptionAttemptID: UUID?
+
     init(
         id: UUID = UUID(),
         originalText: String,
@@ -47,5 +51,6 @@ final class RawEntry {
         self.linkedTransactionIDs = linkedTransactionIDs
         self.errorMessage = errorMessage
         self.updatedAt = updatedAt ?? createdAt
+        self.transcriptionAttemptID = nil
     }
 }

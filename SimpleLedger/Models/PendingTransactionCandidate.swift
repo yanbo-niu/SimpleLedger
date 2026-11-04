@@ -1,0 +1,81 @@
+import Foundation
+import SwiftData
+
+/// Nullable suggestions are stored separately from approved financial records.
+/// Two explicit slots preserve unresolved account/amount values without zeroes.
+@Model
+final class PendingTransactionCandidate {
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var groupID: UUID
+    private(set) var sourceRawEntryID: UUID
+    var position: Int
+    var formatVersion: Int
+    var transactionDate: Date?
+    var typeRaw: String?
+    var categoryRaw: String?
+    var transactionDescription: String
+    var actualAmountCents: Int64?
+    var amountBasisRaw: String
+    var paymentMethodRaw: String?
+    var movementCount: Int
+    var firstAccountID: UUID?
+    var firstDeltaCents: Int64?
+    var secondAccountID: UUID?
+    var secondDeltaCents: Int64?
+    var merchantOrLocation: String?
+    var notes: String?
+    var sourceExcerpt: String
+    var ambiguities: [String]
+    var validationStatusRaw: String
+
+    init(parsed: ParsedTransactionCandidate, groupID: UUID, sourceRawEntryID: UUID, position: Int) {
+        id = parsed.id
+        self.groupID = groupID
+        self.sourceRawEntryID = sourceRawEntryID
+        self.position = position
+        formatVersion = 1
+        transactionDate = parsed.transactionDate
+        typeRaw = parsed.type?.rawValue
+        categoryRaw = parsed.category?.rawValue
+        transactionDescription = parsed.transactionDescription
+        actualAmountCents = parsed.actualAmountCents
+        amountBasisRaw = parsed.amountBasis.rawValue
+        paymentMethodRaw = parsed.paymentMethod?.rawValue
+        movementCount = parsed.movements.count
+        firstAccountID = parsed.movements.first?.accountID
+        firstDeltaCents = parsed.movements.first?.deltaCents
+        secondAccountID = parsed.movements.count > 1 ? parsed.movements[1].accountID : nil
+        secondDeltaCents = parsed.movements.count > 1 ? parsed.movements[1].deltaCents : nil
+        merchantOrLocation = parsed.merchantOrLocation
+        notes = parsed.notes
+        sourceExcerpt = parsed.sourceExcerpt
+        ambiguities = parsed.ambiguities
+        switch parsed.validationStatus {
+        case .needsReview: validationStatusRaw = "needsReview"
+        case .awaitingConfirmation: validationStatusRaw = "awaitingConfirmation"
+        }
+    }
+
+    func snapshot() throws -> ParsedTransactionCandidate {
+        guard formatVersion == 1, (0...2).contains(movementCount),
+              typeRaw == nil || typeRaw.flatMap(TransactionType.init(rawValue:)) != nil,
+              categoryRaw == nil || categoryRaw.flatMap(TransactionCategory.init(rawValue:)) != nil,
+              paymentMethodRaw == nil || paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)) != nil,
+              let basis = CandidateAmountBasis(rawValue: amountBasisRaw),
+              ["needsReview", "awaitingConfirmation"].contains(validationStatusRaw),
+              movementCount >= 1 || (firstAccountID == nil && firstDeltaCents == nil),
+              movementCount == 2 || (secondAccountID == nil && secondDeltaCents == nil) else {
+            throw TranscriptionError.invalidStoredCandidate
+        }
+        var movements: [ParsedAccountMovement] = []
+        if movementCount > 0 { movements.append(ParsedAccountMovement(accountID: firstAccountID, deltaCents: firstDeltaCents)) }
+        if movementCount > 1 { movements.append(ParsedAccountMovement(accountID: secondAccountID, deltaCents: secondDeltaCents)) }
+        return ParsedTransactionCandidate(
+            id: id, transactionDate: transactionDate, type: typeRaw.flatMap(TransactionType.init(rawValue:)),
+            category: categoryRaw.flatMap(TransactionCategory.init(rawValue:)),
+            transactionDescription: transactionDescription, actualAmountCents: actualAmountCents,
+            amountBasis: basis, paymentMethod: paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)),
+            movements: movements, merchantOrLocation: merchantOrLocation, notes: notes,
+            sourceExcerpt: sourceExcerpt, ambiguities: ambiguities)
+    }
+}
