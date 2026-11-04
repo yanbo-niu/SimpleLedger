@@ -35,6 +35,8 @@ struct PendingCandidateDetailView: View {
                         Text("候选已保存到本机，尚未入账，不计入余额或支出。")
                         Text("请逐笔核对，可编辑、删除错误项或添加遗漏项；最后明确批准整组。")
                             .foregroundStyle(.secondary)
+                        Text("账户建议可能由 AI 根据语义和支付习惯推断，可在批准前修改。")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     Text("共 \(group.candidates.count) 笔候选")
                         .accessibilityIdentifier("candidateCount")

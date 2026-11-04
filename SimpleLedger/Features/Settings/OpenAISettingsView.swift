@@ -73,6 +73,7 @@ struct OpenAISettingsView: View {
                         .disabled(settings.isTesting)
                 }
             }
+            PaymentHabitSettingsSection()
         }
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)

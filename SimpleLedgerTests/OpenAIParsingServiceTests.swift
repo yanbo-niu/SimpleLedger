@@ -70,7 +70,7 @@ struct OpenAIParsingServiceTests {
     @Test func explicitRequestUsesOnlySelectedSourceAndRealAccountMetadata() async throws {
         let store = ParsingTestKeyStore()
         let account = SGDAccount(name: "DBS 日常卡", type: .bank,
-                                 aliases: ["私密别名无需发送"], initialBalanceCents: 7123456789)
+                                 aliases: ["日常银行卡"], initialBalanceCents: 7123456789)
         var requests: [URLRequest] = []
         let parser = OpenAITransactionParser(keyStore: store) { request in
             requests.append(request)
@@ -96,7 +96,7 @@ struct OpenAIParsingServiceTests {
         let rawBody = String(decoding: data, as: UTF8.self)
         #expect(!rawBody.contains(store.key!))
         #expect(!rawBody.contains("7123456789"))
-        #expect(!rawBody.contains("私密别名无需发送"))
+        #expect(rawBody.contains("日常银行卡"))
         let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(body["model"] as? String == modelID)
         #expect(body["store"] as? Bool == false)
@@ -111,8 +111,13 @@ struct OpenAIParsingServiceTests {
         #expect(payload["rawEntryID"] as? String == source.id.uuidString)
         #expect(payload["timeZone"] as? String == "Asia/Singapore")
         #expect(payload["createdAt"] as? String == "2026-11-01T00:03:04.000+08:00")
-        let accounts = try #require(payload["accounts"] as? [[String: String]])
-        #expect(accounts == [["id": account.id.uuidString, "name": account.name, "type": "bank"]])
+        let accounts = try #require(payload["accounts"] as? [[String: Any]])
+        #expect(accounts.count == 1)
+        #expect(Set(try #require(accounts.first).keys) == ["id", "name", "type", "aliases"])
+        #expect(accounts.first?["id"] as? String == account.id.uuidString)
+        #expect(accounts.first?["name"] as? String == account.name)
+        #expect(accounts.first?["type"] as? String == "bank")
+        #expect(accounts.first?["aliases"] as? [String] == ["日常银行卡"])
         let text = try #require(body["text"] as? [String: Any])
         let format = try #require(text["format"] as? [String: Any])
         #expect(format["type"] as? String == "json_schema")

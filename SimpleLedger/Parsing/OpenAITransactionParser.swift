@@ -70,7 +70,7 @@ final class OpenAITransactionParser {
     }
 
     func parse(source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
-               modelID: String) async throws -> ParsedCandidateGroup {
+               modelID: String, preferences: [PaymentPreferenceSummary] = []) async throws -> ParsedCandidateGroup {
         do {
             try Task.checkCancellation()
             try ParsingContract.validateInput(source: source, accounts: accounts)
@@ -78,7 +78,8 @@ final class OpenAITransactionParser {
                 throw ParsingError.unsupportedModel
             }
             // Validate input and build the non-secret body before reading Keychain.
-            let body = try ParsingContract.requestBody(source: source, accounts: accounts, modelID: modelID)
+            let body = try ParsingContract.requestBody(source: source, accounts: accounts, modelID: modelID,
+                                                      preferences: preferences)
             let key: String
             do {
                 guard let value = try keyStore.readKey(), !value.isEmpty else {

@@ -29,6 +29,10 @@ final class PendingTransactionCandidate {
     var validationStatusRaw: String
     /// Retained history of questions explicitly resolved while editing a draft.
     var resolvedAmbiguities: [String]?
+    /// Optional additions preserve all pre-enhancement stores. The baseline
+    /// tracks account choices only; evidence is written with explicit approval.
+    var originalPaymentSelection: String?
+    var paymentPreferenceData: Data?
 
     init(parsed: ParsedTransactionCandidate, groupID: UUID, sourceRawEntryID: UUID, position: Int) {
         id = parsed.id
@@ -52,6 +56,9 @@ final class PendingTransactionCandidate {
         notes = parsed.notes
         sourceExcerpt = parsed.sourceExcerpt
         ambiguities = parsed.ambiguities
+        originalPaymentSelection = PaymentPreferenceStore.selectionSignature(
+            paymentMethod: parsed.paymentMethod, movements: parsed.movements)
+        paymentPreferenceData = nil
         switch parsed.validationStatus {
         case .needsReview: validationStatusRaw = "needsReview"
         case .awaitingConfirmation: validationStatusRaw = "awaitingConfirmation"

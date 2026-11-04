@@ -22,13 +22,15 @@ enum TranscriptionError: LocalizedError, Equatable {
 @Observable
 final class RawEntryTranscriber {
     typealias Parse = @MainActor (RawEntrySourceSnapshot, [ParsingAccount], String) async throws -> ParsedCandidateGroup
+    typealias ParseWithPreferences = @MainActor (RawEntrySourceSnapshot, [ParsingAccount], String, [PaymentPreferenceSummary]) async throws -> ParsedCandidateGroup
 
     private(set) var isProcessing = false
     private(set) var completedCount = 0
     private(set) var totalCount = 0
     private(set) var message: String?
 
-    private let parse: Parse
+    private let parse: ParseWithPreferences
+    private let paymentMemory: PaymentPreferenceStore
     private let modelID: () -> String?
     private let persist: (ModelContext) throws -> Void
     private var runID: UUID?
@@ -45,15 +47,20 @@ final class RawEntryTranscriber {
 
     init(parse: Parse? = nil,
          modelID: (() -> String?)? = nil,
-         persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) {
-        if let parse {
-            self.parse = parse
+         persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
+         paymentMemory: PaymentPreferenceStore? = nil,
+         parseWithPreferences: ParseWithPreferences? = nil) {
+        if let parseWithPreferences {
+            self.parse = parseWithPreferences
+        } else if let parse {
+            self.parse = { source, accounts, model, _ in try await parse(source, accounts, model) }
         } else {
             let parser = OpenAITransactionParser()
-            self.parse = { source, accounts, model in
-                try await parser.parse(source: source, accounts: accounts, modelID: model)
+            self.parse = { source, accounts, model, preferences in
+                try await parser.parse(source: source, accounts: accounts, modelID: model, preferences: preferences)
             }
         }
+        self.paymentMemory = paymentMemory ?? PaymentPreferenceStore()
         self.modelID = modelID ?? { UserDefaults.standard.string(forKey: OpenAISettings.modelPreferenceKey) }
         self.persist = persist
     }
@@ -70,6 +77,7 @@ final class RawEntryTranscriber {
         message = nil
         var saved = 0, failed = 0, skipped = 0
         var persistenceFailed = false
+        var memoryUnavailable = false
         defer {
             if runID == run {
                 runID = nil
@@ -104,9 +112,17 @@ final class RawEntryTranscriber {
                     throw ParsingError.unsupportedModel
                 }
                 let accounts = try Self.accounts(in: container)
+                let preferences: [PaymentPreferenceSummary]
+                do { preferences = try paymentMemory.summaries(in: container, accounts: accounts) }
+                catch {
+                    // Memory is optional. A failed read cannot silently use old
+                    // cached habits or prevent general semantic transcription.
+                    preferences = []
+                    memoryUnavailable = true
+                }
                 let parse = self.parse
                 let source = claim.source
-                let request = Task { try await parse(source, accounts, model) }
+                let request = Task { try await parse(source, accounts, model, preferences) }
                 currentRequest = request
                 let result = try await withTaskCancellationHandler {
                     try await request.value
@@ -136,6 +152,7 @@ final class RawEntryTranscriber {
         guard runID == run else { return }
         let summary = "已保存 \(saved) 组待确认候选，失败 \(failed) 条，跳过 \(skipped) 条。尚未入账。"
         message = persistenceFailed ? summary + "\n本机保存失败；部分状态可能仍显示处理中，请重试读取以恢复。原文已保留。" : summary
+        if memoryUnavailable { message = (message ?? summary) + "\n支付习惯暂时无法读取，相关转录仅使用原文和当前账户信息。" }
     }
 
     /// Invalidates ownership before a slow/cancel-insensitive response returns.

@@ -67,14 +67,14 @@ struct TranscriptionTests {
         let id = try insert(in: store)
         let text = try raw(id, in: store).originalText
         let writer = ModelContext(store)
-        let account = SGDAccount(name: "银行卡", type: .bank, aliases: ["不发送的别名"], initialBalanceCents: 999_999)
+        let account = SGDAccount(name: "银行卡", type: .bank, aliases: ["常用卡"], initialBalanceCents: 999_999)
         writer.insert(account)
         try writer.save()
         var calls = 0
         let service = transcriber { source, accounts, model in
             calls += 1
             #expect(source == RawEntrySourceSnapshot(id: id, originalText: text, createdAt: created))
-            #expect(accounts == [ParsingAccount(id: account.id, name: "银行卡", type: .bank)])
+            #expect(accounts == [ParsingAccount(id: account.id, name: "银行卡", type: .bank, aliases: ["常用卡"])])
             #expect(model == SupportedOpenAIModel.mini.rawValue)
             let claimed = try raw(id, in: store)
             #expect(claimed.status == .processing)

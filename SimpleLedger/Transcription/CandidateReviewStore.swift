@@ -37,10 +37,13 @@ struct CandidateApprovalResult {
 @MainActor
 final class CandidateReviewStore {
     private let persist: (ModelContext) throws -> Void
+    private let paymentMemory: PaymentPreferenceStore
     private static var activeGroups: Set<UUID> = []
 
-    init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) {
+    init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
+         paymentMemory: PaymentPreferenceStore? = nil) {
         self.persist = persist
+        self.paymentMemory = paymentMemory ?? PaymentPreferenceStore()
     }
 
     func saveCandidate(groupID: UUID, expectedRevision: Int, draft: CandidateEditDraft,
@@ -61,6 +64,15 @@ final class CandidateReviewStore {
                 accountIDs: Set(accounts.map(\.id)))
             let row = old ?? PendingTransactionCandidate(parsed: candidate, groupID: group.id,
                                                          sourceRawEntryID: group.sourceRawEntryID, position: rows.count)
+            if old == nil {
+                row.originalPaymentSelection = "manual"
+            } else if row.originalPaymentSelection == nil {
+                // Old pending rows acquire a baseline only when explicitly
+                // edited. Never backfill preferences from historical approvals.
+                let original = try row.snapshot()
+                row.originalPaymentSelection = PaymentPreferenceStore.selectionSignature(
+                    paymentMethod: original.paymentMethod, movements: original.movements)
+            }
             if draft.resolvesAmbiguities {
                 let resolved = (old?.ambiguities ?? []).filter { !candidate.ambiguities.contains($0) }
                 row.resolvedAmbiguities = Self.unique((row.resolvedAmbiguities ?? []) + resolved)
@@ -154,6 +166,10 @@ final class CandidateReviewStore {
             source.transcriptionAttemptID = nil
             source.updatedAt = now
             guard group.hasValidCompletionReceipt else { throw CandidateReviewError.changed }
+            // Evidence and posting share one commit and rollback boundary. A
+            // replay returns above, so clearing memory cannot relearn old groups.
+            try paymentMemory.stageApproval(rows: rows, candidates: candidates, group: group,
+                                            accounts: accounts(in: context), in: context)
             try persist(context)
             return CandidateApprovalResult(transactionIDs: ids, wasAlreadyCompleted: false)
         } catch {
