@@ -13,9 +13,17 @@ final class SummaryUITests: XCTestCase {
         XCTAssertTrue(app.segmentedControls["summaryPeriod"].buttons["每日"].isSelected)
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, dateTitle(.now, month: false))
 
-        app.segmentedControls["summaryPeriod"].buttons["每月"].tap()
+        selectPeriod("每月", in: app)
         assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, dateTitle(.now, month: true))
+        selectPeriod("每年", in: app)
+        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, formattedDate(.now, format: "yyyy年"))
+        selectPeriod("自定义", in: app)
+        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        XCTAssertTrue(app.datePickers["summaryStartDate"].exists)
+        XCTAssertTrue(app.datePickers["summaryEndDate"].exists)
+        scrollToTop(app)
         app.buttons["summaryYesterday"].tap()
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Singapore")!
@@ -27,7 +35,7 @@ final class SummaryUITests: XCTestCase {
         app.buttons["summaryToday"].tap()
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, dateTitle(.now, month: false))
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Stage 18 empty daily summary"
+        screenshot.name = "Stage 19 empty daily summary"
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }
@@ -42,16 +50,25 @@ final class SummaryUITests: XCTestCase {
         assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
         assertValue(app, id: "summaryExpenseCategory-meal", value: "SGD 10.00")
         assertValue(app, id: "summaryIncomeCategory-familyTransfer", value: "SGD 20.00")
-        for _ in 0..<3 {
-            if app.segmentedControls["summaryPeriod"].isHittable { break }
-            app.swipeDown()
-        }
-        app.segmentedControls["summaryPeriod"].buttons["每月"].tap()
+        selectPeriod("每月", in: app)
         assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Stage 18 monthly summary and categories"
+        screenshot.name = "Stage 19 monthly summary and counts"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+
+        for period in ["每年", "自定义"] {
+            selectPeriod(period, in: app)
+            assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
+            assertValue(app, id: "summaryIncomeCount", value: "1 笔")
+            assertValue(app, id: "summaryPersonalCount", value: "3 笔")
+            let rangeScreenshot = XCTAttachment(screenshot: app.screenshot())
+            rangeScreenshot.name = "Stage 19 \(period) summary"
+            rangeScreenshot.lifetime = .keepAlways
+            add(rangeScreenshot)
+            assertValue(app, id: "summaryExpenseCategory-meal", value: "SGD 10.00")
+            assertValue(app, id: "summaryIncomeCategory-familyTransfer", value: "SGD 20.00")
+        }
 
         backToLedger(app)
         openRecord(app, description: "Summary RMB meal")
@@ -82,8 +99,101 @@ final class SummaryUITests: XCTestCase {
         app.launch()
         openSummary(app)
         assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
-        app.segmentedControls["summaryPeriod"].buttons["每月"].tap()
+        selectPeriod("每月", in: app)
         assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
+        for period in ["每年", "自定义"] {
+            selectPeriod(period, in: app)
+            assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
+            assertValue(app, id: "summaryIncomeCount", value: "1 笔")
+            assertValue(app, id: "summaryPersonalCount", value: "2 笔")
+        }
+    }
+
+    @MainActor
+    func testCustomDatePickersRejectReversedRangeAndIncludeSelectedEndpoint() {
+        let app = launchIsolatedApp()
+        createTransaction(app, description: "Custom endpoint expense", amount: "5.80", rmb: true)
+        openSummary(app)
+        selectPeriod("自定义", in: app)
+        assertTotals(app, expense: "5.80", income: "0.00", net: "-5.80", count: 1)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Singapore")!
+        let today = calendar.startOfDay(for: .now)
+        // Stay in the displayed month so this checks actual date selection,
+        // without relying on locale-specific month navigation controls.
+        let hasEarlierDay = calendar.component(.day, from: today) > 1
+        let adjacent = calendar.date(byAdding: .day, value: hasEarlierDay ? -1 : 1, to: today)!
+        let firstPicker = hasEarlierDay ? "summaryEndDate" : "summaryStartDate"
+        let secondPicker = hasEarlierDay ? "summaryStartDate" : "summaryEndDate"
+        chooseDate(adjacent, pickerID: firstPicker, in: app)
+        XCTAssertTrue(app.staticTexts["结束日期不能早于开始日期。"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "summaryExpense").firstMatch.exists)
+
+        chooseDate(adjacent, pickerID: secondPicker, in: app)
+        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        XCTAssertFalse(app.staticTexts["结束日期不能早于开始日期。"].exists)
+
+        // Today's transaction is exactly on the selected end (or start) date.
+        chooseDate(today, pickerID: firstPicker, in: app)
+        assertTotals(app, expense: "5.80", income: "0.00", net: "-5.80", count: 1)
+        assertValue(app, id: "summaryIncomeCount", value: "0 笔")
+        assertValue(app, id: "summaryPersonalCount", value: "1 笔")
+        // Both selected endpoints equal today; the full day remains included.
+        chooseDate(today, pickerID: secondPicker, in: app)
+        assertTotals(app, expense: "5.80", income: "0.00", net: "-5.80", count: 1)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Stage 19 custom inclusive date summary"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    @MainActor
+    private func scrollToTop(_ app: XCUIApplication) {
+        let control = app.segmentedControls["summaryPeriod"]
+        for _ in 0..<5 {
+            // A partially clipped segmented control can report isHittable.
+            // Require its entire frame below the navigation bar before tapping.
+            if control.exists && control.frame.minY > app.navigationBars.firstMatch.frame.maxY
+                && control.frame.maxY < app.frame.maxY && control.isHittable { return }
+            app.swipeDown()
+        }
+        XCTAssertTrue(control.isHittable)
+        XCTAssertGreaterThan(control.frame.minY, app.navigationBars.firstMatch.frame.maxY)
+    }
+
+    @MainActor
+    private func selectPeriod(_ title: String, in app: XCUIApplication) {
+        scrollToTop(app)
+        let button = app.segmentedControls["summaryPeriod"].buttons[title]
+        button.tap()
+        XCTAssertTrue(button.isSelected, "汇总范围应实际切换为\(title)")
+    }
+
+    @MainActor
+    private func chooseDate(_ date: Date, pickerID: String, in app: XCUIApplication) {
+        scrollToTop(app)
+        let picker = app.datePickers[pickerID]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        picker.tap()
+        let labels = ["yyyy年M月d日", "M月d日", "d MMMM yyyy", "MMMM d", "EEEE, MMMM d"]
+            .map { formattedDate(date, format: $0) }
+        let predicates = labels.map { NSPredicate(format: "label CONTAINS %@", $0) }
+        let fullDate = app.collectionViews.buttons
+            .matching(NSCompoundPredicate(orPredicateWithSubpredicates: predicates)).firstMatch
+        if fullDate.waitForExistence(timeout: 2) {
+            fullDate.tap()
+        } else {
+            // Some OS versions expose a calendar day as a numbered cell.
+            let day = formattedDate(date, format: "d")
+            let cell = app.collectionViews.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@", day)).firstMatch
+            XCTAssertTrue(cell.waitForExistence(timeout: 3), app.debugDescription)
+            cell.tap()
+        }
+        // Compact pickers may remain open after selection; dismiss outside
+        // the popover without navigating away from the summary.
+        app.navigationBars["收支汇总"].tap()
     }
 
     @MainActor
@@ -128,11 +238,9 @@ final class SummaryUITests: XCTestCase {
     @MainActor
     private func assertValue(_ app: XCUIApplication, id: String, value: String) {
         let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
-        if id.contains("Category") {
-            for _ in 0..<3 {
-                if row.exists { break }
-                app.swipeUp()
-            }
+        for _ in 0..<4 {
+            if row.exists { break }
+            app.swipeUp()
         }
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertEqual(row.value as? String, value, "\(id): \(row.debugDescription)")
@@ -199,11 +307,15 @@ final class SummaryUITests: XCTestCase {
     }
 
     private func dateTitle(_ date: Date, month: Bool) -> String {
+        formattedDate(date, format: month ? "yyyy年M月" : "yyyy年M月d日")
+    }
+
+    private func formattedDate(_ date: Date, format: String) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone(identifier: "Asia/Singapore")!
         formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.dateFormat = month ? "yyyy年M月" : "yyyy年M月d日"
+        formatter.dateFormat = format
         return formatter.string(from: date)
     }
 }

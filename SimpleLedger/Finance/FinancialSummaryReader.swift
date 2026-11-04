@@ -11,6 +11,12 @@ enum FinancialSummaryReader {
         try load(in: container, interval: FinancialSummaryCalendar.previousDay(relativeTo: date))
     }
 
+    static func load(in container: ModelContainer, startDate: Date,
+                     endDate: Date) throws -> FinancialSummary {
+        try load(in: container, interval: FinancialSummaryCalendar.customInterval(
+            startDate: startDate, endDate: endDate))
+    }
+
     private static func load(in container: ModelContainer, interval: DateInterval) throws -> FinancialSummary {
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -22,7 +28,7 @@ enum FinancialSummaryReader {
         // Filter before decoding financial values. An unrelated month's invalid
         // financial structure or overflowing totals cannot contaminate this period.
         let records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
-            .filter { $0.transactionDate >= interval.start && $0.transactionDate < interval.end }
+            .filter { FinancialSummaryCalendar.contains($0.transactionDate, in: interval) }
             .map { transaction in
                 let approved = FinancialLedgerReader.isApproved(transaction)
                 return FinancialSummaryRecord(

@@ -1,41 +1,77 @@
 import SwiftData
 import SwiftUI
 
+private enum SummaryScope {
+    case day, month, year, custom
+
+    var period: FinancialSummaryPeriod? {
+        switch self {
+        case .day: .day
+        case .month: .month
+        case .year: .year
+        case .custom: nil
+        }
+    }
+
+    var dateLabel: String {
+        switch self {
+        case .day, .custom: "日期"
+        case .month: "月份内日期"
+        case .year: "年份内日期"
+        }
+    }
+}
+
 struct FinancialSummaryView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
-    @State private var period: FinancialSummaryPeriod = .day
+    @State private var scope: SummaryScope = .day
     @State private var selectedDate = Date.now
+    @State private var startDate = Date.now
+    @State private var endDate = Date.now
     @State private var summary: FinancialSummary?
     @State private var errorMessage: String?
 
     var body: some View {
         List {
             Section {
-                Picker("汇总范围", selection: $period) {
-                    Text("每日").tag(FinancialSummaryPeriod.day)
-                    Text("每月").tag(FinancialSummaryPeriod.month)
+                Picker("汇总范围", selection: $scope) {
+                    Text("每日").tag(SummaryScope.day)
+                    Text("每月").tag(SummaryScope.month)
+                    Text("每年").tag(SummaryScope.year)
+                    Text("自定义").tag(SummaryScope.custom)
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("summaryPeriod")
 
-                DatePicker(period == .day ? "日期" : "月份内日期",
-                           selection: $selectedDate, displayedComponents: .date)
-                    .accessibilityIdentifier("summaryDate")
+                if scope == .custom {
+                    DatePicker("开始日期", selection: $startDate, displayedComponents: .date)
+                        .accessibilityIdentifier("summaryStartDate")
+                    DatePicker("结束日期", selection: $endDate, displayedComponents: .date)
+                        .accessibilityIdentifier("summaryEndDate")
+                } else {
+                    DatePicker(scope.dateLabel, selection: $selectedDate, displayedComponents: .date)
+                        .accessibilityIdentifier("summaryDate")
+                }
                 HStack {
                     Button("昨天", action: showPreviousDay)
                         .accessibilityIdentifier("summaryYesterday")
                     Spacer()
                     Button("今天") {
-                        period = .day
+                        scope = .day
                         selectedDate = .now
+                        load()
                     }
                     .accessibilityIdentifier("summaryToday")
                 }
                 .buttonStyle(.borderless)
             } footer: {
-                if period == .month {
+                if scope == .month {
                     Text("选择该月任意一天，汇总整个自然月。")
+                } else if scope == .year {
+                    Text("选择该年任意一天，汇总整个自然年。")
+                } else if scope == .custom {
+                    Text("包含开始和结束日期当天，按新加坡自然日统计。")
                 }
             }
 
@@ -46,8 +82,12 @@ struct FinancialSummaryView: View {
                     valueRow("净收支", value: money(summary.netCents), id: "summaryNet")
                     valueRow("个人支出笔数", value: "\(summary.expenseTransactionCount) 笔",
                              id: "summaryExpenseCount")
+                    valueRow("个人收入笔数", value: "\(summary.incomeTransactionCount) 笔",
+                             id: "summaryIncomeCount")
+                    valueRow("个人收支总笔数", value: "\(summary.personalTransactionCount) 笔",
+                             id: "summaryPersonalCount")
                 } header: {
-                    Text(periodTitle(summary.interval.start))
+                    Text(periodTitle(summary.interval))
                         .textCase(nil)
                         .accessibilityIdentifier("summaryPeriodTitle")
                 } footer: {
@@ -78,7 +118,9 @@ struct FinancialSummaryView: View {
         .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
         .onAppear(perform: load)
         .onChange(of: selectedDate) { _, _ in load() }
-        .onChange(of: period) { _, _ in load() }
+        .onChange(of: startDate) { _, _ in load() }
+        .onChange(of: endDate) { _, _ in load() }
+        .onChange(of: scope) { _, _ in load() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { load() }
         }
@@ -121,19 +163,34 @@ struct FinancialSummaryView: View {
         "SGD \(SGDAmount.formatted(cents))"
     }
 
-    private func periodTitle(_ date: Date) -> String {
+    private func periodTitle(_ interval: DateInterval) -> String {
         let formatter = DateFormatter()
         formatter.calendar = LedgerTransaction.transactionCalendar
         formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
         formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.dateFormat = period == .day ? "yyyy年M月d日" : "yyyy年M月"
-        return formatter.string(from: date)
+        switch scope {
+        case .day, .custom: formatter.dateFormat = "yyyy年M月d日"
+        case .month: formatter.dateFormat = "yyyy年M月"
+        case .year: formatter.dateFormat = "yyyy年"
+        }
+        let start = formatter.string(from: interval.start)
+        if scope == .custom {
+            let lastDay = LedgerTransaction.transactionCalendar.date(byAdding: .day, value: -1,
+                                                                     to: interval.end)!
+            return "\(start) 至 \(formatter.string(from: lastDay))（含首尾）"
+        }
+        return start
     }
 
     private func load() {
         do {
-            summary = try FinancialSummaryReader.load(in: modelContext.container, period: period,
-                                                       containing: selectedDate)
+            if let period = scope.period {
+                summary = try FinancialSummaryReader.load(in: modelContext.container, period: period,
+                                                           containing: selectedDate)
+            } else {
+                summary = try FinancialSummaryReader.load(in: modelContext.container,
+                                                           startDate: startDate, endDate: endDate)
+            }
             errorMessage = nil
         } catch {
             summary = nil
@@ -142,7 +199,7 @@ struct FinancialSummaryView: View {
     }
 
     private func showPreviousDay() {
-        period = .day
+        scope = .day
         selectedDate = FinancialSummaryCalendar.previousDay(relativeTo: .now).start
         load()
     }

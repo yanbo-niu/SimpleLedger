@@ -3,12 +3,53 @@ import Foundation
 enum FinancialSummaryPeriod: CaseIterable {
     case day
     case month
+    case year
+}
+
+enum FinancialSummaryDateError: LocalizedError, Equatable {
+    case invalidRange
+    case invalidDate
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidRange: "结束日期不能早于开始日期。"
+        case .invalidDate: "无法读取所选日期，请重新选择。"
+        }
+    }
 }
 
 enum FinancialSummaryCalendar {
     static func interval(for period: FinancialSummaryPeriod, containing date: Date) -> DateInterval {
-        let component: Calendar.Component = period == .day ? .day : .month
+        let component: Calendar.Component
+        switch period {
+        case .day: component = .day
+        case .month: component = .month
+        case .year: component = .year
+        }
         return LedgerTransaction.transactionCalendar.dateInterval(of: component, for: date)!
+    }
+
+    /// User-selected dates are inclusive, regardless of their time of day.
+    /// Queries use the next calendar day's midnight as the exclusive end.
+    static func customInterval(startDate: Date, endDate: Date) throws -> DateInterval {
+        guard startDate.timeIntervalSinceReferenceDate.isFinite,
+              endDate.timeIntervalSinceReferenceDate.isFinite else {
+            throw FinancialSummaryDateError.invalidDate
+        }
+        let calendar = LedgerTransaction.transactionCalendar
+        let start = calendar.startOfDay(for: startDate)
+        let lastDay = calendar.startOfDay(for: endDate)
+        guard start <= lastDay else { throw FinancialSummaryDateError.invalidRange }
+        guard let end = calendar.date(byAdding: .day, value: 1, to: lastDay), end > lastDay else {
+            throw FinancialSummaryDateError.invalidDate
+        }
+        return DateInterval(start: start, end: end)
+    }
+
+    /// Shared by formal-transaction queries and future unfinished-source queries.
+    /// DateInterval.contains includes its end; accounting periods must not.
+    static func contains(_ date: Date, in interval: DateInterval) -> Bool {
+        date >= interval.start && date < interval.end
     }
 
     /// The caller supplies the reference day (including a future notification's
@@ -40,6 +81,8 @@ struct FinancialSummary: Equatable {
     let expenseCents: Int64
     let netCents: Int64
     let expenseTransactionCount: Int
+    let incomeTransactionCount: Int
+    var personalTransactionCount: Int { expenseTransactionCount + incomeTransactionCount }
     let expenseCategories: [FinancialCategoryTotal]
     let incomeCategories: [FinancialCategoryTotal]
     let excludedTransactionIDs: Set<UUID>
@@ -50,14 +93,14 @@ struct FinancialSummary: Equatable {
 enum FinancialSummaryEngine {
     static func calculate(records: [FinancialSummaryRecord], accountIDs: Set<UUID>,
                           interval: DateInterval) throws -> FinancialSummary {
-        // DateInterval.contains includes its end; accounting periods do not.
-        let selected = records.filter { $0.date >= interval.start && $0.date < interval.end }
+        let selected = records.filter { FinancialSummaryCalendar.contains($0.date, in: interval) }
         guard Set(selected.map { $0.record.id }).count == selected.count else {
             throw FinancialError.duplicateIdentity
         }
         var expenses: [TransactionCategory?: Int64] = [:]
         var incomes: [TransactionCategory?: Int64] = [:]
         var expenseCount = 0
+        var incomeCount = 0
         var excluded: Set<UUID> = []
         for entry in selected {
             guard entry.record.isApproved else {
@@ -80,6 +123,7 @@ enum FinancialSummaryEngine {
                     TransactionCategory.incomeCategories.contains($0) ? $0 : nil
                 }
                 incomes[category] = try FinancialEngine.checkedSum([incomes[category, default: 0], actual])
+                incomeCount += 1
             }
             // actual == 0 never contributes to personal totals, count or categories.
         }
@@ -89,6 +133,7 @@ enum FinancialSummaryEngine {
             interval: interval, incomeCents: income, expenseCents: expense,
             netCents: try FinancialEngine.checkedSum([income, -expense]),
             expenseTransactionCount: expenseCount,
+            incomeTransactionCount: incomeCount,
             expenseCategories: categoryTotals(expenses, order: TransactionCategory.expenseCategories),
             incomeCategories: categoryTotals(incomes, order: TransactionCategory.incomeCategories),
             excludedTransactionIDs: excluded
