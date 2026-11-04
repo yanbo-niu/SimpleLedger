@@ -6,6 +6,7 @@ import SwiftData
 struct LedgerCSVSnapshot {
     let data: Data
     let transactionIDs: [UUID]
+    let deletionVersions: [UUID: ExportedTransactionVersion]
     let excludedTransactionIDs: Set<UUID>
     let protectedTextCellCount: Int
     let filename: String
@@ -59,6 +60,7 @@ enum LedgerCSVExporter {
         let timestampFormatter = formatter("yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
         var csv = "\u{FEFF}" + headers.map { quoted($0) }.joined(separator: ",") + "\r\n"
         var exportedIDs: [UUID] = []
+        var deletionVersions: [UUID: ExportedTransactionVersion] = [:]
         var excludedIDs: Set<UUID> = []
         var protectedCount = 0
 
@@ -107,10 +109,12 @@ enum LedgerCSVExporter {
             ]
             csv += cells.joined(separator: ",") + "\r\n"
             exportedIDs.append(transaction.id)
+            deletionVersions[transaction.id] = try ExportedTransactionVersion(transaction)
         }
         let lastDay = LedgerTransaction.transactionCalendar.date(byAdding: .day, value: -1, to: interval.end)!
         let filename = "简记_\(dayFormatter.string(from: interval.start))_至_\(dayFormatter.string(from: lastDay)).csv"
         return LedgerCSVSnapshot(data: Data(csv.utf8), transactionIDs: exportedIDs,
+            deletionVersions: deletionVersions,
             excludedTransactionIDs: excludedIDs, protectedTextCellCount: protectedCount,
             filename: filename, interval: interval)
     }
