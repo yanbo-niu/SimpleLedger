@@ -90,6 +90,12 @@ final class RawEntryBatchDeleter {
                 }
                 let sourceGroups = try context.fetch(groups)
                 guard sourceGroups.count <= 1 else { throw RawEntryDeletionError.candidateProtected }
+                var sourceCandidates = FetchDescriptor<PendingTransactionCandidate>(
+                    predicate: #Predicate { $0.sourceRawEntryID == id })
+                sourceCandidates.includePendingChanges = false
+                guard try context.fetch(sourceCandidates).allSatisfy({ row in
+                    sourceGroups.contains { $0.id == row.groupID }
+                }) else { throw RawEntryDeletionError.candidateProtected }
                 for group in sourceGroups {
                     guard group.hasValidCompletionReceipt,
                           group.source == RawEntrySourceSnapshot(entry) else {

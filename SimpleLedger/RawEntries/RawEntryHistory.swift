@@ -25,18 +25,19 @@ struct RawEntryHistoryRecord: Identifiable {
     var hasHistoricalLinks = false
     var hasValidCompletionReceipt = false
     var completedWithoutPosting = false
+    var hasIncompleteCandidateReferences = false
 
     var filter: RawEntryHistoryFilter {
         if hasValidCompletionReceipt { return .approved }
         // Old succeeded/links alone cannot establish complete group approval.
-        if candidateGroupID != nil || hasHistoricalLinks || status == .succeeded || status == .needsReview {
+        if candidateGroupID != nil || hasIncompleteCandidateReferences || hasHistoricalLinks || status == .succeeded || status == .needsReview {
             return .pending
         }
         return .untranscribed
     }
 
     var canTranscribe: Bool {
-        !hasValidCompletionReceipt && candidateGroupID == nil && !hasHistoricalLinks
+        !hasValidCompletionReceipt && candidateGroupID == nil && !hasIncompleteCandidateReferences && !hasHistoricalLinks
             && (status == .notTranscribed || status == .failed)
     }
 
@@ -44,6 +45,7 @@ struct RawEntryHistoryRecord: Identifiable {
         if hasValidCompletionReceipt {
             return completedWithoutPosting ? "已处理，无需入账" : "已批准入账"
         }
+        if hasIncompleteCandidateReferences { return "候选来源不完整，已保留待核对" }
         if candidateGroupID != nil { return "待确认，尚未入账" }
         if filter == .pending { return "待核对（旧转录或来源记录）" }
         return RawEntryHistoryPresentation.statusText(status)
@@ -60,6 +62,9 @@ enum RawEntryHistoryReader {
         groupsDescriptor.includePendingChanges = false
         let groups = try context.fetch(groupsDescriptor)
         let groupsBySource = Dictionary(grouping: groups, by: \.sourceRawEntryID)
+        var candidateDescriptor = FetchDescriptor<PendingTransactionCandidate>()
+        candidateDescriptor.includePendingChanges = false
+        let candidatesBySource = Dictionary(grouping: try context.fetch(candidateDescriptor), by: \.sourceRawEntryID)
         let linkedSources = Set(try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             .compactMap(\.sourceRawEntryID))
         return try context.fetch(descriptor).map { entry in
@@ -73,7 +78,10 @@ enum RawEntryHistoryReader {
                 errorMessage: entry.errorMessage, candidateGroupID: group?.id,
                 hasHistoricalLinks: !entry.linkedTransactionIDs.isEmpty || linkedSources.contains(entry.id),
                 hasValidCompletionReceipt: completed,
-                completedWithoutPosting: completed && group?.stateRaw == "completedWithoutPosting"
+                completedWithoutPosting: completed && group?.stateRaw == "completedWithoutPosting",
+                hasIncompleteCandidateReferences: (candidatesBySource[entry.id] ?? []).contains {
+                    $0.groupID != group?.id
+                }
             )
         }
     }

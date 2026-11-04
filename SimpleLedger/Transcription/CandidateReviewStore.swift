@@ -9,7 +9,7 @@ enum CandidateReviewError: LocalizedError, Equatable {
         case .changed: "候选或来源已变化，请重新打开后核对。尚未入账。"
         case .invalidCandidate: "日期、分类、金额方向、支付方式或账户变化不一致，请核对后保存。"
         case .unresolved: "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再批准。"
-        case .persistenceFailed: "本机保存失败，本次修改或入账均未完成，请重试。"
+        case .persistenceFailed: "未能确认本机保存结果，请重新读取后重试。原文和已保存的处理结果会保留。"
         case .alreadyCompleted: "这组记录已完成处理，不能再次修改候选或入账。"
         case .busy: "正在保存这组记录，请稍后重新查看。"
         }
@@ -158,6 +158,16 @@ final class CandidateReviewStore {
             return CandidateApprovalResult(transactionIDs: ids, wasAlreadyCompleted: false)
         } catch {
             context.rollback()
+            // A save may have committed even when its caller did not receive a
+            // successful acknowledgement. Verify durable state after rollback;
+            // never report a valid posting as failed or attempt to publish it
+            // again. An unreadable/partial receipt remains conservatively blocked.
+            let verification = Self.context(container)
+            if let completed = try? find(request.groupID, in: verification),
+               completed.hasValidCompletionReceipt {
+                return CandidateApprovalResult(transactionIDs: completed.postedTransactionIDs!,
+                                               wasAlreadyCompleted: true)
+            }
             throw Self.safe(error)
         }
     }
@@ -204,6 +214,14 @@ final class CandidateReviewStore {
         var reverse = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.sourceRawEntryID == sourceID })
         reverse.includePendingChanges = false
         guard try context.fetchCount(reverse) == 0 else { throw CandidateReviewError.changed }
+        // A detached row is still saved user work. Do not approve only the
+        // visible group and silently complete a source with other pending rows.
+        let groupID = group.id
+        var detached = FetchDescriptor<PendingTransactionCandidate>(predicate: #Predicate {
+            $0.sourceRawEntryID == sourceID && $0.groupID != groupID
+        })
+        detached.includePendingChanges = false
+        guard try context.fetchCount(detached) == 0 else { throw CandidateReviewError.changed }
         return source
     }
 

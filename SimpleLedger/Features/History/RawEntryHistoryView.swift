@@ -87,7 +87,7 @@ struct RawEntryHistoryView: View {
                 } description: {
                     Text("请重试读取本机保存的原文。")
                 } actions: {
-                    Button("重试读取", action: loadRecords)
+                    Button("重试读取", action: recoverAndLoad)
                 }
             } else if visibleRecords.isEmpty {
                 ContentUnavailableView(

@@ -9,7 +9,7 @@ enum TranscriptionError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .persistenceFailed: "转录结果未能保存到本机，原文已保留，请稍后主动重试。"
+        case .persistenceFailed: "本机处理结果暂时无法确认，原文已保留。请重新读取历史记录，再主动重试未完成项。"
         case .sourceChanged: "记录状态或来源已变化，本次结果未保存，请重新查看历史记录。"
         case .invalidStoredCandidate: "无法完整读取待确认候选，原数据已保留，请稍后重试读取。"
         }
@@ -157,43 +157,33 @@ final class RawEntryTranscriber {
             : "已停止转录；已保存的候选保留，其余原文不会自动重试。"
     }
 
-    /// On relaunch only, stale processing becomes a retryable local error.
+    /// History reopening reconciles stale metadata from committed local evidence.
     /// A saved group wins over a stale claim. This routine never reads a key or
-    /// invokes the parser, and never changes text, original time or ledger IDs.
+    /// invokes the parser or changes text, original time, or formal transactions.
     @discardableResult
     static func recoverInterrupted(in container: ModelContainer) throws -> Int {
-        let context = context(in: container)
-        do {
-            let entries = try context.fetch(FetchDescriptor<RawEntry>())
-            let groups = try context.fetch(FetchDescriptor<PendingCandidateGroup>())
-            let groupSources = Set(groups.map(\.sourceRawEntryID))
-            var count = 0
-            for entry in entries where entry.status == .processing {
-                if let token = entry.transcriptionAttemptID, activeAttempts.contains(token) { continue }
-                entry.status = groupSources.contains(entry.id) ? .needsReview : .failed
-                entry.transcriptionAttemptID = nil
-                entry.errorMessage = groupSources.contains(entry.id) ? nil
-                    : "上次转录已中断，原文已保留。请主动选择记录后重新转录。"
-                entry.updatedAt = .now
-                count += 1
-            }
-            if count > 0 { try context.save() }
-            return count
-        } catch {
-            context.rollback()
-            throw TranscriptionError.persistenceFailed
-        }
+        let report = try WorkflowRecovery.recover(in: container, activeAttemptIDs: activeAttempts)
+        guard report.failedSourceIDs.isEmpty else { throw TranscriptionError.persistenceFailed }
+        return report.recoveredSourceIDs.count
     }
 
     private func claim(_ id: UUID, in container: ModelContainer) throws -> Claim? {
+        // This call itself is explicit user intent. Reconcile only the selected
+        // source locally; recovery never schedules a request on its own.
+        let report = try WorkflowRecovery.recover(in: container, activeAttemptIDs: Self.activeAttempts, sourceIDs: [id])
+        guard report.failedSourceIDs.isEmpty else { throw TranscriptionError.persistenceFailed }
         let context = Self.context(in: container)
+        var token: UUID?
         do {
             guard let entry = try Self.entry(id, in: context),
                   entry.status == .notTranscribed || entry.status == .failed,
                   entry.linkedTransactionIDs.isEmpty, entry.transcriptionAttemptID == nil,
                   try !Self.hasGroup(sourceID: id, in: context),
+                  try !Self.hasCandidate(sourceID: id, in: context),
                   try !Self.hasFormalSource(sourceID: id, in: context) else { return nil }
             let result = Claim(source: RawEntrySourceSnapshot(entry), token: UUID(), container: container)
+            token = result.token
+            Self.activeAttempts.insert(result.token)
             entry.status = .processing
             entry.transcriptionAttemptID = result.token
             entry.errorMessage = nil
@@ -202,6 +192,7 @@ final class RawEntryTranscriber {
             return result
         } catch {
             context.rollback()
+            if let token { Self.activeAttempts.remove(token) }
             throw TranscriptionError.persistenceFailed
         }
     }
@@ -214,6 +205,7 @@ final class RawEntryTranscriber {
                   RawEntrySourceSnapshot(entry) == claim.source,
                   entry.linkedTransactionIDs.isEmpty,
                   try !Self.hasGroup(sourceID: entry.id, in: context),
+                  try !Self.hasCandidate(sourceID: entry.id, in: context),
                   try !Self.hasFormalSource(sourceID: entry.id, in: context) else {
                 throw TranscriptionError.sourceChanged
             }
@@ -239,6 +231,12 @@ final class RawEntryTranscriber {
             try persist(context)
         } catch {
             context.rollback()
+            // A commit may have succeeded even if its acknowledgement was lost.
+            // Inspect committed storage before reporting failure or retrying.
+            if let committed = try? PendingCandidateReader.load(sourceID: claim.source.id, in: claim.container),
+               committed.id == parsed.id, committed.source == claim.source {
+                return
+            }
             if let known = error as? ParsingError { throw known }
             if let known = error as? TranscriptionError { throw known }
             throw TranscriptionError.persistenceFailed
@@ -252,13 +250,17 @@ final class RawEntryTranscriber {
                   entry.status == .processing, entry.transcriptionAttemptID == claim.token else { return }
             // A pre-existing or externally completed result must never be
             // reset to retryable by a late failure.
-            if try Self.hasGroup(sourceID: entry.id, in: context) {
-                entry.status = .needsReview
-                entry.errorMessage = nil
-            } else {
-                entry.status = .failed
-                entry.errorMessage = message
+            if try Self.hasGroup(sourceID: entry.id, in: context)
+                || Self.hasCandidate(sourceID: entry.id, in: context)
+                || Self.hasFormalSource(sourceID: entry.id, in: context)
+                || !entry.linkedTransactionIDs.isEmpty {
+                let report = try WorkflowRecovery.recover(in: claim.container,
+                    activeAttemptIDs: Self.activeAttempts.subtracting([claim.token]), sourceIDs: [entry.id], persist: persist)
+                guard report.failedSourceIDs.isEmpty else { throw TranscriptionError.persistenceFailed }
+                return
             }
+            entry.status = .failed
+            entry.errorMessage = message
             entry.transcriptionAttemptID = nil
             entry.updatedAt = .now
             try persist(context)
@@ -295,6 +297,12 @@ final class RawEntryTranscriber {
 
     private static func hasFormalSource(sourceID: UUID, in context: ModelContext) throws -> Bool {
         var descriptor = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.sourceRawEntryID == sourceID })
+        descriptor.fetchLimit = 1
+        return try !context.fetch(descriptor).isEmpty
+    }
+
+    private static func hasCandidate(sourceID: UUID, in context: ModelContext) throws -> Bool {
+        var descriptor = FetchDescriptor<PendingTransactionCandidate>(predicate: #Predicate { $0.sourceRawEntryID == sourceID })
         descriptor.fetchLimit = 1
         return try !context.fetch(descriptor).isEmpty
     }
