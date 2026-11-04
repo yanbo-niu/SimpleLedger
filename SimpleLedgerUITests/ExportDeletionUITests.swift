@@ -268,19 +268,26 @@ final class ExportDeletionUITests: XCTestCase {
             return false
         }
         let field = app.textFields["DOCPicker.filenameTextField"]
-        guard field.waitForExistence(timeout: 3) else {
+        // The document-provider root can appear before its filename form is ready.
+        guard field.waitForExistence(timeout: 10), field.isHittable else {
+            captureNativeExporter(app, name: "Stage29 native filename unavailable")
             XCTFail("找不到原生文件名输入框，不使用固定名称保存。")
             return false
         }
         let basename = "Stage26-\(UUID().uuidString)"
         field.tap()
-        let original = field.value as? String ?? ""
-        field.press(forDuration: 1.0)
-        let selectAll = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label IN %@", ["全选", "Select All"])).firstMatch
-        if selectAll.waitForExistence(timeout: 2) { selectAll.tap() }
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: original.count) + basename)
-        guard field.value as? String == basename else {
+        // Select through the native editing command: the picker can preselect the
+        // filename without exposing a long-press "Select All" menu.
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText(XCUIKeyboardKey.delete.rawValue)
+        guard waitForValue("", in: field) else {
+            captureNativeExporter(app, name: "Stage29 native filename not cleared")
+            XCTFail("原生文件名没有完整清空，不继续输入或保存。")
+            return false
+        }
+        field.typeText(basename)
+        guard waitForValue(basename, in: field) else {
+            captureNativeExporter(app, name: "Stage29 native filename not replaced")
             XCTFail("原生文件名没有完整替换为唯一名称，不执行保存。")
             return false
         }
@@ -299,6 +306,23 @@ final class ExportDeletionUITests: XCTestCase {
         XCTAssertTrue(result.label.contains("系统已完成导出"))
         XCTAssertFalse(app.staticTexts["csvExportError"].exists)
         return true
+    }
+
+    @MainActor
+    private func waitForValue(_ value: String, in field: XCUIElement) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", value), object: field
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+    }
+
+    @MainActor
+    private func captureNativeExporter(_ app: XCUIApplication, name: String) {
+        capture(app, name: name)
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = name + " hierarchy"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
     }
 
     @MainActor

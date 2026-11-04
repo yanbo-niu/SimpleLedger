@@ -294,14 +294,36 @@ final class CandidateApprovalUITests: XCTestCase {
     @MainActor
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<9 {
-            if element.exists && element.isHittable { return }
-            app.swipeUp()
+            if isFullyVisible(element, in: app) { return }
+            if element.exists && element.frame.minY < contentTop(in: app) {
+                app.swipeDown()
+            } else {
+                app.swipeUp()
+            }
         }
         for _ in 0..<9 {
-            if element.exists && element.isHittable { return }
+            if isFullyVisible(element, in: app) { return }
             app.swipeDown()
         }
-        XCTAssertTrue(element.exists && element.isHittable)
+        XCTAssertTrue(isFullyVisible(element, in: app), "无法完整显示 \(element.identifier)")
+    }
+
+    @MainActor
+    private func contentTop(in app: XCUIApplication) -> CGFloat {
+        app.navigationBars.allElementsBoundByIndex.map(\.frame.maxY).max()
+            ?? app.windows.firstMatch.frame.minY
+    }
+
+    @MainActor
+    private func isFullyVisible(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard element.exists && element.isHittable else { return false }
+        let frame = element.frame
+        let bounds = app.windows.firstMatch.frame
+        // A scrolled picker can remain AX-hittable behind the sheet's navigation
+        // bar. Require its complete frame in the visible content before tapping.
+        return frame.width > 0 && frame.height > 0
+            && frame.minY >= contentTop(in: app) && frame.maxY <= bounds.maxY
+            && frame.minX >= bounds.minX && frame.maxX <= bounds.maxX
     }
 
     @MainActor
@@ -317,10 +339,23 @@ final class CandidateApprovalUITests: XCTestCase {
         scrollTo(field, in: app)
         let value = field.value as? String ?? ""
         let current = value == field.placeholderValue ? "" : value
-        field.tap()
+        // LabeledContent exposes the entire label/value row as the amount
+        // field's AX frame. Its center is not the trailing editable amount.
+        let isLabeledAmount = field.identifier == "candidateActual"
+        if isLabeledAmount {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        } else {
+            field.tap()
+        }
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         if !current.isEmpty {
-            field.press(forDuration: 1.0)
+            if isLabeledAmount {
+                // Resolve a fresh frame after keyboard-driven scrolling.
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5))
+                    .press(forDuration: 1.0)
+            } else {
+                field.press(forDuration: 1.0)
+            }
             let selectAll = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label IN %@", ["全选", "Select All"])).firstMatch
             XCTAssertTrue(selectAll.waitForExistence(timeout: 3))

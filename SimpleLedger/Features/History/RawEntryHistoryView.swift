@@ -14,7 +14,7 @@ struct RawEntryHistoryView: View {
     @State private var transcriptionTask: Task<Void, Never>?
     @State private var candidateSource: RawEntryHistoryRecord?
     #if DEBUG
-    @State private var deleter = RawEntryBatchDeleter(persist: Stage11UITestSupport.persistDeletion)
+    @State private var deleter = RawEntryBatchDeleter(persist: { try Stage11UITestSupport.persistDeletion($0) })
     @State private var transcriber = Stage22UITestSupport.makeTranscriber() ?? RawEntryTranscriber()
     #else
     @State private var deleter = RawEntryBatchDeleter()

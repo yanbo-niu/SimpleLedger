@@ -184,6 +184,39 @@ struct DailyNotificationSchedulerTests {
         #expect(reopened.scheduledCount == 60)
     }
 
+    @Test func reopeningAfterSixtyOneDaysRenewsFutureOnlyWithoutReplayingExpiredReminders() async {
+        let store = MemoryStore(), center = Center(), clock = Clock(beforeEight)
+        await scheduler(store: store, center: center, clock: clock).update(enabled())
+        let originalIDs = Set(center.added.map(\.id))
+        #expect(center.added.count == 60)
+
+        // The app has had no execution opportunity for 61 days. All original
+        // one-shot requests have expired, and delivery history may be cleared.
+        clock.value = date("2027-01-04T09:00:00+08:00")
+        center.pendingValues = center.pendingValues.filter { _, request in
+            (request.fireDate ?? .distantPast) > clock.value
+        }
+        center.delivered.removeAll()
+        #expect(center.pendingValues.isEmpty)
+        let reopened = scheduler(store: store, center: center, clock: clock)
+        await reopened.refresh()
+
+        let renewed = Array(center.added.dropFirst(60))
+        #expect(renewed.count == 60)
+        #expect(originalIDs.isDisjoint(with: renewed.map(\.id)))
+        #expect(renewed.first?.fireDate == date("2027-01-05T08:00:00+08:00"))
+        #expect(renewed.last?.fireDate == date("2027-03-05T08:00:00+08:00"))
+        #expect(renewed.allSatisfy { $0.fireDate > clock.value })
+        #expect(store.state.blockedThrough == date("2027-01-03T00:00:00+08:00"))
+        #expect(Set(store.state.reservations.map(\.id)) == Set(renewed.map(\.id)))
+        #expect(reopened.scheduledCount == 60 && reopened.scheduledThrough == renewed.last?.fireDate)
+        #expect(reopened.message == nil)
+
+        await scheduler(store: store, center: center, clock: clock).refresh()
+        #expect(center.added.count == 120)
+        #expect(center.pendingValues.count == 60)
+    }
+
     @Test func restartWithoutPendingTreatsTodayAsUncertainEvenWithoutDeliveredHistory() async {
         let store = MemoryStore(), center = Center(), clock = Clock(beforeEight)
         await scheduler(store: store, center: center, clock: clock).update(enabled())

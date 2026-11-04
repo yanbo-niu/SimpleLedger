@@ -25,6 +25,7 @@ private enum SummaryScope {
 struct FinancialSummaryView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var scope: SummaryScope = .day
     @State private var selectedDate = Date.now
     @State private var startDate = Date.now
@@ -45,13 +46,10 @@ struct FinancialSummaryView: View {
                 .accessibilityIdentifier("summaryPeriod")
 
                 if scope == .custom {
-                    DatePicker("开始日期", selection: $startDate, displayedComponents: .date)
-                        .accessibilityIdentifier("summaryStartDate")
-                    DatePicker("结束日期", selection: $endDate, displayedComponents: .date)
-                        .accessibilityIdentifier("summaryEndDate")
+                    dateField("开始日期", selection: $startDate, id: "summaryStartDate")
+                    dateField("结束日期", selection: $endDate, id: "summaryEndDate")
                 } else {
-                    DatePicker(scope.dateLabel, selection: $selectedDate, displayedComponents: .date)
-                        .accessibilityIdentifier("summaryDate")
+                    dateField(scope.dateLabel, selection: $selectedDate, id: "summaryDate")
                 }
                 HStack {
                     Button("昨天", action: showPreviousDay)
@@ -123,6 +121,26 @@ struct FinancialSummaryView: View {
         .onChange(of: scope) { _, _ in load() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { load() }
+        }
+    }
+
+    @ViewBuilder
+    private func dateField(_ title: String, selection: Binding<Date>, id: String) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            // A compact picker's full Chinese date can exceed a narrow row at
+            // accessibility sizes. Native date wheels keep each component
+            // selectable while the separate title retains the chosen text size.
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title)
+                    .accessibilityIdentifier(id + "Label")
+                DatePicker(title, selection: selection, displayedComponents: .date)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .accessibilityIdentifier(id)
+            }
+        } else {
+            DatePicker(title, selection: selection, displayedComponents: .date)
+                .accessibilityIdentifier(id)
         }
     }
 
