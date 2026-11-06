@@ -109,8 +109,13 @@ final class SimpleLedgerUITests: XCTestCase {
         input.typeText("交通 2.00")
         app.buttons["完成"].tap()
 
+        XCTAssertFalse(app.navigationBars.buttons["历史记录"].exists)
         for title in ["历史记录", "账本", "账户", "设置"] {
-            app.navigationBars.buttons[title].tap()
+            if title == "历史记录" {
+                app.tapHomeHistory()
+            } else {
+                app.navigationBars.buttons[title].tap()
+            }
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 3))
             if title == "账本" {
                 XCTAssertTrue(app.descendants(matching: .any)["ledgerList"].exists
@@ -254,7 +259,7 @@ final class SimpleLedgerUITests: XCTestCase {
         app.buttons["manualCategory"].tap()
         app.buttons["交通"].tap()
         app.buttons["manualSave"].tap()
-        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
         XCTAssertTrue(rows.firstMatch.label.contains("-S$8.50"))
         XCTAssertTrue(rows.firstMatch.label.contains("交通"))
         XCTAssertEqual(rows.count, 1)
@@ -266,7 +271,7 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertFalse(app.buttons["交通"].exists)
         app.buttons["兼职收入"].tap()
         app.buttons["manualSave"].tap()
-        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
         openSavedRecords(app)
@@ -299,12 +304,53 @@ final class SimpleLedgerUITests: XCTestCase {
         deleteButton.tap()
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
         confirmation.tap()
-        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 0)
         app.terminate()
         app.launch()
         openSavedRecords(app)
         XCTAssertEqual(savedRows(app, containing: description).count, 0)
+    }
+
+    @MainActor
+    func testHomeLayoutHistoryBarCountAndFloatingManualEntry() {
+        let app = launchApp(extraArguments: ["-stage11-history-test"])
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
+        for title in ["账本", "账户", "设置"] {
+            XCTAssertTrue(app.navigationBars.buttons[title].exists)
+        }
+        XCTAssertFalse(app.navigationBars.buttons["历史记录"].exists)
+        XCTAssertFalse(app.buttons["已保存记录"].exists)
+
+        // The bar shows the same count as the history page's "未转录" section.
+        let history = app.buttons["homeHistoryButton"]
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        XCTAssertEqual(history.label, "历史记录")
+        XCTAssertEqual(history.value as? String, "3 条待转录")
+        let save = app.buttons["rawEntrySave"]
+        XCTAssertGreaterThan(history.frame.minY, save.frame.maxY)
+        XCTAssertEqual(history.frame.width, save.frame.width, accuracy: 1)
+
+        let manual = app.buttons["homeManualEntryButton"]
+        XCTAssertTrue(manual.exists && manual.isHittable)
+        XCTAssertEqual(manual.label, "手动记账")
+        XCTAssertGreaterThan(manual.frame.midX, app.frame.midX)
+        XCTAssertFalse(manual.frame.intersects(history.frame), "The floating button must not cover the history bar.")
+        XCTAssertLessThanOrEqual(manual.frame.maxY, app.frame.maxY - 20, "Keep clear of the home indicator.")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Home layout history bar and floating manual entry"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.tapHomeHistory()
+        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 3 条记录")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
+
+        manual.tap()
+        XCTAssertTrue(app.navigationBars["手动记账"].waitForExistence(timeout: 3))
+        app.navigationBars.buttons["取消"].tap()
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -446,7 +492,7 @@ final class SimpleLedgerUITests: XCTestCase {
 
     @MainActor
     private func openRawEntryHistory(_ app: XCUIApplication) {
-        app.navigationBars.buttons["历史记录"].tap()
+        app.tapHomeHistory()
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.segmentedControls["rawEntryHistoryFilter"].waitForExistence(timeout: 3))
     }
@@ -459,11 +505,11 @@ final class SimpleLedgerUITests: XCTestCase {
 
     @MainActor
     private func openSavedRecords(_ app: XCUIApplication) {
-        let button = app.buttons["已保存记录"]
+        XCTAssertFalse(app.buttons["已保存记录"].exists, "The duplicate home ledger shortcut was removed.")
+        let button = app.navigationBars.buttons["账本"]
         XCTAssertTrue(button.waitForExistence(timeout: 5))
-        if !button.isHittable { app.swipeUp() }
         button.tap()
-        XCTAssertTrue(app.navigationBars["已保存记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
     }
 
     @MainActor

@@ -3,13 +3,23 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var recorder = RawEntryRecorder()
     @State private var showsSaveError = false
     @State private var saveErrorMessage = ""
     @State private var showsManualEntry = false
-    @State private var showsSavedRecords = false
     @State private var hasSavedTransaction = false
+    /// Read-only count matching the history page's "未转录" section; nil when unavailable.
+    @State private var untranscribedCount: Int?
     @FocusState private var isInputFocused: Bool
+
+    /// Room kept below the content so the floating button never covers the history bar.
+    private var floatingButtonClearance: CGFloat { floatsManualEntry ? 80 : 0 }
+
+    /// At accessibility text sizes the content outgrows the screen, so a floating
+    /// button would cover other controls; it joins the content flow instead.
+    private var floatsManualEntry: Bool { !dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         GeometryReader { geometry in
@@ -49,6 +59,7 @@ struct HomeView: View {
                                 saveErrorMessage = error.localizedDescription
                                 showsSaveError = true
                             }
+                            refreshUntranscribedCount()
                         } label: {
                             Text("保存记录")
                                 .font(.headline)
@@ -72,19 +83,12 @@ struct HomeView: View {
                         }
                     }
 
-                    HStack {
-                        Button("手动记账", systemImage: "square.and.pencil") {
-                            isInputFocused = false
-                            hasSavedTransaction = false
-                            showsManualEntry = true
-                        }
-                        .buttonStyle(.bordered)
+                    historyButton
 
-                        Spacer()
-
-                        Button("已保存记录") {
-                            isInputFocused = false
-                            showsSavedRecords = true
+                    if !floatsManualEntry {
+                        HStack {
+                            Spacer()
+                            manualEntryButton
                         }
                     }
 
@@ -96,12 +100,21 @@ struct HomeView: View {
                     }
                 }
                 .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - 48))
+                .frame(maxWidth: .infinity,
+                       minHeight: max(0, geometry.size.height - 48 - floatingButtonClearance))
                 .padding(24)
+                .padding(.bottom, floatingButtonClearance)
             }
             .scrollDismissesKeyboard(.interactively)
         }
         .background(Color(.systemGroupedBackground))
+        .overlay(alignment: .bottomTrailing) {
+            if floatsManualEntry && !isInputFocused {
+                manualEntryButton
+                    .padding(.trailing, 24)
+                    .padding(.bottom, 16)
+            }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -120,8 +133,62 @@ struct HomeView: View {
                 hasSavedTransaction = true
             }
         }
-        .sheet(isPresented: $showsSavedRecords) {
-            SavedTransactionsView()
+        .onAppear(perform: refreshUntranscribedCount)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshUntranscribedCount() }
+        }
+    }
+
+    private var historyButton: some View {
+        NavigationLink(value: AppDestination.history) {
+            HStack(spacing: 8) {
+                Image(systemName: AppDestination.history.systemImage)
+                Text("历史记录")
+                    .font(.headline)
+                if let count = untranscribedCount, count > 0 {
+                    Text("· \(count) 条待转录")
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("历史记录")
+        .accessibilityValue(untranscribedCount.map { $0 > 0 ? "\($0) 条待转录" : "没有待转录" } ?? "")
+        .accessibilityIdentifier("homeHistoryButton")
+    }
+
+    private var manualEntryButton: some View {
+        Button {
+            isInputFocused = false
+            hasSavedTransaction = false
+            showsManualEntry = true
+        } label: {
+            Image(systemName: "square.and.pencil")
+                .font(.title2.weight(.semibold))
+                .frame(width: 56, height: 56)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
+        .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+        .accessibilityLabel("手动记账")
+        .accessibilityIdentifier("homeManualEntryButton")
+    }
+
+    /// Reuses the history reader so the badge always equals the "未转录" section count.
+    private func refreshUntranscribedCount() {
+        do {
+            untranscribedCount = try RawEntryHistoryReader.load(in: modelContext.container)
+                .filter { $0.filter == .untranscribed }.count
+        } catch {
+            untranscribedCount = nil
         }
     }
 }

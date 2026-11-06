@@ -45,7 +45,7 @@ final class PaymentHabitUITests: XCTestCase {
         reveal(toggle, app: app)
         XCTAssertEqual(toggle.value as? String, "1")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons["历史记录"].tap()
+        app.tapHomeHistory()
         XCTAssertTrue(app.staticTexts["Payment memory original preserved"].waitForExistence(timeout: 5))
     }
 

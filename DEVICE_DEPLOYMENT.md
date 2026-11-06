@@ -15,7 +15,7 @@
 2. 用数据线连接 iPhone，解锁并选择信任此电脑。在 Xcode 的设备列表／Device Hub 中发起配对；按 Xcode 提示在手机 **设置 → 隐私与安全 → 开发者模式** 开启，按提示重启并再次确认，然后完成配对。首次发起配对前，手机可能尚未显示开发者模式选项。[Apple 开发者模式说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 3. 选择 `SimpleLedger` scheme 和实际 iPhone 为运行目标。检查运行参数中没有 `-stage…-test` 等自动化测试开关；这些仅用于隔离测试，不能用于日常记账。
 4. 按 **⌘R**（Product → Run），等待 Xcode 完成签名、安装并启动。自动签名会按所选团队配置开发签名所需资料；若签名失败，按 Xcode 的具体提示核对账号、团队、设备注册与系统版本，不先卸载应用。[Apple 运行与签名说明](https://developer.apple.com/documentation/Xcode/running-your-app-on-simulated-or-physical-devices)
-5. 首次界面应为“简记”，包含原文输入和四个入口。若是升级，先查看既有原文和正式账本；出现存储／迁移错误时保留原应用与数据并记录错误，不重建数据库。
+5. 首次界面应为“简记”，包含原文输入、“历史记录”长条入口、右上角账本／账户／设置三个图标及右下角“手动记账”圆形按钮。若是升级，先查看既有原文和正式账本；出现存储／迁移错误时保留原应用与数据并记录错误，不重建数据库。
 6. 脱离 Xcode 再从手机图标打开，验证重启保留。开发签名安装的有效期和运行权限受账号／证书／系统状态约束；这不是 App Store 或 TestFlight 发布。项目没有配置云同步。
 
 ## 真机核心流程

@@ -16,7 +16,7 @@ struct ContentView: View {
                 .navigationTitle("简记")
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        ForEach(AppDestination.allCases) { destination in
+                        ForEach(AppDestination.toolbarItems) { destination in
                             NavigationLink(value: destination) {
                                 Label(destination.rawValue, systemImage: destination.systemImage)
                                     .labelStyle(.iconOnly)

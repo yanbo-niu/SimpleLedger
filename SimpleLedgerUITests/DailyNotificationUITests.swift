@@ -122,7 +122,7 @@ final class DailyNotificationUITests: XCTestCase {
             .waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
-        app.navigationBars.buttons["历史记录"].tap()
+        app.tapHomeHistory()
         XCTAssertTrue(app.staticTexts["通知拒绝后仍可保存原文"].waitForExistence(timeout: 5))
     }
 

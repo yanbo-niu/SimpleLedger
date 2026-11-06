@@ -210,7 +210,7 @@ final class CandidateApprovalUITests: XCTestCase {
 
     @MainActor
     private func openHistory(_ app: XCUIApplication) {
-        app.navigationBars.buttons["历史记录"].tap()
+        app.tapHomeHistory()
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
     }
 

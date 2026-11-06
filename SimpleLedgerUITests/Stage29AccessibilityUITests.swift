@@ -68,7 +68,9 @@ final class Stage29AccessibilityUITests: XCTestCase {
         XCTAssertTrue(heading.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(heading.frame.height, regularHeight * 1.25,
                              "The accessibility text override must visibly take effect.")
-        for title in ["历史记录", "账本", "账户", "设置"] {
+        XCTAssertFalse(app.navigationBars.buttons["历史记录"].exists,
+                       "History moved from the toolbar to the home bar.")
+        for title in ["账本", "账户", "设置"] {
             let button = app.navigationBars.buttons[title]
             XCTAssertEqual(button.label, title)
             assertVisibleBounds(button, in: app)
@@ -79,7 +81,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         // audit, not an invented minimum for AX frame dimensions. No issue is
         // suppressed. This is not a claim of full VoiceOver verification.
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion])
-        for title in ["历史记录", "账本", "账户", "设置"] {
+        for title in ["账本", "账户", "设置"] {
             let button = app.navigationBars.buttons[title]
             assertVisibleBounds(button, in: app)
             button.tap()
@@ -87,6 +89,16 @@ final class Stage29AccessibilityUITests: XCTestCase {
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
         }
+        openHistory(app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
+        let manual = app.buttons["homeManualEntryButton"]
+        XCTAssertEqual(manual.label, "手动记账")
+        // At accessibility sizes the button sits in the content flow below the
+        // history bar instead of floating over other controls.
+        tapVisible(manual, in: app, performTap: false)
+        XCTAssertGreaterThan(manual.frame.minY, app.buttons["homeHistoryButton"].frame.maxY)
+        capture("Home maximum accessibility text inline manual entry", app)
 
         let input = app.descendants(matching: .any)["transactionInput"]
         tapVisible(input, in: app)
@@ -168,10 +180,9 @@ final class Stage29AccessibilityUITests: XCTestCase {
 
     @MainActor
     private func openHistory(_ app: XCUIApplication) {
-        let button = app.navigationBars.buttons["历史记录"]
+        let button = app.buttons["homeHistoryButton"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
-        assertVisibleBounds(button, in: app)
-        button.tap()
+        tapVisible(button, in: app)
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
     }
 

@@ -8,6 +8,9 @@ enum AppDestination: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    /// History is reached from the home screen's own bar, so the toolbar omits it.
+    static let toolbarItems: [AppDestination] = [.ledger, .accounts, .settings]
+
     var systemImage: String {
         switch self {
         case .history: "clock.arrow.circlepath"

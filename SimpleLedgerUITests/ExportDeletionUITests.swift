@@ -209,7 +209,7 @@ final class ExportDeletionUITests: XCTestCase {
 
     @MainActor
     private func assertRawEntry(_ app: XCUIApplication, memo: String) {
-        app.navigationBars.buttons["历史记录"].tap()
+        app.tapHomeHistory()
         let rows = app.descendants(matching: .any).matching(identifier: "rawEntryHistoryRow")
             .matching(NSPredicate(format: "label CONTAINS %@", memo))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
