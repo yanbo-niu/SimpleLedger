@@ -85,6 +85,17 @@ struct PendingCandidateDetailView: View {
                         }
                     }
                 }
+                if !group.isCompleted {
+                    Section {
+                        Button("添加候选") {
+                            cancelConfirmations()
+                            editingSession = CandidateEditingSession(
+                                groupID: group.id, revision: group.revision, source: group.source,
+                                draft: CandidateEditDraft(source: group.source), isNew: true)
+                        }
+                        .accessibilityIdentifier("candidateAdd")
+                    }
+                }
             } else if failed {
                 Text("无法读取本机候选，原始记录未被改动。")
                 Button("重试读取", action: load)
@@ -94,23 +105,20 @@ struct PendingCandidateDetailView: View {
         .navigationTitle(group?.isCompleted == true ? "处理结果" : "待确认候选")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("完成") { cancelConfirmations(); dismiss() }
-            }
-            ToolbarItem(placement: .bottomBar) {
-                if let group, !group.isCompleted {
-                    HStack {
-                        Button("添加候选") {
-                            cancelConfirmations()
-                            editingSession = CandidateEditingSession(
-                                groupID: group.id, revision: group.revision, source: group.source,
-                                draft: CandidateEditDraft(source: group.source), isNew: true)
-                        }
-                        .accessibilityIdentifier("candidateAdd")
-                        Spacer()
-                        Button(group.candidates.isEmpty ? "确认无需入账" : "批准整组入账", action: prepareApproval)
-                            .accessibilityIdentifier("candidateApprove")
-                    }
+            // Edits, deletions and additions are already persisted one by one, so leaving keeps them pending.
+            if let group, !group.isCompleted {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("保存并退出") { cancelConfirmations(); dismiss() }
+                        .accessibilityIdentifier("candidateSaveAndExit")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("批准", action: prepareApproval)
+                        .fontWeight(.semibold)
+                        .accessibilityIdentifier("candidateApprove")
+                }
+            } else {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { cancelConfirmations(); dismiss() }
                 }
             }
         }

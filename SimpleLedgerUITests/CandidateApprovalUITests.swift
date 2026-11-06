@@ -29,7 +29,7 @@ final class CandidateApprovalUITests: XCTestCase {
         app.alerts["删除这笔候选？"].buttons["删除候选"].firstMatch.tap()
         assertCandidateCount(1, in: app)
 
-        app.buttons["candidateAdd"].tap()
+        tapVisible(app.buttons["candidateAdd"], in: app)
         XCTAssertTrue(app.navigationBars["添加候选"].waitForExistence(timeout: 5))
         replace(app, field: app.textFields["candidateDescription"], with: "Stage23 手动补充")
         // Missing date/type/amount remain unknown when saved, never fabricated as zero.
@@ -177,6 +177,58 @@ final class CandidateApprovalUITests: XCTestCase {
     }
 
     @MainActor
+    func testSaveAndExitKeepsEditsPendingWithAddCandidateAtListBottom() {
+        let app = launchIsolatedApp()
+        let memo = "UI调整 保存并退出 今天午饭5.8，饮料2元。"
+        createCandidates(memo, in: app)
+
+        // Approve and save-and-exit live in the navigation bar; no floating bottom toolbar remains.
+        let navigation = app.navigationBars["待确认候选"]
+        XCTAssertEqual(navigation.buttons["candidateApprove"].label, "批准")
+        XCTAssertEqual(navigation.buttons["candidateSaveAndExit"].label, "保存并退出")
+        XCTAssertFalse(app.toolbars.buttons["candidateAdd"].exists)
+        XCTAssertFalse(app.toolbars.buttons["candidateApprove"].exists)
+        XCTAssertFalse(app.buttons["批准整组入账"].exists)
+
+        // Add candidate is list content after the last candidate card.
+        let addCandidate = app.buttons["candidateAdd"]
+        scrollTo(addCandidate, in: app)
+        let lastDelete = app.buttons["candidateDelete1"]
+        XCTAssertTrue(lastDelete.exists)
+        XCTAssertGreaterThan(addCandidate.frame.minY, lastDelete.frame.maxY)
+
+        tapVisible(app.buttons["candidateEdit0"], in: app)
+        replace(app, field: app.textFields["candidateDescription"], with: "UI调整 已改午饭")
+        app.buttons["candidateSave"].tap()
+        XCTAssertTrue(navigation.waitForExistence(timeout: 5))
+        tapVisible(app.buttons["candidateDelete1"], in: app)
+        app.alerts["删除这笔候选？"].buttons["删除候选"].firstMatch.tap()
+        assertCandidateCount(1, in: app)
+
+        navigation.buttons["candidateSaveAndExit"].tap()
+        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(historyRow(memo, in: app).label.contains("尚未入账"))
+
+        app.terminate()
+        app.launch()
+        openHistory(app)
+        selectFilter("待确认", in: app)
+        XCTAssertTrue(historyRow(memo, in: app).waitForExistence(timeout: 5))
+        app.buttons["rawEntryViewCandidates"].firstMatch.tap()
+        assertCandidateCount(1, in: app)
+        tapVisible(app.buttons["candidateEdit0"], in: app)
+        XCTAssertEqual(app.textFields["candidateDescription"].value as? String, "UI调整 已改午饭")
+        app.buttons["candidateCancelEdit"].tap()
+        XCTAssertTrue(app.navigationBars["待确认候选"].buttons["candidateApprove"].waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Candidate review navigation actions"
+        shot.lifetime = .keepAlways
+        add(shot)
+        goHome(app)
+        assertEmptyLedgerAndSummary(app)
+    }
+
+    @MainActor
     private func launchIsolatedApp() -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
@@ -259,7 +311,9 @@ final class CandidateApprovalUITests: XCTestCase {
     private func goHome(_ app: XCUIApplication) {
         for _ in 0..<5 {
             if app.navigationBars["简记"].exists { return }
-            if app.navigationBars["待确认候选"].exists || app.navigationBars["处理结果"].exists {
+            if app.navigationBars["待确认候选"].exists {
+                app.navigationBars.buttons["candidateSaveAndExit"].tap()
+            } else if app.navigationBars["处理结果"].exists {
                 app.navigationBars.buttons["完成"].tap()
             } else {
                 app.navigationBars.buttons.element(boundBy: 0).tap()

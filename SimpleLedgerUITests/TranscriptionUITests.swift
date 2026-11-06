@@ -253,8 +253,8 @@ final class TranscriptionUITests: XCTestCase {
     private func backToHome(in app: XCUIApplication) {
         for _ in 0..<3 {
             if app.navigationBars["简记"].exists { return }
-            let done = app.buttons["完成"]
-            if app.navigationBars["待确认候选"].exists && done.exists { done.tap() }
+            let exit = app.navigationBars.buttons["candidateSaveAndExit"]
+            if app.navigationBars["待确认候选"].exists && exit.exists { exit.tap() }
             else { app.navigationBars.buttons.element(boundBy: 0).tap() }
         }
         XCTAssertTrue(app.navigationBars["简记"].exists)

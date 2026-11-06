@@ -21,7 +21,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         input.tap()
         input.typeText(memo)
         XCTAssertEqual(input.value as? String, memo)
-        app.toolbars.buttons["完成"].firstMatch.tap()
+        dismissKeyboard(app)
         tapVisible(app.buttons["rawEntrySave"], in: app)
         XCTAssertTrue(app.descendants(matching: .any)["rawEntrySaveSuccess"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["rawEntrySave"].isEnabled)
@@ -105,7 +105,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         let memo = "大字体验收：今天午饭5.8新元，饮料2新元，先保存原文，再主动转录并确认。"
         input.typeText(memo)
         XCTAssertEqual(input.value as? String, memo)
-        app.toolbars.buttons["完成"].firstMatch.tap()
+        dismissKeyboard(app)
         tapVisible(app.buttons["rawEntrySave"], in: app)
         XCTAssertTrue(app.descendants(matching: .any)["rawEntrySaveSuccess"].waitForExistence(timeout: 5))
         openHistory(app)
@@ -122,8 +122,10 @@ final class Stage29AccessibilityUITests: XCTestCase {
         XCTAssertTrue(filter.buttons["待确认"].isSelected)
         tapVisible(app.buttons["rawEntryViewCandidates"].firstMatch, in: app)
         XCTAssertTrue(app.navigationBars["待确认候选"].waitForExistence(timeout: 5))
-        assertVisibleBounds(app.buttons["candidateAdd"], in: app)
-        assertVisibleBounds(app.buttons["candidateApprove"], in: app)
+        // Approve and save-and-exit stay in the navigation bar; add candidate sits at the list bottom.
+        assertVisibleBounds(app.navigationBars.buttons["candidateApprove"], in: app)
+        assertVisibleBounds(app.navigationBars.buttons["candidateSaveAndExit"], in: app)
+        tapVisible(app.buttons["candidateAdd"], in: app, performTap: false)
         capture("Stage29 maximum accessibility text candidate controls", app)
         tapVisible(app.buttons["candidateEdit0"], in: app)
         XCTAssertTrue(app.navigationBars["编辑候选"].waitForExistence(timeout: 5))
@@ -131,7 +133,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         XCTAssertEqual(app.textFields["candidateDescription"].value as? String, "Stage22 午饭候选")
         assertVisibleBounds(app.buttons["candidateSave"], in: app)
         app.buttons["candidateCancelEdit"].tap()
-        app.navigationBars.buttons["完成"].tap()
+        app.navigationBars.buttons["candidateSaveAndExit"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons["账本"].tap()
         XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
@@ -206,6 +208,19 @@ final class Stage29AccessibilityUITests: XCTestCase {
     private func verticallyVisible(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         let bounds = app.windows.firstMatch.frame
         return element.frame.minY >= bounds.minY && element.frame.maxY <= bounds.maxY
+    }
+
+    /// Right after typing, the keyboard toolbar can ignore an early tap (seen at the largest text size),
+    /// leaving the keyboard over the save button. Retry until the keyboard is actually gone.
+    @MainActor
+    private func dismissKeyboard(_ app: XCUIApplication) {
+        for _ in 0..<4 {
+            if app.keyboards.count == 0 { return }
+            let done = app.toolbars.buttons["完成"].firstMatch
+            if done.exists && done.isHittable { done.tap() }
+            _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
+        }
+        XCTAssertEqual(app.keyboards.count, 0, "键盘未能收起")
     }
 
     @MainActor
