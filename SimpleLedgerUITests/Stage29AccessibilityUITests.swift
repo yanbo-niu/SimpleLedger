@@ -95,7 +95,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         let manual = app.buttons["homeManualEntryButton"]
         XCTAssertEqual(manual.label, "手动记账")
         // At accessibility sizes the button sits in the content flow below the
-        // history bar instead of floating over other controls.
+        // history button instead of floating over other controls.
         tapVisible(manual, in: app, performTap: false)
         XCTAssertGreaterThan(manual.frame.minY, app.buttons["homeHistoryButton"].frame.maxY)
         capture("Home maximum accessibility text inline manual entry", app)

@@ -10,8 +10,9 @@ struct HomeView: View {
     @State private var saveErrorMessage = ""
     @State private var showsManualEntry = false
     @State private var hasSavedTransaction = false
-    /// Read-only count matching the history page's "未转录" section; nil when unavailable.
+    /// Read-only counts matching the history page's "未转录"/"待确认" sections; nil when unavailable.
     @State private var untranscribedCount: Int?
+    @State private var pendingCount: Int?
     @FocusState private var isInputFocused: Bool
 
     /// Room kept below the content so the floating button never covers the history bar.
@@ -83,8 +84,6 @@ struct HomeView: View {
                         }
                     }
 
-                    historyButton
-
                     if !floatsManualEntry {
                         HStack {
                             Spacer()
@@ -106,6 +105,15 @@ struct HomeView: View {
                 .padding(.bottom, floatingButtonClearance)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Pinned right below the navigation toolbar, outside the toolbar capsule.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack {
+                    Spacer(minLength: 0)
+                    historyButton
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 6)
+            }
         }
         .background(Color(.systemGroupedBackground))
         .overlay(alignment: .bottomTrailing) {
@@ -139,29 +147,44 @@ struct HomeView: View {
         }
     }
 
+    /// Untranscribed plus pending-confirmation entries, shown as a small badge.
+    private var outstandingCount: Int {
+        (untranscribedCount ?? 0) + (pendingCount ?? 0)
+    }
+
+    private var historyAccessibilityValue: String {
+        var parts: [String] = []
+        if let count = untranscribedCount, count > 0 { parts.append("\(count) 条待转录") }
+        if let count = pendingCount, count > 0 { parts.append("\(count) 条待确认") }
+        if parts.isEmpty, untranscribedCount != nil { return "没有待处理" }
+        return parts.joined(separator: "，")
+    }
+
     private var historyButton: some View {
         NavigationLink(value: AppDestination.history) {
-            HStack(spacing: 8) {
-                Image(systemName: AppDestination.history.systemImage)
-                Text("历史记录")
-                    .font(.headline)
-                if let count = untranscribedCount, count > 0 {
-                    Text("· \(count) 条待转录")
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            Label("历史记录", systemImage: AppDestination.history.systemImage)
+                .font(.subheadline.weight(.medium))
         }
         .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonBorderShape(.capsule)
+        .controlSize(.small)
+        .overlay(alignment: .topTrailing) {
+            if outstandingCount > 0 {
+                Text(outstandingCount > 99 ? "99+" : "\(outstandingCount)")
+                    .font(.caption2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 18, minHeight: 18)
+                    .background(Color.red, in: Capsule())
+                    .offset(x: 6, y: -6)
+                    .accessibilityHidden(true)
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("历史记录")
-        .accessibilityValue(untranscribedCount.map { $0 > 0 ? "\($0) 条待转录" : "没有待转录" } ?? "")
+        .accessibilityValue(historyAccessibilityValue)
         .accessibilityIdentifier("homeHistoryButton")
     }
 
@@ -182,13 +205,15 @@ struct HomeView: View {
         .accessibilityIdentifier("homeManualEntryButton")
     }
 
-    /// Reuses the history reader so the badge always equals the "未转录" section count.
+    /// Reuses the history reader so the badge always equals the section counts.
     private func refreshUntranscribedCount() {
         do {
-            untranscribedCount = try RawEntryHistoryReader.load(in: modelContext.container)
-                .filter { $0.filter == .untranscribed }.count
+            let items = try RawEntryHistoryReader.load(in: modelContext.container)
+            untranscribedCount = items.filter { $0.filter == .untranscribed }.count
+            pendingCount = items.filter { $0.filter == .pending }.count
         } catch {
             untranscribedCount = nil
+            pendingCount = nil
         }
     }
 }

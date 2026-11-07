@@ -313,7 +313,7 @@ final class SimpleLedgerUITests: XCTestCase {
     }
 
     @MainActor
-    func testHomeLayoutHistoryBarCountAndFloatingManualEntry() {
+    func testHomeLayoutCompactHistoryButtonAndFloatingManualEntry() {
         let app = launchApp(extraArguments: ["-stage11-history-test"])
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
         for title in ["账本", "账户", "设置"] {
@@ -322,14 +322,21 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars.buttons["历史记录"].exists)
         XCTAssertFalse(app.buttons["已保存记录"].exists)
 
-        // The bar shows the same count as the history page's "未转录" section.
+        // A compact capsule right-aligned below the toolbar, above the input,
+        // with the same count as the history page's "未转录" section.
         let history = app.buttons["homeHistoryButton"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         XCTAssertEqual(history.label, "历史记录")
-        XCTAssertEqual(history.value as? String, "3 条待转录")
+        // The badge also counts entries in the "待确认" section, so only the
+        // untranscribed part is pinned here.
+        XCTAssertTrue((history.value as? String)?.hasPrefix("3 条待转录") == true)
         let save = app.buttons["rawEntrySave"]
-        XCTAssertGreaterThan(history.frame.minY, save.frame.maxY)
-        XCTAssertEqual(history.frame.width, save.frame.width, accuracy: 1)
+        let input = app.descendants(matching: .any)["transactionInput"]
+        XCTAssertLessThan(history.frame.maxY, input.frame.minY)
+        XCTAssertGreaterThan(history.frame.minY, app.navigationBars["简记"].buttons["设置"].frame.maxY)
+        XCTAssertLessThan(history.frame.width, save.frame.width / 2, "Compact, not a full-width bar.")
+        // The count badge sticks out 6pt past the capsule's trailing edge.
+        XCTAssertEqual(history.frame.maxX, save.frame.maxX, accuracy: 8, "Right-aligned with the content.")
 
         let manual = app.buttons["homeManualEntryButton"]
         XCTAssertTrue(manual.exists && manual.isHittable)
@@ -338,7 +345,7 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertFalse(manual.frame.intersects(history.frame), "The floating button must not cover the history bar.")
         XCTAssertLessThanOrEqual(manual.frame.maxY, app.frame.maxY - 20, "Keep clear of the home indicator.")
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Home layout history bar and floating manual entry"
+        shot.name = "Home layout compact history button and floating manual entry"
         shot.lifetime = .keepAlways
         add(shot)
 

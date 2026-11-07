@@ -1,8 +1,8 @@
 import XCTest
 
 extension XCUIApplication {
-    /// The history entry is a full-width bar in the home content, not a toolbar
-    /// icon. Dismiss the keyboard or scroll only when it is not already tappable.
+    /// The history entry is a small capsule right-aligned below the toolbar,
+    /// not a toolbar icon. Dismiss the keyboard or scroll only when it is not already tappable.
     @MainActor
     func tapHomeHistory(file: StaticString = #filePath, line: UInt = #line) {
         let button = buttons["homeHistoryButton"]
