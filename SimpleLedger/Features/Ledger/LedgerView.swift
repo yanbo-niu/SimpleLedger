@@ -237,24 +237,19 @@ struct LedgerView: View {
             .monospacedDigit()
 
         return VStack(alignment: .leading, spacing: 5) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    description.fixedSize()
-                    Spacer(minLength: 0)
-                    amount.fixedSize()
-                }
-                // Keep all cents visible when a long description, large amount
-                // or larger Dynamic Type cannot fit the compact horizontal row.
-                VStack(alignment: .leading, spacing: 5) {
-                    description.fixedSize(horizontal: false, vertical: true)
-                    amount
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.25)
-                }
+            // The amount always stays on the first line at the trailing edge;
+            // a long title wraps (up to 3 lines) in the remaining width.
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                description
+                    .lineLimit(3)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                amount
+                    .lineLimit(1)
+                    .fixedSize()
+                    .layoutPriority(1)
             }
-            Text(record.actualAmountCents == 0
-                 ? "\(LedgerPresentation.typeName(record.type)) · 不计个人收支"
-                 : "\(LedgerPresentation.typeName(record.type)) · \(record.category?.displayName ?? "未分类")")
+            Text(categoryLine(record))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if let payment = LedgerPresentation.paymentText(for: record) {
@@ -274,6 +269,16 @@ struct LedgerView: View {
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    private func categoryLine(_ record: LedgerTransaction) -> String {
+        var parts = [LedgerPresentation.typeName(record.type),
+                     record.actualAmountCents == 0 ? "不计个人收支" : record.category?.displayName ?? "未分类"]
+        if let merchant = record.merchantOrLocation?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !merchant.isEmpty {
+            parts.append(merchant)
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func loadRecords() {

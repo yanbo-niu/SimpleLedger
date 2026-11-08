@@ -126,11 +126,15 @@ enum ParsingCandidateValidator {
         case .personalExpense, .personalIncome, nil: break
         }
 
+        // Short titles for new candidates only; no financial field is touched.
+        let title = CandidateTitleNormalizer.normalize(
+            title: description, merchant: row["merchantOrLocation"] as? String, category: category)
+
         return ParsedTransactionCandidate(
             id: UUID(), transactionDate: date, type: type, category: category,
-            transactionDescription: description, actualAmountCents: actual,
+            transactionDescription: title.title, actualAmountCents: actual,
             amountBasis: basis, paymentMethod: method, movements: movements,
-            merchantOrLocation: row["merchantOrLocation"] as? String, notes: row["notes"] as? String,
+            merchantOrLocation: title.merchant, notes: row["notes"] as? String,
             sourceExcerpt: excerpt, ambiguities: unique(issues)
         )
     }

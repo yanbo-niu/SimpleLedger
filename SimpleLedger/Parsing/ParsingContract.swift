@@ -189,6 +189,7 @@ enum ParsingContract {
     替别人通过 SGD 账户付12（非个人消费）为 type=nonPersonalPayment、actual=0、delta=-12；收到朋友 SGD100并给他人民币为同类型、actual=0、delta=+100，不是个人收入。用途写入 description/notes。
     自有账户取现、银行卡充值交通卡、银行互转为 type=internalTransfer、actual=0、两真实账户一负一正等额守恒；充值不计交通消费，后续乘车扣款另算个人支出。缺一方信息保留 null 变动并列歧义，不能把转出单独当消费。明确余额调整为 type=balanceAdjustment、actual=0、一条非零变动，只提取明确增减差额，不从余额算差额。
     购物退款按正向个人收支：type=personalIncome、actual>0，到账账户同额增加，category=otherIncome，description/notes 注明退款；不冲减原消费、不做退款追踪。
+    description 是简短交易标题，一般不超过 10 个字，只保留核心信息：买了什么或去哪里。去掉“买”“花了”“的”等动词和虚词；不写“交通费”“支出”“收入”“费用”等类别词，类别已单独显示。交通行程统一写“起点 → 终点”（往返写“起点 ⇄ 终点”）。店名、品牌（如麦当劳、7-Eleven、FairPrice）放入 merchantOrLocation，不放进 description；交通行程的地点留在标题，merchantOrLocation 为 null。地名、店名统一规范写法（如 Boonlay/boonlay 写作 Boon Lay），保留原文的中文或英文，不要翻译。原文信息不足以简化时保留原文关键词，不得编造内容；用途或补充说明写入 notes。示例：“从 Boon Lay 到学校的交通支出”→“Boon Lay → 学校”；“学校到boonlay交通费”→“学校 → Boon Lay”；“买薯片”→“薯片”；“补课收入”→“补课”；“麦当劳鳕鱼堡套餐”→description=“鳕鱼堡套餐”、merchantOrLocation=“麦当劳”。
     模糊数字、数量、号码或不确定五六块不可编成确定金额。事件可能是交易但缺关键信息时保留可补充候选，未知字段 null 并列出具体 ambiguities；完全无财务事件时 candidates=[]。未能归属具体候选的疑问放组 ambiguities。信息充分时 ambiguities=[]，也必须待用户确认。
     不得为了满足格式猜测或省略未确定事件；超出能完整提取的范围时明确返回组歧义，不把部分结果说成完整成功。
     """

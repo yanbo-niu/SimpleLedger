@@ -84,7 +84,7 @@ struct AccountInferenceTests {
         }
         #expect(group.candidates.count == 1)
         let candidate = try #require(group.candidates.first)
-        #expect(candidate.transactionDescription == "学校至 Boon Lay 往返交通")
+        #expect(candidate.transactionDescription == "学校 ⇄ Boon Lay")
         #expect(candidate.actualAmountCents == -300)
         #expect(candidate.category == .transport)
         #expect(candidate.movements == [ParsedAccountMovement(accountID: transit.id, deltaCents: -300)])
