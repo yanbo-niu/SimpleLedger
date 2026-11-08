@@ -230,7 +230,7 @@ final class LedgerBatchDeletionUITests: XCTestCase {
         let account = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "accountRow-"))
             .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 5))
-        XCTAssertTrue(account.label.contains("当前余额 SGD \(amount)"), account.label)
+        XCTAssertTrue(account.label.contains("当前余额（截至今天）SGD \(amount)"), account.label)
         back(app, title: "简记")
     }
 

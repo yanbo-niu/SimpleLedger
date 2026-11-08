@@ -63,9 +63,15 @@ struct SimpleLedgerApp: App {
         WindowGroup {
             FinancialStartupView()
                 .environment(notifications)
-                .task { await notifications.refresh() }
+                .task {
+                    BalanceSyncStore().refresh()
+                    await notifications.refresh()
+                }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await notifications.refresh() } }
+                    if phase == .active {
+                        BalanceSyncStore().refresh()
+                        Task { await notifications.refresh() }
+                    }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
                     Task { await notifications.refresh() }

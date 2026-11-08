@@ -46,8 +46,8 @@ final class SpecialFinancialUITests: XCTestCase {
         dismissKeyboard(app)
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["账户"].waitForExistence(timeout: 5))
-        XCTAssertTrue(account(app, name: "Bank A").label.contains("初始余额 SGD 100.00"))
-        XCTAssertTrue(account(app, name: "Bank A").label.contains("当前余额 SGD 193.00"))
+        XCTAssertTrue(account(app, name: "Bank A").label.contains("上次同步余额（"))
+        XCTAssertTrue(account(app, name: "Bank A").label.contains("当前余额（截至今天）SGD 193.00"))
         goHome(app)
 
         app.terminate()
@@ -201,7 +201,7 @@ final class SpecialFinancialUITests: XCTestCase {
         for (name, amount) in values {
             let row = account(app, name: name)
             XCTAssertTrue(row.waitForExistence(timeout: 5))
-            XCTAssertTrue(row.label.contains("当前余额 SGD \(amount)"), row.label)
+            XCTAssertTrue(row.label.contains("当前余额（截至今天）SGD \(amount)"), row.label)
         }
         goHome(app)
     }

@@ -11,6 +11,9 @@ struct AccountsView: View {
     @State private var calculation: FinancialCalculation?
     @State private var financialError: String?
     @State private var adjusting: AccountSnapshot?
+    @State private var lastSync: Date?
+    @State private var syncedCalculation: FinancialCalculation?
+    @State private var confirmingSync = false
 
     var body: some View {
         Group {
@@ -27,6 +30,19 @@ struct AccountsView: View {
                     description: Text("添加银行卡、现金或交通卡，记录初始余额。"))
             } else {
                 List {
+                    if let lastSync {
+                        Section {
+                            HStack {
+                                Text("下次自动同步：\(BalanceSyncSchedule.dayText(BalanceSyncSchedule.nextAutoSync(after: lastSync)))")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("accountNextAutoSync")
+                                Spacer()
+                                Button("同步余额") { confirmingSync = true }
+                                    .buttonStyle(.bordered)
+                                    .accessibilityIdentifier("accountSyncBalances")
+                            }
+                        }
+                    }
                     Section {
                         ForEach(accounts) { account in
                             Button {
@@ -37,10 +53,15 @@ struct AccountsView: View {
                                         .font(.body)
                                     Text(account.draft.type.displayName)
                                         .font(.caption).foregroundStyle(.secondary)
-                                    Text("初始余额 SGD \(account.draft.initialBalanceText)")
-                                        .font(.subheadline).monospacedDigit()
+                                    if let lastSync, let synced = syncedCalculation?.balances[account.id] {
+                                        Text("上次同步余额（\(BalanceSyncSchedule.dayText(lastSync))）SGD \(SGDAmount.formatted(synced))")
+                                            .font(.subheadline).monospacedDigit()
+                                    } else {
+                                        Text("上次同步余额暂不可用")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    }
                                     if let balance = calculation?.balances[account.id] {
-                                        Text("当前余额 SGD \(SGDAmount.formatted(balance))")
+                                        Text("当前余额（截至今天）SGD \(SGDAmount.formatted(balance))")
                                             .font(.subheadline.weight(.medium)).monospacedDigit()
                                     } else {
                                         Text("当前余额暂不可用")
@@ -63,7 +84,8 @@ struct AccountsView: View {
                         }
                     } footer: {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("当前余额由初始余额与已确认有效账目的账户变化重新计算。")
+                            Text("当前余额＝初始余额＋已确认有效账目的账户变化（含余额调整）；上次同步余额只计同步时间及之前记入的账目。初始余额可在账户编辑页查看和修改。")
+                            Text("同步只记录同步时间，不会修改或删除任何账目；距上次同步满 7 天自动同步一次。")
                             Text("账户行左滑可记录余额调整，不计个人收入或支出。")
                             if let calculation, !calculation.excludedTransactionIDs.isEmpty {
                                 Text("另有 \(calculation.excludedTransactionIDs.count) 笔未确认或待复核记录未计入，请在账本核对；当前余额仅反映已核实账目。")
@@ -72,6 +94,18 @@ struct AccountsView: View {
                                 Text(financialError)
                                 Button("重试核算", action: load)
                             }
+                        }
+                    }
+                    if let summary {
+                        Section("汇总") {
+                            LabeledContent("上次同步余额合计", value: "SGD \(SGDAmount.formatted(summary.syncedTotalCents))")
+                                .monospacedDigit()
+                            LabeledContent("当前余额合计", value: "SGD \(SGDAmount.formatted(summary.currentTotalCents))")
+                                .monospacedDigit()
+                            Text(summary.changeText)
+                                .font(.body.weight(.medium)).monospacedDigit()
+                                .foregroundStyle(changeColor(summary.direction))
+                                .accessibilityIdentifier("accountSyncChange")
                         }
                     }
                 }
@@ -88,6 +122,15 @@ struct AccountsView: View {
         }
         .onAppear(perform: load)
         .onChange(of: scenePhase) { _, phase in if phase == .active { load() } }
+        .alert("同步余额？", isPresented: $confirmingSync) {
+            Button("取消", role: .cancel) { }
+            Button("同步") {
+                BalanceSyncStore().syncNow()
+                load()
+            }
+        } message: {
+            Text("将以现在作为所有账户的同步时间，同步后两行余额相同。不会修改或删除任何账目。")
+        }
         .sheet(isPresented: $adding, onDismiss: load) { AccountEditorView() }
         .sheet(item: $editing, onDismiss: load) { account in
             AccountEditorView(account: account)
@@ -106,15 +149,36 @@ struct AccountsView: View {
         return draft
     }
 
+    private var summary: BalanceSyncSummary? {
+        guard let calculation, let syncedCalculation else { return nil }
+        let ids = accounts.map(\.id)
+        let synced = ids.compactMap { syncedCalculation.balances[$0] }
+        let current = ids.compactMap { calculation.balances[$0] }
+        guard synced.count == ids.count, current.count == ids.count else { return nil }
+        return try? BalanceSyncSummary.make(synced: synced, current: current)
+    }
+
+    private func changeColor(_ direction: BalanceChangeDirection) -> Color {
+        switch direction {
+        case .decreased: .red
+        case .increased: .green
+        case .unchanged: .secondary
+        }
+    }
+
     private func load() {
         do {
             accounts = try AccountStore.load(in: modelContext.container)
             loadFailed = false
+            let syncTime = BalanceSyncStore().refresh()
+            lastSync = syncTime
             do {
                 calculation = try FinancialLedgerReader.load(in: modelContext.container)
+                syncedCalculation = try FinancialLedgerReader.load(in: modelContext.container, recordedThrough: syncTime)
                 financialError = nil
             } catch {
                 calculation = nil
+                syncedCalculation = nil
                 financialError = error.localizedDescription
             }
         } catch { loadFailed = true }
