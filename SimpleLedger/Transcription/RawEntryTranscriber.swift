@@ -33,6 +33,7 @@ final class RawEntryTranscriber {
     private let paymentMemory: PaymentPreferenceStore
     private let modelID: () -> String?
     private let persist: (ModelContext) throws -> Void
+    private let summaries: CandidateSummaryStore
     private var runID: UUID?
     private var currentRequest: Task<ParsedCandidateGroup, Error>?
     private var currentClaim: Claim?
@@ -49,7 +50,8 @@ final class RawEntryTranscriber {
          modelID: (() -> String?)? = nil,
          persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
          paymentMemory: PaymentPreferenceStore? = nil,
-         parseWithPreferences: ParseWithPreferences? = nil) {
+         parseWithPreferences: ParseWithPreferences? = nil,
+         summaries: CandidateSummaryStore = .shared) {
         if let parseWithPreferences {
             self.parse = parseWithPreferences
         } else if let parse {
@@ -63,6 +65,7 @@ final class RawEntryTranscriber {
         self.paymentMemory = paymentMemory ?? PaymentPreferenceStore()
         self.modelID = modelID ?? { UserDefaults.standard.string(forKey: OpenAISettings.modelPreferenceKey) }
         self.persist = persist
+        self.summaries = summaries
     }
 
     /// Invoked only by a button. The stable selected IDs are frozen for this run;
@@ -246,12 +249,14 @@ final class RawEntryTranscriber {
             entry.transcriptionAttemptID = nil
             entry.updatedAt = .now
             try persist(context)
+            summaries.save(safe.summary, for: safe.id)
         } catch {
             context.rollback()
             // A commit may have succeeded even if its acknowledgement was lost.
             // Inspect committed storage before reporting failure or retrying.
             if let committed = try? PendingCandidateReader.load(sourceID: claim.source.id, in: claim.container),
                committed.id == parsed.id, committed.source == claim.source {
+                summaries.save(parsed.summary, for: parsed.id)
                 return
             }
             if let known = error as? ParsingError { throw known }

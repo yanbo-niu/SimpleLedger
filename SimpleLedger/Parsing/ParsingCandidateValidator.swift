@@ -7,15 +7,27 @@ enum ParsingCandidateValidator {
                        accounts: [ParsingAccount]) throws -> ParsedCandidateGroup {
         try ParsingContract.validateInput(source: source, accounts: accounts)
         guard data.count <= ParsingContract.maximumResponseBytes else { throw ParsingError.responseTooLarge }
-        guard let json = try? JSONSerialization.jsonObject(with: data) else {
+        guard var json = try? JSONSerialization.jsonObject(with: data) else {
             throw ParsingError.invalidResponse
+        }
+        // The review-only summary is optional; absent, null or blank shows nothing.
+        var summary: String?
+        if var object = json as? [String: Any], let value = object.removeValue(forKey: "summary") {
+            if let text = value as? String, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                summary = nil
+            } else {
+                try validateSchema(value, schema: ParsingContract.summarySchema)
+                summary = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            json = object
         }
         try validateSchema(json, schema: ParsingContract.schema)
         guard let root = json as? [String: Any], let rows = root["candidates"] as? [[String: Any]],
               let ambiguities = root["ambiguities"] as? [String] else { throw ParsingError.invalidResponse }
         // All candidates must validate; never return a partially decoded group.
         let candidates = try rows.map { try candidate($0, source: source, accountIDs: Set(accounts.map(\.id))) }
-        return ParsedCandidateGroup(id: UUID(), source: source, candidates: candidates, ambiguities: ambiguities)
+        return ParsedCandidateGroup(id: UUID(), source: source, candidates: candidates, ambiguities: ambiguities,
+                                    summary: summary)
     }
 
     private static func candidate(_ row: [String: Any], source: RawEntrySourceSnapshot,

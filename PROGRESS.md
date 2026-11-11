@@ -1,6 +1,6 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-11-08（Asia/Singapore）
+最后更新：2026-11-11（Asia/Singapore）
 
 ## 当前授权与状态
 
@@ -10,6 +10,7 @@
 - 用户于 2026-11-07 另行要求一次“主页历史记录按钮”小调整（无需先审方案），仅改主页布局，不改数据模型或业务逻辑；已完成并停止，详见下方专项记录。
 - 用户于 2026-11-08 另行要求一次“AI 交易标题精简＋账本金额对齐”小调整，不改数据模型；已完成并停止，详见下方专项记录。
 - 用户于 2026-11-08 另行要求一次“账户页同步余额＋汇总”调整，不改数据模型；已完成并停止，详见下方专项记录。
+- 用户于 2026-11-11 另行要求一次“待确认页临时 AI 理解说明”，经用户选择以独立文件保存、不改数据模型；已完成并停止，详见下方专项记录。
 - **Stage 01–29 均已完成。路线图下一未完成阶段：无；下一已批准开发阶段：无。本次另行获批专项已完成并停止，无后续开发授权。** 真机、真实 API 等未验范围及已有风险保留，不等于没有缺陷。
 - Stage 29 历史最终结果：干净 iPhone 模拟器 Debug／未签名 iPhone Release 构建、**482 项单元／持久化与47项不同UI**均取得通过结果。该529项结果不冒充本次重跑；本次仅执行与变更相关的验证。保留全部失败／补跑历史和原有数据。
 - 权威规范仍是 `PROJECT_PLAN.txt` Version 4.0／29 阶段，附2026-11-05获批专项增补。旧顶部阶段状态为修订时快照；当前状态以本文件和源码为准。真机安装与验收见 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
@@ -147,6 +148,16 @@
 | 27 | 正式账本多选批量删除及二次确认；只删选中交易，原文不受影响，余额与汇总更新 | 已完成（2026-11-04） | 应用／测试构建、407 项单元／持久化与 5 项相关 UI 全通过；新增 23 项单元及 3 项 UI，固定 ID／版本／取消／故障／核算／来源与候选保留／重启验证及原库摘要核对通过 |
 | 28 | 可选每日支出本地通知：默认新加坡 08:00、改时/停用/权限、每日最多一次且不提前；通用提醒与应用内实时昨日未完成／支出，60 天单次安排及前台续排 | 已完成（2026-11-05） | 应用／测试构建、478 项单元／持久化及 6 项相关 UI 最终通过；新增 71 项单元和 5 项 UI，真实模拟器权限／60待发／取消验证及原库不变核对通过；保留失败／补跑、实际送达与真机未测限制 |
 | 29 | 原文→三分区→语义长文 AI→候选持久化/编辑增删→明确批准→两层核算→昨日汇总/通知→CSV/安全删除端到端回归；幂等/恢复、Stage 01–11 数据迁移、界面及 iPhone 交付，未实测如实记录 | 已完成（2026-11-05） | 最终干净模拟器 Debug／未签名 iPhone Release 构建成功；482 项单元／持久化及 47 项不同 UI 均取得通过结果，保留失败和补跑；旧库直升、真实 CSV、原库不变及大字体修复验证；真机／真实 API 等限制明确记录 |
+
+## 2026-11-11：待确认页临时“AI 理解”说明（已完成）
+
+- **授权／范围**：用户要求在待确认候选详情页原始记录下方、候选表单上方显示 AI 填写结果的简短中文说明，批准后丢弃、不进正式交易；手动录入不涉及。用户在方案 A（独立文件）／B（候选组加可空属性）中选择 **A**，不改 `@Model`、ModelContainer、存储位置或 Bundle ID，无迁移。基线 `ff68f4b`；用户已有 `project.xcproj` 修改及暂存图标文件原样保留，不纳入本项。
+- **解析**：发送给 OpenAI 的 `responseSchema` 新增必填可空 `summary`（≤600 字），提示词要求只写填写结果、不写推理／置信度／“可能”，未识别字段逐句标出，多笔逐笔说明、相对日期写具体日期。本地校验先取出并校验 `summary`（字符串或 null，空白视为无），其余仍按原候选 schema 严格校验；缺该字段的响应照常通过。`ParsedCandidateGroup.summary` 为内存可选值，`PendingCandidateSafety` 原样携带。
+- **存储与清除**：新增 `CandidateSummaryStore`，在 Application Support/`CandidateSummaries/summaries.json` 按候选组 UUID 保存文字，尽力写入，失败不影响候选／原文。转录成功提交后写入（含提交确认丢失后核对成功的路径），单条与批量共用同一路径；整组批准或“无需入账”完成（含重放／确认丢失核对路径）后删除。候选组不会被删除，且有候选组的原文不能重新转录，所以清除点只有批准完成；界面另外只对未完成组显示。文件缺失／损坏时不显示区域。说明不写入交易、CSV、批准凭据或支付习惯。
+- **界面**：`PendingCandidateDetailView` 在“原始记录”下新增“AI 理解”分组，次要色小号文字、可选中复制；加载时读取一次。旧候选无说明则不显示。说明对应 AI 原始结果，用户编辑候选后不会自动更新。
+- **改动文件**：新增 `SimpleLedger/Transcription/CandidateSummaryStore.swift`、`SimpleLedgerTests/CandidateSummaryTests.swift`；修改 `SimpleLedger/Parsing/ParsingContract.swift`、`ParsingCandidateValidator.swift`、`SimpleLedger/Transcription/PendingCandidateSafety.swift`、`RawEntryTranscriber.swift`、`CandidateReviewStore.swift`、`SimpleLedger/Features/History/PendingCandidateDetailView.swift`。
+- **测试（本次实际运行，iPhone 18 Pro 模拟器）**：新增 `CandidateSummaryTests` 3 项（响应解析出 summary、缺失／null 正常、错误类型拒绝、请求 schema 含该字段；转录保存后可读、批准后清除且交易无说明；旧组无说明及损坏文件不显示）。连同 `ParsingCandidateTests`、`OpenAIParsingServiceTests`、`TranscriptionTests`、`CandidateApprovalTests` 共 87 项单元全部通过；UI `CandidateApprovalUITests` 4 项全部通过。未跑全量；真实 API 输出质量与真机未验证。
+- **提交**：本地提交说明 `Add temporary AI summary to pending candidate review`，只含本项文件；不推送。专项完成并停止；路线图下一未完成阶段“无”，下一已批准阶段“无”。
 
 ## 2026-11-08：账户页“上次同步余额／当前余额”、同步余额与汇总（已完成）
 

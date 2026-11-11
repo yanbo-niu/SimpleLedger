@@ -38,12 +38,20 @@ struct CandidateApprovalResult {
 final class CandidateReviewStore {
     private let persist: (ModelContext) throws -> Void
     private let paymentMemory: PaymentPreferenceStore
+    private let summaries: CandidateSummaryStore
     private static var activeGroups: Set<UUID> = []
 
     init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
-         paymentMemory: PaymentPreferenceStore? = nil) {
+         paymentMemory: PaymentPreferenceStore? = nil,
+         summaries: CandidateSummaryStore = .shared) {
         self.persist = persist
         self.paymentMemory = paymentMemory ?? PaymentPreferenceStore()
+        self.summaries = summaries
+    }
+
+    /// The temporary AI explanation exists only while the group is pending.
+    func summary(for group: PendingCandidateSnapshot) -> String? {
+        group.isCompleted ? nil : summaries.summary(for: group.id)
     }
 
     func saveCandidate(groupID: UUID, expectedRevision: Int, draft: CandidateEditDraft,
@@ -128,6 +136,7 @@ final class CandidateReviewStore {
             // Durable receipts win before source/account/ledger lookups. Deleting
             // a posted transaction or the original can never republish a group.
             if group.hasValidCompletionReceipt {
+                summaries.remove(group.id)
                 return CandidateApprovalResult(transactionIDs: group.postedTransactionIDs!, wasAlreadyCompleted: true)
             }
             let rows = try pendingRows(group, revision: request.revision, in: context)
@@ -171,6 +180,7 @@ final class CandidateReviewStore {
             try paymentMemory.stageApproval(rows: rows, candidates: candidates, group: group,
                                             accounts: accounts(in: context), in: context)
             try persist(context)
+            summaries.remove(group.id)
             return CandidateApprovalResult(transactionIDs: ids, wasAlreadyCompleted: false)
         } catch {
             context.rollback()
@@ -181,6 +191,7 @@ final class CandidateReviewStore {
             let verification = Self.context(container)
             if let completed = try? find(request.groupID, in: verification),
                completed.hasValidCompletionReceipt {
+                summaries.remove(request.groupID)
                 return CandidateApprovalResult(transactionIDs: completed.postedTransactionIDs!,
                                                wasAlreadyCompleted: true)
             }

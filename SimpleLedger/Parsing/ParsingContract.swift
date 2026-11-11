@@ -71,6 +71,8 @@ struct ParsedCandidateGroup {
     let source: RawEntrySourceSnapshot
     let candidates: [ParsedTransactionCandidate]
     let ambiguities: [String]
+    // Temporary plain-language explanation for review only; never posted.
+    var summary: String? = nil
     let formatVersion = 1
     // Even a fully specified candidate is never an approval or a formal record.
     var requiresUserApproval: Bool { true }
@@ -85,6 +87,7 @@ enum ParsingContract {
     static let maximumAccounts = 100
     static let maximumCandidates = 80
     static let maximumResponseBytes = 524_288
+    static let maximumSummaryLength = 600
 
     static var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)
@@ -141,7 +144,7 @@ enum ParsingContract {
             "instructions": instructions,
             "input": [["role": "user", "content": String(decoding: inputData, as: UTF8.self)]],
             "text": ["format": ["type": "json_schema", "name": "transaction_candidates_v1",
-                                  "strict": true, "schema": schema]]
+                                  "strict": true, "schema": responseSchema]]
         ]
         return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
@@ -192,7 +195,23 @@ enum ParsingContract {
     description 是简短交易标题，一般不超过 10 个字，只保留核心信息：买了什么或去哪里。去掉“买”“花了”“的”等动词和虚词；不写“交通费”“支出”“收入”“费用”等类别词，类别已单独显示。交通行程统一写“起点 → 终点”（往返写“起点 ⇄ 终点”）。店名、品牌（如麦当劳、7-Eleven、FairPrice）放入 merchantOrLocation，不放进 description；交通行程的地点留在标题，merchantOrLocation 为 null。地名、店名统一规范写法（如 Boonlay/boonlay 写作 Boon Lay），保留原文的中文或英文，不要翻译。原文信息不足以简化时保留原文关键词，不得编造内容；用途或补充说明写入 notes。示例：“从 Boon Lay 到学校的交通支出”→“Boon Lay → 学校”；“学校到boonlay交通费”→“学校 → Boon Lay”；“买薯片”→“薯片”；“补课收入”→“补课”；“麦当劳鳕鱼堡套餐”→description=“鳕鱼堡套餐”、merchantOrLocation=“麦当劳”。
     模糊数字、数量、号码或不确定五六块不可编成确定金额。事件可能是交易但缺关键信息时保留可补充候选，未知字段 null 并列出具体 ambiguities；完全无财务事件时 candidates=[]。未能归属具体候选的疑问放组 ambiguities。信息充分时 ambiguities=[]，也必须待用户确认。
     不得为了满足格式猜测或省略未确定事件；超出能完整提取的范围时明确返回组歧义，不把部分结果说成完整成功。
+    summary 是给用户核对用的简短中文说明，一般不超过 3～4 句，只描述你填写的结果，不写分析过程、推理步骤、置信度，也不写“我认为”“可能”“推测”等措辞。覆盖已填写的金额、币种或人民币支付、收入/支出/资金往来、分类、账户、交易日期（由“昨天”“上周五”等相对说法得出时写出具体日期）和备注；拆成多笔时逐笔说明。未识别或留空的字段用一句话明确标出，如“账户未识别，留空”。示例：“识别为一笔支出：午饭 12.5 新币，分类填正餐，账户用现金，时间为今天（11月11日）。”完全无财务事件时说明未识别出交易；无法给出时填 null。
     """
+
+    /// Sent to the API. Local validation strips the optional summary first, so
+    /// stored/legacy responses without it still validate against `schema`.
+    static var responseSchema: [String: Any] {
+        var value = schema
+        var properties = value["properties"] as! [String: Any]
+        properties["summary"] = summarySchema
+        value["properties"] = properties
+        value["required"] = properties.keys.sorted()
+        return value
+    }
+
+    static var summarySchema: [String: Any] {
+        string(nullable: true, maximum: maximumSummaryLength)
+    }
 
     static var schema: [String: Any] {
         let money = string(nullable: true, maximum: 24, pattern: "^[+-]?[0-9]+(\\.[0-9]{1,2})?$")

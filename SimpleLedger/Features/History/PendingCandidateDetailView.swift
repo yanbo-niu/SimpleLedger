@@ -8,6 +8,7 @@ struct PendingCandidateDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var group: PendingCandidateSnapshot?
+    @State private var aiSummary: String?
     @State private var accountNames: [UUID: String] = [:]
     @State private var failed = false
     @State private var store = CandidateReviewStore()
@@ -46,6 +47,15 @@ struct PendingCandidateDetailView: View {
                     Text(RawEntryHistoryPresentation.timestampText(group.source.createdAt))
                         .font(.caption).monospacedDigit()
                         .accessibilityIdentifier("candidateSourceTimestamp")
+                }
+                if !group.isCompleted, let summary = aiSummary {
+                    Section("AI 理解") {
+                        Text(verbatim: summary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("candidateAISummary")
+                    }
                 }
                 if !group.ambiguities.isEmpty {
                     Section("整组待补充或复核") {
@@ -203,11 +213,13 @@ struct PendingCandidateDetailView: View {
     private func load() {
         do {
             group = try PendingCandidateReader.load(sourceID: sourceID, in: modelContext.container)
+            aiSummary = group.flatMap { store.summary(for: $0) }
             accountNames = Dictionary(try AccountStore.load(in: modelContext.container).map { ($0.id, $0.draft.name) },
                                       uniquingKeysWith: { first, _ in first })
             failed = group == nil
         } catch {
             group = nil
+            aiSummary = nil
             failed = true
         }
     }

@@ -52,7 +52,11 @@ enum PendingCandidateSafety {
                 sourceExcerpt: checked.sourceExcerpt,
                 ambiguities: unique(original.ambiguities + checked.ambiguities))
         }
-        return ParsedCandidateGroup(id: group.id, source: source, candidates: candidates, ambiguities: verified.ambiguities)
+        let summary = group.summary?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ParsedCandidateGroup(id: group.id, source: source, candidates: candidates, ambiguities: verified.ambiguities,
+                                    summary: summary.flatMap {
+                                        $0.isEmpty || $0.unicodeScalars.count > ParsingContract.maximumSummaryLength ? nil : $0
+                                    })
     }
 
     private static func unique(_ values: [String]) -> [String] {
