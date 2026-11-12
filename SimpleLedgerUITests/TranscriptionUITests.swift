@@ -44,17 +44,12 @@ final class TranscriptionUITests: XCTestCase {
         assertRecordCount(1, in: app)
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         XCTAssertFalse(app.buttons["rawEntryTranscribeSingle"].exists)
-        app.buttons["rawEntrySelect"].tap()
-        row(memo, in: app).tap()
-        app.buttons["rawEntryDelete"].tap()
-        let confirmation = app.alerts["删除所选记录？"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["删除 1 条记录"].firstMatch.tap()
-        let protected = app.alerts["无法删除记录"]
-        XCTAssertTrue(protected.waitForExistence(timeout: 3))
-        XCTAssertTrue(protected.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "仍有待确认候选")).firstMatch.exists)
-        protected.buttons["知道了"].tap()
-        app.buttons["rawEntryCancelSelection"].tap()
+        // A pending original offers approval only; deletion stays unavailable
+        // here (the deleter's protection itself is covered by unit tests).
+        row(memo, in: app).swipeLeft()
+        XCTAssertTrue(app.buttons["pendingSwipeApprove"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["rawEntrySwipeDelete"].exists)
+        app.staticTexts["rawEntryHistoryCount"].tap()
         assertRecordCount(1, in: app)
         openCandidates(in: app)
         assertDetailTimestamp(timestamp, in: app)
@@ -106,8 +101,8 @@ final class TranscriptionUITests: XCTestCase {
         waitForTranscription(in: app)
         selectFilter("待确认", in: app)
         assertRecordCount(2, in: app)
-        XCTAssertTrue(row(success, in: app).exists)
-        XCTAssertTrue(row(failure, in: app).exists)
+        XCTAssertTrue(findRow(success, in: app))
+        XCTAssertTrue(findRow(failure, in: app))
         selectFilter("未转录", in: app)
         assertRecordCount(1, in: app)
         XCTAssertEqual(row(unselected, in: app).label, unselectedLabel)
@@ -181,8 +176,11 @@ final class TranscriptionUITests: XCTestCase {
     @MainActor
     private func selectFilter(_ title: String, in app: XCUIApplication) {
         let button = app.segmentedControls["rawEntryHistoryFilter"].buttons[title]
+        // The segments scroll with the list; return to the top first.
+        for _ in 0..<10 where !(button.exists && button.isHittable) { app.swipeDown() }
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         button.tap()
+        if !button.isSelected { sleepBriefly(); button.tap() }
         XCTAssertTrue(button.isSelected)
     }
 
@@ -190,6 +188,15 @@ final class TranscriptionUITests: XCTestCase {
     private func row(_ text: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "rawEntryHistoryRow")
             .matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Inline review makes the 待确认 list long; scroll until the original appears.
+    @MainActor
+    private func findRow(_ text: String, in app: XCUIApplication) -> Bool {
+        let element = row(text, in: app)
+        for _ in 0..<8 where !element.exists { app.swipeUp() }
+        for _ in 0..<8 where !element.exists { app.swipeDown() }
+        return element.exists
     }
 
     @MainActor
@@ -213,19 +220,20 @@ final class TranscriptionUITests: XCTestCase {
 
     @MainActor
     private func openCandidates(in app: XCUIApplication) {
-        let button = app.buttons["rawEntryViewCandidates"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        button.tap()
-        XCTAssertTrue(app.navigationBars["待确认候选"].waitForExistence(timeout: 5))
+        // Candidates are reviewed inline in the 待确认 section, below the original.
+        let approve = app.buttons["candidateApprove"].firstMatch
+        for _ in 0..<6 where !approve.exists { app.swipeUp() }
+        XCTAssertTrue(approve.waitForExistence(timeout: 5))
     }
 
     @MainActor
     private func assertTwoCandidates(in app: XCUIApplication) {
         let count = app.descendants(matching: .any).matching(identifier: "candidateCount").firstMatch
+        for _ in 0..<6 where !count.exists { app.swipeUp() }
         XCTAssertTrue(count.waitForExistence(timeout: 5))
-        XCTAssertTrue(count.label.contains("2") || (count.value as? String)?.contains("2") == true)
+        XCTAssertTrue(count.label.contains("共 2 笔候选"), count.label)
         for description in ["Stage22 午饭候选", "Stage22 饮料候选"] {
-            let text = app.staticTexts[description]
+            let text = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", description)).firstMatch
             for _ in 0..<3 {
                 if text.exists { break }
                 app.swipeUp()
@@ -236,6 +244,8 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertEqual(app.datePickers.count, 0)
         XCTAssertTrue(app.buttons["candidateApprove"].exists)
         XCTAssertFalse(app.buttons["保存修改"].exists)
+        app.swipeDown()
+        app.swipeDown()
     }
 
     @MainActor
@@ -262,10 +272,10 @@ final class TranscriptionUITests: XCTestCase {
 
     @MainActor
     private func assertNoFinancialPosting(in app: XCUIApplication) {
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
-        app.buttons["ledgerSummary"].tap()
+        LedgerUITestSupport.openSummary(in: app)
         for (id, expected) in [("summaryExpense", "SGD 0.00"), ("summaryExpenseCount", "0 笔")] {
             let value = app.descendants(matching: .any).matching(identifier: id).firstMatch
             XCTAssertTrue(value.waitForExistence(timeout: 5))
