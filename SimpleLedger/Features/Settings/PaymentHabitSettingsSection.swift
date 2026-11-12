@@ -19,6 +19,7 @@ struct PaymentHabitSettingsSection: View {
                     message = nil
                 }
             ))
+            .tint(.green)
             .accessibilityIdentifier("paymentHabitToggle")
             Button("清除支付习惯", role: .destructive) {
                 do {
@@ -38,7 +39,7 @@ struct PaymentHabitSettingsSection: View {
         } header: {
             Text("支付习惯")
         } footer: {
-            Text("默认开启，只从批准后的账户选择积累本机习惯，手动更正权重更高。仅主动 AI 转录时发送简短习惯摘要，不发送历史原文或金额。关闭后不再学习或使用习惯，已有习惯可随时清除；AI 仍会根据当前语义和账户提出建议。")
+            Text("只从你批准过的记录里学习，用来让 AI 更准确地推断账户。仅主动 AI 转录时发送简短摘要，不发送历史原文或金额。清除不会删除任何交易。")
         }
         .onAppear { enabled = settings.isEnabled }
     }

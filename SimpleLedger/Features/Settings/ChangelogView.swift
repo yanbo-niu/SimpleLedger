@@ -20,23 +20,47 @@ struct ChangelogView: View {
     var body: some View {
         List(entries) { entry in
             Section {
-                ForEach(entry.notes, id: \.self) { note in
-                    Text(note)
-                        .font(.subheadline)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(entry.version)
+                            .font(.title3.bold())
+                            .accessibilityIdentifier("changelogVersion-\(entry.version)")
+                        if entry.version == AppVersion.current {
+                            Text("当前")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tint)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color.accentColor.opacity(0.12), in: Capsule())
+                        }
+                        Spacer()
+                        Text(Self.dayText(entry.date))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    if entry.notes.count == 1 {
+                        Text(entry.notes[0])
+                    } else {
+                        ForEach(entry.notes, id: \.self) { note in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("•")
+                                Text(note)
+                            }
+                        }
+                    }
                 }
-            } header: {
-                HStack {
-                    Text("版本 \(entry.version)")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    Text(entry.date)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("changelogVersion-\(entry.version)")
+                .padding(.vertical, 6)
             }
         }
+        .listSectionSpacing(12)
         .navigationTitle("更新日志")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
+    }
+
+    /// "2026-11-12" → "11月12日"; unknown formats are shown as written.
+    static func dayText(_ text: String) -> String {
+        let parts = text.split(separator: "-")
+        guard parts.count == 3, let month = Int(parts[1]), let day = Int(parts[2]) else { return text }
+        return "\(month)月\(day)日"
     }
 }

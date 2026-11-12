@@ -14,6 +14,7 @@ struct DailyNotificationSettingsView: View {
                     settings.isEnabled = enabled
                     Task { await scheduler.update(settings) }
                 }))
+                .tint(.green)
                 .accessibilityIdentifier("dailyNotificationEnabled")
                 .disabled(scheduler.isBusy)
                 DatePicker("新加坡时间", selection: $selectedTime, displayedComponents: .hourAndMinute)
@@ -78,6 +79,33 @@ struct DailyNotificationSettingsView: View {
             await scheduler.refresh()
             selectedTime = LedgerTransaction.transactionCalendar.date(bySettingHour: scheduler.settings.hour,
                 minute: scheduler.settings.minute, second: 0, of: .now)!
+        }
+    }
+}
+
+/// Compact group on the Settings home: on/off and the saved time. Details,
+/// permission state and time editing stay on the full page.
+struct DailyNotificationSummarySection: View {
+    @Environment(DailyNotificationScheduler.self) private var scheduler
+
+    var body: some View {
+        Section {
+            Toggle("每天提醒昨天的账", isOn: Binding(get: { scheduler.settings.isEnabled }, set: { enabled in
+                var settings = scheduler.settings
+                settings.isEnabled = enabled
+                Task { await scheduler.update(settings) }
+            }))
+            .disabled(scheduler.isBusy)
+            .tint(.green)
+            .accessibilityIdentifier("settingsDailyNotificationToggle")
+            NavigationLink { DailyNotificationSettingsView() } label: {
+                LabeledContent("时间", value: String(format: "%02d:%02d", scheduler.settings.hour, scheduler.settings.minute))
+            }
+            .accessibilityIdentifier("dailyNotificationSettingsLink")
+        } header: {
+            Text("每日通知")
+        } footer: {
+            Text("按新加坡时间，每天最多一条。还有没处理完的记录时会先提醒你处理。")
         }
     }
 }

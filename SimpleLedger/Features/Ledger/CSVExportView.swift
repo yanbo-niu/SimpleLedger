@@ -14,24 +14,34 @@ struct CSVExportView: View {
     @State private var deletionSession: ExportDeletionSession?
     @State private var showDeletionConfirmation = false
     @State private var deletionMessage: String?
+    @State private var previewCount: Int?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let currentSession = deletionSession
         Form {
             Section {
-                DatePicker("开始日期", selection: $startDate, displayedComponents: .date)
+                DatePicker("开始", selection: $startDate, displayedComponents: .date)
                     .accessibilityIdentifier("csvStartDate")
-                DatePicker("结束日期", selection: $endDate, displayedComponents: .date)
+                DatePicker("结束", selection: $endDate, displayedComponents: .date)
                     .accessibilityIdentifier("csvEndDate")
+            } header: {
+                Text("日期范围（含首尾两天）")
             } footer: {
-                Text("包含开始和结束日期当天，按新加坡时间（Asia/Singapore）导出。")
+                Text("按新加坡时间（Asia/Singapore）导出。")
             }
             .disabled(isExporting)
 
             Section {
-                Button("导出 CSV", action: export)
-                    .disabled(isExporting)
-                    .accessibilityIdentifier("csvExport")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("将导出").font(.subheadline).foregroundStyle(.secondary)
+                    Text(previewCount.map { "\($0) 笔交易" } ?? "—")
+                        .font(.system(size: 40, weight: .bold)).monospacedDigit()
+                        .accessibilityIdentifier("csvPreviewCount")
+                    Text("只包含已入账的交易。未转录的原文和待确认的候选不会导出。")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 6)
 
                 if let snapshot {
                     Text("本次文件：\(snapshot.transactionIDs.count) 笔正式交易")
@@ -51,7 +61,6 @@ struct CSVExportView: View {
                             .accessibilityIdentifier("csvProtectedTextCount")
                     }
                 }
-
                 if let completionMessage {
                     Text(completionMessage)
                         .foregroundStyle(.secondary)
@@ -66,8 +75,18 @@ struct CSVExportView: View {
                     Text(deletionMessage)
                         .accessibilityIdentifier("csvDeletionResult")
                 }
-            } footer: {
-                Text("仅导出已批准的有效正式交易，未转录原文和待确认候选不计入。导出后默认保留全部数据。")
+            }
+
+            if !(deletionSession.map { $0.phase == .exported || $0.phase == .confirming } ?? false) {
+                Section {
+                    Text("删除本次导出的交易…")
+                        .foregroundStyle(.red.opacity(0.45))
+                        .accessibilityIdentifier("csvDeletePlaceholder")
+                } header: {
+                    Text("导出后")
+                } footer: {
+                    Text("默认保留。导出成功后才能删除，会先确认文件已保存，再二次确认；原始记录不会被删除。")
+                }
             }
 
             if let session = deletionSession,
@@ -90,7 +109,7 @@ struct CSVExportView: View {
                         .disabled(!session.fileSavedConfirmed || session.phase != .exported)
                         .accessibilityIdentifier("csvDeleteExported")
                 } header: {
-                    Text("可选：删除已导出交易")
+                    Text("导出后")
                 } footer: {
                     Text("系统完成导出不代表文件已永久保存。默认保留；如需删除，请先自行检查文件，下一步还需确认删除笔数。仅处理本次文件中的交易，不删除原文或候选。")
                 }
@@ -104,13 +123,30 @@ struct CSVExportView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
         }
+        .bottomActionBar {
+            Button(action: export) {
+                Label("导出并保存到「文件」", systemImage: "square.and.arrow.up").primaryLabelFrame()
+            }
+            .primaryActionStyle()
+            .disabled(isExporting)
+            .accessibilityIdentifier("csvExport")
+        }
         .navigationTitle("导出 CSV")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: { Label("关闭", systemImage: "xmark") }
+                    .tint(.primary)
+                    .disabled(isExporting)
+                    .accessibilityIdentifier("csvClose")
+            }
+        }
+        .onAppear(perform: refreshPreview)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
         .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
-        .onChange(of: startDate) { _, _ in clearResult() }
-        .onChange(of: endDate) { _, _ in clearResult() }
+        .onChange(of: startDate) { _, _ in clearResult(); refreshPreview() }
+        .onChange(of: endDate) { _, _ in clearResult(); refreshPreview() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 showDeletionConfirmation = false
@@ -151,6 +187,12 @@ struct CSVExportView: View {
                 errorMessage = nil
             }
         )
+    }
+
+    /// Read-only count from the same generator the export uses; writes nothing.
+    private func refreshPreview() {
+        previewCount = (try? LedgerCSVExporter.generate(in: modelContext.container,
+                                                        startDate: startDate, endDate: endDate))?.transactionIDs.count
     }
 
     private func clearResult() {
@@ -232,5 +274,6 @@ struct CSVExportView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
             completionMessage = nil
         }
+        refreshPreview()
     }
 }
