@@ -62,6 +62,7 @@ struct SimpleLedgerApp: App {
     var body: some Scene {
         WindowGroup {
             FinancialStartupView()
+                .tint(.blue)
                 .environment(notifications)
                 .task {
                     BalanceSyncStore().refresh()
