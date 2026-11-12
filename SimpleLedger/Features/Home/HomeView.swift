@@ -294,11 +294,11 @@ struct HomeYesterdaySummary: Equatable {
         case .needsReview(let count):
             title = "昨天有 \(count) 笔账需要核对"
             amount = nil
-            destination = .ledger
+            destination = .yesterdayLedger
         case .complete(let count, let cents):
             title = count == 0 ? "昨天没有支出" : "昨天 \(count) 笔支出"
             amount = "S$" + SGDAmount.grouped(cents)
-            destination = .ledger
+            destination = .yesterdayLedger
         }
     }
 }

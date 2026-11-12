@@ -155,12 +155,23 @@ final class LedgerBatchDeletionUITests: XCTestCase {
         XCTAssertTrue(ledger.waitForExistence(timeout: 5))
         ledger.tap()
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        app.scrollToLedgerTransactions()
     }
 
     @MainActor
     private func back(_ app: XCUIApplication, title: String) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+        // The CSV export is a sheet over the ledger: close it first.
+        let close = app.buttons["csvClose"]
+        if close.exists && close.isHittable {
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        }
+        // The summary is now part of the ledger page, so this may already be the target.
+        if !(app.navigationBars[title].exists && !app.descendants(matching: .any)["transactionDetail"].exists) {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+        }
+        if title == "账本" { app.scrollToLedgerTransactions() }
     }
 
     @MainActor
@@ -171,14 +182,14 @@ final class LedgerBatchDeletionUITests: XCTestCase {
         select.tap()
         assertSelectionCount(app, 0)
         XCTAssertFalse(app.buttons["ledgerCSVExport"].exists)
-        XCTAssertFalse(app.buttons["ledgerSummary"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["summaryExpense"].exists, "Selection hides the summary card.")
     }
 
     @MainActor
     private func row(_ app: XCUIApplication, description: String, amount: String? = nil) -> XCUIElement {
         let matches = app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
             .matching(NSPredicate(format: "label CONTAINS %@", description))
-        if let amount { return matches.matching(NSPredicate(format: "label CONTAINS %@", "-S$\(amount)")).firstMatch }
+        if let amount { return matches.matching(NSPredicate(format: "label CONTAINS %@", "−\(amount)")).firstMatch }
         return matches.firstMatch
     }
 
@@ -216,8 +227,7 @@ final class LedgerBatchDeletionUITests: XCTestCase {
 
     @MainActor
     private func openSummary(_ app: XCUIApplication) {
-        app.buttons["ledgerSummary"].tap()
-        XCTAssertTrue(app.navigationBars["收支汇总"].waitForExistence(timeout: 5))
+        LedgerUITestSupport.openSummary(in: app)
     }
 
     @MainActor
@@ -282,12 +292,7 @@ final class LedgerBatchDeletionUITests: XCTestCase {
         replace(app, field: app.textFields["manualDescription"], with: description)
         dismissKeyboard(app)
         if let payment {
-            let picker = app.buttons["manualAccount"]
-            reveal(picker, in: app)
-            picker.tap()
-            let option = app.buttons[payment].firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 3))
-            option.tap()
+            app.chooseManualPayment(payment)
         }
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))

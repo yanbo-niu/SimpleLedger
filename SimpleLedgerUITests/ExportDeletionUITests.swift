@@ -140,6 +140,7 @@ final class ExportDeletionUITests: XCTestCase {
         XCTAssertTrue(ledger.waitForExistence(timeout: 5))
         ledger.tap()
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        app.scrollToLedgerTransactions()
     }
 
     @MainActor
@@ -150,8 +151,18 @@ final class ExportDeletionUITests: XCTestCase {
 
     @MainActor
     private func back(_ app: XCUIApplication, title: String) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+        // The CSV export is a sheet over the ledger: close it first.
+        let close = app.buttons["csvClose"]
+        if close.exists && close.isHittable {
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        }
+        // The summary is now part of the ledger page, so this may already be the target.
+        if !(app.navigationBars[title].exists && !app.descendants(matching: .any)["transactionDetail"].exists) {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+        }
+        if title == "账本" { app.scrollToLedgerTransactions() }
     }
 
     @MainActor
@@ -194,8 +205,7 @@ final class ExportDeletionUITests: XCTestCase {
 
     @MainActor
     private func openSummary(_ app: XCUIApplication) {
-        app.buttons["ledgerSummary"].tap()
-        XCTAssertTrue(app.navigationBars["收支汇总"].waitForExistence(timeout: 5))
+        LedgerUITestSupport.openSummary(in: app)
     }
 
     @MainActor
@@ -245,10 +255,7 @@ final class ExportDeletionUITests: XCTestCase {
         descriptionField.tap()
         descriptionField.typeText(description)
         app.buttons["完成"].tap()
-        let payment = app.buttons["manualAccount"]
-        reveal(payment, in: app)
-        payment.tap()
-        app.buttons["人民币支付"].firstMatch.tap()
+        app.chooseManualPayment("人民币支付")
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
     }

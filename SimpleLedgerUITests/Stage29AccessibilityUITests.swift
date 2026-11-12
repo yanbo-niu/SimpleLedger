@@ -47,9 +47,9 @@ final class Stage29AccessibilityUITests: XCTestCase {
         app.segmentedControls["rawEntryHistoryFilter"].buttons["待确认"].tap()
         XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
-        app.buttons["ledgerSummary"].tap()
+        LedgerUITestSupport.openSummary(in: app)
         let expense = app.descendants(matching: .any)["summaryExpense"]
         XCTAssertTrue(expense.waitForExistence(timeout: 5))
         XCTAssertEqual(expense.value as? String, "SGD 0.00")
@@ -121,51 +121,30 @@ final class Stage29AccessibilityUITests: XCTestCase {
         waitForExpectations(timeout: 10)
         filter.buttons["待确认"].tap()
         XCTAssertTrue(filter.buttons["待确认"].isSelected)
-        tapVisible(app.buttons["rawEntryViewCandidates"].firstMatch, in: app)
-        XCTAssertTrue(app.navigationBars["待确认候选"].waitForExistence(timeout: 5))
-        // Approve and save-and-exit stay in the navigation bar; add candidate sits at the list bottom.
-        assertVisibleBounds(app.navigationBars.buttons["candidateApprove"], in: app)
-        assertVisibleBounds(app.navigationBars.buttons["candidateSaveAndExit"], in: app)
+        // Candidates are reviewed inline; add and approve follow the last candidate.
         tapVisible(app.buttons["candidateAdd"], in: app, performTap: false)
+        tapVisible(app.buttons["candidateApprove"], in: app, performTap: false)
         capture("Stage29 maximum accessibility text candidate controls", app)
-        tapVisible(app.buttons["candidateEdit0"], in: app)
+        tapVisible(app.buttons["candidateMovements0"], in: app)
         XCTAssertTrue(app.navigationBars["编辑候选"].waitForExistence(timeout: 5))
         tapVisible(app.textFields["candidateDescription"], in: app, performTap: false)
         XCTAssertEqual(app.textFields["candidateDescription"].value as? String, "Stage22 午饭候选")
         assertVisibleBounds(app.buttons["candidateSave"], in: app)
         app.buttons["candidateCancelEdit"].tap()
-        app.navigationBars.buttons["candidateSaveAndExit"].tap()
+        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
-        tapVisible(app.buttons["ledgerSummary"], in: app)
-        let datePicker = app.datePickers["summaryDate"]
-        tapVisible(datePicker, in: app, performTap: false)
-        assertVisibleBounds(app.staticTexts["summaryDateLabel"], in: app)
-        XCTAssertEqual(datePicker.pickerWheels.count, 3)
-        for wheel in datePicker.pickerWheels.allElementsBoundByIndex {
-            assertVisibleBounds(wheel, in: app)
-        }
-        capture("Stage29 maximum accessibility text date selection", app)
-        let dayWheel = datePicker.pickerWheels.element(boundBy: 2)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Singapore")!
-        let today = calendar.startOfDay(for: .now)
-        let day = calendar.component(.day, from: today)
-        let adjacentDate = calendar.date(byAdding: .day, value: day == 1 ? 1 : -1, to: today)!
-        dayWheel.adjust(toPickerWheelValue: "\(calendar.component(.day, from: adjacentDate))日")
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.dateFormat = "yyyy年M月d日"
-        let periodTitle = app.staticTexts["summaryPeriodTitle"]
-        tapVisible(periodTitle, in: app, performTap: false)
-        XCTAssertEqual(periodTitle.label, formatter.string(from: adjacentDate))
+        LedgerUITestSupport.openSummary(in: app)
         let expense = app.descendants(matching: .any)["summaryExpense"]
         tapVisible(expense, in: app, performTap: false)
         XCTAssertEqual(expense.label, "个人支出")
         XCTAssertEqual(expense.value as? String, "SGD 0.00")
+        let custom = app.segmentedControls["summaryPeriod"].buttons["自定义"]
+        tapVisible(custom, in: app)
+        let start = app.datePickers["summaryStartDate"]
+        tapVisible(start, in: app, performTap: false)
+        capture("Stage29 maximum accessibility text date selection", app)
         capture("Stage29 maximum accessibility text summary", app)
     }
 

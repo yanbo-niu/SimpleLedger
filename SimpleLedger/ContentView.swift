@@ -33,6 +33,8 @@ struct ContentView: View {
                         RawEntryHistoryView()
                     case .ledger:
                         LedgerView()
+                    case .yesterdayLedger:
+                        LedgerView(initialRange: .yesterday)
                     case .accounts:
                         AccountsView()
                     case .settings:

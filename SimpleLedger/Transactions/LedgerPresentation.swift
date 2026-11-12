@@ -35,6 +35,34 @@ enum LedgerPresentation {
         dateFormatter.string(from: date)
     }
 
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_Hans_SG")
+        formatter.calendar = LedgerTransaction.transactionCalendar
+        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
+        formatter.dateFormat = "M月d日 EEEE"
+        return formatter
+    }()
+
+    /// Ledger section title, e.g. "11月12日 星期四".
+    static func dayTitle(_ date: Date) -> String {
+        dayFormatter.string(from: date)
+    }
+
+    /// Display-only day total of approved personal expenses (positive cents).
+    /// Unapproved or unreadable records are skipped; nil on overflow.
+    static func dayExpenseCents(_ transactions: [LedgerTransaction]) -> Int64? {
+        var total: Int64 = 0
+        for transaction in transactions where FinancialLedgerReader.isApproved(transaction) {
+            guard let actual = try? transaction.readFinancials().actualAmountCents, actual < 0 else { continue }
+            guard actual != .min else { return nil }
+            let (next, overflow) = total.addingReportingOverflow(-actual)
+            guard !overflow else { return nil }
+            total = next
+        }
+        return total
+    }
+
     static func typeName(_ type: TransactionType) -> String {
         switch type {
         case .personalExpense: "个人支出"

@@ -6,36 +6,38 @@ final class SummaryUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     @MainActor
-    func testEmptyDayMonthAndPreviousDayShowExplicitDatesAndZeroes() {
+    func testEmptyRangesShowExplicitPeriodsZeroesAndNoEmptyCategories() {
         let app = launchIsolatedApp()
         openSummary(app)
+        // The ledger opens on today; 昨天 is the first of five segments.
+        XCTAssertTrue(app.segmentedControls["summaryPeriod"].buttons["今天"].isSelected)
+        XCTAssertEqual(app.segmentedControls["summaryPeriod"].buttons.count, 5)
         assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
-        XCTAssertTrue(app.segmentedControls["summaryPeriod"].buttons["每日"].isSelected)
-        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, dateTitle(.now, month: false))
+        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, "今天 个人支出")
 
-        selectPeriod("每月", in: app)
+        selectPeriod("昨天", in: app)
         assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
-        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, dateTitle(.now, month: true))
-        selectPeriod("每年", in: app)
+        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, "昨天 个人支出")
+        selectPeriod("本月", in: app)
         assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
-        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, formattedDate(.now, format: "yyyy年"))
+        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, formattedDate(.now, format: "M月") + " 个人支出")
+        selectPeriod("今年", in: app)
+        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, formattedDate(.now, format: "yyyy年") + " 个人支出")
         selectPeriod("自定义", in: app)
         assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
         XCTAssertTrue(app.datePickers["summaryStartDate"].exists)
         XCTAssertTrue(app.datePickers["summaryEndDate"].exists)
-        scrollToTop(app)
-        app.buttons["summaryYesterday"].tap()
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Singapore")!
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: .now))!
-        XCTAssertTrue(app.segmentedControls["summaryPeriod"].buttons["每日"].isSelected)
-        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, dateTitle(yesterday, month: false))
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
 
-        app.buttons["summaryToday"].tap()
-        XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, dateTitle(.now, month: false))
+        // With no records, no category row is listed; each block shows one short line.
+        selectPeriod("本月", in: app)
+        let categoryRows = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'summaryExpenseCategory-' OR identifier BEGINSWITH 'summaryIncomeCategory-'"))
+        XCTAssertEqual(categoryRows.count, 0)
+        XCTAssertTrue(app.staticTexts["暂无支出"].exists)
+        XCTAssertTrue(app.staticTexts["暂无收入"].exists)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Stage 19 empty daily summary"
+        screenshot.name = "Ledger empty month summary"
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }
@@ -50,14 +52,22 @@ final class SummaryUITests: XCTestCase {
         assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
         assertValue(app, id: "summaryExpenseCategory-meal", value: "SGD 10.00")
         assertValue(app, id: "summaryIncomeCategory-familyTransfer", value: "SGD 20.00")
-        selectPeriod("每月", in: app)
+        let listed = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'summaryExpenseCategory-' OR identifier BEGINSWITH 'summaryIncomeCategory-'"))
+        XCTAssertEqual(Set(listed.allElementsBoundByIndex.map(\.identifier)),
+                       ["summaryExpenseCategory-meal", "summaryIncomeCategory-familyTransfer"])
+        selectPeriod("昨天", in: app)
+        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        XCTAssertTrue(app.staticTexts["暂无支出"].exists)
+        XCTAssertTrue(app.staticTexts["暂无收入"].exists)
+        selectPeriod("本月", in: app)
         assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Stage 19 monthly summary and counts"
         screenshot.lifetime = .keepAlways
         add(screenshot)
 
-        for period in ["每年", "自定义"] {
+        for period in ["今天", "今年", "自定义"] {
             selectPeriod(period, in: app)
             assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
             assertValue(app, id: "summaryIncomeCount", value: "1 笔")
@@ -70,17 +80,15 @@ final class SummaryUITests: XCTestCase {
             assertValue(app, id: "summaryIncomeCategory-familyTransfer", value: "SGD 20.00")
         }
 
-        backToLedger(app)
         openRecord(app, description: "Summary RMB meal")
         replace(app, field: app.textFields["manualAmount"], with: "9.00")
         dismissKeyboard(app)
         app.buttons["manualSave"].tap()
-        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        app.returnToLedger()
         openSummaryFromLedger(app)
         assertTotals(app, expense: "11.00", income: "20.00", net: "9.00", count: 2)
         assertValue(app, id: "summaryExpenseCategory-meal", value: "SGD 11.00")
 
-        backToLedger(app)
         openRecord(app, description: "Summary RMB meal")
         let delete = app.buttons["deleteTransaction"]
         for _ in 0..<3 {
@@ -91,7 +99,7 @@ final class SummaryUITests: XCTestCase {
         let confirm = app.buttons.matching(identifier: "confirmDeleteTransaction").firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         confirm.tap()
-        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        app.returnToLedger()
         openSummaryFromLedger(app)
         assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
 
@@ -99,9 +107,9 @@ final class SummaryUITests: XCTestCase {
         app.launch()
         openSummary(app)
         assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
-        selectPeriod("每月", in: app)
+        selectPeriod("本月", in: app)
         assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
-        for period in ["每年", "自定义"] {
+        for period in ["今天", "今年", "自定义"] {
             selectPeriod(period, in: app)
             assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
             assertValue(app, id: "summaryIncomeCount", value: "1 笔")
@@ -126,6 +134,9 @@ final class SummaryUITests: XCTestCase {
         let adjacent = calendar.date(byAdding: .day, value: hasEarlierDay ? -1 : 1, to: today)!
         let firstPicker = hasEarlierDay ? "summaryEndDate" : "summaryStartDate"
         let secondPicker = hasEarlierDay ? "summaryStartDate" : "summaryEndDate"
+        // The custom range opens on the 1st of this month through today; move
+        // the start to today so choosing an earlier end date reverses the range.
+        if hasEarlierDay { chooseDate(today, pickerID: "summaryStartDate", in: app) }
         chooseDate(adjacent, pickerID: firstPicker, in: app)
         XCTAssertTrue(app.staticTexts["结束日期不能早于开始日期。"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "summaryExpense").firstMatch.exists)
@@ -167,6 +178,7 @@ final class SummaryUITests: XCTestCase {
         scrollToTop(app)
         let button = app.segmentedControls["summaryPeriod"].buttons[title]
         button.tap()
+        if !button.isSelected { sleepBriefly(); button.tap() }
         XCTAssertTrue(button.isSelected, "汇总范围应实际切换为\(title)")
     }
 
@@ -193,7 +205,7 @@ final class SummaryUITests: XCTestCase {
         }
         // Compact pickers may remain open after selection; dismiss outside
         // the popover without navigating away from the summary.
-        app.navigationBars["收支汇总"].tap()
+        app.navigationBars["账本"].tap()
     }
 
     @MainActor
@@ -210,15 +222,13 @@ final class SummaryUITests: XCTestCase {
     @MainActor
     private func openSummary(_ app: XCUIApplication) {
         XCTAssertTrue(app.navigationBars.buttons["账本"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         openSummaryFromLedger(app)
     }
 
     @MainActor
     private func openSummaryFromLedger(_ app: XCUIApplication) {
-        XCTAssertTrue(app.buttons["ledgerSummary"].waitForExistence(timeout: 5))
-        app.buttons["ledgerSummary"].tap()
-        XCTAssertTrue(app.navigationBars["收支汇总"].waitForExistence(timeout: 5))
+        LedgerUITestSupport.openSummary(in: app)
     }
 
     @MainActor
@@ -257,10 +267,7 @@ final class SummaryUITests: XCTestCase {
         replace(app, field: app.textFields["manualDescription"], with: description)
         dismissKeyboard(app)
         if rmb {
-            let picker = app.buttons["manualAccount"]
-            if !picker.isHittable { app.swipeUp() }
-            picker.tap()
-            app.buttons["人民币支付"].firstMatch.tap()
+            app.chooseManualPayment("人民币支付")
         }
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
@@ -268,11 +275,12 @@ final class SummaryUITests: XCTestCase {
 
     @MainActor
     private func openRecord(_ app: XCUIApplication, description: String) {
+        // Rows below the fold are not in the tree until scrolled into view.
+        app.scrollToLedgerTransactions()
         let row = app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
             .matching(NSPredicate(format: "label CONTAINS %@", description)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
-        XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 3))
+        app.openTransactionEditor(row)
     }
 
     @MainActor
@@ -295,12 +303,11 @@ final class SummaryUITests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         if !current.isEmpty {
-            field.press(forDuration: 1.0)
-            let selectAll = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label IN %@", ["全选", "Select All"]))
-                .firstMatch
-            XCTAssertTrue(selectAll.waitForExistence(timeout: 3))
-            selectAll.tap()
+            // The 2.0 amount field is wide and centered: a press on its empty
+            // middle shows no edit menu. Put the caret after the text by tapping
+            // the trailing edge, then delete the old value.
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
         }
         field.typeText(text)
         XCTAssertEqual(field.value as? String, text)
