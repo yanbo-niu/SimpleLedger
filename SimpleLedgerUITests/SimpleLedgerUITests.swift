@@ -370,13 +370,13 @@ final class SimpleLedgerUITests: XCTestCase {
         let total = app.staticTexts["rawEntryHistoryCount"]
         XCTAssertEqual(total.label, "共 3 条记录")
         app.buttons["rawEntrySelect"].tap()
-        XCTAssertEqual(count.label, "已选 0 条")
+        XCTAssertEqual(count.label, "已选 0 / 共 3 条")
         XCTAssertFalse(delete.isEnabled)
         rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
         rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
-        XCTAssertEqual(count.label, "已选 2 条")
+        XCTAssertEqual(count.label, "已选 2 / 共 3 条")
         rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
-        XCTAssertEqual(count.label, "已选 1 条")
+        XCTAssertEqual(count.label, "已选 1 / 共 3 条")
         app.buttons["rawEntryCancelSelection"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
 
@@ -389,14 +389,14 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "2 条原始记录")).firstMatch.exists)
         confirmation.buttons["取消"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
-        XCTAssertEqual(count.label, "已选 2 条")
+        XCTAssertEqual(count.label, "已选 2 / 共 3 条")
 
         filter.buttons["待确认"].tap()
-        XCTAssertEqual(count.label, "已选 0 条")
+        XCTAssertEqual(count.label, "已选 0 / 共 3 条")
         XCTAssertFalse(delete.isEnabled)
         rawEntryRows(app, containing: "Stage11 已转录 A").firstMatch.tap()
         rawEntryRows(app, containing: "Stage11 已转录 B").firstMatch.tap()
-        XCTAssertEqual(count.label, "已选 2 条")
+        XCTAssertEqual(count.label, "已选 2 / 共 3 条")
         delete.tap()
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
         XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "不会删除已生成的账本交易")).firstMatch.exists)
@@ -415,7 +415,7 @@ final class SimpleLedgerUITests: XCTestCase {
         filter.buttons["未转录"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
         app.buttons["rawEntrySelect"].tap()
-        XCTAssertEqual(count.label, "已选 0 条")
+        XCTAssertEqual(count.label, "已选 0 / 共 3 条")
         rawEntryRows(app, containing: "Stage11 未转录 A").firstMatch.tap()
         rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
         confirmRawEntryDeletion(app, count: 2)
@@ -433,6 +433,44 @@ final class SimpleLedgerUITests: XCTestCase {
     }
 
     @MainActor
+    func testRawEntrySelectAllTogglesSyncsAndClearsPerSegment() {
+        let app = launchApp(extraArguments: ["-stage11-history-test"])
+        openRawEntryHistory(app)
+        let filter = app.segmentedControls["rawEntryHistoryFilter"]
+        let count = app.staticTexts["rawEntrySelectionCount"]
+        let toggle = app.buttons["selectAllToggle"]
+        XCTAssertFalse(toggle.exists, "全选只在选择模式下出现")
+        app.buttons["rawEntrySelect"].tap()
+        XCTAssertEqual(toggle.label, "全选")
+        toggle.tap()
+        XCTAssertEqual(count.label, "已选 3 / 共 3 条")
+        XCTAssertEqual(toggle.label, "取消全选")
+        rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
+        XCTAssertEqual(count.label, "已选 2 / 共 3 条")
+        XCTAssertEqual(toggle.label, "全选")
+        rawEntryRows(app, containing: "Stage11 未转录 B").firstMatch.tap()
+        XCTAssertEqual(toggle.label, "取消全选", "手动勾满后自动变为取消全选")
+        toggle.tap()
+        XCTAssertEqual(count.label, "已选 0 / 共 3 条")
+        XCTAssertEqual(toggle.label, "全选")
+
+        toggle.tap()
+        filter.buttons["待确认"].tap()
+        XCTAssertEqual(count.label, "已选 0 / 共 3 条", "切换分段清空已选，且只计当前分段")
+        toggle.tap()
+        app.buttons["rawEntryDelete"].tap()
+        let confirmation = app.alerts["删除所选记录？"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+        XCTAssertTrue(confirmation.buttons["删除 3 条记录"].exists, "全选后批量删除保留二次确认")
+        confirmation.buttons["取消"].tap()
+        app.buttons["rawEntryCancelSelection"].tap()
+        XCTAssertFalse(toggle.exists)
+        app.buttons["rawEntrySelect"].tap()
+        XCTAssertEqual(count.label, "已选 0 / 共 3 条", "退出选择模式后重新进入不保留已选")
+        XCTAssertEqual(rawEntryRows(app, containing: "Stage11 已转录").count, 3)
+    }
+
+    @MainActor
     func testRawEntryDeletionFailureKeepsVisibleRecords() {
         let app = launchApp(extraArguments: ["-stage11-history-test", "-stage11-delete-failure-test"])
         openRawEntryHistory(app)
@@ -445,7 +483,7 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertTrue(error.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "删除失败")).firstMatch.exists)
         error.buttons["知道了"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
-        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 3 条记录")
+        XCTAssertEqual(app.staticTexts["rawEntrySelectionCount"].label, "已选 2 / 共 3 条")
         XCTAssertTrue(app.buttons["rawEntryCancelSelection"].exists)
         app.buttons["rawEntryCancelSelection"].tap()
         app.segmentedControls["rawEntryHistoryFilter"].buttons["待确认"].tap()

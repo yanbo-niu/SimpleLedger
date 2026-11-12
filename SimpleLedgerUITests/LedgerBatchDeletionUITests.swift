@@ -23,7 +23,24 @@ final class LedgerBatchDeletionUITests: XCTestCase {
         selectRow(app, description: "Stage27 同名交易", amount: "2.00")
         assertSelectionCount(app, 1)
         XCTAssertFalse(app.textFields["manualAmount"].exists)
+
+        // 全选 / 取消全选 and manual-tick sync.
+        let toggle = app.buttons["selectAllToggle"]
+        let count = app.staticTexts["ledgerSelectionCount"]
+        XCTAssertEqual(toggle.label, "全选")
+        toggle.tap()
+        XCTAssertEqual(count.label, "已选 2 / 共 2 笔可选")
+        XCTAssertEqual(toggle.label, "取消全选")
+        selectRow(app, description: "Stage27 同名交易", amount: "3.00")
+        XCTAssertEqual(count.label, "已选 1 / 共 2 笔可选")
+        XCTAssertEqual(toggle.label, "全选")
+        selectRow(app, description: "Stage27 同名交易", amount: "3.00")
+        XCTAssertEqual(toggle.label, "取消全选")
+        toggle.tap()
+        XCTAssertEqual(count.label, "已选 0 / 共 2 笔可选")
+        selectRow(app, description: "Stage27 同名交易", amount: "2.00")
         app.buttons["ledgerCancelSelection"].tap()
+        XCTAssertFalse(toggle.exists)
         XCTAssertFalse(app.staticTexts["ledgerSelectionCount"].exists)
         assertRows(app, descriptions: ["Stage27 同名交易"], count: 2)
 
@@ -184,7 +201,7 @@ final class LedgerBatchDeletionUITests: XCTestCase {
     private func assertSelectionCount(_ app: XCUIApplication, _ count: Int) {
         let label = app.staticTexts["ledgerSelectionCount"]
         XCTAssertTrue(label.waitForExistence(timeout: 3))
-        XCTAssertEqual(label.label, "已选 \(count) 笔")
+        XCTAssertTrue(label.label.hasPrefix("已选 \(count) / 共 "), label.label)
     }
 
     @MainActor

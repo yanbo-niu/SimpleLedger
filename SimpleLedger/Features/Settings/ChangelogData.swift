@@ -12,6 +12,9 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow 1.x unless the user explicitly calls a release major.
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "1.11", date: "2026-11-12", notes: [
+            "所有支持选择模式的列表（历史记录、账本）新增全选 / 取消全选功能，并显示“已选 X / 共 N 条”。"
+        ]),
         ChangelogEntry(version: "1.10", date: "2026-11-12", notes: [
             "修复通知图标显示：锁屏通知里显示简记自己的图标，不再是默认格子图。",
             "修复通知文案未更新：每日提醒改为直接告诉你昨天记了几笔、净支出或净收入多少；有没转录或没确认的记录会先提醒你处理。"

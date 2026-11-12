@@ -75,7 +75,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["rawEntryTranscribeSelected"].isEnabled)
         row(success, in: app).tap()
         row(failure, in: app).tap()
-        XCTAssertEqual(app.staticTexts["rawEntrySelectionCount"].label, "已选 2 条")
+        XCTAssertEqual(app.staticTexts["rawEntrySelectionCount"].label, "已选 2 / 共 3 条")
         app.buttons["rawEntryTranscribeSelected"].tap()
         waitForTranscription(in: app)
         selectFilter("未转录", in: app)

@@ -44,13 +44,20 @@ struct RawEntryHistoryView: View {
             .accessibilityIdentifier("rawEntryHistoryFilter")
 
             if !loadFailed {
-                HStack {
-                    Text("共 \(visibleRecords.count) 条记录")
-                        .accessibilityIdentifier("rawEntryHistoryCount")
-                    Spacer()
+                Group {
                     if selection.isSelecting {
-                        Text("已选 \(selection.selectedIDs.count) 条")
-                            .accessibilityIdentifier("rawEntrySelectionCount")
+                        SelectAllBar(
+                            selectedIDs: $selection.selectedIDs,
+                            selectableIDs: Set(visibleRecords.map(\.id)),
+                            isDisabled: deleter.isDeleting || isTranscribing,
+                            countIdentifier: "rawEntrySelectionCount"
+                        )
+                    } else {
+                        HStack {
+                            Text("共 \(visibleRecords.count) 条记录")
+                                .accessibilityIdentifier("rawEntryHistoryCount")
+                            Spacer()
+                        }
                     }
                 }
                 .font(.footnote)

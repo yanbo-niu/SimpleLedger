@@ -27,12 +27,14 @@ struct LedgerView: View {
     var body: some View {
         VStack(spacing: 0) {
             if selection.isSelecting {
-                HStack {
-                    Text("共 \(records.count) 笔交易")
-                    Spacer()
-                    Text("已选 \(selection.selectedIDs.count) 笔")
-                        .accessibilityIdentifier("ledgerSelectionCount")
-                }
+                SelectAllBar(
+                    selectedIDs: $selection.selectedIDs,
+                    selectableIDs: eligibleIDs,
+                    unit: "笔",
+                    totalSuffix: "可选",
+                    isDisabled: loadFailed || pendingDeletion != nil,
+                    countIdentifier: "ledgerSelectionCount"
+                )
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
