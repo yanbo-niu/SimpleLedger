@@ -30,63 +30,53 @@ struct AccountsView: View {
                     description: Text("添加银行卡、现金或交通卡，记录初始余额。"))
             } else {
                 List {
-                    if let lastSync {
-                        Section {
-                            HStack {
-                                Text("下次自动同步：\(BalanceSyncSchedule.dayText(BalanceSyncSchedule.nextAutoSync(after: lastSync)))")
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                                    .accessibilityIdentifier("accountNextAutoSync")
-                                Spacer()
-                                Button("同步余额") { confirmingSync = true }
-                                    .buttonStyle(.bordered)
-                                    .accessibilityIdentifier("accountSyncBalances")
-                            }
-                        }
-                    }
+                    summaryCard
                     Section {
                         ForEach(accounts) { account in
                             Button {
                                 editing = account
                             } label: {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(verbatim: account.draft.name)
-                                        .font(.body)
-                                    Text(account.draft.type.displayName)
-                                        .font(.caption).foregroundStyle(.secondary)
-                                    if let lastSync, let synced = syncedCalculation?.balances[account.id] {
-                                        Text("上次同步余额（\(BalanceSyncSchedule.dayText(lastSync))）SGD \(SGDAmount.formatted(synced))")
-                                            .font(.subheadline).monospacedDigit()
-                                    } else {
-                                        Text("上次同步余额暂不可用")
-                                            .font(.subheadline).foregroundStyle(.secondary)
+                                HStack(spacing: 14) {
+                                    AccountIcon(type: account.draft.type, size: 40)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(verbatim: account.draft.name)
+                                            .font(.body)
+                                            .foregroundStyle(.primary)
+                                        if let synced = syncedCalculation?.balances[account.id] {
+                                            Text("上次同步 S$" + SGDAmount.grouped(synced))
+                                                .font(.subheadline).monospacedDigit()
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
-                                    if let balance = calculation?.balances[account.id] {
-                                        Text("当前余额（截至今天）SGD \(SGDAmount.formatted(balance))")
-                                            .font(.subheadline.weight(.medium)).monospacedDigit()
-                                    } else {
-                                        Text("当前余额暂不可用")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                    }
+                                    Spacer(minLength: 8)
+                                    Text(calculation?.balances[account.id].map { "S$" + SGDAmount.grouped($0) } ?? "暂不可用")
+                                        .font(.body.weight(.semibold)).monospacedDigit()
+                                        .foregroundStyle(.primary)
                                 }
-                                .padding(.vertical, 3)
+                                .padding(.vertical, 4)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityElement(children: .combine)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(rowAccessibilityText(account))
+                            .accessibilityAddTraits(.isButton)
                             .accessibilityIdentifier("accountRow-\(account.id)")
                             .accessibilityHint("编辑账户名称、类型、别名或初始余额")
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button("调整余额") { adjusting = account }
-                                    .tint(.orange)
-                                    .accessibilityIdentifier("accountAdjust-\(account.id)")
+                                Button { adjusting = account } label: {
+                                    Label("调整余额", systemImage: "arrow.left.arrow.right")
+                                }
+                                .tint(.orange)
+                                .accessibilityIdentifier("accountAdjust-\(account.id)")
                             }
                         }
+                    } header: {
+                        Text("SGD 账户")
                     } footer: {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("当前余额＝初始余额＋已确认有效账目的账户变化（含余额调整）；上次同步余额只计同步时间及之前记入的账目。初始余额可在账户编辑页查看和修改。")
-                            Text("同步只记录同步时间，不会修改或删除任何账目；距上次同步满 7 天自动同步一次。")
-                            Text("账户行左滑可记录余额调整，不计个人收入或支出。")
+                            Text("人民币支付和未指定账户的消费会计入支出，但不改变这里的余额。左滑账户可记录余额调整。")
+                                .accessibilityIdentifier("accountFooterHelp")
                             if let calculation, !calculation.excludedTransactionIDs.isEmpty {
                                 Text("另有 \(calculation.excludedTransactionIDs.count) 笔未确认或待复核记录未计入，请在账本核对；当前余额仅反映已核实账目。")
                             }
@@ -96,27 +86,16 @@ struct AccountsView: View {
                             }
                         }
                     }
-                    if let summary {
-                        Section("汇总") {
-                            LabeledContent("上次同步余额合计", value: "SGD \(SGDAmount.formatted(summary.syncedTotalCents))")
-                                .monospacedDigit()
-                            LabeledContent("当前余额合计", value: "SGD \(SGDAmount.formatted(summary.currentTotalCents))")
-                                .monospacedDigit()
-                            Text(summary.changeText)
-                                .font(.body.weight(.medium)).monospacedDigit()
-                                .foregroundStyle(changeColor(summary.direction))
-                                .accessibilityIdentifier("accountSyncChange")
-                        }
-                    }
                 }
                 .accessibilityIdentifier("accountList")
             }
         }
         .navigationTitle("账户")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { adding = true } label: { Label("添加账户", systemImage: "plus") }
+                    .tint(.primary)
                     .accessibilityIdentifier("accountAdd")
             }
         }
@@ -133,20 +112,65 @@ struct AccountsView: View {
         }
         .sheet(isPresented: $adding, onDismiss: load) { AccountEditorView() }
         .sheet(item: $editing, onDismiss: load) { account in
-            AccountEditorView(account: account)
+            AccountEditorView(account: account, currentBalance: calculation?.balances[account.id])
         }
         .sheet(item: $adjusting, onDismiss: load) { account in
-            ManualTransactionView(draft: adjustmentDraft(for: account)) { }
+            BalanceAdjustmentView(account: account)
         }
     }
 
-    private func adjustmentDraft(for account: AccountSnapshot) -> ManualTransactionDraft {
-        var draft = ManualTransactionDraft()
-        draft.type = .balanceAdjustment
-        draft.prepareForTypeChange(from: .personalExpense, availableAccountIDs: Set(accounts.map(\.id)))
-        draft.description = "\(account.draft.name)余额调整"
-        draft.movementDrafts = [ManualMovementDraft(accountID: account.id, amountText: "")]
-        return draft
+    @ViewBuilder
+    private var summaryCard: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("当前余额合计").font(.subheadline).foregroundStyle(.secondary)
+                if let summary {
+                    Text("S$" + SGDAmount.grouped(summary.currentTotalCents))
+                        .font(.system(size: 44, weight: .bold)).monospacedDigit()
+                        .minimumScaleFactor(0.5).lineLimit(1)
+                        .accessibilityIdentifier("accountCurrentTotal")
+                    Text(summary.changeText)
+                        .font(.body).monospacedDigit()
+                        .foregroundStyle(changeColor(summary.direction))
+                        .accessibilityIdentifier("accountSyncChange")
+                } else {
+                    Text("暂不可用").font(.title2.bold()).foregroundStyle(.secondary)
+                }
+                Divider()
+                HStack(spacing: 8) {
+                    if let lastSync {
+                        Text("上次同步 \(BalanceSyncSchedule.dayText(lastSync)) · 下次自动 \(BalanceSyncSchedule.dayText(BalanceSyncSchedule.nextAutoSync(after: lastSync)))")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("accountNextAutoSync")
+                    }
+                    Spacer(minLength: 8)
+                    Button { confirmingSync = true } label: {
+                        Label("同步", systemImage: "arrow.clockwise").font(.body.weight(.semibold))
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityLabel("同步余额")
+                    .accessibilityIdentifier("accountSyncBalances")
+                }
+            }
+            .padding(.vertical, 6)
+        }
+    }
+
+    /// VoiceOver keeps the full wording of both balances.
+    private func rowAccessibilityText(_ account: AccountSnapshot) -> String {
+        var parts = [account.draft.name, account.draft.type.displayName]
+        if let lastSync, let synced = syncedCalculation?.balances[account.id] {
+            parts.append("上次同步余额（\(BalanceSyncSchedule.dayText(lastSync))）SGD \(SGDAmount.formatted(synced))")
+        } else {
+            parts.append("上次同步余额暂不可用")
+        }
+        if let balance = calculation?.balances[account.id] {
+            parts.append("当前余额（截至今天）SGD \(SGDAmount.formatted(balance))")
+        } else {
+            parts.append("当前余额暂不可用")
+        }
+        return parts.joined(separator: "，")
     }
 
     private var summary: BalanceSyncSummary? {
@@ -182,5 +206,38 @@ struct AccountsView: View {
                 financialError = error.localizedDescription
             }
         } catch { loadFailed = true }
+    }
+}
+
+/// Coloured square icon per account type.
+struct AccountIcon: View {
+    let type: SGDAccountType
+    var size: CGFloat = 40
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.45, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(color, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private var symbol: String {
+        switch type {
+        case .bank: "creditcard"
+        case .cash: "banknote"
+        case .transportCard: "tram.fill"
+        case .other: "wallet.bifold"
+        }
+    }
+
+    private var color: Color {
+        switch type {
+        case .bank: .blue
+        case .cash: .green
+        case .transportCard: .orange
+        case .other: .indigo
+        }
     }
 }

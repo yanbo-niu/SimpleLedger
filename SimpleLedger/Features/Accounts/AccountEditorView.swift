@@ -8,11 +8,14 @@ struct AccountEditorView: View {
     @State private var saver = AccountSaver()
     @State private var errorMessage: String?
     @State private var confirmsBalance = false
+    @State private var adjusting = false
     @FocusState private var focused: Bool
     private let account: AccountSnapshot?
+    private let currentBalance: Int64?
 
-    init(account: AccountSnapshot? = nil) {
+    init(account: AccountSnapshot? = nil, currentBalance: Int64? = nil) {
         self.account = account
+        self.currentBalance = currentBalance
         _draft = State(initialValue: account?.draft ?? AccountDraft())
     }
 
@@ -21,20 +24,36 @@ struct AccountEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("账户信息") {
-                    TextField("账户名称（必填）", text: $draft.name)
-                        .focused($focused)
-                        .accessibilityIdentifier("accountName")
+                Section {
+                    VStack(spacing: 8) {
+                        AccountIcon(type: draft.type, size: 64)
+                        if account != nil {
+                            Text("当前余额").font(.subheadline).foregroundStyle(.secondary)
+                            Text(currentBalance.map { "S$" + SGDAmount.grouped($0) } ?? "暂不可用")
+                                .font(.system(size: 40, weight: .bold)).monospacedDigit()
+                                .minimumScaleFactor(0.5).lineLimit(1)
+                                .accessibilityIdentifier("accountEditorBalance")
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .listRowBackground(Color.clear)
+
+                Section {
+                    LabeledContent("名称") {
+                        TextField("必填", text: $draft.name)
+                            .multilineTextAlignment(.trailing)
+                            .focused($focused)
+                            .accessibilityLabel("账户名称（必填）")
+                            .accessibilityIdentifier("accountName")
+                    }
                     Picker("类型", selection: $draft.type) {
                         ForEach(SGDAccountType.allCases, id: \.self) { type in
                             Text(type.displayName).tag(type)
                         }
                     }
                     .accessibilityIdentifier("accountType")
-                    LabeledContent("币种", value: "SGD（新加坡元）")
-                }
-                Section {
-                    LabeledContent("初始余额（SGD）") {
+                    LabeledContent("初始余额") {
                         TextField("0.00", text: $draft.initialBalanceText)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -52,11 +71,24 @@ struct AccountEditorView: View {
                         }
                     ))
                     .accessibilityIdentifier("accountNegative")
-                } header: {
-                    Text("初始余额")
                 } footer: {
-                    Text("开始记账时的余额，可为零或负数。更正会替换初始值，不会新增交易；当前余额将据此重新计算。")
+                    Text("币种为 SGD。改名不影响历史账目；改初始余额会重新计算当前余额，不会新增交易。")
                 }
+
+                if let account {
+                    Section {
+                        Button { focused = false; adjusting = true } label: {
+                            Label("记录一次余额调整", systemImage: "arrow.left.arrow.right")
+                        }
+                        .accessibilityIdentifier("accountEditorAdjust")
+                    } header: {
+                        Text("余额对不上？")
+                    } footer: {
+                        Text("填入银行 App 里的实际余额，简记会记一笔调整差额，不计入个人收支。")
+                    }
+                    .sheet(isPresented: $adjusting) { BalanceAdjustmentView(account: account) }
+                }
+
                 Section {
                     ForEach(draft.aliases.indices, id: \.self) { index in
                         HStack {
@@ -96,6 +128,8 @@ struct AccountEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存", action: prepareSave)
+                        .fontWeight(.semibold)
+                        .buttonStyle(.glassProminent)
                         .disabled(busy).accessibilityIdentifier("accountSave")
                 }
                 ToolbarItemGroup(placement: .keyboard) {
