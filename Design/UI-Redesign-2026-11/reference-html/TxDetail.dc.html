@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 交易详情</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1000px; box-sizing: border-box; position: relative; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="Ledger.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <a href="Entry.dc.html" style="height: 48px; padding: 0 18px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">编辑</a>
+  </div>
+
+  <div style="margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+    <span style="font-size: 15px; color: #6C6C70">资金往来 · 非个人代付</span>
+    <span style="font-size: 22px; font-weight: 600">替舍友转房租</span>
+    <span style="font-size: 48px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; color: #6C6C70">S$0.00</span>
+    <span style="font-size: 14px; color: #6C6C70">2026年11月12日 星期四</span>
+  </div>
+
+  <h2 style="margin: 28px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">钱怎么动的</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">实际个人收支</span><span style="font-variant-numeric: tabular-nums">S$0.00</span></div>
+    <div style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; font-size: 16px"><span style="flex: 1 1 auto">银行卡1</span><span style="font-variant-numeric: tabular-nums">−10.00</span></div>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70">不计入个人支出，但银行卡1 余额减少了 S$10.00。</p>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">详情</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">支付方式</span><span style="color: #6C6C70">银行卡1</span></div>
+    <div style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">商家/地点</span><span style="color: #6C6C70">未填写</span></div>
+    <div style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; font-size: 16px"><span style="flex: 1 1 auto">备注</span><span style="color: #6C6C70">舍友会用人民币还</span></div>
+  </div>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">来源</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 15px; line-height: 1.5; color: #3A3A3C">「…晚上替舍友转了 10 块给房东」</span>
+    <span style="font-size: 13px; color: #6C6C70">AI 转录 · 你在 11月12日 18:31 批准</span>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden; margin-top: 24px">
+    <button type="button" style="width: 100%; min-height: 50px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #D70015">删除这笔交易</button>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70; text-align: center">删除后余额和汇总会重新计算，原文不会被删除。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

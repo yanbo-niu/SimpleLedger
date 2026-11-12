@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 待确认 批量批准</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 0; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <a href="Pending.dc.html" style="height: 48px; padding: 0 18px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; font-weight: 600; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">完成</a>
+  </div>
+  <h1 style="margin: 10px 4px 14px; font-size: 34px; font-weight: 700">历史记录</h1>
+
+  <div role="tablist" aria-label="记录分区" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; height: 40px; box-sizing: border-box; background: #E3E3E8; border-radius: 20px">
+    <a href="HistoryBrowse.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">未转录 3</a>
+    <button type="button" role="tab" aria-selected="true" style="border: 0; border-radius: 17px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 600; color: #000000; box-shadow: 0 2px 6px rgba(0,0,0,0.1)">待确认 3</button>
+    <a href="HistoryDone.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">已入账</a>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin: 18px 4px 8px; font-size: 13px; color: #6C6C70">
+    <span>已选 2 / 共 2 组可批准</span>
+    <button type="button" style="height: 32px; padding: 0 4px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #0A66D8">取消全选</button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <label style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: #FFFFFF; border-radius: 22px;">
+      <input type="checkbox" checked aria-label="选择这一组" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; background: #0A66D8; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto">
+        <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 16px; font-weight: 600">咖啡</span><span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums">−2.60</span></div>
+        <span style="font-size: 13px; color: #6C6C70">1 笔 · 饮料零食 · 银行卡1 · 今天 09:05</span>
+      </div>
+    </label>
+    <label style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: #FFFFFF; border-radius: 22px;">
+      <input type="checkbox" checked aria-label="选择这一组" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; background: #0A66D8; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto">
+        <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 16px; font-weight: 600">奶茶、纸巾</span><span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums">−9.60</span></div>
+        <span style="font-size: 13px; color: #6C6C70">2 笔 · 人民币支付、现金 · 11月11日 20:12</span>
+      </div>
+    </label>
+    <div style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: #FFFFFF; border-radius: 22px;">
+      <span aria-hidden="true" style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 12px; border: 1.5px solid #D1D1D6; background: #F2F2F7; flex: none; margin-top: 1px"></span>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto">
+        <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 16px; font-weight: 600; color: #6C6C70">鸡饭、车费、代付房租</span><span style="font-size: 16px; font-weight: 500; color: #6C6C70; font-variant-numeric: tabular-nums">−7.50</span></div>
+        <span style="font-size: 13px; color: #C93400">3 笔 · 候选三需要补充账户，不能批量批准</span>
+      </div>
+    </div>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70">不选择时，也可以在列表里左滑一组原文，直接批准这一组。</p>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 30px">
+    <button type="button" style="width: 100%; height: 54px; border-radius: 27px; border: 0.5px solid rgba(255,255,255,0.35); background: #0A66D8; font-family: inherit; font-size: 17px; font-weight: 600; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 22px rgba(10,102,216,0.28), inset 0 1px 0 rgba(255,255,255,0.35)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>批准 2 组（3 笔）
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

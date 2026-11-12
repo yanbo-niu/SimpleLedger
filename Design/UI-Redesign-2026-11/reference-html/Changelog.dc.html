@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 更新日志</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 0; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; height: 48px">
+    <a href="Settings.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+  </div>
+  <h1 style="margin: 10px 4px 16px; font-size: 34px; font-weight: 700">更新日志</h1>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <article style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 17px; font-weight: 600">1.11 <span style="margin-left: 6px; font-size: 12px; font-weight: 600; color: #0A66D8; background: #E8F0FB; padding: 2px 8px; border-radius: 8px">当前</span></span><span style="font-size: 13px; color: #6C6C70">11月12日</span></div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3A3A3C">所有支持选择模式的列表（历史记录、账本）新增全选 / 取消全选功能，并显示“已选 X / 共 N 条”。</p>
+    </article>
+    <article style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 17px; font-weight: 600">1.10</span><span style="font-size: 13px; color: #6C6C70">11月12日</span></div>
+      <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; color: #3A3A3C; display: flex; flex-direction: column; gap: 4px">
+        <li>修复通知图标显示：锁屏通知里显示简记自己的图标，不再是默认格子图。</li>
+        <li>每日提醒改为直接告诉你昨天记了几笔、净支出或净收入多少。</li>
+      </ul>
+    </article>
+    <article style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 17px; font-weight: 600">1.9</span><span style="font-size: 13px; color: #6C6C70">11月11日</span></div>
+      <ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; color: #3A3A3C; display: flex; flex-direction: column; gap: 4px">
+        <li>待确认页新增“AI 理解”说明。</li>
+        <li>设置页底部可以查看当前版本号和更新日志。</li>
+      </ul>
+    </article>
+    <article style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 17px; font-weight: 600">1.8</span><span style="font-size: 13px; color: #6C6C70">11月8日</span></div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3A3A3C">AI 生成的账目标题更简短；账户页显示“上次同步余额”和“当前余额”…</p>
+    </article>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 历史记录</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 0; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <a href="HistoryBrowse.dc.html" style="height: 48px; padding: 0 18px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; font-weight: 600; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">完成</a>
+  </div>
+  <h1 style="margin: 10px 4px 14px; font-size: 34px; font-weight: 700">历史记录</h1>
+
+  <div role="tablist" aria-label="记录分区" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; height: 40px; box-sizing: border-box; background: #E3E3E8; border-radius: 20px">
+    <button type="button" role="tab" aria-selected="true" style="border: 0; border-radius: 17px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 600; color: #000000; box-shadow: 0 2px 6px rgba(0,0,0,0.1)">未转录 3</button>
+    <a href="Pending.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">待确认 3</a>
+    <a href="HistoryDone.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">已入账</a>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin: 18px 4px 8px; font-size: 13px; color: #6C6C70">
+    <span>已选 2 / 共 3 条</span>
+    <button type="button" style="height: 32px; padding: 0 4px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #0A66D8">全选</button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <label style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: #FFFFFF; border-radius: 22px;">
+      <input type="checkbox" checked aria-label="选择这条记录" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; background: #0A66D8; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto">
+        <span style="font-size: 16px; line-height: 1.45">今天中午在食堂吃鸡饭 4.5，下午从学校坐车去 Boon Lay 往返 3 块，晚上替舍友转了 10 块给房东</span>
+        <span style="font-size: 13px; color: #6C6C70; font-variant-numeric: tabular-nums">今天 18:20</span>
+      </div>
+    </label>
+    <label style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: #FFFFFF; border-radius: 22px;">
+      <input type="checkbox" checked aria-label="选择这条记录" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; background: #0A66D8; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto">
+        <span style="font-size: 16px; line-height: 1.45">早上 7-Eleven 买了瓶咖啡 2.6 刷的卡</span>
+        <span style="font-size: 13px; color: #6C6C70; font-variant-numeric: tabular-nums">今天 09:05</span>
+      </div>
+    </label>
+    <label style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: #FFFFFF; border-radius: 22px;">
+      <input type="checkbox" aria-label="选择这条记录" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0"><span aria-hidden="true" style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 12px; border: 1.5px solid #B8B8BD; background: #FFFFFF; flex: none; margin-top: 1px"></span>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto">
+        <span style="font-size: 16px; line-height: 1.45">奶茶用微信人民币付的，折合 6 新币</span>
+        <span style="font-size: 13px; color: #6C6C70; font-variant-numeric: tabular-nums">11月10日 21:47</span>
+        <span style="font-size: 13px; color: #D70015; display: flex; align-items: center; gap: 4px">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
+          转录失败：网络超时，可重试
+        </span>
+      </div>
+    </label>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 30px; display: flex; gap: 10px; align-items: center">
+    <button type="button" aria-label="删除所选" style="width: 54px; height: 54px; border-radius: 27px; flex: none; color: #D70015; display: flex; align-items: center; justify-content: center; padding: 0; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 10px 28px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"></path></svg>
+    </button>
+    <button type="button" style="flex: 1 1 auto; height: 54px; border-radius: 27px; border: 0.5px solid rgba(255,255,255,0.35); background: #0A66D8; font-family: inherit; font-size: 17px; font-weight: 600; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 22px rgba(10,102,216,0.28), inset 0 1px 0 rgba(255,255,255,0.35)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"></path><path d="M18.5 16v4M16.5 18h4"></path></svg>AI 转录 2 条
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

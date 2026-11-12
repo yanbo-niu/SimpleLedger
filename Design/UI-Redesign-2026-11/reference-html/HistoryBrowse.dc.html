@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 未转录 左滑操作</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 0; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <a href="History.dc.html" style="height: 48px; padding: 0 18px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">选择</a>
+  </div>
+  <h1 style="margin: 10px 4px 14px; font-size: 34px; font-weight: 700">历史记录</h1>
+
+  <div role="tablist" aria-label="记录分区" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; height: 40px; box-sizing: border-box; background: #E3E3E8; border-radius: 20px">
+    <button type="button" role="tab" aria-selected="true" style="border: 0; border-radius: 17px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 600; color: #000000; box-shadow: 0 2px 6px rgba(0,0,0,0.1)">未转录 3</button>
+    <a href="PendingSelect.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">待确认 3</a>
+    <a href="HistoryDone.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">已入账</a>
+  </div>
+
+  <p style="margin: 18px 4px 8px; font-size: 13px; color: #6C6C70">共 3 条</p>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 16px; line-height: 1.45">今天中午在食堂吃鸡饭 4.5，下午从学校坐车去 Boon Lay 往返 3 块，晚上替舍友转了 10 块给房东</span>
+      <span style="font-size: 13px; color: #6C6C70">今天 18:20</span>
+    </div>
+
+    <div style="position: relative">
+      <div style="position: absolute; top: 0; right: 0; bottom: 0; display: flex; gap: 8px">
+        <button type="button" style="width: 68px; border: 0; border-radius: 22px; background: #0A66D8; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"></path></svg>AI 转录
+        </button>
+        <button type="button" style="width: 68px; border: 0; border-radius: 22px; background: #D70015; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"></path></svg>删除
+        </button>
+      </div>
+      <div style="position: relative; transform: translateX(-152px); background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 16px; line-height: 1.45">早上 7-Eleven 买了瓶咖啡 2.6 刷的卡</span>
+        <span style="font-size: 13px; color: #6C6C70">今天 09:05</span>
+      </div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 16px; line-height: 1.45">奶茶用微信人民币付的，折合 6 新币</span>
+      <span style="font-size: 13px; color: #6C6C70">11月10日 21:47</span>
+      <span style="font-size: 13px; color: #D70015">转录失败：网络超时，可重试</span>
+    </div>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70">左滑一条可以直接转录或删除；要一次处理多条，点右上角「选择」。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

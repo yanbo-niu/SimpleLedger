@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 历史记录 待确认</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1180px; box-sizing: border-box; position: relative; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <a href="PendingSelect.dc.html" style="height: 48px; padding: 0 18px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">选择</a>
+  </div>
+  <h1 style="margin: 10px 4px 14px; font-size: 34px; font-weight: 700">历史记录</h1>
+
+  <div role="tablist" aria-label="记录分区" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; height: 40px; box-sizing: border-box; background: #E3E3E8; border-radius: 20px">
+    <a href="HistoryBrowse.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">未转录 3</a>
+    <button type="button" role="tab" aria-selected="true" style="border: 0; border-radius: 17px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 600; color: #000000; box-shadow: 0 2px 6px rgba(0,0,0,0.1)">待确认 3</button>
+    <a href="HistoryDone.dc.html" role="tab" aria-selected="false" style="border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #000000">已入账</a>
+  </div>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">原文 · 今天 18:20</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; padding: 14px 16px">
+    <p style="margin: 0; font-size: 16px; line-height: 1.5">今天中午在食堂吃鸡饭 4.5，下午从学校坐车去 Boon Lay 往返 3 块，晚上替舍友转了 10 块给房东</p>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70">AI 理解：拆成 3 笔，日期均为 11月12日。午饭记银行卡1，车费按习惯记交通卡；替舍友转账不算个人支出，未说明账户。</p>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70; display: flex; justify-content: space-between"><span>候选一</span><span>AI 推断账户</span></h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 17px; font-weight: 600">鸡饭</span>
+        <span style="font-size: 13px; color: #6C6C70">正餐 · 食堂 · 11月12日</span>
+      </div>
+      <span style="font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">−4.50</span>
+    </div>
+    <button type="button" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #000000; text-align: left">
+      <span style="flex: 1 1 auto">账户变化</span><span style="color: #6C6C70; font-variant-numeric: tabular-nums">银行卡1 −4.50</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+    </button>
+  </div>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70; display: flex; justify-content: space-between"><span>候选二</span><span>按支付习惯推断</span></h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 17px; font-weight: 600">学校 ⇄ Boon Lay</span>
+        <span style="font-size: 13px; color: #6C6C70">交通 · 11月12日</span>
+      </div>
+      <span style="font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">−3.00</span>
+    </div>
+    <button type="button" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #000000; text-align: left">
+      <span style="flex: 1 1 auto">账户变化</span><span style="color: #6C6C70; font-variant-numeric: tabular-nums">交通卡 −3.00</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+    </button>
+  </div>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70; display: flex; justify-content: space-between"><span>候选三</span><span style="color: #C93400">需要补充</span></h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 17px; font-weight: 600">替舍友转房租</span>
+        <span style="font-size: 13px; color: #6C6C70">资金往来 · 非个人代付 · 11月12日</span>
+      </div>
+      <span style="font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: #6C6C70">0.00</span>
+    </div>
+    <div style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px">
+      <span style="flex: 1 1 auto">转出金额</span><span style="color: #6C6C70; font-variant-numeric: tabular-nums">S$10.00</span>
+    </div>
+    <button type="button" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #000000; text-align: left">
+      <span style="flex: 1 1 auto">从哪个账户</span><span style="color: #C93400; font-weight: 500">请选择</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+    </button>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden; margin-top: 16px">
+    <button type="button" style="width: 100%; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #0A66D8; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 7.5v9M7.5 12h9" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>添加候选
+    </button>
+  </div>
+
+  <button type="button" style="margin-top: 20px; height: 54px; border-radius: 27px; border: 0.5px solid rgba(255,255,255,0.35); background: #0A66D8; font-family: inherit; font-size: 17px; font-weight: 600; color: #FFFFFF; box-shadow: 0 8px 22px rgba(10,102,216,0.28), inset 0 1px 0 rgba(255,255,255,0.35)">批准这 3 笔</button>
+  <p style="margin: 10px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70; text-align: center">候选三选好账户后才能批准 · 修改会自动保存</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

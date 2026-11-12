@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 账本</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1700px; box-sizing: border-box; position: relative; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="display: flex; align-items: center; height: 48px; padding: 0 4px; border-radius: 24px; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <a href="Export.dc.html" aria-label="导出 CSV" style="width: 44px; height: 44px; color: #000000; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 8L12 3.5 16.5 8"></path><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"></path></svg>
+      </a>
+      <button type="button" style="height: 44px; padding: 0 12px; border: 0; background: transparent; font-family: inherit; font-size: 17px; color: #000000">选择</button>
+    </div>
+  </div>
+  <h1 style="margin: 10px 4px 14px; font-size: 34px; font-weight: 700">账本</h1>
+
+  <div role="tablist" aria-label="统计范围" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px; height: 40px; box-sizing: border-box; background: #E3E3E8; border-radius: 20px">
+    <button type="button" role="tab" aria-selected="false" style="border: 0; border-radius: 17px; background: transparent; font-family: inherit; font-size: 14px; color: #000000">今天</button>
+    <button type="button" role="tab" aria-selected="true" style="border: 0; border-radius: 17px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 600; color: #000000; box-shadow: 0 2px 6px rgba(0,0,0,0.1)">本月</button>
+    <button type="button" role="tab" aria-selected="false" style="border: 0; border-radius: 17px; background: transparent; font-family: inherit; font-size: 14px; color: #000000">今年</button>
+    <button type="button" role="tab" aria-selected="false" style="border: 0; border-radius: 17px; background: transparent; font-family: inherit; font-size: 14px; color: #000000">自定义</button>
+  </div>
+
+  <div style="margin-top: 16px; background: #FFFFFF; border-radius: 26px; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; color: #6C6C70">11月 个人支出</span>
+      <span style="font-size: 40px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums">S$412.60</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 12px; border-top: 0.5px solid #C6C6C8">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; color: #6C6C70">个人收入</span>
+        <span style="font-size: 17px; font-weight: 600; color: #248A3D; font-variant-numeric: tabular-nums">+S$500.00</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; color: #6C6C70">净收支</span>
+        <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums">+S$87.40</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin: 26px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">支出分类</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">正餐</span><span style="font-variant-numeric: tabular-nums">S$186.30</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">交通</span><span style="font-variant-numeric: tabular-nums">S$64.00</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">日常购物</span><span style="font-variant-numeric: tabular-nums">S$52.10</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">食材</span><span style="font-variant-numeric: tabular-nums">S$35.20</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">饮料零食</span><span style="font-variant-numeric: tabular-nums">S$28.40</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">娱乐</span><span style="font-variant-numeric: tabular-nums">S$18.00</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">订阅服务</span><span style="font-variant-numeric: tabular-nums">S$14.98</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">其他</span><span style="font-variant-numeric: tabular-nums">S$13.62</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px; color: #6C6C70"><span style="flex: 1 1 auto">学习费用</span><span style="font-variant-numeric: tabular-nums">S$0.00</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 16px; color: #6C6C70"><span style="flex: 1 1 auto">医疗健康</span><span style="font-variant-numeric: tabular-nums">S$0.00</span></div>
+  </div>
+
+  <h2 style="margin: 26px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">收入分类</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">家庭转账</span><span style="color: #248A3D; font-variant-numeric: tabular-nums">S$500.00</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px; color: #6C6C70"><span style="flex: 1 1 auto">兼职收入</span><span style="font-variant-numeric: tabular-nums">S$0.00</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px; color: #6C6C70"><span style="flex: 1 1 auto">奖学金/补助</span><span style="font-variant-numeric: tabular-nums">S$0.00</span></div>
+    <div style="display: flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 16px; color: #6C6C70"><span style="flex: 1 1 auto">其他收入</span><span style="font-variant-numeric: tabular-nums">S$0.00</span></div>
+  </div>
+
+  <h2 style="margin: 26px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70; display: flex; justify-content: space-between"><span>11月12日 星期四</span><span style="font-variant-numeric: tabular-nums">支出 S$7.50</span></h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">鸡饭</span><span style="font-size: 13px; color: #6C6C70">正餐 · 银行卡1</span></div>
+      <span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums">−4.50</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">学校 ⇄ Boon Lay</span><span style="font-size: 13px; color: #6C6C70">交通 · 交通卡</span></div>
+      <span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums">−3.00</span>
+    </div>
+    <a href="TxDetail.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #000000">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">替舍友转房租</span><span style="font-size: 13px; color: #6C6C70">资金往来 · 银行卡1 −10.00</span></div>
+      <span style="font-size: 16px; font-weight: 500; color: #6C6C70; font-variant-numeric: tabular-nums">0.00</span>
+    </a>
+  </div>
+
+  <h2 style="margin: 26px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70; display: flex; justify-content: space-between"><span>11月11日 星期三</span><span style="font-variant-numeric: tabular-nums">支出 S$18.40</span></h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">奶茶</span><span style="font-size: 13px; color: #6C6C70">饮料零食 · 人民币支付</span></div>
+      <span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums">−6.00</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">午餐</span><span style="font-size: 13px; color: #6C6C70">正餐 · 麦当劳 · 银行卡1</span></div>
+      <span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums">−8.80</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 0.5px solid #C6C6C8">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">纸巾</span><span style="font-size: 13px; color: #6C6C70">日常购物 · 现金</span></div>
+      <span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums">−3.60</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">生活费</span><span style="font-size: 13px; color: #6C6C70">家庭转账 · 银行卡1</span></div>
+      <span style="font-size: 16px; font-weight: 500; color: #248A3D; font-variant-numeric: tabular-nums">+500.00</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 设置</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A66D8;text-decoration:none}a:hover{color:#0852AE}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1150px; box-sizing: border-box; position: relative; background: #F2F2F7; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; height: 48px">
+    <a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #000000; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.95)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+  </div>
+  <h1 style="margin: 10px 4px 6px; font-size: 34px; font-weight: 700">设置</h1>
+
+  <h2 style="margin: 20px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">AI 转录</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <button type="button" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-bottom: 0.5px solid #C6C6C8; background: transparent; font-family: inherit; font-size: 16px; color: #000000; text-align: left"><span style="flex: 1 1 auto">OpenAI API Key</span><span style="color: #6C6C70">已保存</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <button type="button" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-bottom: 0.5px solid #C6C6C8; background: transparent; font-family: inherit; font-size: 16px; color: #000000; text-align: left"><span style="flex: 1 1 auto">模型 ID</span><span style="color: #6C6C70">已设置</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <button type="button" style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #0A66D8; text-align: left"><span style="flex: 1 1 auto">测试连接</span><span style="color: #248A3D; font-size: 15px">上次成功 · 今天</span></button>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70">Key 保存在 iPhone 钥匙串里。只有你在历史记录里点「AI 转录」时才会发送所选原文。</p>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">支付习惯</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <label style="display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px">
+      <span style="flex: 1 1 auto">记住我的支付习惯</span>
+      <input type="checkbox" checked role="switch" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+      <span aria-hidden="true" style="width: 51px; height: 31px; border-radius: 16px; background: #248A3D; position: relative; flex: none"><span style="position: absolute; top: 2px; right: 2px; width: 27px; height: 27px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.2)"></span></span>
+    </label>
+    <button type="button" style="width: 100%; display: flex; align-items: center; min-height: 48px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #D70015; text-align: left">清除支付习惯</button>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70">只从你批准过的记录里学习，用来让 AI 更准确地推断账户。清除不会删除任何交易。</p>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">每日通知</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <label style="display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px">
+      <span style="flex: 1 1 auto">每天提醒昨天的账</span>
+      <input type="checkbox" checked role="switch" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+      <span aria-hidden="true" style="width: 51px; height: 31px; border-radius: 16px; background: #248A3D; position: relative; flex: none"><span style="position: absolute; top: 2px; right: 2px; width: 27px; height: 27px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.2)"></span></span>
+    </label>
+    <div style="display: flex; align-items: center; min-height: 50px; padding: 0 16px; font-size: 16px"><span style="flex: 1 1 auto">时间</span><button type="button" style="padding: 6px 10px; border-radius: 8px; border: 0; background: #EEEEF0; font-family: inherit; font-size: 15px; color: #000000; font-variant-numeric: tabular-nums">08:00</button></div>
+  </div>
+  <p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #6C6C70">按新加坡时间，每天最多一条。还有没处理完的记录时会先提醒你处理。</p>
+
+  <h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #6C6C70">关于</h2>
+  <div style="background: #FFFFFF; border-radius: 26px; overflow: hidden">
+    <div style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #C6C6C8; font-size: 16px"><span style="flex: 1 1 auto">版本</span><span style="color: #6C6C70">1.11</span></div>
+    <a href="Changelog.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; font-size: 16px; color: #000000"><span style="flex: 1 1 auto">更新日志</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
