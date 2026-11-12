@@ -59,7 +59,7 @@ struct TranscriptionTests {
 
     private func transcriber(parse: @escaping RawEntryTranscriber.Parse,
                              persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) -> RawEntryTranscriber {
-        RawEntryTranscriber(parse: parse, modelID: { SupportedOpenAIModel.mini.rawValue }, persist: persist)
+        RawEntryTranscriber(parse: parse, modelID: { AIProvider.openAI.defaultModel }, persist: persist)
     }
 
     @Test func singleEntryUsesExactOriginalTimestampAndRealAccountSnapshotOnlyAfterExplicitCall() async throws {
@@ -75,7 +75,7 @@ struct TranscriptionTests {
             calls += 1
             #expect(source == RawEntrySourceSnapshot(id: id, originalText: text, createdAt: created))
             #expect(accounts == [ParsingAccount(id: account.id, name: "银行卡", type: .bank, aliases: ["常用卡"])])
-            #expect(model == SupportedOpenAIModel.mini.rawValue)
+            #expect(model == AIProvider.openAI.defaultModel)
             let claimed = try raw(id, in: store)
             #expect(claimed.status == .processing)
             #expect(claimed.transcriptionAttemptID != nil)

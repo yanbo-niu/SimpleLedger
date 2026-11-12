@@ -384,9 +384,12 @@ struct ParsingCandidateTests {
         #expect(leap.candidates[0].transactionDate == expected)
     }
 
-    @Test func sourceEvidenceAndTextBoundsRejectUnsafeOrFabricatedContent() {
+    @Test func sourceEvidenceAndTextBoundsRejectUnsafeOrFabricatedContent() throws {
         let original = "今天午饭5.8"
-        assertRejected([candidate("与原文完全无关的交易")], text: original)
+        // 2.2: a paraphrased excerpt keeps the candidate but asks the user to check.
+        let paraphrased = try decode([candidate("与原文完全无关的交易")], text: original)
+        #expect(paraphrased.candidates[0].sourceExcerpt == original)
+        #expect(paraphrased.candidates[0].ambiguities.contains("原文依据未能逐字对应，请对照原文核对。"))
         for (key, value) in [("description", "   "), ("sourceExcerpt", ""),
                              ("description", String(repeating: "字", count: 1025)),
                              ("notes", String(repeating: "字", count: 2049))] {

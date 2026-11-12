@@ -53,7 +53,7 @@ struct PaymentInferenceWorkflowTests {
                 : [candidate(source, account: bank.id, amount: -120, category: .drinksAndSnacks),
                    candidate(source, account: bank.id, amount: -1000, actual: 0, category: nil, type: .nonPersonalPayment)]
             return ParsedCandidateGroup(id: UUID(), source: source, candidates: rows, ambiguities: [])
-        }, modelID: { SupportedOpenAIModel.mini.rawValue }, paymentMemory: memory)
+        }, modelID: { AIProvider.openAI.defaultModel }, paymentMemory: memory)
         await service.transcribe(ids: [a.id, b.id], in: store)
         #expect(calls == 2)
         let before = try FinancialLedgerReader.load(in: store)
@@ -100,7 +100,7 @@ struct PaymentInferenceWorkflowTests {
         sources.forEach { writer.insert($0) }
         try writer.save()
         var received: [[PaymentPreferenceSummary]] = []
-        let transcriber = RawEntryTranscriber(modelID: { SupportedOpenAIModel.mini.rawValue },
+        let transcriber = RawEntryTranscriber(modelID: { AIProvider.openAI.defaultModel },
             paymentMemory: memory, parseWithPreferences: { source, accounts, _, preferences in
                 received.append(preferences)
                 #expect(accounts.first { $0.id == bank.id }?.aliases == ["日常卡"])

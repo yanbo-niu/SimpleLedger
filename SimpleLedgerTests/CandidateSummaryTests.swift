@@ -66,7 +66,7 @@ struct CandidateSummaryTests {
                 group.summary = "识别为一笔支出：午饭 12.5 新币。"
                 return group
             },
-            modelID: { SupportedOpenAIModel.mini.rawValue }, summaries: summaries)
+            modelID: { AIProvider.openAI.defaultModel }, summaries: summaries)
         await transcriber.transcribe(ids: [entry.id], in: store)
 
         let pending = try #require(try PendingCandidateReader.load(sourceID: entry.id, in: store))

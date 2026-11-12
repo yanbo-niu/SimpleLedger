@@ -10,8 +10,26 @@ struct ChangelogEntry: Identifiable {
 }
 
 enum ChangelogData {
-    /// Newest first. Version numbers follow 1.x unless the user explicitly calls a release major.
+    /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.2", date: "2026-11-13", notes: [
+            "AI 解析支持多家服务商（OpenAI、DeepSeek 等）。"
+        ]),
+        ChangelogEntry(version: "2.1", date: "2026-11-13", notes: [
+            "账本新增“昨天”，点击首页“昨天”的统计会直接进入昨天的账单。",
+            "进入账本默认显示今天。",
+            "没有记录的分类不再显示，页面更清爽。"
+        ]),
+        ChangelogEntry(version: "2.0", date: "2026-11-12", notes: [
+            "全新界面：整体改为更接近苹果原生的风格，悬浮按钮使用玻璃质感，主按钮统一为蓝色。",
+            "首页：日期显示在标题下方，输入框更大并显示字数；新增“昨天 N 笔支出”一行，点一下就能去看账本；右下角圆形“+”手动记账。",
+            "历史记录：每条记录一张卡片，左滑可以直接“AI 转录”或删除；选择模式改为圆形勾选，底部悬浮操作栏。",
+            "待确认：不用再点进单独页面，原文、AI 理解和每笔候选直接列出，修改马上自动保存；可以勾选多组一起批准，也可以左滑一组直接批准。所有候选仍然需要你确认后才入账。",
+            "账本：顶部可切换今天／本月／今年／自定义，汇总卡片直接显示支出、收入和净收支，所有分类都会列出；点一笔交易可以看到“钱怎么动的”、来源和批准时间。",
+            "手动记账：支出／收入／资金往来分段切换，大号金额输入，支付方式改为一排可点的按钮。",
+            "账户：顶部显示余额合计和与上次同步的变化；记录余额调整时只要填银行 App 里看到的实际余额，简记会自动算出差额。",
+            "导出、设置和更新日志页面也换成了新样式。"
+        ]),
         ChangelogEntry(version: "1.11", date: "2026-11-12", notes: [
             "所有支持选择模式的列表（历史记录、账本）新增全选 / 取消全选功能，并显示“已选 X / 共 N 条”。"
         ]),

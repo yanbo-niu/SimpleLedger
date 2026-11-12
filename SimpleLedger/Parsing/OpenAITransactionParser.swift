@@ -13,6 +13,7 @@ enum ParsingError: LocalizedError, Equatable {
     case forbidden
     case modelUnavailable
     case rateLimited
+    case insufficientBalance
     case serverUnavailable
     case redirectRejected
     case invalidResponse
@@ -30,15 +31,16 @@ enum ParsingError: LocalizedError, Equatable {
         case .invalidInput: "原始记录或创建时间无效，无法解析。"
         case .inputTooLong: "这条记录过长，请分成较短的记录后再主动转录；原文未被改动。"
         case .invalidAccounts: "账户配置无法安全用于解析，请检查账户后重试。"
-        case .missingCredentials: "请先在设置中保存 OpenAI API Key。"
+        case .missingCredentials: "请先在设置中保存所选 AI 服务的 API Key。"
         case .invalidCredentials: "API Key 格式无效，请在设置中检查密钥。"
-        case .unsupportedModel: "请选择受支持的模型后重试。"
+        case .unsupportedModel: "模型名格式无效，请在设置中检查。"
         case .keyUnavailable: "无法读取 API Key，请解锁设备后重试。"
         case .authenticationFailed: "API Key 无效或已失效，请更新后重试。"
-        case .forbidden: "当前 API Key 没有访问权限，请检查 OpenAI 项目权限。"
-        case .modelUnavailable: "当前模型不可用或没有访问权限，请检查模型设置。"
-        case .rateLimited: "请求受限或额度不足，请检查 OpenAI 账户后稍后重试。"
-        case .serverUnavailable: "OpenAI 服务暂时不可用，请稍后主动重试。"
+        case .forbidden: "当前 API Key 没有访问权限，请检查服务商后台的项目权限。"
+        case .modelUnavailable: "模型名不存在或没有访问权限，请在设置中检查模型名。"
+        case .rateLimited: "请求过于频繁或额度不足，请检查服务商账户后稍后重试。"
+        case .insufficientBalance: "AI 服务账户余额或额度不足，请充值后再主动重试；原文未被改动。"
+        case .serverUnavailable: "AI 服务暂时不可用，请稍后主动重试。"
         case .redirectRejected: "解析地址发生跳转，已停止请求，请稍后重试。"
         case .invalidResponse: "服务返回的解析结果格式无效，原文未被改动。"
         case .responseTooLarge: "解析结果过大，已停止处理；原文未被改动。"
@@ -48,7 +50,7 @@ enum ParsingError: LocalizedError, Equatable {
         case .networkUnavailable: "无法连接网络，请检查网络后主动重试。"
         case .timedOut: "解析请求超时，原文未被改动，请稍后主动重试。"
         case .cancelled: "解析已取消，原文未被改动。"
-        case .requestFailed: "解析请求失败，请检查网络和 OpenAI 配置后重试。"
+        case .requestFailed: "解析请求失败，请检查网络和 AI 服务设置后重试。"
         }
     }
 }
@@ -60,26 +62,28 @@ enum ParsingError: LocalizedError, Equatable {
 final class OpenAITransactionParser {
     typealias Transport = @MainActor (URLRequest) async throws -> (Data, URLResponse)
 
-    private let keyStore: any APIKeyStore
+    private let keyStore: (any APIKeyStore)?
     private let transport: Transport
-    private static let endpoint = URL(string: "https://api.openai.com/v1/responses")!
 
+    /// Without an injected store, each provider reads its own Keychain item.
     init(keyStore: (any APIKeyStore)? = nil, transport: Transport? = nil) {
-        self.keyStore = keyStore ?? KeychainAPIKeyStore()
+        self.keyStore = keyStore
         self.transport = transport ?? Self.send
     }
 
     func parse(source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
-               modelID: String, preferences: [PaymentPreferenceSummary] = []) async throws -> ParsedCandidateGroup {
+               modelID: String, provider: AIProvider = .openAI,
+               preferences: [PaymentPreferenceSummary] = []) async throws -> ParsedCandidateGroup {
         do {
             try Task.checkCancellation()
             try ParsingContract.validateInput(source: source, accounts: accounts)
-            guard SupportedOpenAIModel(rawValue: modelID) != nil else {
+            guard AIProvider.isValidModelID(modelID) else {
                 throw ParsingError.unsupportedModel
             }
             // Validate input and build the non-secret body before reading Keychain.
-            let body = try ParsingContract.requestBody(source: source, accounts: accounts, modelID: modelID,
-                                                      preferences: preferences)
+            let body = try ParsingContract.requestBody(provider: provider, source: source, accounts: accounts,
+                                                      modelID: modelID, preferences: preferences)
+            let keyStore = self.keyStore ?? provider.keyStore()
             let key: String
             do {
                 guard let value = try keyStore.readKey(), !value.isEmpty else {
@@ -94,10 +98,17 @@ final class OpenAITransactionParser {
             guard KeychainAPIKeyStore.isValidKey(key) else {
                 throw ParsingError.invalidCredentials
             }
-            var request = URLRequest(url: Self.endpoint, cachePolicy: .reloadIgnoringLocalCacheData,
-                                     timeoutInterval: 60)
+            let endpoint = provider.parsingEndpoint
+            // Claude/DeepSeek think before answering, so allow longer requests.
+            var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData,
+                                     timeoutInterval: provider == .openAI ? 60 : 180)
             request.httpMethod = "POST"
-            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+            if provider == .claude {
+                request.setValue(key, forHTTPHeaderField: "x-api-key")
+                request.setValue(AIProvider.anthropicVersion, forHTTPHeaderField: "anthropic-version")
+            } else {
+                request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+            }
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             request.httpBody = body
@@ -105,13 +116,15 @@ final class OpenAITransactionParser {
             try Task.checkCancellation()
             let (data, response) = try await transport(request)
             try Task.checkCancellation()
-            guard let http = response as? HTTPURLResponse, http.url == Self.endpoint else {
+            guard let http = response as? HTTPURLResponse, http.url == endpoint else {
                 throw ParsingError.invalidResponse
             }
             switch http.statusCode {
             case 200: break
             case 301...399: throw ParsingError.redirectRejected
+            case 400, 422: throw Self.classifyRejected(data)
             case 401: throw ParsingError.authenticationFailed
+            case 402: throw ParsingError.insufficientBalance
             case 403: throw ParsingError.forbidden
             case 404: throw ParsingError.modelUnavailable
             case 429: throw ParsingError.rateLimited
@@ -121,7 +134,12 @@ final class OpenAITransactionParser {
             guard data.count <= ParsingContract.maximumResponseBytes else {
                 throw ParsingError.responseTooLarge
             }
-            let content = try Self.structuredContent(from: data)
+            let content: Data
+            switch provider {
+            case .openAI: content = try Self.structuredContent(from: data)
+            case .deepSeek: content = try LenientCandidateJSON.normalize(Self.chatCompletionText(from: data))
+            case .claude: content = try LenientCandidateJSON.normalize(Self.claudeMessageText(from: data))
+            }
             return try ParsingCandidateValidator.decode(content, source: source, accounts: accounts)
         } catch let error as ParsingError {
             throw error
@@ -139,6 +157,63 @@ final class OpenAITransactionParser {
         } catch {
             throw ParsingError.requestFailed
         }
+    }
+
+    /// Error bodies are only matched against a few fixed phrases and never shown,
+    /// because they may echo credentials or memo text.
+    static func classifyRejected(_ data: Data) -> ParsingError {
+        let text = String(decoding: data.prefix(16_384), as: UTF8.self).lowercased()
+        if text.contains("credit balance") || text.contains("insufficient balance")
+            || text.contains("insufficient_quota") {
+            return .insufficientBalance
+        }
+        if text.contains("model not exist") || text.contains("model_not_found")
+            || text.contains("does not exist") || text.contains("invalid model") {
+            return .modelUnavailable
+        }
+        return .invalidResponse
+    }
+
+    /// DeepSeek Chat Completions: `choices[0].message.content`. In JSON mode an
+    /// invalid result comes back as blank content.
+    static func chatCompletionText(from data: Data) throws -> String {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choices = root["choices"] as? [[String: Any]], let choice = choices.first,
+              let message = choice["message"] as? [String: Any] else {
+            throw ParsingError.invalidResponse
+        }
+        switch choice["finish_reason"] as? String {
+        case "stop": break
+        case "length": throw ParsingError.incompleteResponse
+        case "content_filter": throw ParsingError.refused
+        default: throw ParsingError.invalidResponse
+        }
+        guard let text = message["content"] as? String,
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ParsingError.invalidResponse
+        }
+        return text
+    }
+
+    /// Claude Messages API: concatenated `text` blocks; thinking blocks are skipped.
+    static func claudeMessageText(from data: Data) throws -> String {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              root["type"] as? String == "message",
+              let content = root["content"] as? [[String: Any]] else {
+            throw ParsingError.invalidResponse
+        }
+        switch root["stop_reason"] as? String {
+        case "end_turn", "stop_sequence": break
+        case "max_tokens": throw ParsingError.incompleteResponse
+        case "refusal": throw ParsingError.refused
+        default: throw ParsingError.invalidResponse
+        }
+        let text = content.filter { $0["type"] as? String == "text" }
+            .compactMap { $0["text"] as? String }.joined()
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ParsingError.invalidResponse
+        }
+        return text
     }
 
     /// The API envelope may contain metadata added by the server. Candidate JSON
@@ -198,12 +273,27 @@ final class OpenAITransactionParser {
     }
 
     private static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        let session = URLSession(configuration: sessionConfiguration(),
+        let configuration = sessionConfiguration()
+        if request.timeoutInterval > configuration.timeoutIntervalForRequest {
+            configuration.timeoutIntervalForRequest = request.timeoutInterval
+            configuration.timeoutIntervalForResource = request.timeoutInterval + 60
+        }
+        let session = URLSession(configuration: configuration,
                                  delegate: OpenAIRedirectBlocker(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         let (bytes, response) = try await session.bytes(for: request)
-        // Error bodies are unnecessary and might echo credentials or raw text.
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return (Data(), response) }
+        let status = (response as? HTTPURLResponse)?.statusCode
+        // Rejected requests keep only a small body for local classification;
+        // it might echo credentials or raw text, so it is never displayed.
+        if status == 400 || status == 422 {
+            var data = Data()
+            for try await byte in bytes {
+                guard data.count < 16_384 else { break }
+                data.append(byte)
+            }
+            return (data, response)
+        }
+        guard status == 200 else { return (Data(), response) }
         guard response.expectedContentLength <= Int64(ParsingContract.maximumResponseBytes) else {
             throw ParsingError.responseTooLarge
         }

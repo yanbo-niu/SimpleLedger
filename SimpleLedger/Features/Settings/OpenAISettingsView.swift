@@ -1,46 +1,125 @@
 import SwiftUI
 
+/// Settings home: grouped rows for AI transcription, payment habits, daily
+/// notifications and about. Provider/key/model editing lives on its own page.
 struct OpenAISettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var settings = OpenAISettings.live()
-    @State private var confirmsRemoval = false
-    @FocusState private var keyFocused: Bool
 
     var body: some View {
         Form {
             Section {
-                NavigationLink("每日提醒") { DailyNotificationSettingsView() }
-                    .accessibilityIdentifier("dailyNotificationSettingsLink")
+                NavigationLink {
+                    OpenAIKeySettingsView(settings: settings)
+                } label: {
+                    LabeledContent("AI 服务", value: (settings.savedProvider ?? settings.selectedProvider).displayName)
+                }
+                .accessibilityIdentifier("aiProviderLink")
+                NavigationLink {
+                    OpenAIKeySettingsView(settings: settings)
+                } label: {
+                    LabeledContent("API Key", value: settings.hasSavedKey ? "已保存" : "未配置")
+                }
+                .accessibilityIdentifier("openAIKeyLink")
+                NavigationLink {
+                    OpenAIKeySettingsView(settings: settings)
+                } label: {
+                    LabeledContent("模型", value: settings.savedModel ?? "未配置")
+                }
+                .accessibilityIdentifier("openAIModelLink")
+                if settings.isTesting {
+                    HStack {
+                        ProgressView()
+                        Text("正在测试连接…")
+                        Spacer()
+                        Button("取消测试") { settings.cancelTest() }
+                            .buttonStyle(.borderless)
+                    }
+                } else {
+                    Button("测试连接") { settings.testConnection() }
+                        .accessibilityIdentifier("openAIConnectionTest")
+                }
+                if let message = settings.message {
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(settings.messageIsError ? Color.red : Color.green)
+                        .accessibilityIdentifier("openAISettingsMessage")
+                }
+            } header: {
+                Text("AI 转录")
+            } footer: {
+                Text("记账文本会发送给所选服务商（\((settings.savedProvider ?? settings.selectedProvider).displayName)）。Key 保存在 iPhone 钥匙串里；只有你在历史记录里点「AI 转录」时才会发送所选原文，测试连接不发送原文、交易或余额。")
             }
+            PaymentHabitSettingsSection()
+            DailyNotificationSummarySection()
+            AboutSettingsSection()
+        }
+        .navigationTitle("设置")
+        .navigationBarTitleDisplayMode(.large)
+        .onAppear { settings.refreshKeyStatus() }
+        .onDisappear { settings.leaveScreen() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { settings.leaveScreen() } else { settings.refreshKeyStatus() }
+        }
+    }
+}
+
+/// Provider, API key and model editing. Each provider keeps its own key.
+struct OpenAIKeySettingsView: View {
+    @Bindable var settings: OpenAISettings
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var confirmsRemoval = false
+    private enum Field: Hashable { case key, model }
+    @FocusState private var focus: Field?
+
+    var body: some View {
+        Form {
             Section {
+                Picker("服务商", selection: $settings.selectedProvider) {
+                    ForEach(AIProvider.allCases) { provider in
+                        Text(verbatim: provider.displayName).tag(provider)
+                    }
+                }
+                .accessibilityIdentifier("aiProviderPicker")
+                .disabled(settings.isTesting)
+                LabeledContent("模型名") {
+                    TextField(settings.selectedProvider.defaultModel, text: $settings.modelInput)
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.asciiCapable)
+                        .focused($focus, equals: .model)
+                        .accessibilityIdentifier("openAIModelInput")
+                        .disabled(settings.isTesting)
+                }
+                if settings.modelInput != settings.selectedProvider.defaultModel {
+                    Button("恢复默认模型（\(settings.selectedProvider.defaultModel)）") {
+                        settings.resetModelToDefault()
+                    }
+                    .accessibilityIdentifier("openAIModelReset")
+                    .disabled(settings.isTesting)
+                }
                 LabeledContent("API Key", value: settings.hasSavedKey ? "已安全保存" : "未配置")
                     .accessibilityIdentifier("openAIKeyStatus")
-                SecureField(settings.hasSavedKey ? "输入新密钥以替换" : "输入 OpenAI API Key",
+                SecureField(settings.hasSavedKey ? "输入新密钥以替换" : "输入 \(settings.selectedProvider.displayName) API Key",
                             text: $settings.keyInput)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.asciiCapable)
                     .privacySensitive()
-                    .focused($keyFocused)
+                    .focused($focus, equals: .key)
                     .accessibilityIdentifier("openAIKeyInput")
                     .disabled(settings.isTesting)
-                Picker("模型 ID", selection: $settings.selectedModel) {
-                    ForEach(SupportedOpenAIModel.allCases) { model in
-                        Text(verbatim: model.rawValue).tag(model)
-                    }
-                }
-                .accessibilityIdentifier("openAIModelPicker")
-                .disabled(settings.isTesting)
                 Button("保存设置") {
-                    keyFocused = false
+                    focus = nil
                     settings.save()
                 }
                 .accessibilityIdentifier("openAISettingsSave")
                 .disabled(settings.isTesting)
             } header: {
-                Text("OpenAI API")
+                Text("AI 服务")
             } footer: {
-                Text("密钥仅存于本机 Keychain，不显示已保存的密钥。留空保留原密钥；更换设备后需重新配置。")
+                Text("记账文本会发送给所选服务商。每个服务商的密钥分别保存在本机 Keychain，不显示已保存的密钥；留空保留原密钥，更换设备后需重新配置。模型名可按服务商官网改写。")
             }
 
             Section {
@@ -52,7 +131,7 @@ struct OpenAISettingsView: View {
                     Button("取消测试") { settings.cancelTest() }
                 } else {
                     Button("测试连接") {
-                        keyFocused = false
+                        focus = nil
                         settings.testConnection()
                     }
                     .accessibilityIdentifier("openAIConnectionTest")
@@ -63,7 +142,9 @@ struct OpenAISettingsView: View {
                         .accessibilityIdentifier("openAISettingsMessage")
                 }
             } footer: {
-                Text("仅在点击测试时连接 OpenAI，检查密钥与所选模型的访问权限，不发送原文、交易或余额。保存记录始终只写入本机。")
+                Text(settings.selectedProvider == .deepSeek
+                     ? "仅在点击测试时连接 DeepSeek，发送一个极短的“ping”检查密钥、模型名和余额（会产生极少量费用），不发送原文、交易或余额。保存记录始终只写入本机。"
+                     : "仅在点击测试时连接 \(settings.selectedProvider.displayName)，检查密钥与所选模型的访问权限，不发送原文、交易或余额。保存记录始终只写入本机。")
             }
 
             if settings.hasSavedKey {
@@ -73,15 +154,13 @@ struct OpenAISettingsView: View {
                         .disabled(settings.isTesting)
                 }
             }
-            PaymentHabitSettingsSection()
-            AboutSettingsSection()
         }
-        .navigationTitle("设置")
+        .navigationTitle("AI 服务")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("完成") { keyFocused = false }
+                Button("完成") { focus = nil }
             }
         }
         .confirmationDialog("移除本机保存的 API Key？", isPresented: $confirmsRemoval, titleVisibility: .visible) {
@@ -93,7 +172,7 @@ struct OpenAISettingsView: View {
         .onDisappear { settings.leaveScreen() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
-                keyFocused = false
+                focus = nil
                 settings.leaveScreen()
             } else {
                 settings.refreshKeyStatus()

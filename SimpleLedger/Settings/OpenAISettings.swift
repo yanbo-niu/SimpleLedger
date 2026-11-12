@@ -1,53 +1,72 @@
 import Foundation
 import Observation
 
-/// Explicitly supported IDs prevent arbitrary input (including a misplaced key)
-/// from being persisted as a preference or sent in a request URL.
-enum SupportedOpenAIModel: String, CaseIterable, Identifiable {
-    case mini = "gpt-5.4-mini"
-    case standard = "gpt-5.4"
-
-    var id: String { rawValue }
-}
-
+/// Settings for the chosen AI provider: provider, editable model name and a
+/// per-provider Keychain key. Pre-2.2 installs (no provider saved) resolve to
+/// OpenAI with their original Keychain item and model preference.
 @MainActor
 @Observable
 final class OpenAISettings {
     var keyInput = "" {
         didSet { message = nil }
     }
-    var selectedModel: SupportedOpenAIModel {
+    var selectedProvider: AIProvider {
+        didSet {
+            guard selectedProvider != oldValue else { return }
+            message = nil
+            keyInput = ""
+            modelInput = selectedProvider.savedModel(in: defaults) ?? selectedProvider.defaultModel
+            refreshKeyStatus()
+        }
+    }
+    var modelInput: String {
         didSet { message = nil }
     }
     private(set) var hasSavedKey = false
     private(set) var isTesting = false
     private(set) var message: String?
     private(set) var messageIsError = false
-    private(set) var savedModel: SupportedOpenAIModel?
+    private(set) var savedProvider: AIProvider?
 
-    static let modelPreferenceKey = "openai.supportedModelID"
-    private let keyStore: any APIKeyStore
+    /// The pre-2.2 OpenAI model key, kept for upgraded installs.
+    static let modelPreferenceKey = AIProvider.openAI.modelPreferenceKey
+    private let keyStores: (AIProvider) -> any APIKeyStore
     private let defaults: UserDefaults
     private let tester: any OpenAIConnectionTesting
     private var testTask: Task<Void, Never>?
     private var testID: UUID?
 
-    init(keyStore: any APIKeyStore, defaults: UserDefaults,
+    init(keyStores: @escaping (AIProvider) -> any APIKeyStore, defaults: UserDefaults,
          tester: any OpenAIConnectionTesting) {
-        self.keyStore = keyStore
+        self.keyStores = keyStores
         self.defaults = defaults
         self.tester = tester
-        let model = defaults.string(forKey: Self.modelPreferenceKey)
-            .flatMap(SupportedOpenAIModel.init(rawValue:))
-        selectedModel = model ?? .mini
-        savedModel = model
-        // Never display an unvalidated preference string, or load a stored key
-        // into a text field. Reading the page performs no network request.
+        let provider = AIProvider.saved(in: defaults)
+        selectedProvider = provider
+        let model = provider.savedModel(in: defaults)
+        modelInput = model ?? provider.defaultModel
+        // A provider counts as configured once its model has been saved.
+        savedProvider = model == nil ? nil : provider
+        // Never load a stored key into a text field. Reading the page performs
+        // no network request.
         refreshKeyStatus()
     }
 
+    /// One store for every provider (used by tests).
+    convenience init(keyStore: any APIKeyStore, defaults: UserDefaults,
+                     tester: any OpenAIConnectionTesting) {
+        self.init(keyStores: { _ in keyStore }, defaults: defaults, tester: tester)
+    }
+
+    private var keyStore: any APIKeyStore { keyStores(selectedProvider) }
+    private var trimmedModel: String { modelInput.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The saved model of the saved provider, for the settings summary row.
+    var savedModel: String? { savedProvider?.savedModel(in: defaults) }
+
     var hasUnsavedChanges: Bool {
-        !keyInput.isEmpty || selectedModel != savedModel
+        !keyInput.isEmpty || selectedProvider != savedProvider
+            || trimmedModel != selectedProvider.savedModel(in: defaults)
     }
 
     func refreshKeyStatus() {
@@ -59,9 +78,18 @@ final class OpenAISettings {
         }
     }
 
+    func resetModelToDefault() {
+        modelInput = selectedProvider.defaultModel
+    }
+
     func save() {
         guard !isTesting else { return }
         let key = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = trimmedModel
+        guard AIProvider.isValidModelID(model) else {
+            show("模型名格式无效，只能包含英文字母、数字和 . _ : -，且不能是 API Key。", isError: true)
+            return
+        }
         do {
             if !keyInput.isEmpty {
                 guard KeychainAPIKeyStore.isValidKey(key) else {
@@ -77,9 +105,11 @@ final class OpenAISettings {
                     return
                 }
             }
-            // Only the typed allowlisted model ID enters ordinary preferences.
-            defaults.set(selectedModel.rawValue, forKey: Self.modelPreferenceKey)
-            savedModel = selectedModel
+            // Only the provider ID and validated model name enter ordinary preferences.
+            defaults.set(model, forKey: selectedProvider.modelPreferenceKey)
+            defaults.set(selectedProvider.rawValue, forKey: AIProvider.providerPreferenceKey)
+            savedProvider = selectedProvider
+            modelInput = model
             keyInput = ""
             show("设置已保存到本机，尚未测试连接。", isError: false)
         } catch {
@@ -106,7 +136,8 @@ final class OpenAISettings {
             show("请先输入并保存 API Key。", isError: true)
             return
         }
-        guard !hasUnsavedChanges, let savedModel else {
+        guard !hasUnsavedChanges, let provider = savedProvider,
+              let model = provider.savedModel(in: defaults) else {
             show("请先保存设置，再测试连接。", isError: true)
             return
         }
@@ -127,9 +158,9 @@ final class OpenAISettings {
         isTesting = true
         testTask = Task { [weak self, tester] in
             do {
-                try await tester.testConnection(apiKey: key, modelID: savedModel.rawValue)
+                try await tester.testConnection(apiKey: key, modelID: model, provider: provider)
                 guard !Task.isCancelled, let self, self.testID == id else { return }
-                self.show("连接成功，已确认所选模型可访问。未发送记账内容；此测试不验证生成权限或余额额度。", isError: false)
+                self.show(provider.connectionSuccessMessage, isError: false)
             } catch {
                 guard !Task.isCancelled, let self, self.testID == id else { return }
                 // Never surface arbitrary errors: they may contain headers or
@@ -157,6 +188,10 @@ final class OpenAISettings {
     func leaveScreen() {
         cancelTest()
         keyInput = ""
+        // An unsaved provider switch is a draft; the home rows show what is saved.
+        if let savedProvider, selectedProvider != savedProvider {
+            selectedProvider = savedProvider
+        }
     }
 
     private func show(_ text: String, isError: Bool) {
@@ -174,18 +209,18 @@ final class OpenAISettings {
            let id = UUID(uuidString: value),
            let defaults = UserDefaults(suiteName: "Stage20.\(id.uuidString)") {
             return OpenAISettings(
-                keyStore: KeychainAPIKeyStore(service: "com.personal.SimpleLedger.tests.\(id.uuidString)"),
+                keyStores: { KeychainAPIKeyStore(service: "com.personal.SimpleLedger.tests.\(id.uuidString).\($0.rawValue)") },
                 defaults: defaults, tester: Stage20OfflineConnectionTester())
         }
         #endif
-        return OpenAISettings(keyStore: KeychainAPIKeyStore(), defaults: .standard,
+        return OpenAISettings(keyStores: { $0.keyStore() }, defaults: .standard,
                               tester: OpenAIConnectionTester())
     }
 }
 
 #if DEBUG
 private struct Stage20OfflineConnectionTester: OpenAIConnectionTesting {
-    func testConnection(apiKey: String, modelID: String) async throws {
+    func testConnection(apiKey: String, modelID: String, provider: AIProvider) async throws {
         throw OpenAIConnectionError.networkUnavailable
     }
 }

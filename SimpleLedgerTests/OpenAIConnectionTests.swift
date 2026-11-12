@@ -80,7 +80,7 @@ struct OpenAIConnectionTests {
             requests += 1
             return response(request)
         }
-        for selected in ["", "unknown", "gpt-5.4-mini/../../responses", "gpt-5.4-mini?key=value",
+        for selected in ["", "sk-misplaced", "gpt-5.4-mini/../../responses", "gpt-5.4-mini?key=value",
                          "https://example.invalid", testCredential, " gpt-5.4-mini"] {
             await assertFailure(.unsupportedModel, tester: tester, model: selected)
         }
@@ -198,6 +198,70 @@ struct OpenAIConnectionTests {
                 }
             }
             #expect(redirected == nil)
+        }
+    }
+
+    // MARK: - 2.2 providers
+
+    @Test func deepSeekTestSendsOneTokenPingWithBearerKey() async throws {
+        var requests: [URLRequest] = []
+        let tester = OpenAIConnectionTester { request in
+            requests.append(request)
+            return response(request, body: "{\"object\":\"chat.completion\",\"choices\":[]}")
+        }
+        try await tester.testConnection(apiKey: testCredential, modelID: "deepseek-flash", provider: .deepSeek)
+        let request = try #require(requests.first)
+        #expect(request.url?.absoluteString == "https://api.deepseek.com/chat/completions")
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(testCredential)")
+        let body = try #require(request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        #expect(body["model"] as? String == "deepseek-flash")
+        #expect(body["max_tokens"] as? Int == 1)
+        let messages = try #require(body["messages"] as? [[String: Any]])
+        #expect(messages.count == 1 && messages[0]["content"] as? String == "ping")
+    }
+
+    @Test func claudeTestUsesFreeModelLookupWithAnthropicHeaders() async throws {
+        var requests: [URLRequest] = []
+        let tester = OpenAIConnectionTester { request in
+            requests.append(request)
+            return response(request, body: "{\"type\":\"model\",\"id\":\"claude-opus-5-5\"}")
+        }
+        try await tester.testConnection(apiKey: testCredential, modelID: "claude-opus-5-5", provider: .claude)
+        let request = try #require(requests.first)
+        #expect(request.url?.absoluteString == "https://api.anthropic.com/v1/models/claude-opus-5-5")
+        #expect(request.httpMethod == "GET")
+        #expect(request.httpBody == nil)
+        #expect(request.value(forHTTPHeaderField: "x-api-key") == testCredential)
+        #expect(request.value(forHTTPHeaderField: "anthropic-version") == AIProvider.anthropicVersion)
+        #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+
+    @Test func providerFailuresMapToChineseReasons() async {
+        let cases: [(AIProvider, Int, OpenAIConnectionError)] = [
+            (.deepSeek, 401, .authenticationFailed), (.deepSeek, 402, .insufficientBalance),
+            (.deepSeek, 400, .modelUnavailable), (.deepSeek, 422, .modelUnavailable),
+            (.deepSeek, 429, .rateLimited), (.deepSeek, 503, .serverUnavailable),
+            (.claude, 401, .authenticationFailed), (.claude, 404, .modelUnavailable),
+            (.claude, 529, .serverUnavailable), (.openAI, 402, .insufficientBalance)
+        ]
+        for (provider, status, expected) in cases {
+            let tester = OpenAIConnectionTester { request in response(request, status: status) }
+            do {
+                try await tester.testConnection(apiKey: testCredential, modelID: provider.defaultModel, provider: provider)
+                Issue.record("预期 \(provider) \(status) 失败")
+            } catch {
+                #expect(error as? OpenAIConnectionError == expected)
+            }
+        }
+        #expect(OpenAIConnectionError.insufficientBalance.errorDescription?.contains("余额") == true)
+        // A Claude 200 that is not a model object is not a success.
+        let wrong = OpenAIConnectionTester { request in response(request, body: "{\"type\":\"error\"}") }
+        do {
+            try await wrong.testConnection(apiKey: testCredential, modelID: "claude-opus-5-5", provider: .claude)
+            Issue.record("预期失败")
+        } catch {
+            #expect(error as? OpenAIConnectionError == .invalidResponse)
         }
     }
 }

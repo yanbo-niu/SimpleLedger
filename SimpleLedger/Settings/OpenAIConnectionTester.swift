@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 protocol OpenAIConnectionTesting {
-    func testConnection(apiKey: String, modelID: String) async throws
+    func testConnection(apiKey: String, modelID: String, provider: AIProvider) async throws
 }
 
 enum OpenAIConnectionError: LocalizedError, Equatable {
@@ -13,6 +13,7 @@ enum OpenAIConnectionError: LocalizedError, Equatable {
     case forbidden
     case modelUnavailable
     case rateLimited
+    case insufficientBalance
     case serverUnavailable
     case redirectRejected
     case invalidResponse
@@ -23,20 +24,21 @@ enum OpenAIConnectionError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .missingCredentials: "请先输入并保存 OpenAI API Key。"
+        case .missingCredentials: "请先输入并保存 API Key。"
         case .invalidCredentials: "API Key 格式无效，请检查是否包含空格、换行或其他无效字符。"
-        case .unsupportedModel: "请选择受支持的模型后重试。"
+        case .unsupportedModel: "模型名格式无效，请检查后重试。"
         case .authenticationFailed: "API Key 无效或已失效，请更新后重试。"
-        case .forbidden: "当前 API Key 没有访问权限，请检查 OpenAI 项目权限。"
-        case .modelUnavailable: "当前模型不可用或没有访问权限，请检查模型和 OpenAI 项目。"
-        case .rateLimited: "请求受限或额度不足，请检查 OpenAI 账户后稍后重试。"
-        case .serverUnavailable: "OpenAI 服务暂时不可用，请稍后重试。"
+        case .forbidden: "当前 API Key 没有访问权限，请检查服务商后台的项目权限。"
+        case .modelUnavailable: "模型名不存在或没有访问权限，请检查模型名是否拼写正确。"
+        case .rateLimited: "请求过于频繁或额度不足，请检查服务商账户后稍后重试。"
+        case .insufficientBalance: "账户余额或额度不足，请到服务商后台充值后再试。"
+        case .serverUnavailable: "AI 服务暂时不可用，请稍后重试。"
         case .redirectRejected: "连接地址发生跳转，已停止测试，请稍后重试。"
         case .invalidResponse: "服务返回了无法确认的结果，请稍后重试。"
         case .networkUnavailable: "无法连接网络，请检查网络连接后重试。"
         case .timedOut: "连接超时，请检查网络后重试。"
         case .cancelled: "连接测试已取消。"
-        case .connectionFailed: "连接测试失败，请检查网络与 OpenAI 配置后重试。"
+        case .connectionFailed: "连接测试失败，请检查网络与 AI 服务设置后重试。"
         }
     }
 }
@@ -54,6 +56,13 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
     }
 
     func testConnection(apiKey: String, modelID: String) async throws {
+        try await testConnection(apiKey: apiKey, modelID: modelID, provider: .openAI)
+    }
+
+    /// OpenAI and Claude: free model-metadata lookup (checks key and model name,
+    /// not balance). DeepSeek has no single-model endpoint, so it sends a
+    /// one-token "ping" generation, which also reveals an exhausted balance (402).
+    func testConnection(apiKey: String, modelID: String, provider: AIProvider) async throws {
         guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw OpenAIConnectionError.missingCredentials
         }
@@ -63,15 +72,11 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
             throw OpenAIConnectionError.invalidCredentials
         }
         // A model entered in the wrong field must never become part of a URL.
-        guard SupportedOpenAIModel(rawValue: modelID) != nil else {
+        guard AIProvider.isValidModelID(modelID) else {
             throw OpenAIConnectionError.unsupportedModel
         }
-        let url = URL(string: "https://api.openai.com/v1/models/\(modelID)")!
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData,
-                                 timeoutInterval: 20)
-        request.httpMethod = "GET"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let request = Self.request(apiKey: apiKey, modelID: modelID, provider: provider)
+        let url = request.url!
 
         do {
             try Task.checkCancellation()
@@ -83,17 +88,27 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
             switch http.statusCode {
             case 200: break
             case 301...399: throw OpenAIConnectionError.redirectRejected
+            // The DeepSeek ping is fixed apart from the model, so a rejected
+            // request means the model name is wrong.
+            case 400 where provider == .deepSeek, 422 where provider == .deepSeek: throw OpenAIConnectionError.modelUnavailable
             case 401: throw OpenAIConnectionError.authenticationFailed
+            case 402: throw OpenAIConnectionError.insufficientBalance
             case 403: throw OpenAIConnectionError.forbidden
             case 404: throw OpenAIConnectionError.modelUnavailable
             case 429: throw OpenAIConnectionError.rateLimited
             case 500...599: throw OpenAIConnectionError.serverUnavailable
             default: throw OpenAIConnectionError.invalidResponse
             }
-            guard let model = try? JSONDecoder().decode(ModelMetadata.self, from: data),
-                  model.object == "model", model.id == modelID else {
+            guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 throw OpenAIConnectionError.invalidResponse
             }
+            let valid: Bool
+            switch provider {
+            case .openAI: valid = root["object"] as? String == "model" && root["id"] as? String == modelID
+            case .claude: valid = root["type"] as? String == "model" && root["id"] is String
+            case .deepSeek: valid = root["object"] as? String == "chat.completion"
+            }
+            guard valid else { throw OpenAIConnectionError.invalidResponse }
         } catch let error as OpenAIConnectionError {
             throw error
         } catch is CancellationError {
@@ -112,9 +127,33 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
         }
     }
 
-    private struct ModelMetadata: Decodable {
-        let id: String
-        let object: String
+    private static func request(apiKey: String, modelID: String, provider: AIProvider) -> URLRequest {
+        let url: URL
+        switch provider {
+        case .openAI: url = URL(string: "https://api.openai.com/v1/models/\(modelID)")!
+        case .claude: url = URL(string: "https://api.anthropic.com/v1/models/\(modelID)")!
+        case .deepSeek: url = URL(string: "https://api.deepseek.com/chat/completions")!
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData,
+                                 timeoutInterval: 20)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        switch provider {
+        case .openAI:
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        case .claude:
+            request.httpMethod = "GET"
+            request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+            request.setValue(AIProvider.anthropicVersion, forHTTPHeaderField: "anthropic-version")
+        case .deepSeek:
+            request.httpMethod = "POST"
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            let body: [String: Any] = ["model": modelID, "max_tokens": 1, "stream": false,
+                                       "messages": [["role": "user", "content": "ping"]]]
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        }
+        return request
     }
 
     static func sessionConfiguration() -> URLSessionConfiguration {

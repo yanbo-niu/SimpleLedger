@@ -37,7 +37,7 @@ enum Stage22UITestSupport {
                 "candidates": candidates, "ambiguities": [String]()
             ])
             return try ParsingCandidateValidator.decode(data, source: source, accounts: accounts)
-        }, modelID: { SupportedOpenAIModel.mini.rawValue })
+        }, modelID: { AIProvider.openAI.defaultModel })
     }
 
     private static func candidate(description: String, amount: String, category: String,

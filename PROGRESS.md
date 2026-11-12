@@ -1,6 +1,6 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-11-12（Asia/Singapore）
+最后更新：2026-11-13（Asia/Singapore）
 
 ## 当前授权与状态
 
@@ -14,6 +14,9 @@
 - 用户于 2026-11-11 另行要求一次“设置页版本号与更新日志”，经用户确认版本对照表后实施，不改数据模型；已完成并停止，详见下方专项记录。**当前版本：1.9**（版本规则见下节）。
 - 用户于 2026-11-12 另行要求修复“通知图标显示为占位图”和“通知文案未更新”两个 bug 并升版本，经用户确认通知改为带数字的文案、不改数据模型；已完成并停止，详见下方专项记录。
 - 用户于 2026-11-12 另行要求“所有选择模式列表新增全选／取消全选”并升版本，经用户确认方案（账本分母为可选笔数）后实施，不改数据模型；已完成并停止，详见下方专项记录。**当前版本：1.11**。
+- 用户于 2026-11-12 明确授权一次“UI 改版 2.0”：一次完成 `Design/UI-Redesign-2026-11/UI_SPEC.md` 第 6 节全部 9 步（不受“一次一阶段”限制），并说明这是大版本更新（1.11 → 2.0）。在 `ui-redesign-2.0` 分支实施，存档标签 `v1.11`（用户要求保留）；同一工作区里另两个会话完成的 2.1、2.2 经用户同意一并提交到本分支。未合并到 main、未推送。已完成并停止，详见下方专项记录。
+- 用户于 2026-11-13 另行要求 2.1 小更新（账本“昨天”范围、默认今天及首页直达昨天、隐藏无记录分类），不改数据模型；已完成并停止，详见下方专项记录。**当前版本：2.1**。
+- 用户于 2026-11-13 另行要求 2.2“AI 解析兼容多家服务商”（先审方案后确认；实施中用户把范围收窄为 OpenAI＋DeepSeek＋Claude），不改 SwiftData 数据模型；已完成并停止，详见下方专项记录。**当前版本：2.2**。
 - **Stage 01–29 均已完成。路线图下一未完成阶段：无；下一已批准开发阶段：无。本次另行获批专项已完成并停止，无后续开发授权。** 真机、真实 API 等未验范围及已有风险保留，不等于没有缺陷。
 - Stage 29 历史最终结果：干净 iPhone 模拟器 Debug／未签名 iPhone Release 构建、**482 项单元／持久化与47项不同UI**均取得通过结果。该529项结果不冒充本次重跑；本次仅执行与变更相关的验证。保留全部失败／补跑历史和原有数据。
 - 权威规范仍是 `PROJECT_PLAN.txt` Version 4.0／29 阶段，附2026-11-05获批专项增补。旧顶部阶段状态为修订时快照；当前状态以本文件和源码为准。真机安装与验收见 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
@@ -157,7 +160,63 @@
 - 简记目前所有版本都属于 1.x。1.0 为最早可用版本，之后依次 1.1、1.2……只升小版本号；1.9 之后是 1.10、1.11，不进位成 2.0。
 - 只有用户明确说“这是大版本更新”时才升到 2.0、3.0；用户没说一律按 1.x 处理，不询问、不自行判断大版本。
 - 以后每次更新：在 `SimpleLedger/Features/Settings/ChangelogData.swift` 顶部新增一条（版本号在当前基础上加 0.1、日期、通俗中文说明，不写代码／类名／Stage／测试数量），并把项目 Marketing Version（`project.xcproj` 三个 target 的 `MARKETING_VERSION`）改为同一版本号。设置页版本号读取 Info.plist 的 `CFBundleShortVersionString`，代码中不另写一份。
-- **当前版本：1.11**（2026-11-12，选择模式全选／取消全选）。此前：**1.10**（2026-11-12，修复通知图标与通知文案）、**1.9**（2026-11-11）。用户确认的版本对照（分组为根据提交历史与本文件的判断，日期取每组最后一次提交日期；此前 Marketing Version 一直是 1.0，历史上没有版本记录）：1.0（11-02）Stage 01–07 手动记账／编辑删除／分组账本；1.1（11-03）Stage 08–12 保存原文、历史记录与多选删除、来源关联；1.2（11-04）Stage 13–17 SGD 账户与两层财务；1.3（11-04）Stage 18–19 汇总；1.4（11-04）Stage 20–24 AI 转录、待确认候选与批准、恢复防重；1.5（11-04）Stage 25–27 CSV 导出、导出后删除、账本批量删除；1.6（11-05）Stage 28–29 与支付习惯专项；1.7（11-07）主页与待确认页界面调整；1.8（11-08）AI 标题精简、账本金额对齐、账户同步余额与汇总；1.9（11-11）待确认页“AI 理解”及本次版本号／更新日志。
+- **当前版本：2.2**（2026-11-13，AI 解析支持 OpenAI／DeepSeek／Claude）。此前：**2.1**（2026-11-13，账本“昨天”、默认今天、隐藏无记录分类）；**2.0**（2026-11-12，用户明确的界面大版本，见下方专项记录）；**1.11**（2026-11-12，全选／取消全选）。2.0 起大版本号由用户决定，小版本仍每次加 0.1。此前：**1.10**（2026-11-12，修复通知图标与通知文案）、**1.9**（2026-11-11）。用户确认的版本对照（分组为根据提交历史与本文件的判断，日期取每组最后一次提交日期；此前 Marketing Version 一直是 1.0，历史上没有版本记录）：1.0（11-02）Stage 01–07 手动记账／编辑删除／分组账本；1.1（11-03）Stage 08–12 保存原文、历史记录与多选删除、来源关联；1.2（11-04）Stage 13–17 SGD 账户与两层财务；1.3（11-04）Stage 18–19 汇总；1.4（11-04）Stage 20–24 AI 转录、待确认候选与批准、恢复防重；1.5（11-04）Stage 25–27 CSV 导出、导出后删除、账本批量删除；1.6（11-05）Stage 28–29 与支付习惯专项；1.7（11-07）主页与待确认页界面调整；1.8（11-08）AI 标题精简、账本金额对齐、账户同步余额与汇总；1.9（11-11）待确认页“AI 理解”及本次版本号／更新日志。
+
+## 2026-11-13：AI 解析兼容多家服务商（2.2，已完成）
+
+- **范围**：用户确认方案后，实施中把服务商收窄为 **OpenAI、DeepSeek、Claude（Anthropic）** 三家（不做自定义 Base URL 和其他国内厂商）。各家 Base URL 固定，只有模型名可改。2026-11-13 已对照官方文档：DeepSeek `https://api.deepseek.com/chat/completions`，默认模型 `deepseek-flash`；Claude `https://api.anthropic.com/v1/messages`（`anthropic-version: 2026-10-21`），默认模型 `claude-opus-5-5`；OpenAI 沿用原 Responses API 和 `gpt-5.4-mini`。不改数据模型、容器和存储位置，也不改“先保存原文，再主动转录或手动记账”的流程。
+- **实现**：
+  - 新增 `Settings/AIProvider.swift`，定义服务商、默认模型、端点、各自的 Keychain service 和模型偏好键，并校验模型名格式（只能 ASCII 字母、数字和 `._:-`，长度 ≤64，拒绝以 `sk-` 开头，防止 Key 被当作模型名填入）。
+  - OpenAI 继续用原 Keychain 条目 `com.personal.SimpleLedger.openai` 和原偏好键 `openai.supportedModelID`；没有保存过服务商的旧安装一律视为 OpenAI，所以升级时不写任何迁移数据，也不用重新填 Key。
+  - DeepSeek 走 Chat Completions（system + user，`response_format: json_object` 作为可选增强）；Claude 走 Messages API（`x-api-key`，`max_tokens` 16000，不传 temperature）。这两家都不依赖严格 schema：提示词末尾附上 JSON Schema。新增 `Parsing/LenientCandidateJSON.swift` 处理返回：去掉代码块和前后文字，取出第一个完整 JSON 对象；缺失的可选字段补 null 或空数组；actual 有值时 amountBasis 缺省为 sgd，没有值时为 unknown；没有描述也没有原文片段的候选会被略过，并加一条组级待确认；裸数字金额只转成字面文本，再交给原有的精确分解析。原有本地财务校验保持不变。OpenAI 的响应仍走原严格路径。
+  - 经用户同意改了一条业务规则：`sourceExcerpt` 与原文不逐字一致时，不再让整组失败，改为保留候选、以原文（前 4000 字）作为依据，并追加待确认“原文依据未能逐字对应，请对照原文核对。”（三家都适用）。
+  - 错误提示：402 和 “credit balance / insufficient” → 新增“余额或额度不足”提示；400/422 中带 “model not exist” 等字样 → 模型名不存在。错误响应体最多读取 16KB，只在本地匹配关键词，从不显示；OpenAI 和 Anthropic 文案中的“OpenAI”改为通用说法。Claude/DeepSeek 的解析超时放宽到 180 秒。
+  - 测试连接：OpenAI 和 Claude 查询模型信息（免费，不验证余额）；DeepSeek 发一个 `max_tokens: 1` 的 “ping”（会产生极少量费用，能发现 402 余额不足）。
+  - 设置页：新增服务商 Picker、模型名输入框和“恢复默认模型”按钮；首页显示“AI 服务／API Key／模型”三行，并提示“记账文本会发送给所选服务商”。未保存的服务商切换在离开页面时撤销。
+  - 版本 2.1 → **2.2**（`MARKETING_VERSION`），新增更新日志“AI 解析支持多家服务商（OpenAI、DeepSeek 等）。”
+- **变更文件**：
+  - 新增：`SimpleLedger/Settings/AIProvider.swift`、`SimpleLedger/Parsing/LenientCandidateJSON.swift`、`SimpleLedgerTests/AIProviderParsingTests.swift`。
+  - 修改：`Settings/OpenAISettings.swift`、`Settings/OpenAIConnectionTester.swift`、`Parsing/OpenAITransactionParser.swift`、`Parsing/ParsingContract.swift`、`Parsing/ParsingCandidateValidator.swift`、`Transcription/RawEntryTranscriber.swift`、`Transcription/Stage22UITestSupport.swift`、`Features/Settings/OpenAISettingsView.swift`、`Features/Settings/ChangelogData.swift`、`SimpleLedger.xcodeproj/project.xcproj`（版本号）。
+  - 修改的测试：`OpenAISettingsTests`、`OpenAIConnectionTests`、`OpenAIParsingServiceTests`、`ParsingCandidateTests`、`CandidateSummaryTests`、`TranscriptionTests`、`PaymentInferenceWorkflowTests`、`Stage24TranscriptionRecoveryTests`、`OpenAISettingsUITests`、`ChangelogUITests`。
+- **验证（本次实际运行，独立 DerivedData）**：
+  - iPhone 18 Pro 模拟器 build-for-testing 成功。
+  - 14 个相关单元套件共 **137 项全部通过**，其中新增服务商配置、各家请求和响应、宽容解析、错误分类、旧配置迁移等测试。
+  - UI（iPhone 17 模拟器）：`ChangelogUITests` 1 项通过；`OpenAISettingsUITests` 中 `testSecureSaveModelReplacementRemovalAndRelaunch`、新增的 `testProviderSwitchUsesItsOwnKeyAndDefaultModel` 通过；**`testMissingCredentialsDiscardedDraftAndOfflineConnection` 仍失败**：在“输入 Key → 返回 → 重新进入”之后，Key 输入框点击后拿不到键盘焦点。已排除模型输入框的焦点绑定，也试过等待和重试点击，仍未解决；该测试 1.9 时通过，2.0 设置页重构后未见运行记录，尚未确认是测试环境问题还是 2.0 以来的真实交互问题。
+  - 首轮在 iPhone 18 Pro 上运行 UI 测试时，测试进程被系统 kill，换 iPhone 17 后才正常运行。期间修正过两处问题：模型框与 Key 框误用同一个焦点状态；测试光标位置不对。
+  - 全量测试未运行。
+- **未验证**：真机；DeepSeek、Claude、OpenAI 的真实 Key 调用（请求和响应格式只用模拟数据对照文档验证）；DeepSeek JSON 模式对实际长文的稳定性；Claude Opus 5.5 思考耗时是否在 180 秒以内；真实错误响应体的措辞是否能命中关键词。
+- **手动验收**：设置 → AI 服务 → 选 DeepSeek，确认模型名显示 deepseek-flash → 填 Key → 保存 → 测试连接；然后在历史记录里选一条原文 → AI 转录 → 检查待确认候选 → 批准。Claude 同样操作。升级安装后先确认 OpenAI 的 Key 和模型仍显示“已保存”。
+- **Git**：本次未提交。同一分支上的另一会话（UI 2.0）正在统一提交，并约定由它另行提交 2.2。授权状态：本专项已完成并停止，下一已批准开发阶段：无。
+
+## 2026-11-13：账本“昨天”范围、默认今天与隐藏无记录分类（2.1，已完成）
+
+- **修改 1 账本新增“昨天”**：`LedgerRange` 增加 `.yesterday`，分段栏为“昨天／今天／本月／今年／自定义”五项；新增 `LedgerRange.interval(relativeTo:)`，“昨天”直接调用 `FinancialSummaryCalendar.previousDay`（与首页“昨天”行、每日通知同一函数、同一新加坡日历），汇总卡片、分类、明细、选择均沿用原有区间逻辑。
+- **修改 2 默认今天／首页直达昨天**：`LedgerView` 新增 `init(initialRange: .today)`，每次进入新建状态、不记忆上次选择；`AppDestination` 新增 `.yesterdayLedger`（不出现在工具栏），`ContentView` 对其打开 `LedgerView(initialRange: .yesterday)`；首页“昨天 N 笔支出”及“昨天有 N 笔账需要核对”两种状态都进入“昨天”，“昨天还有 N 条没处理”仍进历史记录。其他入口：工具栏“账本”与每日报告页“查看正式账本”（`DailySpendingReportView`）均为默认“今天”。
+- **修改 3 隐藏无记录分类**：支出／收入分类只列出汇总结果中存在记录的分类（`FinancialSummaryEngine` 只为有记录的分类生成条目，顺序仍为固定分类顺序、未分类最后），整块无记录时显示“暂无支出”／“暂无收入”。账本是唯一列出分类的页面（原独立汇总页已在 2.0 删除），无其他独立实现。
+- **版本**：2.0 → 2.1（`project.xcproj` 三处 `MARKETING_VERSION`），`ChangelogData.swift` 顶部新增 2.1 条目。
+- **改动文件**：`Features/Ledger/LedgerView.swift`、`Navigation/AppDestination.swift`、`ContentView.swift`、`Features/Home/HomeView.swift`、`Features/Settings/ChangelogData.swift`、`project.xcproj`；测试新增 `SimpleLedgerTests/LedgerRangeTests.swift`、`SimpleLedgerUITests/LedgerRangeUITests.swift`，更新 `SummaryUITests.swift`（默认今天、五项、空分类提示）、`ChangelogUITests.swift`（2.1）。未改数据模型、ModelContainer、存储位置或 Bundle ID。
+- **测试（本次实际运行，iPhone 17e 模拟器，可用机型中最窄）**：单元 19 项全部通过（`LedgerRangeTests` 5 项：昨天 0 点前后／UTC 跨日／跨月 1 号／跨年 1 月 1 日、与首页同一区间、首页入口去向、分类只列有记录者；`ChangelogTests`、`FinancialSummaryTests`）。UI：`LedgerRangeUITests`（首页昨天行→选中昨天、金额笔数与首页一致、五项可点、空收入提示；工具栏进入为今天）、`SummaryUITests.testEmptyRanges…`（默认今天、五项、无分类行及“暂无支出／暂无收入”）、`ChangelogUITests` 通过；截图确认五项完整显示无截断。`SummaryUITests` 另两项首轮失败（2.0 未提交改动遗留的旧测试假设），经用户同意后只改测试：①自定义日期测试先把开始日期选为今天，再选前一天作为结束日期（2.0 起自定义默认从本月 1 日开始）；②编辑金额改为点输入框右端、删除旧值后输入（2.0 大号居中金额框长按中间无“全选”菜单），`openRecord` 先滚动到明细。重跑 `SummaryUITests` 3 项全部通过。未跑全量单元／UI。
+- **手动验收**：首页点“昨天 N 笔支出”→账本应选中“昨天”，金额与笔数与首页一致；返回后点工具栏账本应为“今天”；五个分段在小屏不截断；今天无收入时收入分类显示“暂无收入”；午夜前后各看一次首页与账本“昨天”是否一致。
+- 专项完成并停止；路线图下一未完成阶段“无”，下一已批准阶段“无”。
+
+## 2026-11-12～13：UI 改版 2.0（ui-redesign-2.0 分支，已完成）
+
+- **授权／范围**：用户明确授权一次完成 `UI_SPEC.md` 第 6 节 9 步并升到 2.0（大版本），先给方案、确认后实施；用户选择方案中的默认决定：待确认多组依次展开、账本分段同时筛选列表、余额调整改为“填实际余额”、候选不显示“AI 推断账户／按支付习惯推断”标签（需改模型）、“昨日记录与支出”页保留。不改 `@Model`、ModelContainer、存储位置或 Bundle ID，不改财务与审批规则。存档：在 main 最新提交 `781457b` 打标签 `v1.11`，新建分支 `ui-redesign-2.0`，设计稿单独提交 `3145bc0`。
+- **与规则文档的冲突（按用户本次要求执行）**：AGENTS.md“一次只做一个阶段”与本次 9 步一起授权；版本规则“只升 1.x”与本次用户明确的大版本 2.0。`UI_SPEC.md` 第 0 节“每步升小版本”改为整体一次升 2.0。
+- **实现**：
+  1. 全局：App 蓝色 tint；共用组件 `Features/Shared/GlassComponents.swift`（卡片列表、玻璃主按钮、底部悬浮操作栏、正圆选择圈、金额显示）。
+  2. 首页：玻璃工具栏胶囊、内容区大标题＋日期、玻璃“历史记录”胶囊带角标、白色输入卡片（“只保存在本机 · 不调用 AI”＋字数）、蓝色“保存记录”、新增“昨天”一行（复用 `DailySpendingReportReader`：有未完成记录只显示“昨天还有 N 条没处理”，不显示金额；有待复核显示核对提示）、右下玻璃“+”。
+  3. 历史记录：每条一张卡片（时间显示“今天 18:20”，精确到毫秒的创建时间保留为无障碍值）；未转录左滑“AI 转录”（复用单条转录）／“删除”（复用原删除确认）；选择模式正圆选择圈＋底部悬浮“删除”圆钮与“AI 转录 N 条”。已入账卡片显示“已入账 N 笔”或“已处理，无需入账”。没有候选组的旧待确认记录仍按原方式选择／删除。
+  4. 待确认分区内审核（新增 `PendingReviewController`）：原文、AI 理解、候选一／二…直接列出，点候选或“账户变化”打开原 `CandidateEditorView`，保存仍走 `saveCandidate` 带版本复核；候选左滑删除走原确认；“批准这 N 笔”走原 `prepareApproval`＋原确认弹窗＋`approve`；去掉“保存并退出”。旧 `PendingCandidateDetailView` 只用于查看已入账的处理结果。
+  5. 批量批准与左滑批准：可勾选的组＝对该组执行只读 `prepareApproval` 通过（与单组批准同一套最终校验），需补充的组灰色不可勾选并显示原因；批量时逐组重新 `prepareApproval` 冻结版本，一次汇总确认后逐组调用原幂等 `approve`，每组独立成功或回滚，失败组逐组提示并保持待确认；左滑一组必须经过原确认弹窗。
+  6. 账本：顶部玻璃胶囊（导出图标＋选择）、范围分段（2.1 起为 昨天／今天／本月／今年／自定义，默认今天）、汇总卡片（复用 `FinancialSummaryReader`）、分类列表、按日分组且组标题显示当天支出；新增只读交易详情页（钱怎么动的／详情／来源与批准时间／删除），编辑沿用原表单。原独立“收支汇总”页删除（功能并入账本）。
+  7. 手动记账／编辑：支出／收入／资金往来分段、大号金额、分组行、支付方式改为可点胶囊（与原选项一一对应）、账户变化分组；保存仍走 `ManualTransactionSaver`／`TransactionEditor`。
+  8. 账户：顶部余额合计卡（变化红绿、同步日期、玻璃“同步”按钮，原确认保留）、彩色类型图标行；编辑账户页大图标＋当前余额。余额调整改为“填实际余额”（新增 `BalanceAdjustmentView`）：差额＝实际−当前（Int64 溢出检查），保存前重新读取余额、与显示值不同则拒绝，差额为 0 不能保存，仍以“余额调整”（actual＝0、只动该账户）经 `ManualTransactionSaver` 记一笔。
+  9. 导出 CSV 改为弹出页（日期范围、“将导出 N 笔交易”只读预览、导出后删除流程不变、底部“导出并保存到「文件」”）；设置改为分组（AI 转录／支付习惯／每日通知／关于，Key 与模型在子页面）；更新日志改为版本卡片，当前版本带“当前”标签；三个 target `MARKETING_VERSION`→2.0，`ChangelogData` 顶部写 2.0 说明；`ChangelogTests` 改为允许用户决定的大版本跳到 x.0。
+- **合入的其他会话工作（用户同意一并提交）**：2.1（账本“昨天”、默认今天、首页“昨天”直达昨天账本、隐藏无记录分类）和 2.2（AI 多服务商），各自记录见上方专项。2.1 覆盖了本方案里“默认本月”“所有分类都列出”两项，以用户较新的 2.1 要求为准。2.2 的设置子页面上，“返回再进入后 Key 输入框无法获得焦点”经本会话把两个独立焦点状态合并为一个后测试通过。
+- **测试（本次实际运行，iPhone 18 Pro 模拟器，独立 DerivedData）**：合并三个会话改动后构建成功；全量单元 **569 项（56 suites）全部通过**（含新增 `PendingBatchApprovalTests` 3 项、`BalanceAdjustmentTests` 2 项）。全量 UI 共 55 项：首轮 48 通过、7 失败；其中 1 项为 App 问题（上述设置焦点），6 项为测试辅助代码未适配新布局（账本列表在汇总下方需滚动、导出改为弹出页、保存后立即点账本偶发未跳转、待确认页变长、开关打开后插入行把开关挤出屏幕、旧种子数据金额文案）。修正后 7 项单独重跑全部通过（付款胶囊一项首次重跑因滚动后点击未生效失败，加等待后通过）。首轮改造期间另有若干失败／补跑记录在会话日志中，未逐条列出。修正后的全量 UI 复验结果见最终汇报。
+- **手动验收**：模拟器选 `ui-redesign-2.0` 分支构建运行，逐页对照 `Design/UI-Redesign-2026-11/screens/`；重点核对：待确认里批准前账本和余额不变、批量批准只勾得到完整的组、左滑批准会弹确认、余额调整填实际余额后差额正确。真机未验证。
+- **提交**：按 第 4–5 步／第 6 步＋2.1／第 7 步／第 8 步／第 9 步／2.2 分别提交（同一文件同时含多方改动时按文件归入其中一次，未逐行拆分）；不合并、不推送。专项完成并停止；路线图下一未完成阶段“无”，下一已批准阶段“无”。
 
 ## 2026-11-12：选择模式全选／取消全选（1.11，已完成）
 

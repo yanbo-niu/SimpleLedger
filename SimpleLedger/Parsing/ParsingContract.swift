@@ -117,6 +117,51 @@ enum ParsingContract {
 
     static func requestBody(source: RawEntrySourceSnapshot, accounts: [ParsingAccount], modelID: String,
                             preferences: [PaymentPreferenceSummary] = []) throws -> Data {
+        let input = try inputJSON(source: source, accounts: accounts, preferences: preferences)
+        let body: [String: Any] = [
+            "model": modelID, "store": false, "stream": false,
+            "max_output_tokens": 16_000,
+            "instructions": instructions,
+            "input": [["role": "user", "content": input]],
+            "text": ["format": ["type": "json_schema", "name": "transaction_candidates_v1",
+                                  "strict": true, "schema": responseSchema]]
+        ]
+        return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+    }
+
+    /// DeepSeek (Chat Completions + optional JSON mode) and Claude (Messages API)
+    /// get the same instructions and input; the schema is described in the
+    /// prompt because neither path relies on OpenAI-style strict schema output.
+    static func requestBody(provider: AIProvider, source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
+                            modelID: String, preferences: [PaymentPreferenceSummary] = []) throws -> Data {
+        if provider == .openAI {
+            return try requestBody(source: source, accounts: accounts, modelID: modelID, preferences: preferences)
+        }
+        let input = try inputJSON(source: source, accounts: accounts, preferences: preferences)
+        let body: [String: Any]
+        switch provider {
+        case .deepSeek:
+            body = ["model": modelID, "stream": false, "max_tokens": 16_000,
+                    "response_format": ["type": "json_object"],
+                    "messages": [["role": "system", "content": promptOnlyInstructions],
+                                 ["role": "user", "content": input]]]
+        default:
+            body = ["model": modelID, "max_tokens": 16_000, "system": promptOnlyInstructions,
+                    "messages": [["role": "user", "content": input]]]
+        }
+        return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+    }
+
+    static var promptOnlyInstructions: String {
+        let schemaData = (try? JSONSerialization.data(withJSONObject: responseSchema, options: [.sortedKeys])) ?? Data()
+        return instructions + """
+
+        输出格式：只输出一个 JSON 对象，不要使用代码块，不要在 JSON 前后添加任何文字。该 JSON 必须符合以下 JSON Schema（所有字段都要输出，未知值填 null 或空数组）：
+        """ + String(decoding: schemaData, as: UTF8.self)
+    }
+
+    private static func inputJSON(source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
+                                  preferences: [PaymentPreferenceSummary]) throws -> String {
         try validateInput(source: source, accounts: accounts)
         let timestamp = ISO8601DateFormatter()
         timestamp.timeZone = calendar.timeZone
@@ -138,15 +183,7 @@ enum ParsingContract {
             "categories": TransactionCategory.allCases.map { ["id": $0.rawValue, "name": $0.displayName] }
         ]
         let inputData = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
-        let body: [String: Any] = [
-            "model": modelID, "store": false, "stream": false,
-            "max_output_tokens": 16_000,
-            "instructions": instructions,
-            "input": [["role": "user", "content": String(decoding: inputData, as: UTF8.self)]],
-            "text": ["format": ["type": "json_schema", "name": "transaction_candidates_v1",
-                                  "strict": true, "schema": responseSchema]]
-        ]
-        return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        return String(decoding: inputData, as: UTF8.self)
     }
 
     /// A compact projection only. Stale/deleted/retyped accounts and malformed

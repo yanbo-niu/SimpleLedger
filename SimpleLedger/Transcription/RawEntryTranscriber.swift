@@ -58,12 +58,14 @@ final class RawEntryTranscriber {
             self.parse = { source, accounts, model, _ in try await parse(source, accounts, model) }
         } else {
             let parser = OpenAITransactionParser()
+            // The provider saved in Settings; its own Keychain item supplies the key.
             self.parse = { source, accounts, model, preferences in
-                try await parser.parse(source: source, accounts: accounts, modelID: model, preferences: preferences)
+                try await parser.parse(source: source, accounts: accounts, modelID: model,
+                                       provider: AIProvider.saved(), preferences: preferences)
             }
         }
         self.paymentMemory = paymentMemory ?? PaymentPreferenceStore()
-        self.modelID = modelID ?? { UserDefaults.standard.string(forKey: OpenAISettings.modelPreferenceKey) }
+        self.modelID = modelID ?? { AIProvider.saved().savedModel() }
         self.persist = persist
         self.summaries = summaries
     }
@@ -111,7 +113,7 @@ final class RawEntryTranscriber {
             }
 
             do {
-                guard let model = modelID(), SupportedOpenAIModel(rawValue: model) != nil else {
+                guard let model = modelID(), AIProvider.isValidModelID(model) else {
                     throw ParsingError.unsupportedModel
                 }
                 let accounts = try Self.accounts(in: container)

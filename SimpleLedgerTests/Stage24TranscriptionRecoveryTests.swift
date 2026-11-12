@@ -42,7 +42,7 @@ struct Stage24TranscriptionRecoveryTests {
 
     private func service(parse: @escaping RawEntryTranscriber.Parse,
                          persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) -> RawEntryTranscriber {
-        RawEntryTranscriber(parse: parse, modelID: { SupportedOpenAIModel.mini.rawValue }, persist: persist)
+        RawEntryTranscriber(parse: parse, modelID: { AIProvider.openAI.defaultModel }, persist: persist)
     }
 
     @Test func orphanCandidateBlocksTranscriptionAndDeletionEvenBeforeRecovery() async throws {

@@ -126,13 +126,13 @@ struct OpenAIParsingServiceTests {
     }
 
     @Test func bothSupportedModelsAcceptCompletedStructuredOutputWithReasoningMetadata() async throws {
-        for model in SupportedOpenAIModel.allCases {
+        for model in ["gpt-5.4-mini", "gpt-5.4"] {
             let parser = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
                 try response(request, body: envelope(output: [
                     ["type": "reasoning", "id": "rs_test", "summary": []], message()
                 ]))
             }
-            let group = try await parser.parse(source: source, accounts: [], modelID: model.rawValue)
+            let group = try await parser.parse(source: source, accounts: [], modelID: model)
             #expect(group.requiresUserApproval)
             #expect(group.source.createdAt == source.createdAt)
         }
@@ -253,7 +253,7 @@ struct OpenAIParsingServiceTests {
         await assertFailure(.invalidAccounts, parser: parser, accounts: [account, account])
         await assertFailure(.invalidAccounts, parser: parser,
                             accounts: [ParsingAccount(id: UUID(), name: " ", type: .cash)])
-        for model in ["", "unknown", "gpt-5.4-mini/../../responses", "gpt-5.4-mini?secret=value", store.key!] {
+        for model in ["", "sk-misplaced", "gpt-5.4-mini/../../responses", "gpt-5.4-mini?secret=value", store.key!] {
             await assertFailure(.unsupportedModel, parser: parser, model: model)
         }
         #expect(store.reads == 0)

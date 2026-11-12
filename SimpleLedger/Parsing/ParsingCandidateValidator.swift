@@ -33,10 +33,17 @@ enum ParsingCandidateValidator {
     private static func candidate(_ row: [String: Any], source: RawEntrySourceSnapshot,
                                   accountIDs: Set<UUID>) throws -> ParsedTransactionCandidate {
         guard let description = row["description"] as? String,
-              let excerpt = row["sourceExcerpt"] as? String, source.originalText.contains(excerpt),
+              var excerpt = row["sourceExcerpt"] as? String,
               let basisText = row["amountBasis"] as? String, let basis = CandidateAmountBasis(rawValue: basisText),
               var issues = row["ambiguities"] as? [String],
               let movementRows = row["movements"] as? [[String: Any]] else { throw ParsingError.invalidCandidate }
+        // Models other than OpenAI often paraphrase. A non-verbatim excerpt no
+        // longer rejects the group: the full original (capped like a manually
+        // added candidate) is kept as evidence and the user is asked to check.
+        if !source.originalText.contains(excerpt) {
+            excerpt = String(source.originalText.unicodeScalars.prefix(4000))
+            issues.append("原文依据未能逐字对应，请对照原文核对。")
+        }
         let date = try (row["transactionDate"] as? String).map { try parseDate($0) }
         let type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
         let category = (row["category"] as? String).flatMap(TransactionCategory.init(rawValue:))

@@ -104,10 +104,19 @@ final class OpenAISettingsUITests: XCTestCase {
 
     @MainActor
     private func openSettings(_ app: XCUIApplication) {
-        let button = app.navigationBars.buttons["设置"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        button.tap()
-        XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
+        // Settings home → "API Key" row → provider, key and model page.
+        if !app.navigationBars["设置"].exists {
+            let button = app.navigationBars.buttons["设置"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+            XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
+        }
+        let link = app.buttons["openAIKeyLink"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        link.tap()
+        // A tap right after popping back can land during the transition; retry once.
+        if !app.navigationBars["AI 服务"].waitForExistence(timeout: 3), link.exists, link.isHittable { link.tap() }
+        XCTAssertTrue(app.navigationBars["AI 服务"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.secureTextFields["openAIKeyInput"].waitForExistence(timeout: 3))
     }
 
@@ -115,9 +124,17 @@ final class OpenAISettingsUITests: XCTestCase {
     private func enterGeneratedKey(_ app: XCUIApplication) {
         let input = app.secureTextFields["openAIKeyInput"]
         XCTAssertTrue(input.waitForExistence(timeout: 3))
-        if !input.isHittable { app.swipeDown() }
+        // Right after a push the field exists before it is hittable; wait for
+        // the transition instead of swiping, which can disturb the push.
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: input)
+        if XCTWaiter.wait(for: [hittable], timeout: 3) != .completed { app.swipeDown() }
         input.tap()
-        input.typeText(UUID().uuidString + UUID().uuidString)
+        for _ in 0..<3 where !(input.value(forKey: "hasKeyboardFocus") as? Bool ?? false) {
+            usleep(300_000)
+            input.tap()
+        }
+        // Return dismisses the keyboard so it never covers the Save button.
+        input.typeText(UUID().uuidString + UUID().uuidString + "\n")
         let done = app.buttons["完成"]
         if done.exists && done.isHittable { done.tap() }
     }
@@ -150,20 +167,54 @@ final class OpenAISettingsUITests: XCTestCase {
 
     @MainActor
     private func selectModel(_ app: XCUIApplication, _ model: String) {
-        let picker = app.buttons["openAIModelPicker"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 3))
-        if !picker.isHittable { app.swipeDown() }
-        picker.tap()
-        let choice = app.buttons[model].firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 3))
-        choice.tap()
+        let field = app.textFields["openAIModelInput"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        if !field.isHittable { app.swipeDown() }
+        // The text is trailing-aligned; tapping the right edge puts the cursor at the end.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let current = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
+        field.typeText(model + "\n")
+        let done = app.buttons["完成"]
+        if done.exists && done.isHittable { done.tap() }
         assertSelectedModel(app, model)
     }
 
     @MainActor
     private func assertSelectedModel(_ app: XCUIApplication, _ model: String) {
-        let picker = app.buttons["openAIModelPicker"]
-        XCTAssertTrue(picker.label.contains(model) || (picker.value as? String) == model)
+        let field = app.textFields["openAIModelInput"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertEqual(field.value as? String, model)
+    }
+
+    @MainActor
+    func testProviderSwitchUsesItsOwnKeyAndDefaultModel() {
+        let app = launchIsolatedApp()
+        openSettings(app)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "记账文本会发送给所选服务商")).firstMatch.exists)
+        enterGeneratedKey(app)
+        app.buttons["openAISettingsSave"].tap()
+        assertMessage(app, "设置已保存到本机，尚未测试连接。")
+
+        let picker = app.buttons["aiProviderPicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        picker.tap()
+        let deepSeek = app.buttons["DeepSeek"].firstMatch
+        XCTAssertTrue(deepSeek.waitForExistence(timeout: 3))
+        deepSeek.tap()
+        assertSelectedModel(app, "deepseek-flash")
+        assertStatus(app, "未配置")
+        enterGeneratedKey(app)
+        app.buttons["openAISettingsSave"].tap()
+        assertMessage(app, "设置已保存到本机，尚未测试连接。")
+        assertStatus(app, "已安全保存")
+
+        app.terminate()
+        app.launch()
+        openSettings(app)
+        assertSelectedModel(app, "deepseek-flash")
+        assertStatus(app, "已安全保存")
+        attachClearedSettings(app, name: "2.2 DeepSeek provider")
     }
 
     @MainActor
