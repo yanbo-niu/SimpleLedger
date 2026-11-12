@@ -37,7 +37,7 @@ final class CSVExportUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         let rows = app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 1)
@@ -142,7 +142,7 @@ final class CSVExportUITests: XCTestCase {
     @MainActor
     private func openExport(_ app: XCUIApplication) {
         XCTAssertTrue(app.navigationBars.buttons["账本"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         XCTAssertTrue(app.buttons["ledgerCSVExport"].waitForExistence(timeout: 5))
         app.buttons["ledgerCSVExport"].tap()
         XCTAssertTrue(app.navigationBars["导出 CSV"].waitForExistence(timeout: 5))
@@ -176,10 +176,7 @@ final class CSVExportUITests: XCTestCase {
         descriptionField.tap()
         descriptionField.typeText(description)
         app.buttons["完成"].tap()
-        let payment = app.buttons["manualAccount"]
-        if !payment.isHittable { app.swipeUp() }
-        payment.tap()
-        app.buttons["人民币支付"].firstMatch.tap()
+        app.chooseManualPayment("人民币支付")
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
     }

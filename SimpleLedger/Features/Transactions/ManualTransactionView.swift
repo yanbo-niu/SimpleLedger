@@ -37,20 +37,23 @@ struct ManualTransactionView: View {
         NavigationStack {
             Form {
                 Section {
-                    DatePicker("日期", selection: $draft.date, displayedComponents: .date)
-                        .accessibilityIdentifier("manualDate")
-
                     Picker("类型", selection: Binding(
                         get: { draft.isPersonal ? draft.type : .nonPersonalPayment },
                         set: { draft.type = $0 }
                     )) {
-                        Text("个人支出").tag(TransactionType.personalExpense)
-                        Text("个人收入").tag(TransactionType.personalIncome)
+                        Text("支出").accessibilityLabel("个人支出").tag(TransactionType.personalExpense)
+                        Text("收入").accessibilityLabel("个人收入").tag(TransactionType.personalIncome)
                         Text("资金往来").tag(TransactionType.nonPersonalPayment)
                     }
                     .pickerStyle(.segmented)
+                    .controlSize(.large)
                     .accessibilityIdentifier("manualType")
-                    if !draft.isPersonal {
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+
+                if !draft.isPersonal {
+                    Section {
                         Picker("用途", selection: $draft.type) {
                             Text("非个人收付").tag(TransactionType.nonPersonalPayment)
                             Text("内部转账").tag(TransactionType.internalTransfer)
@@ -58,17 +61,29 @@ struct ManualTransactionView: View {
                         }
                         .accessibilityIdentifier("manualPurpose")
                     }
+                }
 
-                    LabeledContent(draft.isPersonal ? "金额（SGD）" : "实际个人收支（SGD）") {
-                        TextField("例如 5.80", text: $draft.amountText)
+                Section {
+                    VStack(spacing: 6) {
+                        Text(amountTitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        TextField("0.00", text: $draft.amountText)
                             .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
+                            .multilineTextAlignment(.center)
+                            .font(.system(size: 48, weight: .bold))
+                            .monospacedDigit()
+                            .minimumScaleFactor(0.5)
                             .focused($isEditing)
                             .accessibilityLabel("金额（SGD）")
                             .accessibilityIdentifier("manualAmount")
                             .disabled(!draft.isPersonal)
                     }
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                }
 
+                Section {
                     if draft.isPersonal {
                         Picker("分类", selection: $draft.category) {
                             ForEach(draft.categories, id: \.self) { category in
@@ -77,34 +92,40 @@ struct ManualTransactionView: View {
                         }
                         .accessibilityIdentifier("manualCategory")
                     }
-
-                    TextField("描述（必填）", text: $draft.description)
-                        .focused($isEditing)
-                        .accessibilityIdentifier("manualDescription")
+                    DatePicker("日期", selection: $draft.date, displayedComponents: .date)
+                        .accessibilityIdentifier("manualDate")
+                    LabeledContent("内容") {
+                        TextField("必填", text: $draft.description)
+                            .multilineTextAlignment(.trailing)
+                            .focused($isEditing)
+                            .accessibilityLabel("描述（必填）")
+                            .accessibilityIdentifier("manualDescription")
+                    }
+                    LabeledContent("商家/地点") {
+                        TextField("可选", text: $draft.merchantOrLocation)
+                            .multilineTextAlignment(.trailing)
+                            .focused($isEditing)
+                            .accessibilityLabel("商户或地点")
+                            .accessibilityIdentifier("manualMerchant")
+                    }
+                    LabeledContent("备注") {
+                        TextField("可选", text: $draft.notes, axis: .vertical)
+                            .multilineTextAlignment(.trailing)
+                            .lineLimit(1...4)
+                            .focused($isEditing)
+                            .accessibilityLabel("备注")
+                            .accessibilityIdentifier("manualNotes")
+                    }
                 }
 
-                Section {
-                    if draft.isPersonal {
-                        Picker("支付方式", selection: Binding(
-                            get: { draft.accountSelection },
-                            set: { draft.selectPayment($0) }
-                        )) {
-                            if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil
-                                || draft.originalFinancials?.movements.isEmpty == false
-                                || draft.preservesIndependentMovements {
-                                Text("保留现有账户").tag(ManualAccountSelection.keepExisting)
-                            }
-                            Text("未指定账户").tag(ManualAccountSelection.unspecified)
-                            Text("人民币支付").tag(ManualAccountSelection.rmb)
-                            if draft.usesCustomMovements {
-                                Text("在账户变化中指定").tag(ManualAccountSelection.customAccounts)
-                            }
-                            ForEach(accounts) { account in
-                                Text("\(account.draft.name) · \(account.draft.type.displayName)")
-                                    .tag(ManualAccountSelection.account(account.id))
-                            }
+                if draft.isPersonal {
+                    Section("支付方式") {
+                        PaymentChipFlow(options: paymentOptions, selected: draft.accountSelection) { option in
+                            isEditing = false
+                            draft.selectPayment(option)
                         }
-                        .accessibilityIdentifier("manualAccount")
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         if draft.accountSelection == .keepExisting {
                             if let id = draft.originalSourceAccountID {
                                 Text("原来源账户：\(accountName(id))")
@@ -115,55 +136,48 @@ struct ManualTransactionView: View {
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                         }
+                        if accountLoadFailed {
+                            Button("账户读取失败，重试", action: loadAccounts)
+                        }
                     }
-                    if accountLoadFailed {
-                        Button("账户读取失败，重试", action: loadAccounts)
-                    }
+                }
+
+                Section {
                     if let reviewMessage = draft.financialReviewMessage {
                         Text(reviewMessage)
                             .font(.footnote).foregroundStyle(.orange)
                             .accessibilityIdentifier("manualFinancialReview")
                     }
-                    DisclosureGroup("账户变化", isExpanded: $showsMovements) {
-                        if draft.isPersonal && draft.accountSelection != .rmb {
-                            Toggle("单独填写账户变化", isOn: Binding(
-                                get: { draft.usesCustomMovements },
-                                set: { draft.setCustomMovements($0) }
-                            ))
-                            .accessibilityIdentifier("customMovements")
+                    if draft.usesCustomMovements {
+                        movementFields
+                    }
+                    financialPreview
+                    if draft.isPersonal && draft.accountSelection != .rmb {
+                        Toggle("单独填写账户变化", isOn: Binding(
+                            get: { draft.usesCustomMovements },
+                            set: { draft.setCustomMovements($0) }
+                        ))
+                        .accessibilityIdentifier("customMovements")
+                    }
+                } header: {
+                    HStack {
+                        Text("账户变化")
+                        Spacer()
+                        if draft.isPersonal && !draft.usesCustomMovements {
+                            Text("默认与金额相同")
                         }
-                        if draft.usesCustomMovements {
-                            movementFields
-                        }
-                        financialPreview
                     }
                 } footer: {
                     Text(financialHelp)
                 }
 
-                Section("可选信息") {
-                    TextField("商户或地点", text: $draft.merchantOrLocation)
-                        .focused($isEditing)
-                        .accessibilityIdentifier("manualMerchant")
-                    TextField("备注", text: $draft.notes, axis: .vertical)
-                        .lineLimit(2...4)
-                        .focused($isEditing)
-                        .accessibilityIdentifier("manualNotes")
-                }
-
-                Section {
-                    Text(transactionID == nil
-                         ? "交易以新加坡元保存到本机。"
-                         : "修改将保存到本机。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
                 if transactionID != nil {
                     Section {
-                        Button("删除记录", role: .destructive) {
+                        Button(role: .destructive) {
                             isEditing = false
                             showsDeleteConfirmation = true
+                        } label: {
+                            Text("删除记录").frame(maxWidth: .infinity)
                         }
                         .accessibilityIdentifier("deleteTransaction")
                     }
@@ -181,6 +195,8 @@ struct ManualTransactionView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(transactionID == nil ? "保存" : "保存修改", action: save)
+                        .fontWeight(.semibold)
+                        .buttonStyle(.glassProminent)
                         .disabled(operationFinishedOrRunning)
                         .accessibilityIdentifier("manualSave")
                 }
@@ -216,6 +232,34 @@ struct ManualTransactionView: View {
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
         .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
+    }
+
+    private var amountTitle: String {
+        switch draft.type {
+        case .personalExpense: "实际个人支出（SGD）"
+        case .personalIncome: "实际个人收入（SGD）"
+        default: "实际个人收支（SGD）"
+        }
+    }
+
+    /// Chip options mirror the former payment picker exactly; the accessibility
+    /// label keeps the account type so similarly named accounts stay distinct.
+    private var paymentOptions: [PaymentChipOption] {
+        var options: [PaymentChipOption] = []
+        if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil
+            || draft.originalFinancials?.movements.isEmpty == false || draft.preservesIndependentMovements {
+            options.append(.init(selection: .keepExisting, title: "保留现有账户", label: "保留现有账户"))
+        }
+        options += accounts.map {
+            .init(selection: .account($0.id), title: $0.draft.name,
+                  label: "\($0.draft.name) · \($0.draft.type.displayName)")
+        }
+        options.append(.init(selection: .rmb, title: "人民币支付", label: "人民币支付"))
+        options.append(.init(selection: .unspecified, title: "未指定", label: "未指定账户"))
+        if draft.usesCustomMovements {
+            options.append(.init(selection: .customAccounts, title: "在账户变化中指定", label: "在账户变化中指定"))
+        }
+        return options
     }
 
     private func loadAccounts() {
@@ -266,8 +310,12 @@ struct ManualTransactionView: View {
             }
         }
         if draft.isPersonal && draft.movementDrafts.count < 2 {
-            Button("添加账户变化") { draft.movementDrafts.append(ManualMovementDraft()) }
-                .accessibilityIdentifier("movementAdd")
+            Button {
+                draft.movementDrafts.append(ManualMovementDraft())
+            } label: {
+                Label(draft.movementDrafts.isEmpty ? "添加账户变化" : "添加第二个账户", systemImage: "plus.circle.fill")
+            }
+            .accessibilityIdentifier("movementAdd")
         }
     }
 
@@ -276,16 +324,19 @@ struct ManualTransactionView: View {
         let result = Result { try draft.financialPreview(accountIDs: Set(accounts.map(\.id))) }
         switch result {
         case let .success(.some(values)):
-            Text("实际个人收支：\(LedgerPresentation.signedAmountText(values.actualAmountCents))")
-                .monospacedDigit()
-                .accessibilityIdentifier("manualActualPreview")
+            LabeledContent("实际个人收支") {
+                Text(LedgerPresentation.signedAmountText(values.actualAmountCents)).monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("manualActualPreview")
             if values.movements.isEmpty {
                 Text("无 SGD 账户变化")
                     .foregroundStyle(.secondary)
-            } else {
+            } else if !draft.usesCustomMovements {
                 ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
-                    Text("\(accountName(movement.accountID))：\(LedgerPresentation.signedAmountText(movement.deltaCents))")
-                        .monospacedDigit()
+                    LabeledContent(accountName(movement.accountID)) {
+                        Text(AmountStyle.compact(movement.deltaCents)).monospacedDigit()
+                    }
                 }
             }
         case .success(nil):
@@ -364,5 +415,72 @@ private struct ManualMovementFields: View {
         Text(movement.amountText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("-")
              ? "此账户减少" : "此账户增加")
             .font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+struct PaymentChipOption: Identifiable {
+    let selection: ManualAccountSelection
+    let title: String
+    let label: String
+    var id: String { label + "\(selection)" }
+}
+
+/// A wrapping row of capsule choices for the payment method.
+private struct PaymentChipFlow: View {
+    let options: [PaymentChipOption]
+    let selected: ManualAccountSelection
+    let choose: (ManualAccountSelection) -> Void
+
+    var body: some View {
+        ChipLayout(spacing: 8) {
+            ForEach(options) { option in
+                let isSelected = option.selection == selected
+                Button { choose(option.selection) } label: {
+                    Text(option.title)
+                        .font(.body)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
+                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                        .background(isSelected ? Color.accentColor : Color(.secondarySystemGroupedBackground),
+                                    in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.label)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// Minimal flow layout: places subviews left to right, wrapping lines.
+private struct ChipLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0, maxX: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > width {
+                x = 0; y += lineHeight + spacing; lineHeight = 0
+            }
+            x += size.width + spacing
+            maxX = max(maxX, x - spacing)
+            lineHeight = max(lineHeight, size.height)
+        }
+        return CGSize(width: proposal.width ?? maxX, height: y + lineHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, lineHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                x = bounds.minX; y += lineHeight + spacing; lineHeight = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            lineHeight = max(lineHeight, size.height)
+        }
     }
 }

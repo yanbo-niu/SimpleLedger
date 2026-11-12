@@ -58,8 +58,10 @@ final class FinancialUITests: XCTestCase {
         app.launch()
 
         openRecord(app, description: "RMB lunch")
-        let picker = app.buttons["manualAccount"]
-        XCTAssertTrue(picker.label.contains("人民币支付") || (picker.value as? String) == "人民币支付")
+        let rmbChip = app.buttons["人民币支付"].firstMatch
+        for _ in 0..<3 where !rmbChip.isHittable { app.swipeUp() }
+        XCTAssertTrue(rmbChip.isSelected)
+        app.swipeDown()
         XCTAssertEqual(app.textFields["manualAmount"].value as? String, "8.00")
         choosePayment(app, "Daily bank · 银行卡")
         saveEdit(app)
@@ -75,12 +77,12 @@ final class FinancialUITests: XCTestCase {
         app.terminate()
         app.launch()
         assertBalances(app, values: ["Daily bank": "112.50"])
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         let expense = record(app, description: "RMB lunch")
         XCTAssertTrue(expense.waitForExistence(timeout: 5))
-        XCTAssertTrue(expense.label.contains("-S$8.00"))
+        XCTAssertTrue(expense.label.contains("−8.00"))
         XCTAssertTrue(expense.label.contains("未指定账户"))
-        XCTAssertTrue(record(app, description: "Approved income").label.contains("+S$12.50"))
+        XCTAssertTrue(record(app, description: "Approved income").label.contains("+12.50"))
     }
 
     @MainActor
@@ -150,12 +152,7 @@ final class FinancialUITests: XCTestCase {
     @MainActor
     private func choosePayment(_ app: XCUIApplication, _ label: String) {
         dismissKeyboard(app)
-        let picker = app.buttons["manualAccount"]
-        if !picker.isHittable { app.swipeUp() }
-        picker.tap()
-        let option = app.buttons[label].firstMatch
-        XCTAssertTrue(option.waitForExistence(timeout: 3))
-        option.tap()
+        app.chooseManualPayment(label)
     }
 
     @MainActor
@@ -166,18 +163,17 @@ final class FinancialUITests: XCTestCase {
 
     @MainActor
     private func openRecord(_ app: XCUIApplication, description: String) {
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         let row = record(app, description: description)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
-        XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 3))
+        app.openTransactionEditor(row)
     }
 
     @MainActor
     private func saveEdit(_ app: XCUIApplication) {
         dismissKeyboard(app)
         app.buttons["manualSave"].tap()
-        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        app.returnToLedger()
         goHome(app)
     }
 
@@ -202,7 +198,11 @@ final class FinancialUITests: XCTestCase {
         let current = value == field.placeholderValue && field.identifier != "accountInitialBalance" ? "" : value
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
-        if !current.isEmpty {
+        if !current.isEmpty && field.identifier == "manualAmount" {
+            // The large centred amount: put the caret at the end and delete.
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
+        } else if !current.isEmpty {
             // Native selection resolves the field after keyboard-driven scroll.
             // A second edge-coordinate tap can use its old frame and lose focus.
             field.press(forDuration: 1.0)

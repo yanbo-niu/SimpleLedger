@@ -18,7 +18,7 @@ final class SpecialFinancialUITests: XCTestCase {
         let outgoing = app.switches.matching(identifier: "movementNegative0").firstMatch
         reveal(app, element: outgoing)
         XCTAssertEqual(outgoing.value as? String, "0")
-        outgoing.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        flip(outgoing)
         XCTAssertEqual(app.textFields["movementAmount0"].value as? String, "-12.00")
         saveNew(app)
         assertBalances(app, values: ["Bank A": "88.00"])
@@ -29,22 +29,26 @@ final class SpecialFinancialUITests: XCTestCase {
         assertBalances(app, values: ["Bank A": "188.00"])
 
         openAccounts(app)
-        let adjustmentHelp = app.staticTexts["账户行左滑可记录余额调整，不计个人收入或支出。"]
-        XCTAssertTrue(adjustmentHelp.exists && adjustmentHelp.isHittable)
+        let adjustmentHelp = app.staticTexts["accountFooterHelp"]
+        XCTAssertTrue(adjustmentHelp.exists && adjustmentHelp.label.contains("左滑账户可记录余额调整"))
         let row = account(app, name: "Bank A")
         row.swipeLeft()
         let adjust = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "accountAdjust-")).firstMatch
         XCTAssertTrue(adjust.waitForExistence(timeout: 3))
         adjust.tap()
-        XCTAssertTrue(app.buttons["manualSave"].waitForExistence(timeout: 3))
-        replace(app, field: app.textFields["manualDescription"], with: "Counted balance adjustment")
-        // This entry must already target Bank A, without changing its opening balance.
-        let chosenAccount = app.buttons.matching(identifier: "movementAccount0").firstMatch
-        reveal(app, element: chosenAccount)
-        XCTAssertTrue(chosenAccount.label.contains("Bank A") || (chosenAccount.value as? String)?.contains("Bank A") == true)
-        replace(app, field: app.textFields["movementAmount0"], with: "5.00")
+        // The user enters the counted balance; the app records the difference for Bank A.
+        XCTAssertTrue(app.buttons["adjustSave"].waitForExistence(timeout: 3))
+        let current = app.descendants(matching: .any)["adjustCurrentBalance"]
+        XCTAssertTrue(current.label.contains("188.00") || (current.value as? String)?.contains("188.00") == true)
+        XCTAssertFalse(app.buttons["adjustSave"].isEnabled)
+        replace(app, field: app.textFields["adjustActualBalance"], with: "188.00")
         dismissKeyboard(app)
-        app.buttons["manualSave"].tap()
+        XCTAssertFalse(app.buttons["adjustSave"].isEnabled, "No change needs no adjustment.")
+        replace(app, field: app.textFields["adjustActualBalance"], with: "193.00")
+        dismissKeyboard(app)
+        let difference = app.descendants(matching: .any)["adjustDifference"]
+        XCTAssertTrue(difference.label.contains("+5.00") || (difference.value as? String)?.contains("+5.00") == true)
+        app.buttons["adjustSave"].tap()
         XCTAssertTrue(app.navigationBars["账户"].waitForExistence(timeout: 5))
         XCTAssertTrue(account(app, name: "Bank A").label.contains("上次同步余额（"))
         XCTAssertTrue(account(app, name: "Bank A").label.contains("当前余额（截至今天）SGD 193.00"))
@@ -53,13 +57,13 @@ final class SpecialFinancialUITests: XCTestCase {
         app.terminate()
         app.launch()
         assertBalances(app, values: ["Bank A": "193.00"])
-        app.navigationBars.buttons["账本"].tap()
-        for name in ["Pay for friend", "Receive SGD give RMB", "Counted balance adjustment"] {
+        app.openLedger()
+        for name in ["Pay for friend", "Receive SGD give RMB", "Bank A余额调整"] {
             let saved = record(app, description: name)
             XCTAssertTrue(saved.waitForExistence(timeout: 5))
-            XCTAssertTrue(saved.label.contains("S$0.00"), saved.label)
-            XCTAssertFalse(saved.label.contains("-S$0.00"), saved.label)
-            XCTAssertFalse(saved.label.contains("+S$0.00"), saved.label)
+            XCTAssertTrue(saved.label.contains("0.00"), saved.label)
+            XCTAssertFalse(saved.label.contains("−0.00"), saved.label)
+            XCTAssertFalse(saved.label.contains("+0.00"), saved.label)
             XCTAssertFalse(saved.label.contains("正餐"), saved.label)
         }
     }
@@ -119,13 +123,10 @@ final class SpecialFinancialUITests: XCTestCase {
         openManual(app)
         replace(app, field: app.textFields["manualAmount"], with: "10.00")
         replace(app, field: app.textFields["manualDescription"], with: "Shared lunch")
-        choose(app, picker: "manualAccount", option: "Bank A · 银行卡")
-        let disclosure = app.buttons["账户变化"].firstMatch
-        reveal(app, element: disclosure)
-        disclosure.tap()
+        app.chooseManualPayment("Bank A · 银行卡")
         let independent = app.switches.matching(identifier: "customMovements").firstMatch
         reveal(app, element: independent)
-        independent.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        flip(independent)
         replace(app, field: app.textFields["movementAmount0"], with: "-20.00")
         saveNew(app)
         assertBalances(app, values: ["Bank A": "80.00"])
@@ -139,22 +140,22 @@ final class SpecialFinancialUITests: XCTestCase {
         let delta = app.textFields["movementAmount0"]
         reveal(app, element: delta)
         XCTAssertEqual(delta.value as? String, "-20.00")
-        choose(app, picker: "manualAccount", option: "人民币支付", scrollUpFirst: true)
+        app.chooseManualPayment("人民币支付")
         saveEdit(app)
         assertBalances(app, values: ["Bank A": "100.00"])
 
         openRecord(app, description: "Shared lunch")
         XCTAssertEqual(app.textFields["manualAmount"].value as? String, "15.00")
-        choose(app, picker: "manualAccount", option: "Bank A · 银行卡")
+        app.chooseManualPayment("Bank A · 银行卡")
         saveEdit(app)
         assertBalances(app, values: ["Bank A": "85.00"])
         app.terminate()
         app.launch()
         assertBalances(app, values: ["Bank A": "85.00"])
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         let saved = record(app, description: "Shared lunch")
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        XCTAssertTrue(saved.label.contains("-S$15.00"), saved.label)
+        XCTAssertTrue(saved.label.contains("−15.00"), saved.label)
     }
 
     @MainActor
@@ -248,11 +249,10 @@ final class SpecialFinancialUITests: XCTestCase {
 
     @MainActor
     private func openRecord(_ app: XCUIApplication, description: String) {
-        app.navigationBars.buttons["账本"].tap()
+        app.openLedger()
         let row = record(app, description: description)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
-        XCTAssertTrue(app.buttons["manualSave"].waitForExistence(timeout: 3))
+        app.openTransactionEditor(row)
     }
 
     @MainActor
@@ -266,7 +266,7 @@ final class SpecialFinancialUITests: XCTestCase {
     private func saveEdit(_ app: XCUIApplication) {
         dismissKeyboard(app)
         app.buttons["manualSave"].tap()
-        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        app.returnToLedger()
         goHome(app)
     }
 
@@ -274,6 +274,18 @@ final class SpecialFinancialUITests: XCTestCase {
     private func dismissKeyboard(_ app: XCUIApplication) {
         let done = app.buttons["完成"]
         if done.exists && done.isHittable { done.tap() }
+    }
+
+    /// Taps the switch control itself and retries once if the value did not change.
+    @MainActor
+    private func flip(_ element: XCUIElement) {
+        let control = element.switches.firstMatch.exists ? element.switches.firstMatch : element
+        let before = control.value as? String
+        control.tap()
+        // Turning a toggle on can insert rows above it and move it off screen;
+        // only retry when it is still visible with an unchanged value.
+        sleepBriefly()
+        if control.exists, (control.value as? String) == before { control.tap() }
     }
 
     @MainActor
@@ -300,7 +312,11 @@ final class SpecialFinancialUITests: XCTestCase {
         let current = value == field.placeholderValue && !containsOpeningBalance ? "" : value
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
-        if !current.isEmpty {
+        if !current.isEmpty && field.identifier == "manualAmount" {
+            // The large centred amount: put the caret at the end and delete.
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
+        } else if !current.isEmpty {
             // The element interaction resolves keyboard-driven scrolling before
             // using coordinates; a coordinate created immediately after tap can
             // retain the pre-keyboard frame and hit the keyboard's Done button.
