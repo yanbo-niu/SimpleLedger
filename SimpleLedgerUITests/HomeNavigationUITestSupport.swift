@@ -17,6 +17,23 @@ extension XCUIApplication {
         }
         XCTAssertTrue(button.isHittable, file: file, line: line)
         button.tap()
+        // A tap right after launch can land while the startup view is swapped in.
+        if !navigationBars["历史记录"].waitForExistence(timeout: 3), button.exists, button.isHittable {
+            button.tap()
+        }
         XCTAssertTrue(navigationBars["历史记录"].waitForExistence(timeout: 5), file: file, line: line)
+    }
+
+    /// Single-record AI transcription is a trailing swipe action on the card.
+    @MainActor
+    func swipeTranscribeFirst(file: StaticString = #filePath, line: UInt = #line) {
+        let row = descendants(matching: .any).matching(identifier: "rawEntryHistoryRow").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), file: file, line: line)
+        let button = buttons["rawEntryTranscribeSingle"].firstMatch
+        for _ in 0..<3 where !button.exists {
+            row.swipeLeft()
+        }
+        XCTAssertTrue(button.waitForExistence(timeout: 3), file: file, line: line)
+        button.tap()
     }
 }

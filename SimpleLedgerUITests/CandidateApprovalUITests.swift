@@ -107,7 +107,7 @@ final class CandidateApprovalUITests: XCTestCase {
         goHome(app)
         openHistory(app)
         selectFilter("待确认", in: app)
-        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 0 条记录")
+        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 0 条")
         selectFilter("已入账", in: app)
         XCTAssertTrue(historyRow(memo, in: app).label.contains("已批准入账"))
         XCTAssertFalse(app.buttons["rawEntryTranscribeSingle"].exists)
@@ -249,7 +249,7 @@ final class CandidateApprovalUITests: XCTestCase {
         app.buttons["rawEntrySave"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["rawEntrySaveSuccess"].waitForExistence(timeout: 3))
         openHistory(app)
-        app.buttons["rawEntryTranscribeSingle"].firstMatch.tap()
+        app.swipeTranscribeFirst()
         let progress = app.descendants(matching: .any).matching(identifier: "rawEntryTranscriptionProgress").firstMatch
         XCTAssertTrue(progress.waitForNonExistence(timeout: 10))
         let filter = app.segmentedControls["rawEntryHistoryFilter"]

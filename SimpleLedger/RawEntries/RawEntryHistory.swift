@@ -26,6 +26,8 @@ struct RawEntryHistoryRecord: Identifiable {
     var hasValidCompletionReceipt = false
     var completedWithoutPosting = false
     var hasIncompleteCandidateReferences = false
+    /// Presentation only: how many formal transactions the receipt posted.
+    var postedTransactionCount = 0
 
     var filter: RawEntryHistoryFilter {
         if hasValidCompletionReceipt { return .approved }
@@ -81,7 +83,8 @@ enum RawEntryHistoryReader {
                 completedWithoutPosting: completed && group?.stateRaw == "completedWithoutPosting",
                 hasIncompleteCandidateReferences: (candidatesBySource[entry.id] ?? []).contains {
                     $0.groupID != group?.id
-                }
+                },
+                postedTransactionCount: completed ? (group?.postedTransactionIDs?.count ?? 0) : 0
             )
         }
     }
@@ -110,6 +113,28 @@ enum RawEntryHistoryPresentation {
 
     static func timestampText(_ date: Date) -> String {
         timestampFormatter.string(from: date)
+    }
+
+    /// Short card text in Singapore time ("今天 18:20", "11月10日 21:47").
+    /// The exact millisecond timestamp stays available as the accessibility value.
+    static func friendlyTimeText(_ date: Date, now: Date = .now) -> String {
+        let calendar = LedgerTransaction.transactionCalendar
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_Hans_SG")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        if calendar.isDate(date, inSameDayAs: now) {
+            formatter.dateFormat = "HH:mm"
+            return "今天 " + formatter.string(from: date)
+        }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(date, inSameDayAs: yesterday) {
+            formatter.dateFormat = "HH:mm"
+            return "昨天 " + formatter.string(from: date)
+        }
+        formatter.dateFormat = calendar.isDate(date, equalTo: now, toGranularity: .year)
+            ? "M月d日 HH:mm" : "yyyy年M月d日 HH:mm"
+        return formatter.string(from: date)
     }
 
     static func statusText(_ status: RawEntryStatus) -> String {

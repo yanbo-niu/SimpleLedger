@@ -57,7 +57,10 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertTrue(originalLabels.allSatisfy { $0.contains(memo) && $0.contains("未转录") })
         // Stage 22 exposes an explicit action; saving alone still leaves both
         // originals untranscribed and creates no pending or formal transaction.
-        XCTAssertEqual(app.buttons.matching(identifier: "rawEntryTranscribeSingle").count, 2)
+        historyRows.firstMatch.swipeLeft()
+        XCTAssertTrue(app.buttons["rawEntryTranscribeSingle"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["rawEntrySwipeDelete"].exists)
+        historyRows.element(boundBy: 1).tap()
         filter.buttons["待确认"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: memo).count, 0)
         filter.buttons["未转录"].tap()
@@ -350,7 +353,7 @@ final class SimpleLedgerUITests: XCTestCase {
         add(shot)
 
         app.tapHomeHistory()
-        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 3 条记录")
+        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 3 条")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
 
@@ -368,7 +371,7 @@ final class SimpleLedgerUITests: XCTestCase {
         let delete = app.buttons["rawEntryDelete"]
         let count = app.staticTexts["rawEntrySelectionCount"]
         let total = app.staticTexts["rawEntryHistoryCount"]
-        XCTAssertEqual(total.label, "共 3 条记录")
+        XCTAssertEqual(total.label, "共 3 条")
         app.buttons["rawEntrySelect"].tap()
         XCTAssertEqual(count.label, "已选 0 / 共 3 条")
         XCTAssertFalse(delete.isEnabled)
@@ -404,14 +407,14 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["rawEntrySelect"].waitForExistence(timeout: 3))
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 已转录").count, 1)
         XCTAssertTrue(rawEntryRows(app, containing: "Stage11 已转录 C").firstMatch.exists)
-        XCTAssertEqual(total.label, "共 1 条记录")
+        XCTAssertEqual(total.label, "共 1 条")
 
         // Deleting the final selected original produces the normal empty state.
         app.buttons["rawEntrySelect"].tap()
         rawEntryRows(app, containing: "Stage11 已转录 C").firstMatch.tap()
         confirmRawEntryDeletion(app, count: 1)
         XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 3))
-        XCTAssertEqual(total.label, "共 0 条记录")
+        XCTAssertEqual(total.label, "共 0 条")
         filter.buttons["未转录"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
         app.buttons["rawEntrySelect"].tap()

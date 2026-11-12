@@ -31,10 +31,11 @@ final class Stage29AccessibilityUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains(memo))
         XCTAssertTrue(row.label.contains("未转录"))
-        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 1 条记录")
+        XCTAssertEqual(app.staticTexts["rawEntryHistoryCount"].label, "共 1 条")
         let originalLabel = row.label
         assertHorizontalBounds(row, in: app)
         capture("Stage29 long Chinese history", app)
+        row.swipeLeft()
         tapVisible(app.buttons["rawEntryTranscribeSingle"].firstMatch, in: app, performTap: false)
         capture("Stage29 long Chinese history end", app)
 
@@ -114,7 +115,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         XCTAssertTrue(row.label.contains(memo))
         assertHorizontalBounds(row, in: app)
         capture("Stage29 maximum accessibility text history", app)
-        tapVisible(app.buttons["rawEntryTranscribeSingle"].firstMatch, in: app)
+        app.swipeTranscribeFirst()
         let filter = app.segmentedControls["rawEntryHistoryFilter"]
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: filter)
         waitForExpectations(timeout: 10)

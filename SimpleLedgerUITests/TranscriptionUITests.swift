@@ -13,7 +13,7 @@ final class TranscriptionUITests: XCTestCase {
         openHistory(app)
         let original = row(memo, in: app)
         XCTAssertTrue(original.waitForExistence(timeout: 5))
-        let timestamp = sourceTimestamp(from: original.label)
+        let timestamp = sourceTimestamp(from: original.value as? String ?? "")
         XCTAssertFalse(timestamp.isEmpty)
 
         // Browsing and relaunching do not invoke the injected successful parser.
@@ -23,12 +23,12 @@ final class TranscriptionUITests: XCTestCase {
         app.launch()
         openHistory(app)
         XCTAssertTrue(row(memo, in: app).label.contains("未转录"))
-        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
-        app.buttons["rawEntryTranscribeSingle"].firstMatch.tap()
+        XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
+        app.swipeTranscribeFirst()
         waitForTranscription(in: app)
         selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
-        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
+        XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         openCandidates(in: app)
         assertDetailTimestamp(timestamp, in: app)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -42,7 +42,7 @@ final class TranscriptionUITests: XCTestCase {
         openHistory(app)
         selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
-        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
+        XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         XCTAssertFalse(app.buttons["rawEntryTranscribeSingle"].exists)
         app.buttons["rawEntrySelect"].tap()
         row(memo, in: app).tap()
@@ -123,8 +123,8 @@ final class TranscriptionUITests: XCTestCase {
         let memo = "Stage22 中断恢复 今天午饭5.8，饮料2元。"
         saveMemo(memo, in: app)
         openHistory(app)
-        let timestamp = sourceTimestamp(from: row(memo, in: app).label)
-        app.buttons["rawEntryTranscribeSingle"].firstMatch.tap()
+        let timestamp = sourceTimestamp(from: row(memo, in: app).value as? String ?? "")
+        app.swipeTranscribeFirst()
         let progress = app.descendants(matching: .any).matching(identifier: "rawEntryTranscriptionProgress").firstMatch
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
         app.terminate()
@@ -133,17 +133,17 @@ final class TranscriptionUITests: XCTestCase {
         openHistory(app)
         let recovered = row(memo, in: app)
         XCTAssertTrue(recovered.waitForExistence(timeout: 5))
-        XCTAssertTrue(recovered.label.contains(timestamp))
+        XCTAssertTrue((recovered.value as? String ?? "").contains(timestamp))
         XCTAssertTrue(recovered.label.contains("转录失败"))
         XCTAssertFalse(progress.exists)
         selectFilter("待确认", in: app)
         assertRecordCount(0, in: app)
         selectFilter("未转录", in: app)
-        app.buttons["rawEntryTranscribeSingle"].firstMatch.tap()
+        app.swipeTranscribeFirst()
         waitForTranscription(in: app)
         selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
-        XCTAssertTrue(row(memo, in: app).label.contains(timestamp))
+        XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         openCandidates(in: app)
         assertTwoCandidates(in: app)
     }
@@ -195,7 +195,7 @@ final class TranscriptionUITests: XCTestCase {
     @MainActor
     private func assertRecordCount(_ count: Int, in app: XCUIApplication) {
         let text = app.staticTexts["rawEntryHistoryCount"]
-        let expected = NSPredicate(format: "label == %@", "共 \(count) 条记录")
+        let expected = NSPredicate(format: "label == %@", "共 \(count) 条")
         expectation(for: expected, evaluatedWith: text)
         waitForExpectations(timeout: 5)
     }
