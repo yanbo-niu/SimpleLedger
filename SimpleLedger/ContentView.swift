@@ -22,6 +22,7 @@ struct ContentView: View {
                                     .labelStyle(.iconOnly)
                                     .frame(minWidth: 44, minHeight: 44)
                             }
+                            .tint(.primary)
                             .accessibilityLabel(destination.rawValue)
                         }
                     }

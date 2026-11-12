@@ -58,7 +58,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
     func testLargestAccessibilityTextKeepsCoreControlsReachable() throws {
         let app = isolatedApp()
         app.launch()
-        let heading = app.staticTexts["今天想记什么？"]
+        let heading = app.staticTexts["homeTitle"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10))
         let regularHeight = heading.frame.height
         XCTAssertGreaterThan(regularHeight, 0)

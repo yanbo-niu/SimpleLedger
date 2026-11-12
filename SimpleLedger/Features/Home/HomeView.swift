@@ -13,6 +13,7 @@ struct HomeView: View {
     /// Read-only counts matching the history page's "未转录"/"待确认" sections; nil when unavailable.
     @State private var untranscribedCount: Int?
     @State private var pendingCount: Int?
+    @State private var yesterday: HomeYesterdaySummary?
     @FocusState private var isInputFocused: Bool
 
     /// Room kept below the content so the floating button never covers the history bar.
@@ -23,107 +24,87 @@ struct HomeView: View {
     private var floatsManualEntry: Bool { !dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("今天想记什么？")
-                            .font(.title2.bold())
-                        Text("用一句话，记下日常收支。")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("简记")
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("homeTitle")
+                        Text(Self.todayText(.now))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-
-                    TextField(
-                        "例如：今天中午吃蛋包饭花了5块8",
-                        text: $recorder.input,
-                        axis: .vertical
-                    )
-                    .lineLimit(6...10)
-                    .textFieldStyle(.plain)
-                    .padding(20)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 20)
-                            .strokeBorder(.quaternary, lineWidth: 1)
-                    }
-                    .focused($isInputFocused)
-                    .accessibilityLabel("记录内容")
-                    .accessibilityIdentifier("transactionInput")
-
-                    VStack(spacing: 12) {
-                        Button {
-                            isInputFocused = false
-                            hasSavedTransaction = false
-                            do {
-                                _ = try recorder.save(in: modelContext.container)
-                            } catch {
-                                saveErrorMessage = error.localizedDescription
-                                showsSaveError = true
-                            }
-                            refreshUntranscribedCount()
-                        } label: {
-                            Text("保存记录")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .disabled(!recorder.canSave)
-                        .accessibilityIdentifier("rawEntrySave")
-
-                        Text("仅保存原文，不会自动入账。离线也可记录。")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-
-                        if recorder.hasSavedEntry {
-                            Label("原文已保存到本机，尚未入账。", systemImage: "checkmark.circle")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("rawEntrySaveSuccess")
-                        }
-                    }
-
-                    if !floatsManualEntry {
-                        HStack {
-                            Spacer()
-                            manualEntryButton
-                        }
-                    }
-
-                    if hasSavedTransaction {
-                        Label("已保存到本机。", systemImage: "checkmark.circle")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("manualSaveSuccess")
-                    }
-                }
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity,
-                       minHeight: max(0, geometry.size.height - 48 - floatingButtonClearance))
-                .padding(24)
-                .padding(.bottom, floatingButtonClearance)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            // Pinned right below the navigation toolbar, outside the toolbar capsule.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                HStack {
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 8)
                     historyButton
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 4)
+
+                inputCard
+
+                Button {
+                    isInputFocused = false
+                    hasSavedTransaction = false
+                    do {
+                        _ = try recorder.save(in: modelContext.container)
+                    } catch {
+                        saveErrorMessage = error.localizedDescription
+                        showsSaveError = true
+                    }
+                    refreshUntranscribedCount()
+                } label: {
+                    Text("保存记录").primaryLabelFrame()
+                }
+                .primaryActionStyle()
+                .disabled(!recorder.canSave)
+                .accessibilityIdentifier("rawEntrySave")
+
+                if recorder.hasSavedEntry {
+                    Label("原文已保存到本机，尚未入账。", systemImage: "checkmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .accessibilityIdentifier("rawEntrySaveSuccess")
+                }
+
+                yesterdayRow
+
+                if !floatsManualEntry {
+                    HStack {
+                        Spacer()
+                        manualEntryButton
+                    }
+                }
+
+                if hasSavedTransaction {
+                    Label("已保存到本机。", systemImage: "checkmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .accessibilityIdentifier("manualSaveSuccess")
+                }
             }
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 24 + floatingButtonClearance)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color(.systemGroupedBackground))
+        .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottomTrailing) {
             if floatsManualEntry && !isInputFocused {
                 manualEntryButton
-                    .padding(.trailing, 24)
-                    .padding(.bottom, 16)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 8)
             }
         }
+        // The large title lives in the content next to the history capsule;
+        // the bar keeps the "简记" title for navigation and accessibility.
         .toolbar {
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("完成") {
@@ -136,7 +117,7 @@ struct HomeView: View {
         } message: {
             Text(saveErrorMessage)
         }
-        .sheet(isPresented: $showsManualEntry) {
+        .sheet(isPresented: $showsManualEntry, onDismiss: refreshUntranscribedCount) {
             ManualTransactionView {
                 hasSavedTransaction = true
             }
@@ -145,6 +126,80 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshUntranscribedCount() }
         }
+    }
+
+    private var inputCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TextField(
+                "例如：今天中午吃蛋包饭花了5块8",
+                text: $recorder.input,
+                axis: .vertical
+            )
+            .font(.title3)
+            .lineLimit(8...14)
+            .textFieldStyle(.plain)
+            .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 120 : 260,
+                   alignment: .topLeading)
+            .contentShape(Rectangle())
+            .onTapGesture { isInputFocused = true }
+            .focused($isInputFocused)
+            .accessibilityLabel("记录内容")
+            .accessibilityIdentifier("transactionInput")
+
+            HStack {
+                Text("只保存在本机 · 不调用 AI")
+                Spacer()
+                Text("\(recorder.input.count) 字").monospacedDigit()
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+        }
+        .padding(20)
+        .cardBackground(radius: 28)
+    }
+
+    /// Read-only, from the same report as the notification and the yesterday
+    /// page. Unfinished work never shows a partial amount.
+    @ViewBuilder
+    private var yesterdayRow: some View {
+        if let yesterday {
+            NavigationLink(value: yesterday.destination) {
+                HStack(spacing: 12) {
+                    Image(systemName: "calendar")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.tint)
+                        .frame(width: 32, height: 32)
+                        .background(Color.accentColor.opacity(0.12),
+                                    in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    Text(yesterday.title)
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 8)
+                    if let amount = yesterday.amount {
+                        Text(amount).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(minHeight: 56)
+                .cardBackground(radius: 28)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("homeYesterdayRow")
+        }
+    }
+
+    private static func todayText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = LedgerTransaction.transactionCalendar
+        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
+        formatter.locale = Locale(identifier: "zh_Hans_SG")
+        formatter.dateFormat = "M月d日 EEEE"
+        return formatter.string(from: date)
     }
 
     /// Untranscribed plus pending-confirmation entries, shown as a small badge.
@@ -162,25 +217,26 @@ struct HomeView: View {
 
     private var historyButton: some View {
         NavigationLink(value: AppDestination.history) {
-            Label("历史记录", systemImage: AppDestination.history.systemImage)
-                .font(.subheadline.weight(.medium))
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .controlSize(.small)
-        .overlay(alignment: .topTrailing) {
-            if outstandingCount > 0 {
-                Text(outstandingCount > 99 ? "99+" : "\(outstandingCount)")
-                    .font(.caption2.weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 5)
-                    .frame(minWidth: 18, minHeight: 18)
-                    .background(Color.red, in: Capsule())
-                    .offset(x: 6, y: -6)
-                    .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                Label("历史记录", systemImage: "clock")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+                if outstandingCount > 0 {
+                    Text(outstandingCount > 99 ? "99+" : "\(outstandingCount)")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .frame(minWidth: 24, minHeight: 24)
+                        .background(Color.red, in: Capsule())
+                        .accessibilityHidden(true)
+                }
             }
+            .frame(minHeight: 32)
         }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .tint(.primary)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("历史记录")
@@ -194,13 +250,14 @@ struct HomeView: View {
             hasSavedTransaction = false
             showsManualEntry = true
         } label: {
-            Image(systemName: "square.and.pencil")
-                .font(.title2.weight(.semibold))
-                .frame(width: 56, height: 56)
+            Image(systemName: "plus")
+                .font(.title2.weight(.medium))
+                .foregroundStyle(.tint)
+                .frame(width: 44, height: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glass)
         .buttonBorderShape(.circle)
-        .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+        .controlSize(.large)
         .accessibilityLabel("手动记账")
         .accessibilityIdentifier("homeManualEntryButton")
     }
@@ -214,6 +271,34 @@ struct HomeView: View {
         } catch {
             untranscribedCount = nil
             pendingCount = nil
+        }
+        yesterday = (try? DailySpendingReportReader.load(in: modelContext.container, relativeTo: .now))
+            .map(HomeYesterdaySummary.init)
+    }
+}
+
+/// Display text for the home "昨天" row, derived from a fresh dated report.
+struct HomeYesterdaySummary: Equatable {
+    let title: String
+    let amount: String?
+    let destination: AppDestination
+
+    init(_ report: DailySpendingReport) {
+        switch report.state {
+        case .unfinished(let work):
+            let sources = work.sourceIDs.union(work.undatedSourceIDs).count
+            let count = sources > 0 ? sources : work.candidateIDs.union(work.undatedCandidateIDs).count
+            title = "昨天还有 \(count) 条没处理"
+            amount = nil
+            destination = .history
+        case .needsReview(let count):
+            title = "昨天有 \(count) 笔账需要核对"
+            amount = nil
+            destination = .ledger
+        case .complete(let count, let cents):
+            title = count == 0 ? "昨天没有支出" : "昨天 \(count) 笔支出"
+            amount = "S$" + SGDAmount.grouped(cents)
+            destination = .ledger
         }
     }
 }
