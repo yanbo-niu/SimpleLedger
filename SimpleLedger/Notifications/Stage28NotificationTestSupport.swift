@@ -68,6 +68,8 @@ final class TestDailyNotificationCenter: DailyNotificationCenter {
     }
     func deliveredIDs() async -> Set<String> { [] }
     func remove(ids: [String]) async { for id in ids { requests[id] = nil } }
-    func add(_ reservation: DailyNotificationReservation) async throws { requests[reservation.id] = reservation }
+    func add(_ reservation: DailyNotificationReservation, content: DailyNotificationContent) async throws {
+        requests[reservation.id] = reservation
+    }
 }
 #endif

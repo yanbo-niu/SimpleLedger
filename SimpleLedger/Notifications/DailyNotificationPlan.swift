@@ -42,14 +42,26 @@ struct DailyNotificationState: Codable, Equatable {
 struct DailyNotificationPending: Equatable {
     let id: String
     let fireDate: Date?
+    /// The identifier/trigger shape is correct. Content is compared separately,
+    /// so a request with outdated text is replaced instead of blocking its day.
     let isCurrentGenericRequest: Bool
+    var content: DailyNotificationContent? = nil
+}
+
+/// Title and body of one daily notification, built for the day before it fires.
+struct DailyNotificationContent: Equatable {
+    let title: String
+    let body: String
+    static let generic = DailyNotificationContent(title: DailyNotificationPlan.title,
+                                                  body: DailyNotificationPlan.body)
 }
 
 struct DailyNotificationPlan {
     static let prefix = "simpleledger.daily."
     static let horizon = 60
-    static let title = "查看昨日记录与支出"
-    static let body = "打开简记查看昨日支出；未完成记录请转录或确认。金额与处理状态将在打开后重新计算。"
+    static let title = "昨天的账"
+    /// Fallback used only when yesterday's records cannot be read.
+    static let body = "打开简记看看昨天的收支和待处理记录吧。"
     let state: DailyNotificationState
     let requests: [DailyNotificationReservation]
     let removeIDs: [String]

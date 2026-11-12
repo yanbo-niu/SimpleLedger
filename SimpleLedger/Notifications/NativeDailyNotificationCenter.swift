@@ -31,11 +31,9 @@ final class NativeDailyNotificationCenter: DailyNotificationCenter {
                 && components?.calendar?.identifier == .gregorian
                 && trigger?.repeats == false
                 && trigger?.dateComponents.timeZone?.identifier == "Asia/Singapore"
-                && request.content.title == DailyNotificationPlan.title
-                && request.content.body == DailyNotificationPlan.body
-                && request.content.userInfo["dailyFormat"] as? Int == 1
             return DailyNotificationPending(id: request.identifier, fireDate: fire,
-                                            isCurrentGenericRequest: correct)
+                isCurrentGenericRequest: correct,
+                content: DailyNotificationContent(title: request.content.title, body: request.content.body))
         }
     }
     func deliveredIDs() async -> Set<String> {
@@ -47,12 +45,13 @@ final class NativeDailyNotificationCenter: DailyNotificationCenter {
         // Order the subsequent additions after the notification center query.
         _ = await center.pendingNotificationRequests()
     }
-    static func request(_ reservation: DailyNotificationReservation) -> UNNotificationRequest {
+    static func request(_ reservation: DailyNotificationReservation,
+                        content text: DailyNotificationContent = .generic) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = DailyNotificationPlan.title
-        content.body = DailyNotificationPlan.body
+        content.title = text.title
+        content.body = text.body
         content.sound = .default
-        content.userInfo = ["dailyFormat": 1]
+        content.userInfo = ["dailyFormat": 2]
         var components = LedgerTransaction.transactionCalendar.dateComponents(
             [.year, .month, .day, .hour, .minute, .second], from: reservation.fireDate)
         components.calendar = LedgerTransaction.transactionCalendar
@@ -60,8 +59,9 @@ final class NativeDailyNotificationCenter: DailyNotificationCenter {
         return UNNotificationRequest(identifier: reservation.id, content: content,
             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
     }
-    func add(_ reservation: DailyNotificationReservation) async throws {
+    /// Adding with an existing identifier replaces that pending request in place.
+    func add(_ reservation: DailyNotificationReservation, content: DailyNotificationContent) async throws {
         guard reservation.fireDate > Date.now else { throw DailyNotificationError.missedTime }
-        try await center.add(Self.request(reservation))
+        try await center.add(Self.request(reservation, content: content))
     }
 }

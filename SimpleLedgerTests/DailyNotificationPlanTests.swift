@@ -243,11 +243,11 @@ struct DailyNotificationPlanTests {
         #expect(repeated.requests.first?.id == "simpleledger.daily.2026-11-08")
     }
 
+    /// Fallback text, used only when yesterday's records cannot be read.
     @Test func genericContentHasNoCachedAmountsCountsOrSpecificHistoricalDate() {
         let content = DailyNotificationPlan.title + DailyNotificationPlan.body
-        #expect(content.contains("昨日"))
-        #expect(content.contains("未完成记录请转录或确认"))
-        #expect(content.contains("打开后重新计算"))
+        #expect(DailyNotificationPlan.title == "昨天的账")
+        #expect(content.contains("待处理记录"))
         #expect(!content.contains("SGD"))
         #expect(!content.contains("S$"))
         #expect(!content.unicodeScalars.contains { CharacterSet.decimalDigits.contains($0) })

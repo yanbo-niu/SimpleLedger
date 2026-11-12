@@ -65,12 +65,23 @@ struct SimpleLedgerApp: App {
                 .environment(notifications)
                 .task {
                     BalanceSyncStore().refresh()
+                    let container = sharedModelContainer
+                    notifications.contentProvider = { fireDate in
+                        DailyNotificationContentBuilder.make(in: container, fireDate: fireDate)
+                    }
                     await notifications.refresh()
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         BalanceSyncStore().refresh()
                         Task { await notifications.refresh() }
+                    } else if phase == .background {
+                        // Rebuild pending texts with the latest records before suspension.
+                        let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
+                        Task {
+                            await notifications.refresh()
+                            UIApplication.shared.endBackgroundTask(task)
+                        }
                     }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in

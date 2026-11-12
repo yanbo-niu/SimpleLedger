@@ -63,7 +63,7 @@ struct DailyNotificationSchedulerTests {
             for id in ids { pendingValues.removeValue(forKey: id) }
             await onRemove?()
         }
-        func add(_ reservation: DailyNotificationReservation) async throws {
+        func add(_ reservation: DailyNotificationReservation, content: DailyNotificationContent) async throws {
             added.append(reservation)
             pendingValues[reservation.id] = DailyNotificationPending(id: reservation.id,
                 fireDate: reservation.fireDate, isCurrentGenericRequest: true)
@@ -538,12 +538,13 @@ struct DailyNotificationSchedulerTests {
         #expect(components.year == 2027 && components.month == 1 && components.day == 1)
         #expect(components.hour == 8 && components.minute == 0 && components.second == 0)
         #expect(request.identifier == reservation.id)
-        #expect(request.content.title == "查看昨日记录与支出")
-        #expect(request.content.body.contains("未完成记录请转录或确认"))
-        #expect(request.content.body.contains("重新计算"))
-        #expect(!request.content.body.contains("SGD") && !request.content.body.contains("0.00"))
+        #expect(request.content.title == "昨天的账")
+        #expect(request.content.body == DailyNotificationPlan.body)
         #expect(request.content.userInfo.count == 1)
-        #expect(request.content.userInfo["dailyFormat"] as? Int == 1)
+        #expect(request.content.userInfo["dailyFormat"] as? Int == 2)
+        let built = NativeDailyNotificationCenter.request(reservation, content: DailyNotificationContent(
+            title: "昨天的账", body: "昨天记了 1 笔收支，净支出 S$5.80。点开看看明细吧。"))
+        #expect(built.content.body == "昨天记了 1 笔收支，净支出 S$5.80。点开看看明细吧。")
         #expect(request.content.sound != nil)
     }
 }

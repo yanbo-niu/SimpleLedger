@@ -45,7 +45,7 @@ protocol DailyNotificationCenter {
     func pending() async -> [DailyNotificationPending]
     func deliveredIDs() async -> Set<String>
     func remove(ids: [String]) async
-    func add(_ reservation: DailyNotificationReservation) async throws
+    func add(_ reservation: DailyNotificationReservation, content: DailyNotificationContent) async throws
 }
 
 @MainActor @Observable
@@ -62,6 +62,9 @@ final class DailyNotificationScheduler {
     private var queuedSettings: DailyNotificationSettings?
     private var wantsPermission = false
     private var needsRefresh = false
+    /// Builds each notification's text for the day before it fires. Set by the app
+    /// once the model container exists; every refresh rebuilds all pending texts.
+    var contentProvider: @MainActor (Date) -> DailyNotificationContent = { _ in .generic }
 
     init(store: any DailyNotificationStateStore, center: any DailyNotificationCenter,
          now: @escaping () -> Date = { .now }) {
@@ -114,9 +117,10 @@ final class DailyNotificationScheduler {
                 for reservation in plan.requests {
                     if queuedSettings != nil { break }
                     guard reservation.fireDate > now() else { continue }
+                    let content = contentProvider(reservation.fireDate)
                     if pending.contains(where: { $0.id == reservation.id && $0.fireDate == reservation.fireDate
-                        && $0.isCurrentGenericRequest }) { continue }
-                    try await center.add(reservation)
+                        && $0.isCurrentGenericRequest && ($0.content == nil || $0.content == content) }) { continue }
+                    try await center.add(reservation, content: content)
                 }
                 let actual = await center.pending()
                 let future = actual.filter { $0.isCurrentGenericRequest && ($0.fireDate ?? .distantPast) > now() }

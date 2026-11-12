@@ -1,6 +1,6 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-11-11（Asia/Singapore）
+最后更新：2026-11-12（Asia/Singapore）
 
 ## 当前授权与状态
 
@@ -12,6 +12,7 @@
 - 用户于 2026-11-08 另行要求一次“账户页同步余额＋汇总”调整，不改数据模型；已完成并停止，详见下方专项记录。
 - 用户于 2026-11-11 另行要求一次“待确认页临时 AI 理解说明”，经用户选择以独立文件保存、不改数据模型；已完成并停止，详见下方专项记录。
 - 用户于 2026-11-11 另行要求一次“设置页版本号与更新日志”，经用户确认版本对照表后实施，不改数据模型；已完成并停止，详见下方专项记录。**当前版本：1.9**（版本规则见下节）。
+- 用户于 2026-11-12 另行要求修复“通知图标显示为占位图”和“通知文案未更新”两个 bug 并升版本，经用户确认通知改为带数字的文案、不改数据模型；已完成并停止，详见下方专项记录。**当前版本：1.10**。
 - **Stage 01–29 均已完成。路线图下一未完成阶段：无；下一已批准开发阶段：无。本次另行获批专项已完成并停止，无后续开发授权。** 真机、真实 API 等未验范围及已有风险保留，不等于没有缺陷。
 - Stage 29 历史最终结果：干净 iPhone 模拟器 Debug／未签名 iPhone Release 构建、**482 项单元／持久化与47项不同UI**均取得通过结果。该529项结果不冒充本次重跑；本次仅执行与变更相关的验证。保留全部失败／补跑历史和原有数据。
 - 权威规范仍是 `PROJECT_PLAN.txt` Version 4.0／29 阶段，附2026-11-05获批专项增补。旧顶部阶段状态为修订时快照；当前状态以本文件和源码为准。真机安装与验收见 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
@@ -155,7 +156,18 @@
 - 简记目前所有版本都属于 1.x。1.0 为最早可用版本，之后依次 1.1、1.2……只升小版本号；1.9 之后是 1.10、1.11，不进位成 2.0。
 - 只有用户明确说“这是大版本更新”时才升到 2.0、3.0；用户没说一律按 1.x 处理，不询问、不自行判断大版本。
 - 以后每次更新：在 `SimpleLedger/Features/Settings/ChangelogData.swift` 顶部新增一条（版本号在当前基础上加 0.1、日期、通俗中文说明，不写代码／类名／Stage／测试数量），并把项目 Marketing Version（`project.xcproj` 三个 target 的 `MARKETING_VERSION`）改为同一版本号。设置页版本号读取 Info.plist 的 `CFBundleShortVersionString`，代码中不另写一份。
-- **当前版本：1.9**（2026-11-11）。用户确认的版本对照（分组为根据提交历史与本文件的判断，日期取每组最后一次提交日期；此前 Marketing Version 一直是 1.0，历史上没有版本记录）：1.0（11-02）Stage 01–07 手动记账／编辑删除／分组账本；1.1（11-03）Stage 08–12 保存原文、历史记录与多选删除、来源关联；1.2（11-04）Stage 13–17 SGD 账户与两层财务；1.3（11-04）Stage 18–19 汇总；1.4（11-04）Stage 20–24 AI 转录、待确认候选与批准、恢复防重；1.5（11-04）Stage 25–27 CSV 导出、导出后删除、账本批量删除；1.6（11-05）Stage 28–29 与支付习惯专项；1.7（11-07）主页与待确认页界面调整；1.8（11-08）AI 标题精简、账本金额对齐、账户同步余额与汇总；1.9（11-11）待确认页“AI 理解”及本次版本号／更新日志。
+- **当前版本：1.10**（2026-11-12，修复通知图标与通知文案）。此前：**1.9**（2026-11-11）。用户确认的版本对照（分组为根据提交历史与本文件的判断，日期取每组最后一次提交日期；此前 Marketing Version 一直是 1.0，历史上没有版本记录）：1.0（11-02）Stage 01–07 手动记账／编辑删除／分组账本；1.1（11-03）Stage 08–12 保存原文、历史记录与多选删除、来源关联；1.2（11-04）Stage 13–17 SGD 账户与两层财务；1.3（11-04）Stage 18–19 汇总；1.4（11-04）Stage 20–24 AI 转录、待确认候选与批准、恢复防重；1.5（11-04）Stage 25–27 CSV 导出、导出后删除、账本批量删除；1.6（11-05）Stage 28–29 与支付习惯专项；1.7（11-07）主页与待确认页界面调整；1.8（11-08）AI 标题精简、账本金额对齐、账户同步余额与汇总；1.9（11-11）待确认页“AI 理解”及本次版本号／更新日志。
+
+## 2026-11-12：修复通知图标与通知文案（1.10，已完成）
+
+- **Bug 1 根因（图标）**：已提交的工程配置里 `ASSETCATALOG_COMPILER_APPICON_NAME` 指向 `AppIcon`，而 `Assets.xcassets/AppIcon.appiconset` 只有 `Contents.json`、没有任何图片（含 1024×1024），编译出的 App 没有图标，锁屏通知只能显示系统占位图。用户已在工作区用 Icon Composer 加入 `SimpleLedger/Icon_SimpleLedger.icon` 并把图标名改为 `Icon_SimpleLedger`，但这两处一直未提交。工程使用同步文件夹，`.icon` 自动属于 SimpleLedger target；本次模拟器构建确认 App 包内已生成 `Assets.car`、`Icon_SimpleLedger60x60@2x.png`，Info.plist 的 `CFBundleIconName` = `Icon_SimpleLedger`。修复即保留该配置并随本次提交；空的 `AppIcon.appiconset` 未删除（不再被引用）。iOS 会缓存通知图标，旧安装可能需删除重装或重启手机才刷新。
+- **Bug 2 根因（文案）**：查 Git 历史与本文件，通知文案自 Stage 28 起从未改过（之前的修改要求没有落到代码），`DailyNotificationPlan.title/body` 一直是旧固定文案；60 条单次提醒（identifier `simpleledger.daily.YYYY-MM-DD`）全部用同一固定内容。另外旧逻辑把“内容不同的待发请求”当作未知请求，会封锁当天并且不补发。
+- **修复**：标题改为“昨天的账”；正文按通知触发日的新加坡前一自然日实时计算：① 全部处理完“昨天记了 N 笔收支，净支出／净收入 S$x。点开看看明细吧。”；② 有未转录／未确认“昨天还有 N 条记录没转录或没确认，快去处理一下，账才算得准。”；③ 没有收支“昨天还没有记账，有漏记的话现在补上吧。”；含待复核正式记录时“昨天有 N 笔账需要核对……”；读取失败退回通用文案。每次启动、回到前台、**进入后台**（新增，带后台任务时间）都会重算全部待发内容，内容不同的请求以同一 identifier 重新添加（系统原地替换旧的待发请求）；判断请求是否属于本 App 只看 identifier／触发时间结构，不再因文案不同封锁当天，旧版本留下的待发请求会被直接替换。`dailyFormat` 改为 2。设置页通知说明同步改写。冲突：`PROJECT_PLAN.txt` 第九节／`AGENTS.md` 规定“只发通用提醒、不预存数字”，本次按用户明确要求改为数字文案；限制：若改账后 App 未经历后台／前台切换就被终止（如闪退），通知可能仍是上一次计算的数字，点开后 App 内页面仍实时计算。
+- **版本**：1.9 → 1.10（`project.xcproj` 三个 target 的 `MARKETING_VERSION`），`ChangelogData.swift` 顶部新增 1.10 条目。
+- **改动文件**：`Notifications/DailyNotificationPlan.swift`、`NativeDailyNotificationCenter.swift`、`DailyNotificationScheduler.swift`、`Stage28NotificationTestSupport.swift`，新增 `Notifications/DailyNotificationContentBuilder.swift`；`SimpleLedgerApp.swift`；`Features/Notifications/DailyNotificationSettingsView.swift`；`Features/Settings/ChangelogData.swift`；`project.xcproj`（含用户原有的图标名、开发团队、语言列表修改，经用户同意一并提交）及用户已暂存的 `Icon_SimpleLedger.icon`；测试 `DailyNotificationSchedulerTests.swift`、`DailyNotificationPlanTests.swift`（旧文案断言改为新文案）、新增 `DailyNotificationContentTests.swift`（3 项）、`ChangelogUITests.swift`（1.9→1.10）。未改数据模型、ModelContainer、存储位置或 Bundle ID，无迁移。
+- **测试（本次实际运行，iPhone 18 Pro 模拟器，独立 DerivedData）**：单元 `DailyNotificationContentTests`、`DailyNotificationSchedulerTests`、`DailyNotificationPlanTests`、`DailySpendingReportTests`、`ChangelogTests` 共 77 项，首轮 2 项失败（旧文案断言；测试数据给收入设了人民币支付被模型拒绝），修正测试后 77 项全部通过；UI `ChangelogUITests`、`DailyNotificationUITests` 共 6 项通过。未跑全量；真机通知图标与实际送达文案未验证。
+- **手动验收**：覆盖安装后先打开一次简记（并切到后台一次），设置通知时间为几分钟后，锁屏等待通知，确认图标为简记图标、标题“昨天的账”、正文为上述三种之一且数字与 App 内“查看昨日记录与支出”一致；图标仍为占位图时删除重装（会丢数据，不建议）前先尝试重启手机。
+- 专项完成并停止；路线图下一未完成阶段“无”，下一已批准阶段“无”。
 
 ## 2026-11-11：设置页版本号与更新日志（已完成）
 
