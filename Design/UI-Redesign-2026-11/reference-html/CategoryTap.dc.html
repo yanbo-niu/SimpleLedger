@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 账本 分类点击反馈</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A84FF;text-decoration:none}a:hover{color:#409CFF}
+input::placeholder{color:#98989F}
+</style>
+</helmet>
+<div style="width: 390px; height: 600px; overflow: hidden; box-sizing: border-box; position: relative; background: #000000; color: #F5F5F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 48px"><a href="Main.dc.html" aria-label="返回" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #F5F5F7; background: rgba(58,58,60,0.55); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a></div><h1 style="margin: 10px 4px 14px; font-size: 34px; font-weight: 700">账本</h1><h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #98989F; display: flex; justify-content: space-between"><span>支出分类</span><span>点一行查看明细</span></h2><div style="background: #1C1C1E; border-radius: 26px; overflow: hidden"><a href="CategoryDetail.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-bottom: 0.5px solid #38383A; background: #3A3A3C; font-size: 16px; color: #F5F5F7"><span style="flex: 1 1 auto">正餐</span><span style="font-variant-numeric: tabular-nums">S$186.30</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A5A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a><a href="CategoryEmpty.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-bottom: 0.5px solid #38383A; font-size: 16px; color: #F5F5F7"><span style="flex: 1 1 auto">交通</span><span style="font-variant-numeric: tabular-nums">S$64.00</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A5A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a><a href="CategoryEmpty.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-bottom: 0.5px solid #38383A; font-size: 16px; color: #F5F5F7"><span style="flex: 1 1 auto">日常购物</span><span style="font-variant-numeric: tabular-nums">S$52.10</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A5A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a><a href="CategoryEmpty.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-bottom: 0.5px solid #38383A; font-size: 16px; color: #F5F5F7"><span style="flex: 1 1 auto">食材</span><span style="font-variant-numeric: tabular-nums">S$35.20</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A5A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a><a href="CategoryEmpty.dc.html" style="display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; font-size: 16px; color: #F5F5F7"><span style="flex: 1 1 auto">饮料零食</span><span style="font-variant-numeric: tabular-nums">S$28.40</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A5A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a></div><div style="margin-top: 18px; display: flex; gap: 10px; align-items: flex-start; padding: 0 16px">
+  <span style="width: 8px; height: 8px; border-radius: 4px; background: #0A84FF; margin-top: 6px; flex: none"></span>
+  <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #98989F">按下时整行变成浅一级的灰色并轻震一下，松手进入「正餐」明细。每行右侧新增箭头，提示可以点。</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
