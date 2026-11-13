@@ -1,13 +1,13 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-11-13（Asia/Singapore）
+最后更新：2026-11-14（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
 
 ## ① 当前状态
 
-- **当前版本：v2.4**（2026-11-13），在 `ui-redesign-2.0` 分支，最新提交 `9654be4`；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
+- **当前版本：v2.5**（2026-11-14），在 `ui-redesign-2.0` 分支，最新提交见 ③ v2.5；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -22,11 +22,31 @@
 - [ ] 用真实 Key 验证 OpenAI／DeepSeek／Claude 三家转录效果（目前只用模拟响应测过）。
 - [ ] 在 Icon Composer 里目视检查深色／着色图标。
 - [ ] 排查 UI-01 布局警告（见 ④）。
+- [ ] 修正 `AccountInferenceTests` 2 项过时断言（见 ④）。
+- [ ] 用真实 AI 试“BCRS 退回 0.5”“租房押金退回 1000”“信用卡返现 3.2”“退款 15”是否归到新分类。
+- [ ] 规则文档同步：`AGENTS.md`／`PROJECT_PLAN.txt` 的收入分类仍是 4 个、退款归“其他收入”、CSV 字段含交易 ID，与 v2.5 不一致（见 ⑤）。
 - [ ] 规则文档同步：`AGENTS.md`／`PROJECT_PLAN.txt` 仍写“通知只发通用提醒”，与 v1.10 起的数字通知不一致（见 ⑤）。
 
 ## ③ 已完成记录（新 → 旧）
 
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
+
+### v2.5 — 2026-11-14 — 新增三个退款类收入分类、CSV 精简
+- 提交：未提交（提交后补）。用户要求；不改数据模型，无迁移（分类按文字代号保存，新增代号不改库结构）。
+- 新增收入分类：押金退款（`depositRefund`，含 BCRS、租房、物品、共享单车等各种押金）、银行卡返现（`cardCashback`）、其他退款（`otherRefund`），排在“奖学金/补助”后、“其他收入”前；按普通收入计，到账账户同额增加。
+- 分类集中在 `Models/TransactionTypes.swift`：代号、显示顺序、中文名、新增的 `aiHint`（给 AI 的一句说明）都在此处，提示词里的收入分类清单改为从这里生成。
+- AI 提示词：BCRS 退押金改归 depositRefund，并说明押金退款“包括但不限于 BCRS”；退款／返现分别归 otherRefund／cardCashback；发给 AI 的分类列表附 meaning 和收支方向。
+- 旧记录不动（用户选 A）：已记在“其他收入”的退押金、退款不会自动改分类。
+- CSV：去掉交易ID、账户1/2 ID、来源原文ID 和“复核状态”（用户选 A）；“类型”改为支出／收入／资金往来，另加“资金往来用途”和“币种”（SGD）；支付方式直接写账户名，转账写“账户间转账”；时间改为 `2026-11-14 12:30`；共 17 列。
+- 导出后删除仍用内存里的导出 ID 快照，不读 CSV 列，不受影响；App 无 CSV 导入。
+- 更新日志新增 2.5；三个 target 的 `MARKETING_VERSION` 2.4 → 2.5。
+- 改动文件：`Models/TransactionTypes.swift`、`Parsing/ParsingContract.swift`、`Export/LedgerCSVExporter.swift`、`Features/Settings/ChangelogData.swift`、`project.xcproj`；测试新增 `Release25Tests.swift`，改 `LedgerCSVExportTests`、`Stage29IntegrationTests`、`SimpleLedgerTests`（分类清单）的预期。
+- 测试：新增 `Release25Tests` 8 项（BCRS 退押金与租房押金退回的模拟 AI→确认→余额／统计／CSV、返现＋退款拆两笔、手动录入与编辑、提示词、分类清单）全部通过。
+- 测试：相关 10 个套件 94 项，92 项通过；`AccountInferenceTests` 2 项失败，原因是 v2.3 起非法账户／人民币带账户改为“纠正并提示”而不再整组拒绝，这 2 项旧断言未同步（`Release23ParsingTests` 断言新行为并通过）；不是本次改动引起，未修改。
+- 测试：相关 UI 5 项（手动录入收入、编辑删除、CSV 导出 3 项）首轮全部通过。全量未跑。
+- 旧 BCRS bug：v2.3 的修复只改了提示词，本次用模拟响应证明 BCRS 收入候选能校验、确认、入账、统计和导出；真实 AI 是否把 type 和分类填对仍未验证。
+- 未验证：真机、真实 AI 分类准确率、Excel／WPS／Numbers 打开新 CSV。
+- 规则文档：用户要求删除 `AGENTS.md` 中“每阶段约 5–10 分钟、超过先拆分”一条，已删除；`PROJECT_PLAN.txt` 第十二节第 3 条仍有同样内容，未改。
 
 ### v2.4 — 2026-11-13 — 2.3 代码审查、冗余清理与修复
 - 提交：`9654be4`。用户要求的 2.3 审查；不改数据模型，无迁移。
@@ -184,6 +204,7 @@
 
 - 撤销：界面上的“撤销”提示只显示约 6 秒（v2.3 记录里的“120 秒”是存储层允许的上限，不是用户实际可撤销的时长）；使用 VoiceOver 时 6 秒可能不够。
 - **UI-01**：输入相关 UI 测试一直有 `Invalid frame dimension (negative or non-finite).` 运行时警告，测试都通过，根因和视觉影响未查明。
+- `AccountInferenceTests` 中 `inferredForeignAccountAndDuplicateMovementsAreStillRejectedAsWholeGroup`、`RMBWithInferredSGDMovementIsStillRejected` 仍期望整组拒绝，与 v2.3 起的“纠正并提示”行为不符，测试失败；只影响测试，不影响 App。
 - 构建有 App Intents 元数据跳过警告（项目没用 AppIntents），不影响功能。
 - SwiftData 容器创建失败会直接终止启动，没有修复页面。
 - 首页保存原文、手动增改删、旧单笔删除没有“保存成功但返回丢失”的核对；极端故障下重试可能重复原文。
@@ -220,6 +241,8 @@
 - **v2.2 原文片段对不上不再整组失败**（用户同意）：模型常改写原文，整组失败让用户无法继续，改为保留并提示核对。
 - **v2.3 一键确认去掉弹窗、加 120 秒撤销**（用户同意）：减少操作步骤，同时保留反悔机会；撤销仅在交易未被改过时允许，保证不丢用户修改。
 - **v2.3 待批准“删除”＝标为无需入账**（用户确认）：候选组不真正删除，保留处理凭据，原文之后仍可按规则单独删。
-- **v2.3 BCRS 押金并入消费、退押金记“其他收入”**（用户确认）。
+- **v2.3 BCRS 押金并入消费、退押金记“其他收入”**（用户确认）；v2.5 起退押金改记“押金退款”。
+- **v2.5 押金退款、返现、退款一律按普通收入**（用户决定）：不做冲抵原支出；复杂分析用户导出 CSV 自行处理。代价是交押金时若没记成支出，退回会让当月收入偏高。与主计划“收入 4 类、退款归其他收入”冲突，按本次要求执行。
+- **v2.5 CSV 去掉内部编号**（用户确认 17 列）：方便阅读和交给别的 AI；代价是两笔完全相同的记录在表格里分不出，也不能从表格反查原文。
 - **v2.3 图标背景用 Icon Composer 底色而非图片层**：这样深色／着色外观由系统替换背景，效果与设计一致。
 - **改动只跑相关测试，全量只在用户要求时跑**（2026-11-07 用户规则）：节省时间。

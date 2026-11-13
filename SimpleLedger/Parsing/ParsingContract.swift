@@ -180,7 +180,10 @@ enum ParsingContract {
                 "other": "其他真实 SGD 账户，需结合名称、别名和当前语义判断用途。"
             ],
             "paymentPreferences": preferencePayload(preferences, accounts: accounts),
-            "categories": TransactionCategory.allCases.map { ["id": $0.rawValue, "name": $0.displayName] }
+            "categories": TransactionCategory.allCases.map {
+                ["id": $0.rawValue, "name": $0.displayName, "meaning": $0.aiHint,
+                 "direction": TransactionCategory.incomeCategories.contains($0) ? "income" : "expense"]
+            }
         ]
         let inputData = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
         return String(decoding: inputData, as: UTF8.self)
@@ -228,11 +231,11 @@ enum ParsingContract {
     type=personalExpense/personalIncome 用于实际负/正个人收支，category 只能从相应支出/收入选项选择。不明性质 type=null、actualAmount=null，列歧义。actual=0 不设个人 category。
     替别人通过 SGD 账户付12（非个人消费）为 type=nonPersonalPayment、actual=0、delta=-12；收到朋友 SGD100并给他人民币为同类型、actual=0、delta=+100，不是个人收入。用途写入 description/notes。
     自有账户取现、银行卡充值交通卡、银行互转为 type=internalTransfer、actual=0、两真实账户一负一正等额守恒；充值不计交通消费，后续乘车扣款另算个人支出。缺一方信息保留 null 变动并列歧义，不能把转出单独当消费。明确余额调整为 type=balanceAdjustment、actual=0、一条非零变动，只提取明确增减差额，不从余额算差额。
-    购物退款按正向个人收支：type=personalIncome、actual>0，到账账户同额增加，category=otherIncome，description/notes 注明退款；不冲减原消费、不做退款追踪。
+    退款、押金退回和返现都按普通正向个人收支：type=personalIncome、actual>0，到账账户同额增加；押金退回用 depositRefund（押金退款包括但不限于 BCRS，也包括租房、设备或物品、共享单车等任何押金），银行卡或信用卡返现用 cardCashback，退货退款、订单取消等其他退款用 otherRefund；description/notes 注明退款内容，不冲减原消费、不做退款或押金追踪。
     字段一致性：填了任何 accountID 时 paymentMethod 必须为 sgdAccount；personalExpense 的 actualAmount 必须为负、personalIncome 必须为正，并与普通账户 delta 同号同额；category 必须与方向匹配，actual=0 时 category=null；rmb 只用于人民币个人消费，收入、转账、代付不能用 rmb。
     银行卡扣款：刷卡、拍卡、Apple Pay/Google Pay 绑卡支付、NETS、PayNow/PayLah 付款、银行自动扣款（订阅、话费、学费、银行手续费或年费）、银行转账给商家等，都是从 SGD 银行账户付出的个人消费；按购买内容选择支出分类（订阅类用 subscriptions，手续费等用 otherExpense），type=personalExpense、paymentMethod=sgdAccount，只有一个 bank 账户时直接用它并生成同额负变动；多个 bank 账户时依据原文提到的银行名/卡名/别名或相似的已批准习惯选择，依据不足时 paymentMethod=sgdAccount、movements 填一条 accountID=null 且 deltaAmount 同额的变动，不要把“刷卡”单独写成歧义。
-    BCRS（饮料瓶罐押金，每个容器通常 S$0.10）：购买含押金的饮料时，押金并入该次购买的个人消费金额，不单独拆成一笔，也不是资金往来；原文分别写了饮料价和押金时相加，notes 注明含 BCRS 押金。退还瓶罐取回押金是一笔个人收入：type=personalIncome、category=otherIncome、actual 为退回金额，description 写“BCRS 退押金”；退款进入已配置的 SGD 账户时同额正变动，退成代金券、店内抵扣或未配置的电子钱包时 paymentMethod=null、movements=[]。不要因为 BCRS 把 type 留空。
-    收入：工资、兼职/补课/家教收入、奖学金/助学金/补助、家人给的生活费或转账、朋友还钱以外的红包与奖励、退款等实际进入自己口袋的钱为 personalIncome，actual 为正数；category 只能从 familyTransfer（家人给的钱）、partTimeIncome（兼职、补课、工资）、scholarshipOrGrant（奖学金、补助）、otherIncome（其他，包括退款和 BCRS 退押金）中选，不能选支出分类。转账或 PayNow 收到的收入通常进银行账户，现金收到进 cash 账户，按真实账户推断同额正变动。朋友归还代付是资金往来，不是收入。
+    BCRS（饮料瓶罐押金，每个容器通常 S$0.10）：购买含押金的饮料时，押金并入该次购买的个人消费金额，不单独拆成一笔，也不是资金往来；原文分别写了饮料价和押金时相加，notes 注明含 BCRS 押金。退还瓶罐取回押金是一笔个人收入：type=personalIncome、category=depositRefund、actual 为退回金额，description 写“BCRS 退押金”；退款进入已配置的 SGD 账户时同额正变动，退成代金券、店内抵扣或未配置的电子钱包时 paymentMethod=null、movements=[]。不要因为 BCRS 把 type 留空。
+    收入：工资、兼职/补课/家教收入、奖学金/助学金/补助、家人给的生活费或转账、朋友还钱以外的红包与奖励、退款、押金退回、返现等实际进入自己口袋的钱为 personalIncome，actual 为正数；category 只能从 categories 里 direction=income 的分类中选（\(TransactionCategory.incomeCategories.map { "\($0.rawValue)（\($0.aiHint)）" }.joined(separator: "、"))），按 meaning 选最贴切的一项，不能选支出分类。转账或 PayNow 收到的收入通常进银行账户，现金收到进 cash 账户，按真实账户推断同额正变动。朋友归还代付是资金往来，不是收入。
     ambiguities 只写会影响入账、且用户需要回答的真实疑问；已经用 null 表示的缺失字段（金额、账户、分类、日期）不要再写成 ambiguities，合理推断出的账户或分类也不算歧义。
     description 是简短交易标题，一般不超过 10 个字，只保留核心信息：买了什么或去哪里。去掉“买”“花了”“的”等动词和虚词；不写“交通费”“支出”“收入”“费用”等类别词，类别已单独显示。交通行程统一写“起点 → 终点”（往返写“起点 ⇄ 终点”）。店名、品牌（如麦当劳、7-Eleven、FairPrice）放入 merchantOrLocation，不放进 description；交通行程的地点留在标题，merchantOrLocation 为 null。地名、店名统一规范写法（如 Boonlay/boonlay 写作 Boon Lay），保留原文的中文或英文，不要翻译。原文信息不足以简化时保留原文关键词，不得编造内容；用途或补充说明写入 notes。示例：“从 Boon Lay 到学校的交通支出”→“Boon Lay → 学校”；“学校到boonlay交通费”→“学校 → Boon Lay”；“买薯片”→“薯片”；“补课收入”→“补课”；“麦当劳鳕鱼堡套餐”→description=“鳕鱼堡套餐”、merchantOrLocation=“麦当劳”。
     模糊数字、数量、号码或不确定五六块不可编成确定金额。事件可能是交易但缺关键信息时保留可补充候选，未知字段 null 并列出具体 ambiguities；完全无财务事件时 candidates=[]。未能归属具体候选的疑问放组 ambiguities。信息充分时 ambiguities=[]，也必须待用户确认。

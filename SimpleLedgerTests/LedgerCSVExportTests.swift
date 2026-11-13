@@ -10,9 +10,9 @@ struct LedgerCSVExportTests {
     private enum CSVError: Error { case malformed }
     private let day = ISO8601DateFormatter().date(from: "2026-11-04T12:00:00+08:00")!
     private let headers = [
-        "交易ID", "日期", "内容", "类型/用途", "类别", "实际个人收支 SGD", "支付方式",
-        "账户1 ID", "账户1名称", "账户1变化 SGD", "账户2 ID", "账户2名称", "账户2变化 SGD",
-        "商家/地点", "备注", "复核状态", "结清状态", "来源原文ID", "创建时间", "修改时间"
+        "日期", "类型", "资金往来用途", "分类", "内容", "实际个人收支", "币种", "支付方式",
+        "账户1", "账户1变化", "账户2", "账户2变化",
+        "商家/地点", "备注", "结清状态", "记录时间", "最后修改时间"
     ]
 
     private func date(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
@@ -109,7 +109,9 @@ struct LedgerCSVExportTests {
 
     private func rows(_ snapshot: LedgerCSVSnapshot) throws -> [String: [String]] {
         let decoded = try decode(snapshot.data)
-        return Dictionary(uniqueKeysWithValues: decoded.dropFirst().map { ($0[0], $0) })
+        // v2.5 removed the ID column: rows follow the snapshot's exported ID order.
+        #expect(decoded.count == snapshot.transactionIDs.count + 1)
+        return Dictionary(uniqueKeysWithValues: zip(snapshot.transactionIDs.map(\.uuidString), decoded.dropFirst()))
     }
 
     @Test func chineseUTF8AndApprovedMetadataAreComplete() throws {
@@ -130,14 +132,12 @@ struct LedgerCSVExportTests {
         let row = try #require(try rows(export)[record.id.uuidString])
         #expect(export.transactionIDs == [record.id])
         #expect(export.excludedTransactionIDs.isEmpty)
-        #expect(row[1...6] == ["2026-11-04", "今天中午吃蛋包饭 🍚", "个人支出", "正餐", "-5.80", "人民币支付"])
-        #expect(Array(row[7...12]) == Array(repeating: "", count: 6))
-        #expect(row[13...17] == ["食堂一楼", "人民币已付，SGD 等值由本人提供", "已批准", "已结清", source.id.uuidString])
-        let timestamp = ISO8601DateFormatter()
-        timestamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        #expect(timestamp.date(from: row[18]) == created)
-        #expect(timestamp.date(from: row[19]) == modified)
-        #expect(row[18].hasSuffix("+08:00"))
+        #expect(row[0...7] == ["2026-11-04", "支出", "", "正餐", "今天中午吃蛋包饭 🍚", "-5.80", "SGD", "人民币支付"])
+        #expect(Array(row[8...11]) == Array(repeating: "", count: 4))
+        #expect(row[12...16] == ["食堂一楼", "人民币已付，SGD 等值由本人提供", "已结清",
+                                 "2026-11-04 08:10", "2026-11-04 08:11"])
+        #expect(!row.contains(source.id.uuidString))
+        #expect(!row.contains(record.id.uuidString))
         #expect(export.protectedTextCellCount == 0)
         #expect(export.filename.hasSuffix(".csv"))
         #expect(export.filename.contains("2026-11-04"))
@@ -152,7 +152,7 @@ struct LedgerCSVExportTests {
         let export = try generate(store)
         let decoded = try decode(export.data)
         #expect(decoded.count == 2)
-        #expect(decoded[1][2].utf8.elementsEqual(text.utf8))
+        #expect(decoded[1][4].utf8.elementsEqual(text.utf8))
         #expect(export.transactionIDs.count == 1)
     }
 
@@ -169,10 +169,11 @@ struct LedgerCSVExportTests {
         let export = try generate(store)
         let decoded = try decode(export.data)
         #expect(decoded.count == 2)
-        #expect(decoded[1][2] == record.transactionDescription)
+        #expect(decoded[1][4] == record.transactionDescription)
+        #expect(decoded[1][7] == bank.name)
         #expect(decoded[1][8] == bank.name)
-        #expect(decoded[1][13] == record.merchantOrLocation)
-        #expect(decoded[1][14] == record.notes)
+        #expect(decoded[1][12] == record.merchantOrLocation)
+        #expect(decoded[1][13] == record.notes)
         let wire = try #require(String(data: export.data, encoding: .utf8))
         #expect(wire.contains("\"\"午饭,加蛋\"\""))
         #expect(wire.hasSuffix("\r\n"))
@@ -232,8 +233,8 @@ struct LedgerCSVExportTests {
         let decoded = try decode(export.data)
         #expect(decoded.count == 2)
         #expect(export.transactionIDs == [transfer.id])
-        #expect(decoded[1][3...12] == ["内部转账", "", "0.00", "SGD 账户", bank.id.uuidString,
-            "同名账户", "-50.00", cash.id.uuidString, "同名账户", "50.00"])
+        #expect(decoded[1][1...11] == ["资金往来", "账户间转账", "", "银行卡取现", "0.00", "SGD",
+            "账户间转账", "同名账户", "-50.00", "同名账户", "50.00"])
     }
 
     @Test func partialPersonalExpenseNonPersonalFlowsRMBAndUnspecifiedRemainDistinct() throws {
@@ -258,9 +259,9 @@ struct LedgerCSVExportTests {
         #expect(result[receipt.id.uuidString]?[9] == "100.00")
         #expect(result[advance.id.uuidString]?[5] == "0.00")
         #expect(result[advance.id.uuidString]?[9] == "-12.00")
-        #expect(result[rmb.id.uuidString]?[6] == "人民币支付")
-        #expect(result[unassigned.id.uuidString]?[6] == "未指定账户")
-        #expect(result[channelUnknown.id.uuidString]?[6] == "支付方式未指定")
+        #expect(result[rmb.id.uuidString]?[7] == "人民币支付")
+        #expect(result[unassigned.id.uuidString]?[7] == "未指定账户")
+        #expect(result[channelUnknown.id.uuidString]?[7] == "支付方式未指定")
         #expect(result[rmb.id.uuidString]?[9] == "")
         #expect(result[unassigned.id.uuidString]?[9] == "")
     }
@@ -291,7 +292,7 @@ struct LedgerCSVExportTests {
         #expect(Set(export.transactionIDs) == [first.id, last.id])
         #expect(export.interval.start == date("2026-11-03T16:00:00Z"))
         #expect(export.interval.end == date("2026-11-04T16:00:00Z"))
-        #expect(try decode(export.data).dropFirst().allSatisfy { $0[1] == "2026-11-04" })
+        #expect(try decode(export.data).dropFirst().allSatisfy { $0[0] == "2026-11-04" })
         let equivalent = try generate(store, from: date("2026-11-03T08:00:00-08:00"),
                                       through: date("2026-11-04T07:59:59-08:00"))
         #expect(equivalent.data == export.data)
@@ -310,7 +311,7 @@ struct LedgerCSVExportTests {
         let leap = try generate(store, from: date("2024-02-28T12:00:00+08:00"),
                                 through: date("2024-03-01T12:00:00+08:00"))
         #expect(leap.transactionIDs == Array(transactions[4...6]).map(\.id))
-        #expect(try decode(leap.data).dropFirst().map { $0[1] } == ["2024-02-28", "2024-02-29", "2024-03-01"])
+        #expect(try decode(leap.data).dropFirst().map { $0[0] } == ["2024-02-28", "2024-02-29", "2024-03-01"])
     }
 
     @Test func reversedAndNonFiniteDateRangesAreRejected() throws {
@@ -394,7 +395,7 @@ struct LedgerCSVExportTests {
         let values = try rows(export)
         #expect(values[approval.transactionIDs[0].uuidString]?[5] == "-10.00")
         #expect(values[approval.transactionIDs[0].uuidString]?[9] == "-20.00")
-        #expect(values[approval.transactionIDs[1].uuidString]?[6] == "人民币支付")
+        #expect(values[approval.transactionIDs[1].uuidString]?[7] == "人民币支付")
         #expect(try FinancialLedgerReader.load(in: store).balances[bank.id] == 8000)
         #expect(try TransactionEditor().delete(id: approval.transactionIDs[0], in: store))
         #expect(try review.approve(request, in: store).wasAlreadyCompleted)
@@ -459,7 +460,7 @@ struct LedgerCSVExportTests {
         #expect(snapshot.transactionIDs == [record.id])
         #expect(Set(later.transactionIDs) == [record.id, added.id])
         let current = try #require(try rows(later)[record.id.uuidString])
-        #expect(current[2] == "后来修改")
+        #expect(current[4] == "后来修改")
         #expect(current[5] == "-8.00")
         #expect(current[8] == "后来改名")
         #expect(current[9] == "-9.00")
@@ -531,7 +532,7 @@ struct LedgerCSVExportTests {
             } else {
                 #expect(stored.utf8.elementsEqual(original.utf8))
             }
-            let exported = try #require(result[transaction.id.uuidString]?[2])
+            let exported = try #require(result[transaction.id.uuidString]?[4])
             #expect(exported.utf8.elementsEqual(("文本：" + stored).utf8))
         }
         #expect(export.protectedTextCellCount == samples.count)
@@ -550,14 +551,14 @@ struct LedgerCSVExportTests {
         context.insert(record)
         try context.save()
         let export = try generate(store), row = try #require(try rows(export)[record.id.uuidString])
-        #expect(row[2] == "文本：@命令")
+        #expect(row[4] == "文本：@命令")
         #expect(row[8] == "文本：" + bank.name)
-        #expect(row[11] == "文本：" + cash.name)
-        #expect(row[13] == "文本：\t-1+1")
-        #expect(row[14] == "文本：  ＝1+1")
+        #expect(row[10] == "文本：" + cash.name)
+        #expect(row[12] == "文本：\t-1+1")
+        #expect(row[13] == "文本：  ＝1+1")
         #expect(row[5] == "-5.80")
         #expect(row[9] == "-7.00")
-        #expect(row[12] == "1.20")
+        #expect(row[11] == "1.20")
         #expect(export.protectedTextCellCount == 5)
     }
 
@@ -569,7 +570,7 @@ struct LedgerCSVExportTests {
         try context.save()
         let export = try generate(store), result = try rows(export)
         for (transaction, original) in zip(transactions, samples) {
-            #expect(result[transaction.id.uuidString]?[2] == "文本：" + original)
+            #expect(result[transaction.id.uuidString]?[4] == "文本：" + original)
             #expect(result[transaction.id.uuidString]?[5] == "-5.80")
         }
         #expect(export.protectedTextCellCount == samples.count)
@@ -584,9 +585,9 @@ struct LedgerCSVExportTests {
         try context.save()
         let export = try generate(store), decoded = try decode(export.data)
         #expect(decoded.count == 2)
-        #expect(decoded[1].count == 20)
-        #expect(decoded[1][2] == text)
-        #expect(decoded[1][14] == "文本：'原始单引号保留")
+        #expect(decoded[1].count == 17)
+        #expect(decoded[1][4] == text)
+        #expect(decoded[1][13] == "文本：'原始单引号保留")
         #expect(export.protectedTextCellCount == 1)
     }
 
@@ -626,7 +627,7 @@ struct LedgerCSVExportTests {
         #expect(beforeExport.transactionDescription == "前文")
         let export = try generate(store)
         let row = try #require(try rows(export)[record.id.uuidString])
-        #expect(row[2] == beforeExport.transactionDescription)
+        #expect(row[4] == beforeExport.transactionDescription)
         let afterExport = try #require(try writer(store).fetch(LedgerTransaction.ledgerFetchDescriptor).first)
         #expect(afterExport.transactionDescription == beforeExport.transactionDescription)
         #expect(afterExport.id == record.id)
@@ -651,8 +652,11 @@ struct LedgerCSVExportTests {
             #expect(!csv.contains(forbidden))
         }
         #expect(try decode(export.data).first == headers)
-        #expect(csv.contains(source.id.uuidString))
-        #expect(csv.contains(bank.id.uuidString))
+        // v2.5: no internal IDs or enum codes in the readable CSV.
+        for code in [source.id.uuidString, bank.id.uuidString, record.id.uuidString,
+                     "personalExpense", "sgdAccount", "meal"] {
+            #expect(!csv.contains(code))
+        }
         #expect(bank.initialBalanceCents == 123_456_789)
         #expect(try context.fetchCount(FetchDescriptor<RawEntry>()) == 1)
     }

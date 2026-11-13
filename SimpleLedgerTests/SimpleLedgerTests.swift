@@ -167,10 +167,10 @@ struct SimpleLedgerTests {
             "正餐", "饮料零食", "食材", "交通", "订阅服务", "学习费用", "日常购物", "娱乐", "医疗健康", "其他"
         ])
         #expect(TransactionCategory.incomeCategories.map(\.displayName) == [
-            "家庭转账", "兼职收入", "奖学金/补助", "其他收入"
+            "家庭转账", "兼职收入", "奖学金/补助", "押金退款", "银行卡返现", "其他退款", "其他收入"
         ])
         #expect(Set(TransactionCategory.expenseCategories).isDisjoint(with: TransactionCategory.incomeCategories))
-        #expect(TransactionCategory.allCases.count == 14)
+        #expect(TransactionCategory.allCases.count == 17) // v2.5: +3 income categories
         #expect(TransactionType.allCases.count == 5)
     }
 }

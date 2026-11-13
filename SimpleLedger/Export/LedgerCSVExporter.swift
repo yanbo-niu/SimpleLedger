@@ -30,10 +30,12 @@ enum LedgerCSVExportError: LocalizedError, Equatable {
 /// CSV generation is deterministic and read-only. Approval comes from the same
 /// formal-ledger boundary as accounting, never a RawEntry or candidate status.
 enum LedgerCSVExporter {
+    /// v2.5: human-readable columns only; no database IDs, UUIDs or enum codes.
+    /// Export-then-delete uses the in-memory ID snapshot, never these columns.
     static let headers = [
-        "交易ID", "日期", "内容", "类型/用途", "类别", "实际个人收支 SGD", "支付方式",
-        "账户1 ID", "账户1名称", "账户1变化 SGD", "账户2 ID", "账户2名称", "账户2变化 SGD",
-        "商家/地点", "备注", "复核状态", "结清状态", "来源原文ID", "创建时间", "修改时间"
+        "日期", "类型", "资金往来用途", "分类", "内容", "实际个人收支", "币种", "支付方式",
+        "账户1", "账户1变化", "账户2", "账户2变化",
+        "商家/地点", "备注", "结清状态", "记录时间", "最后修改时间"
     ]
 
     static func generate(in container: ModelContainer, startDate: Date,
@@ -57,7 +59,7 @@ enum LedgerCSVExporter {
         guard Set(selected.map(\.id)).count == selected.count else { throw FinancialError.duplicateIdentity }
 
         let dayFormatter = formatter("yyyy-MM-dd")
-        let timestampFormatter = formatter("yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
+        let timestampFormatter = formatter("yyyy-MM-dd HH:mm")
         var csv = "\u{FEFF}" + headers.map { quoted($0) }.joined(separator: ",") + "\r\n"
         var exportedIDs: [UUID] = []
         var deletionVersions: [UUID: ExportedTransactionVersion] = [:]
@@ -78,32 +80,30 @@ enum LedgerCSVExporter {
             // Explicit allowlist: no originalInput, full source text, candidate
             // payload, account balance, settings, keychain access or logs.
             var cells = [
-                quoted(transaction.id.uuidString),
                 quoted(dayFormatter.string(from: transaction.transactionDate)),
-                try userText(transaction.transactionDescription, protectedCount: &protectedCount),
-                quoted(LedgerPresentation.typeName(transaction.type)),
+                quoted(kindName(transaction.type)),
+                quoted(purposeName(transaction.type)),
                 quoted(transaction.category?.displayName ?? ""),
+                try userText(transaction.transactionDescription, protectedCount: &protectedCount),
                 SGDAmount.formatted(financials.actualAmountCents),
-                quoted(paymentName(financials))
+                quoted("SGD"),
+                try userText(paymentName(financials, names: names), protectedCount: &protectedCount)
             ]
             for index in 0..<2 {
                 if financials.movements.indices.contains(index) {
                     let movement = financials.movements[index]
                     cells += [
-                        quoted(movement.accountID.uuidString),
                         try userText(names[movement.accountID]!, protectedCount: &protectedCount),
                         SGDAmount.formatted(movement.deltaCents)
                     ]
                 } else {
-                    cells += ["", "", ""]
+                    cells += ["", ""]
                 }
             }
             cells += [
                 try userText(transaction.merchantOrLocation ?? "", protectedCount: &protectedCount),
                 try userText(transaction.notes ?? "", protectedCount: &protectedCount),
-                quoted(transaction.reviewStatus == .approved ? "已批准" : "无需复核"),
                 quoted(settlementName(transaction.settlementStatus)),
-                quoted(transaction.sourceRawEntryID?.uuidString ?? ""),
                 quoted(timestampFormatter.string(from: transaction.createdAt)),
                 quoted(timestampFormatter.string(from: transaction.modifiedAt))
             ]
@@ -128,10 +128,32 @@ enum LedgerCSVExporter {
         return formatter
     }
 
-    private static func paymentName(_ values: TransactionFinancials) -> String {
+    private static func kindName(_ type: TransactionType) -> String {
+        switch type {
+        case .personalExpense: "支出"
+        case .personalIncome: "收入"
+        case .nonPersonalPayment, .internalTransfer, .balanceAdjustment: "资金往来"
+        }
+    }
+
+    private static func purposeName(_ type: TransactionType) -> String {
+        switch type {
+        case .personalExpense, .personalIncome: ""
+        case .nonPersonalPayment: "代付或非个人收付"
+        case .internalTransfer: "账户间转账"
+        case .balanceAdjustment: "余额调整"
+        }
+    }
+
+    private static func paymentName(_ values: TransactionFinancials, names: [UUID: String]) -> String {
         switch values.paymentMethod {
         case .rmb: "人民币支付"
-        case .sgdAccount: "SGD 账户"
+        case .sgdAccount:
+            switch values.movements.count {
+            case 1: names[values.movements[0].accountID] ?? "SGD 账户"
+            case 2: "账户间转账"
+            default: "SGD 账户"
+            }
         case nil: values.movements.isEmpty ? "未指定账户" : "支付方式未指定"
         }
     }

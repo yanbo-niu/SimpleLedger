@@ -12,6 +12,10 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.5", date: "2026-11-14", notes: [
+            "收入新增三个分类：押金退款（BCRS 瓶罐、租房、物品、共享单车等各种押金退回）、银行卡返现、其他退款；手动记账、编辑和 AI 解析都能选用，按普通收入计入，到账账户余额相应增加。",
+            "CSV 导出精简：去掉内部编号和代码，只保留日期、类型、分类、金额、币种、支付方式、账户名称、内容、商家、备注等能直接看懂的中文列。"
+        ]),
         ChangelogEntry(version: "2.4", date: "2026-11-13", notes: [
             "修复：待批准里没有解析出交易的记录点“无需入账”后，不再出现点了会报错的“撤销”按钮。",
             "清理不再使用的旧代码和空的图标占位，修正编译警告；不改变任何功能和已有数据。"

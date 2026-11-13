@@ -9,6 +9,10 @@ enum TransactionType: String, Codable, CaseIterable {
     case balanceAdjustment
 }
 
+// MARK: - 分类定义（唯一集中处）
+// 增减分类只改这里：case（存储代号，已发布的不能改名或删除，否则旧账目读不出）、
+// expenseCategories／incomeCategories（显示顺序）、displayName（中文名）、
+// aiHint（发给 AI 的一句说明）。手动录入、编辑、AI 解析、统计和 CSV 都从这里读取。
 enum TransactionCategory: String, Codable, CaseIterable {
     case meal
     case drinksAndSnacks
@@ -24,6 +28,10 @@ enum TransactionCategory: String, Codable, CaseIterable {
     case partTimeIncome
     case scholarshipOrGrant
     case otherIncome
+    // v2.5 新增的收入分类（追加在末尾，不影响已存代号）
+    case depositRefund
+    case cardCashback
+    case otherRefund
 
     static let expenseCategories: [Self] = [
         .meal, .drinksAndSnacks, .groceries, .transport, .subscriptions,
@@ -31,7 +39,8 @@ enum TransactionCategory: String, Codable, CaseIterable {
     ]
 
     static let incomeCategories: [Self] = [
-        .familyTransfer, .partTimeIncome, .scholarshipOrGrant, .otherIncome
+        .familyTransfer, .partTimeIncome, .scholarshipOrGrant,
+        .depositRefund, .cardCashback, .otherRefund, .otherIncome
     ]
 
     var displayName: String {
@@ -50,6 +59,32 @@ enum TransactionCategory: String, Codable, CaseIterable {
         case .partTimeIncome: "兼职收入"
         case .scholarshipOrGrant: "奖学金/补助"
         case .otherIncome: "其他收入"
+        case .depositRefund: "押金退款"
+        case .cardCashback: "银行卡返现"
+        case .otherRefund: "其他退款"
+        }
+    }
+
+    /// One-line meaning sent to the AI with the category list.
+    var aiHint: String {
+        switch self {
+        case .meal: "正餐、外卖、饭店"
+        case .drinksAndSnacks: "饮料、零食、咖啡奶茶"
+        case .groceries: "做饭用的食材、超市生鲜"
+        case .transport: "公交地铁打车等出行"
+        case .subscriptions: "订阅、会员、话费等定期扣费"
+        case .education: "学费、教材、课程、考试"
+        case .shopping: "日用品、衣物、电子产品等购物"
+        case .entertainment: "娱乐、电影、游戏、出游"
+        case .healthcare: "看病、药品、保健"
+        case .otherExpense: "其他支出，含银行手续费"
+        case .familyTransfer: "家人给的生活费或转账"
+        case .partTimeIncome: "兼职、补课、工资"
+        case .scholarshipOrGrant: "奖学金、助学金、补助"
+        case .otherIncome: "其他收入，如红包、奖励、非银行卡的平台返现"
+        case .depositRefund: "各种押金退回，包括但不限于 BCRS 饮料瓶罐押金、租房押金、设备或物品押金、共享单车押金"
+        case .cardCashback: "银行卡或信用卡返现"
+        case .otherRefund: "退货退款、订单取消退款等押金以外的退款"
         }
     }
 }
