@@ -34,7 +34,7 @@ enum ParsingCandidateValidator {
                                   accountIDs: Set<UUID>) throws -> ParsedTransactionCandidate {
         guard let description = row["description"] as? String,
               var excerpt = row["sourceExcerpt"] as? String,
-              let basisText = row["amountBasis"] as? String, let basis = CandidateAmountBasis(rawValue: basisText),
+              let basisText = row["amountBasis"] as? String, let statedBasis = CandidateAmountBasis(rawValue: basisText),
               var issues = row["ambiguities"] as? [String],
               let movementRows = row["movements"] as? [[String: Any]] else { throw ParsingError.invalidCandidate }
         // Models other than OpenAI often paraphrase. A non-verbatim excerpt no
@@ -45,104 +45,121 @@ enum ParsingCandidateValidator {
             issues.append("原文依据未能逐字对应，请对照原文核对。")
         }
         let date = try (row["transactionDate"] as? String).map { try parseDate($0) }
-        let type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
-        let category = (row["category"] as? String).flatMap(TransactionCategory.init(rawValue:))
-        let method = (row["paymentMethod"] as? String).flatMap(PaymentMethod.init(rawValue:))
-        let actual = try amount(row["actualAmount"])
+        var type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
+        var category = (row["category"] as? String).flatMap(TransactionCategory.init(rawValue:))
+        var method = (row["paymentMethod"] as? String).flatMap(PaymentMethod.init(rawValue:))
+        var actual = try amount(row["actualAmount"])
+        var basis = statedBasis
+
+        // 2.3: an internally contradictory candidate no longer fails the whole
+        // transcription. Where the intended value follows from the model's own
+        // other fields (sign from type, account implies the account channel) it
+        // is corrected; otherwise the field is cleared and the user is asked on
+        // that candidate. Final approval still runs the unchanged strict checks.
+        if actual == Int64.min {
+            actual = nil
+            issues.append(CandidateIssueText.checkAmount)
+        }
+        if actual != nil, basis == .missingSGDEquivalent || basis == .unknown {
+            basis = method == .rmb ? .explicitSGDEquivalent : .sgd
+            issues.append(CandidateIssueText.checkAmount)
+        }
+
+        var seen: Set<UUID> = []
+        var movements = movementRows.map { movement -> ParsedAccountMovement in
+            var id: UUID?
+            if let text = movement["accountID"] as? String {
+                if let value = UUID(uuidString: text), accountIDs.contains(value), seen.insert(value).inserted {
+                    id = value
+                }
+            }
+            let delta = try? amount(movement["deltaAmount"])
+            return ParsedAccountMovement(accountID: id, deltaCents: delta ?? nil)
+        }
+        if movements.count > 2 { movements = Array(movements.prefix(2)) }
+
+        if let value = actual {
+            switch type {
+            case .personalExpense where value > 0, .personalIncome where value < 0:
+                actual = -value
+            case .personalExpense where value == 0, .personalIncome where value == 0:
+                type = nil
+                issues.append(CandidateIssueText.checkNature)
+            case .nonPersonalPayment, .internalTransfer, .balanceAdjustment:
+                if value != 0 {
+                    type = nil
+                    issues.append(CandidateIssueText.checkNature)
+                }
+            default: break
+            }
+        }
+        switch type {
+        case .internalTransfer:
+            if movements.count != 2 { issues.append("内部转账需要补齐两个 SGD 账户的变化。") }
+            let deltas = movements.compactMap(\.deltaCents)
+            if movements.count == 2 && deltas.count == 2 {
+                let balanced = deltas.contains(where: { $0 < 0 }) && deltas.contains(where: { $0 > 0 })
+                    && (try? FinancialEngine.checkedSum(deltas)) == 0
+                if !balanced {
+                    movements[1] = ParsedAccountMovement(accountID: movements[1].accountID, deltaCents: nil)
+                    issues.append("转账两边金额需要一正一负且相等，请核对。")
+                }
+            }
+        case .nonPersonalPayment, .balanceAdjustment:
+            if movements.count > 1 {
+                type = nil
+                issues.append(CandidateIssueText.checkNature)
+            } else {
+                // A source omitted from a non-personal event is still optional.
+                // An explicit balance adjustment necessarily needs its target.
+                if movements.isEmpty && type == .balanceAdjustment {
+                    issues.append("请补充余额调整的 SGD 账户及明确变化金额。")
+                }
+                if movements.first?.deltaCents == 0 {
+                    movements[0] = ParsedAccountMovement(accountID: movements[0].accountID, deltaCents: nil)
+                }
+            }
+        case .personalExpense, .personalIncome, nil: break
+        }
+
+        // A category must fit the direction; a mismatched one is dropped.
+        if let value = category {
+            let income: Bool?
+            switch type {
+            case .personalIncome: income = true
+            case .personalExpense: income = false
+            case nil: income = actual.flatMap { $0 > 0 ? true : ($0 < 0 ? false : nil) }
+            default: income = nil
+            }
+            let allowed = income.map { $0 ? TransactionCategory.incomeCategories : TransactionCategory.expenseCategories }
+            if actual == 0 || allowed.map({ !$0.contains(value) }) ?? (type != nil) { category = nil }
+        }
+        if let value = actual, value != 0, category == nil { issues.append("请确认个人收支分类。") }
+
+        // Payment channel must agree with the movements and the direction.
+        if method == nil && movements.contains(where: { $0.accountID != nil }) { method = .sgdAccount }
+        if method == .rmb {
+            let notExpense = (type != nil && type != .personalExpense) || (actual.map { $0 >= 0 } ?? false)
+            if !movements.isEmpty || notExpense {
+                method = movements.contains(where: { $0.accountID != nil }) ? .sgdAccount : nil
+                issues.append("支付方式与收支方向或账户变化不一致，请核对。")
+            } else if basis == .sgd || basis == .unknown {
+                // Whether the number is already SGD is unclear: keep it, but ask.
+                if actual != nil, basis == .sgd { issues.append(CandidateIssueText.checkAmount) }
+                basis = actual == nil ? .missingSGDEquivalent : .explicitSGDEquivalent
+            }
+        }
+        if method == .sgdAccount && movements.isEmpty { issues.append("请确认 SGD 账户及其变化建议。") }
+        for movement in movements {
+            if movement.accountID == nil { issues.append("请确认账户变化对应的真实 SGD 账户。") }
+            if movement.deltaCents == nil { issues.append("请补充 SGD 账户变化金额。") }
+        }
+
         if date == nil { issues.append("请明确交易日期。") }
         if type == nil { issues.append("请明确个人收支或资金往来的性质。") }
         if actual == nil { issues.append("请补充明确的实际个人收支 SGD 金额。") }
         if basis == .missingSGDEquivalent || basis == .unknown {
-            guard actual == nil else { throw ParsingError.invalidCandidate }
             issues.append(basis == .missingSGDEquivalent ? "请提供明确的 SGD 等值，不能自动换汇。" : "请确认金额、币种及收支性质。")
-        }
-
-        var seen: Set<UUID> = []
-        let movements = try movementRows.map { movement -> ParsedAccountMovement in
-            let id: UUID?
-            if let text = movement["accountID"] as? String {
-                guard let value = UUID(uuidString: text), accountIDs.contains(value),
-                      seen.insert(value).inserted else { throw ParsingError.invalidCandidate }
-                id = value
-            } else {
-                id = nil
-                issues.append("请确认账户变化对应的真实 SGD 账户。")
-            }
-            let delta = try amount(movement["deltaAmount"])
-            if delta == nil { issues.append("请补充 SGD 账户变化金额。") }
-            return ParsedAccountMovement(accountID: id, deltaCents: delta)
-        }
-
-        if let actual {
-            // Int64.min cannot be represented as a positive personal expense.
-            guard actual != Int64.min else { throw ParsingError.invalidCandidate }
-            switch type {
-            case .personalExpense:
-                guard actual < 0 else { throw ParsingError.invalidCandidate }
-            case .personalIncome:
-                guard actual > 0 else { throw ParsingError.invalidCandidate }
-            case .nonPersonalPayment, .internalTransfer, .balanceAdjustment:
-                guard actual == 0 else { throw ParsingError.invalidCandidate }
-            case nil: break
-            }
-            if actual == 0 {
-                guard category == nil else { throw ParsingError.invalidCandidate }
-            } else if let category {
-                let allowed = actual < 0 ? TransactionCategory.expenseCategories : TransactionCategory.incomeCategories
-                guard allowed.contains(category) else { throw ParsingError.invalidCandidate }
-            } else {
-                issues.append("请确认个人收支分类。")
-            }
-        }
-        if let category {
-            switch type {
-            case .personalExpense:
-                guard TransactionCategory.expenseCategories.contains(category) else { throw ParsingError.invalidCandidate }
-            case .personalIncome:
-                guard TransactionCategory.incomeCategories.contains(category) else { throw ParsingError.invalidCandidate }
-            case .nonPersonalPayment, .internalTransfer, .balanceAdjustment:
-                throw ParsingError.invalidCandidate
-            case nil: break
-            }
-        }
-
-        switch method {
-        case .rmb:
-            guard movements.isEmpty, type == nil || type == .personalExpense,
-                  basis == .explicitSGDEquivalent || basis == .missingSGDEquivalent else {
-                throw ParsingError.invalidCandidate
-            }
-            if let actual { guard actual < 0 else { throw ParsingError.invalidCandidate } }
-        case .sgdAccount:
-            if movements.isEmpty { issues.append("请确认 SGD 账户及其变化建议。") }
-        case nil:
-            // An unspecified channel may retain an unresolved movement, but
-            // cannot silently assign a known account under the unspecified label.
-            guard movements.allSatisfy({ $0.accountID == nil }) else { throw ParsingError.invalidCandidate }
-        }
-
-        switch type {
-        case .internalTransfer:
-            guard method != .rmb else { throw ParsingError.invalidCandidate }
-            if movements.count != 2 { issues.append("内部转账需要补齐两个 SGD 账户的变化。") }
-            let deltas = movements.compactMap(\.deltaCents)
-            if movements.count == 2 && deltas.count == 2 {
-                guard deltas.contains(where: { $0 < 0 }), deltas.contains(where: { $0 > 0 }),
-                      let sum = try? FinancialEngine.checkedSum(deltas), sum == 0 else {
-                    throw ParsingError.invalidCandidate
-                }
-            }
-        case .nonPersonalPayment, .balanceAdjustment:
-            guard movements.count <= 1 else { throw ParsingError.invalidCandidate }
-            // A source omitted from a non-personal event is still optional.
-            // An explicit balance adjustment necessarily needs its target.
-            if movements.isEmpty && type == .balanceAdjustment {
-                issues.append("请补充余额调整的 SGD 账户及明确变化金额。")
-            }
-            if let delta = movements.first?.deltaCents {
-                guard delta != 0 else { throw ParsingError.invalidCandidate }
-            }
-        case .personalExpense, .personalIncome, nil: break
         }
 
         // Short titles for new candidates only; no financial field is touched.

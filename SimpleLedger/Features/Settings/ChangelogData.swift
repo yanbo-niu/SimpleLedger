@@ -12,6 +12,14 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.3", date: "2026-11-13", notes: [
+            "账本里点支出或收入分类，可以看到这个分类在所选时间内的每一笔，并能直接修改。",
+            "历史记录重做：只分“未转录”和“待批准”两栏，已入账放进右上角“…”里；每条原文一张卡片，解析出的几笔一起显示。",
+            "待批准点“确认”就入账，几秒内可以撤销；也可以右滑确认，或一次确认全部完整的记录。",
+            "缺折合金额或付款账户时，直接在卡片里填写或点选；补好后提醒自动消失，不用再手动勾“已解决”。",
+            "改进 AI 解析：银行卡扣款、BCRS 瓶罐押金和收入更容易一次识别对，个别字段不一致时不再让整条转录失败。",
+            "换上新的 App 图标。"
+        ]),
         ChangelogEntry(version: "2.2", date: "2026-11-13", notes: [
             "AI 解析支持多家服务商（OpenAI、DeepSeek 等）。"
         ]),

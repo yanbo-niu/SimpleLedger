@@ -184,14 +184,12 @@ struct OpenAIParsingServiceTests {
         try writer.save()
         let snapshot = RawEntrySourceSnapshot(entry)
         let account = ParsingAccount(bank)
-        var foreignAccount = chineseCandidateRows(bankID: bank.id)
-        foreignAccount[1]["paymentMethod"] = "sgdAccount"
-        foreignAccount[1]["movements"] = [["accountID": UUID().uuidString, "deltaAmount": "500.00"]]
+        // 2.3: an unknown account no longer rejects the envelope (see Release23ParsingTests).
         var missingKey = chineseCandidateRows(bankID: bank.id)
         missingKey[1].removeValue(forKey: "notes")
         let keyStore = ParsingTestKeyStore()
         let cases: [([[String: Any]], ParsingError)] = [
-            (foreignAccount, .invalidCandidate), (missingKey, .invalidResponse)
+            (missingKey, .invalidResponse)
         ]
         for (rows, expected) in cases {
             let payload = try JSONSerialization.data(withJSONObject: ["candidates": rows, "ambiguities": []])

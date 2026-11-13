@@ -1,0 +1,71 @@
+import SwiftUI
+
+/// The single row layout for a formal transaction, shared by the ledger list
+/// and the category detail page. Presentation only.
+struct LedgerRecordRow: View {
+    let record: LedgerTransaction
+    let accountNames: [UUID: String]
+    /// The category detail page already names the category, so it is omitted there.
+    var showsCategory = true
+
+    var body: some View {
+        let amount = Text(record.actualAmountCents.map(AmountStyle.compact) ?? LedgerPresentation.amountText(for: record))
+            .font(.body.weight(.medium))
+            .monospacedDigit()
+            .foregroundStyle(AmountStyle.color(record.actualAmountCents ?? -1))
+
+        VStack(alignment: .leading, spacing: 5) {
+            // The amount always stays on the first line at the trailing edge;
+            // a long title wraps (up to 3 lines) in the remaining width.
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(record.transactionDescription).font(.body)
+                    .lineLimit(3)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                amount
+                    .lineLimit(1)
+                    .fixedSize()
+                    .layoutPriority(1)
+            }
+            let subtitle = subtitleLine
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if let values = try? record.readFinancials(),
+               values.actualAmountCents == 0 || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
+                ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
+                    Text("\(accountNames[movement.accountID] ?? "账户不可用") \(AmountStyle.compact(movement.deltaCents))")
+                        .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            if let status = LedgerPresentation.financialStatusText(for: record) {
+                Text(status).font(.caption).foregroundStyle(.orange)
+            }
+        }
+        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private var subtitleLine: String {
+        var parts: [String] = []
+        if showsCategory {
+            parts.append(record.actualAmountCents == 0 || !(record.type == .personalExpense || record.type == .personalIncome)
+                         ? "资金往来" : record.category?.displayName ?? "未分类")
+        }
+        if let merchant = record.merchantOrLocation?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !merchant.isEmpty {
+            parts.append(merchant)
+        }
+        if let values = try? record.readFinancials(), values.movements.count == 1,
+           values.actualAmountCents != 0, values.movements[0].deltaCents == values.actualAmountCents {
+            parts.append(accountNames[values.movements[0].accountID] ?? "账户不可用")
+        } else if let payment = LedgerPresentation.paymentText(for: record),
+                  (try? record.readFinancials().movements.isEmpty) != false {
+            parts.append(payment)
+        }
+        return parts.joined(separator: " · ")
+    }
+}

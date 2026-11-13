@@ -1,32 +1,32 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "extended-gray:1.00000,1.00000",
-      "srgb:0.89804,0.89804,0.91765,1.00000"
-    ]
-  },
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "srgb:1.00000,1.00000,1.00000,1.00000",
+          "srgb:0.89412,0.90980,0.93333,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.18039,0.18039,0.20000,1.00000",
+          "srgb:0.03137,0.03137,0.03922,1.00000"
+        ]
+      }
+    }
+  ],
   "groups" : [
     {
       "layers" : [
         {
           "blend-mode" : "normal",
-          "hidden" : true,
-          "image-name" : "Minimal Off-White Bookmark Ribbon.png",
-          "name" : "Minimal Off-White Bookmark Ribbon",
+          "image-name" : "coin.png",
+          "name" : "coin",
           "position" : {
-            "scale" : 0.85,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
-        },
-        {
-          "blend-mode" : "normal",
-          "image-name" : "Minimal Charcoal Notebook Icon.png",
-          "name" : "Minimal Charcoal Notebook Icon",
-          "position" : {
-            "scale" : 0.85,
+            "scale" : 1,
             "translation-in-points" : [
               0,
               0
@@ -39,18 +39,18 @@
         "opacity" : 0.5
       },
       "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+        "enabled" : false,
+        "value" : 0.5
       }
     },
     {
       "layers" : [
         {
           "blend-mode" : "normal",
-          "image-name" : "Minimal White Rounded Cover Icon.png",
-          "name" : "Minimal White Rounded Cover Icon",
+          "image-name" : "bubble.png",
+          "name" : "bubble",
           "position" : {
-            "scale" : 0.85,
+            "scale" : 1,
             "translation-in-points" : [
               0,
               0
@@ -58,20 +58,13 @@
           }
         }
       ],
-      "position" : {
-        "scale" : 0.85,
-        "translation-in-points" : [
-          0,
-          0
-        ]
-      },
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.3
+        "value" : 0.2
       }
     }
   ],

@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 enum CandidateReviewError: LocalizedError, Equatable {
-    case changed, invalidCandidate, unresolved, persistenceFailed, alreadyCompleted, busy
+    case changed, invalidCandidate, unresolved, persistenceFailed, alreadyCompleted, busy, undoUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -12,6 +12,7 @@ enum CandidateReviewError: LocalizedError, Equatable {
         case .persistenceFailed: "未能确认本机保存结果，请重新读取后重试。原文和已保存的处理结果会保留。"
         case .alreadyCompleted: "这组记录已完成处理，不能再次修改候选或入账。"
         case .busy: "正在保存这组记录，请稍后重新查看。"
+        case .undoUnavailable: "这次入账已无法撤销（交易已被修改、删除或已超过撤销时间）。如需更正，请到账本中修改或删除。"
         }
     }
 }
@@ -197,6 +198,95 @@ final class CandidateReviewStore {
             }
             throw Self.safe(error)
         }
+    }
+
+    /// "撤销" right after a confirmation (2.3). Removes exactly the transactions
+    /// this receipt posted, only while all of them are still unchanged, together
+    /// with the receipt and the payment habits this approval taught, in one save.
+    /// The group returns to pending at a new revision, so the old confirmation
+    /// can never replay; a later confirmation is a fresh, normal approval.
+    /// Any mismatch writes nothing and throws `undoUnavailable`.
+    func undoApproval(groupID: UUID, approvalID: UUID, restoringSummary summary: String? = nil, now: Date = .now,
+                      window: TimeInterval = 120, in container: ModelContainer) throws {
+        guard Self.activeGroups.insert(groupID).inserted else { throw CandidateReviewError.busy }
+        defer { Self.activeGroups.remove(groupID) }
+        let context = Self.context(container)
+        do {
+            let group = try find(groupID, in: context)
+            guard group.hasValidCompletionReceipt, group.stateRaw == "approved", group.approvalID == approvalID,
+                  let approvedAt = group.approvedAt, now.timeIntervalSince(approvedAt) <= window,
+                  now.timeIntervalSince(approvedAt) >= -60,
+                  let posted = group.postedTransactionIDs, !posted.isEmpty else {
+                throw CandidateReviewError.undoUnavailable
+            }
+            var descriptor = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { posted.contains($0.id) })
+            descriptor.includePendingChanges = false
+            let transactions = try context.fetch(descriptor)
+            guard transactions.count == posted.count, transactions.allSatisfy({
+                $0.rawEntrySource == group.source && $0.modifiedAt == $0.createdAt && $0.financialState == .approved
+            }) else { throw CandidateReviewError.undoUnavailable }
+
+            let sourceID = group.sourceRawEntryID
+            var sources = FetchDescriptor<RawEntry>(predicate: #Predicate { $0.id == sourceID })
+            sources.includePendingChanges = false
+            let entries = try context.fetch(sources)
+            guard entries.count == 1, let source = entries.first, RawEntrySourceSnapshot(source) == group.source,
+                  source.status == .succeeded, Set(source.linkedTransactionIDs) == Set(posted) else {
+                throw CandidateReviewError.undoUnavailable
+            }
+            let id = group.id
+            var candidates = FetchDescriptor<PendingTransactionCandidate>(predicate: #Predicate { $0.groupID == id })
+            candidates.includePendingChanges = false
+            let rows = try context.fetch(candidates).sorted { $0.position < $1.position }
+            guard rows.map(\.id) == group.candidateIDs else { throw CandidateReviewError.undoUnavailable }
+
+            for transaction in transactions { context.delete(transaction) }
+            for row in rows { row.paymentPreferenceData = nil }
+            group.approvalID = nil
+            group.approvedAt = nil
+            group.approvedCandidateIDs = nil
+            group.postedTransactionIDs = nil
+            group.stateRaw = "pending"
+            updateValidation(group, rows: rows)
+            try advance(group)
+            source.linkedTransactionIDs = []
+            source.status = .needsReview
+            source.updatedAt = now
+            try persist(context)
+            if let summary { summaries.save(summary, for: groupID) }
+        } catch {
+            context.rollback()
+            throw Self.safe(error)
+        }
+    }
+
+    /// "删除" in 待批准 (2.3): the user states this original needs no posting.
+    /// Same end state as removing every candidate and confirming the empty
+    /// group: a durable "已处理，无需入账" receipt, no transaction created.
+    func completeWithoutPosting(groupID: UUID, expectedRevision: Int, in container: ModelContainer) throws {
+        try mutate(groupID: groupID, in: container) { context, group in
+            let rows = try self.pendingRows(group, revision: expectedRevision, in: context)
+            let source = try self.sourceForMutation(group, in: context)
+            for row in rows { context.delete(row) }
+            let now = Date.now
+            group.candidateIDs = []
+            group.resolvedAmbiguities = Self.unique((group.resolvedAmbiguities ?? []) + group.ambiguities)
+            group.ambiguities = []
+            try self.advance(group)
+            group.approvalID = UUID()
+            group.approvedAt = now
+            group.approvedCandidateIDs = []
+            group.postedTransactionIDs = []
+            group.stateRaw = "completedWithoutPosting"
+            group.validationStatusRaw = "awaitingConfirmation"
+            source.linkedTransactionIDs = []
+            source.status = .succeeded
+            source.errorMessage = nil
+            source.transcriptionAttemptID = nil
+            source.updatedAt = now
+            guard group.hasValidCompletionReceipt else { throw CandidateReviewError.changed }
+        }
+        summaries.remove(groupID)
     }
 
     private func mutate(groupID: UUID, in container: ModelContainer,

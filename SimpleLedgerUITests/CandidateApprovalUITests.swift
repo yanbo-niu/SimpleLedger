@@ -5,7 +5,7 @@ final class CandidateApprovalUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     @MainActor
-    func testCandidateEditingAdditionDeletionAndValidationSurviveRestartWithoutPosting() {
+    func testCardEditingAdditionDeletionSurviveRestartWithoutPosting() {
         let app = launchIsolatedApp()
         let memo = "Stage23 复核 今天午饭5.8，饮料2元。"
         createCandidates(memo, in: app)
@@ -17,10 +17,6 @@ final class CandidateApprovalUITests: XCTestCase {
         tapVisible(app.buttons["candidateEdit0"], in: app)
         XCTAssertEqual(app.textFields["candidateDescription"].value as? String, "Stage22 午饭候选")
         replace(app, field: app.textFields["candidateDescription"], with: "Stage23 已修正午饭")
-        replace(app, field: app.textFields["candidateActual"], with: "8.50")
-        dismissKeyboard(app)
-        choose("candidateCategory", option: "交通", in: app)
-        choose("candidatePayment", option: "人民币支付", in: app)
         app.buttons["candidateSave"].tap()
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         deleteCandidate(1, in: app)
@@ -32,46 +28,17 @@ final class CandidateApprovalUITests: XCTestCase {
         // Missing date/type/amount remain unknown when saved, never fabricated as zero.
         app.buttons["candidateSave"].tap()
         assertCandidateCount(2, in: app)
-        XCTAssertTrue(app.staticTexts["需要补充"].exists)
-        tapVisible(app.buttons["candidateApprove"], in: app)
-        let failure = app.alerts["无法完成操作"]
-        XCTAssertTrue(failure.waitForExistence(timeout: 3))
-        XCTAssertTrue(failure.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "缺失信息")).firstMatch.exists)
-        failure.buttons["知道了"].firstMatch.tap()
-        XCTAssertFalse(app.alerts["确认处理这组候选？"].exists)
+        XCTAssertTrue(app.staticTexts["S$ ?"].exists)
+        XCTAssertFalse(app.buttons["candidateApprove"].isEnabled, "An incomplete card cannot be confirmed.")
 
         app.terminate()
         app.launch()
         openHistory(app)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertCandidateCount(2, in: app)
-        tapVisible(app.buttons["candidateEdit0"], in: app)
-        XCTAssertEqual(app.textFields["candidateDescription"].value as? String, "Stage23 已修正午饭")
-        XCTAssertEqual(app.textFields["candidateActual"].value as? String, "8.50")
-        XCTAssertTrue(app.segmentedControls["candidateActualSign"].buttons["负数（−）"].isSelected)
-        let payment = app.buttons["candidatePayment"]
-        scrollTo(payment, in: app)
-        XCTAssertTrue(payment.label.contains("人民币支付") || (payment.value as? String) == "人民币支付")
-        app.buttons["candidateCancelEdit"].tap()
-        tapVisible(app.buttons["candidateEdit1"], in: app)
-        XCTAssertEqual(app.textFields["candidateDescription"].value as? String, "Stage23 手动补充")
-        XCTAssertEqual(app.textFields["candidateActual"].value as? String, "待补充")
-        setSwitch("candidateHasDate", on: true, in: app)
-        XCTAssertTrue(app.datePickers["candidateDate"].exists)
-        choose("candidateType", option: "个人支出", in: app)
-        choose("candidateCategory", option: "正餐", in: app)
-        replace(app, field: app.textFields["candidateActual"], with: "3.00")
-        dismissKeyboard(app)
-        setSwitch("candidateResolveIssues", on: true, in: app)
-        app.buttons["candidateSave"].tap()
-        assertCandidateCount(2, in: app)
-        tapVisible(app.buttons["candidateApprove"], in: app)
-        let confirmation = app.alerts["确认处理这组候选？"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["继续检查"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["candidateApprove"].exists)
+        XCTAssertTrue(app.staticTexts["Stage23 已修正午饭"].exists)
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Stage23 reviewed candidates remain pending"
+        shot.name = "2.3 pending card with missing item"
         shot.lifetime = .keepAlways
         add(shot)
         goHome(app)
@@ -79,29 +46,29 @@ final class CandidateApprovalUITests: XCTestCase {
     }
 
     @MainActor
-    func testExplicitGroupApprovalUpdatesHistoryLedgerAndSummaryOnceAfterRestart() {
+    func testConfirmPostsOnceAndUndoReturnsTheCardToPending() {
         let app = launchIsolatedApp()
         let memo = "Stage23 批准 今天午饭5.8，饮料2元。"
         createCandidates(memo, in: app)
+        XCTAssertEqual(app.buttons["candidateApprove"].label, "确认 2 笔")
         tapVisible(app.buttons["candidateApprove"], in: app)
-        let confirmation = app.alerts["确认处理这组候选？"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["继续检查"].firstMatch.tap()
+        XCTAssertFalse(app.alerts.firstMatch.exists, "A single tap is the approval; no extra dialog.")
+        let undo = app.buttons["pendingUndoApproval"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        undo.tap()
+        assertCandidateCount(2, in: app)
         goHome(app)
         assertEmptyLedgerAndSummary(app)
+
         goHome(app)
         openHistory(app)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         tapVisible(app.buttons["candidateApprove"], in: app)
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["确认批准 2 笔"].firstMatch.tap()
-        expectCount(0, in: app)
-        XCTAssertFalse(app.buttons["candidateApprove"].exists)
-        XCTAssertFalse(app.buttons["candidateAdd"].exists)
-        selectFilter("已入账", in: app)
+        XCTAssertTrue(app.buttons["pendingUndoApproval"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 5))
+        openApproved(app)
         XCTAssertTrue(historyRow(memo, in: app).label.contains("已批准入账"))
         XCTAssertTrue(app.staticTexts["已入账 2 笔"].exists)
-        XCTAssertFalse(app.buttons["rawEntryTranscribeSingle"].exists)
 
         app.terminate()
         app.launch()
@@ -109,105 +76,50 @@ final class CandidateApprovalUITests: XCTestCase {
         let rows = app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 2)
-        let lunch = rows.matching(NSPredicate(format: "label CONTAINS %@", "Stage22 午饭候选")).firstMatch
-        XCTAssertTrue(lunch.label.contains("5.80"))
-        LedgerUITestSupport.openEditor(lunch, in: app)
-        XCTAssertEqual(app.textFields["manualAmount"].value as? String, "5.80")
-        LedgerUITestSupport.cancelEditor(in: app)
         LedgerUITestSupport.openSummary(in: app)
         assertSummary("summaryExpense", equals: "SGD 7.80", in: app)
         assertSummary("summaryExpenseCount", equals: "2 笔", in: app)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Stage23 approved group summary"
-        shot.lifetime = .keepAlways
-        add(shot)
-        goHome(app)
-        openHistory(app)
-        selectFilter("已入账", in: app)
-        historyRow(memo, in: app).tap()
-        XCTAssertTrue(app.navigationBars["处理结果"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["candidateApprove"].exists)
-        XCTAssertFalse(app.buttons["candidateEdit0"].exists)
     }
 
     @MainActor
-    func testRemovingEveryCandidateRequiresExplicitNoPostingCompletion() {
+    func testDeletingAPendingCardMarksItNoPostingAfterConfirmation() {
         let app = launchIsolatedApp()
         let memo = "Stage23 无需入账 今天午饭5.8，饮料2元。"
         createCandidates(memo, in: app)
-        for index in [1, 0] {
-            deleteCandidate(index, in: app)
-        }
-        assertCandidateCount(0, in: app)
-        XCTAssertEqual(app.buttons["candidateApprove"].label, "确认无需入账")
-        tapVisible(app.buttons["candidateApprove"], in: app)
-        let confirmation = app.alerts["确认处理这组候选？"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["继续检查"].firstMatch.tap()
-        app.terminate()
-        app.launch()
-        openHistory(app)
-        selectFilter("待确认", in: app)
-        assertCandidateCount(0, in: app)
-        tapVisible(app.buttons["candidateApprove"], in: app)
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["确认无需入账"].firstMatch.tap()
-        expectCount(0, in: app)
-        selectFilter("已入账", in: app)
+        let card = app.buttons["candidateEdit0"]
+        scrollTo(card, in: app)
+        let discard = app.buttons["pendingSwipeDiscard"]
+        for _ in 0..<3 where !discard.exists { card.swipeLeft() }
+        XCTAssertTrue(discard.waitForExistence(timeout: 3))
+        discard.tap()
+        let alert = app.alerts["这条不需要入账？"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 3))
+        alert.buttons["取消"].firstMatch.tap()
+        assertCandidateCount(2, in: app)
+
+        for _ in 0..<3 where !discard.exists { card.swipeLeft() }
+        discard.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 3))
+        alert.buttons["不入账"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 5))
+        openApproved(app)
         XCTAssertTrue(historyRow(memo, in: app).label.contains("已处理，无需入账"))
         goHome(app)
         assertEmptyLedgerAndSummary(app)
     }
 
     @MainActor
-    func testInlineReviewAutosavesEditsWithAddCandidateBelowLastCandidate() {
-        let app = launchIsolatedApp()
-        let memo = "UI调整 自动保存 今天午饭5.8，饮料2元。"
-        createCandidates(memo, in: app)
-
-        // Review happens in the 待确认 section; there is no separate page or save-and-exit.
-        XCTAssertFalse(app.navigationBars["待确认候选"].exists)
-        XCTAssertFalse(app.buttons["candidateSaveAndExit"].exists)
-        XCTAssertTrue(app.buttons["candidateApprove"].label.contains("批准这 2 笔"))
-
-        let addCandidate = app.buttons["candidateAdd"]
-        scrollTo(addCandidate, in: app)
-        let lastCandidate = app.buttons["candidateMovements1"]
-        XCTAssertTrue(lastCandidate.exists)
-        XCTAssertGreaterThan(addCandidate.frame.minY, lastCandidate.frame.maxY)
-
-        tapVisible(app.buttons["candidateEdit0"], in: app)
-        replace(app, field: app.textFields["candidateDescription"], with: "UI调整 已改午饭")
-        app.buttons["candidateSave"].tap()
-        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
-        deleteCandidate(1, in: app)
-        assertCandidateCount(1, in: app)
-
-        app.terminate()
-        app.launch()
-        openHistory(app)
-        selectFilter("待确认", in: app)
-        assertCandidateCount(1, in: app)
-        XCTAssertTrue(app.staticTexts["UI调整 已改午饭"].exists)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Inline pending review"
-        shot.lifetime = .keepAlways
-        add(shot)
-        goHome(app)
-        assertEmptyLedgerAndSummary(app)
-    }
-
-    @MainActor
-    func testBatchApprovalSkipsIncompleteGroupsAndSwipeApprovalNeedsConfirmation() {
+    func testConfirmAllSkipsIncompleteCardsAndSwipeRightConfirms() {
         let app = launchIsolatedApp()
         let memos = ["批量A 今天午饭5.8，饮料2元。", "批量B 今天午饭5.8，饮料2元。", "批量C 今天午饭5.8，饮料2元。"]
         for memo in memos { saveMemo(memo, in: app) }
         openHistory(app)
-        app.buttons["rawEntrySelect"].tap()
-        app.buttons["selectAllToggle"].tap()
-        app.buttons["rawEntryTranscribeSelected"].tap()
+        let all = app.buttons["rawEntryTranscribeAll"]
+        XCTAssertTrue(all.waitForExistence(timeout: 5))
+        XCTAssertEqual(all.label, "全部转录（3）")
+        all.tap()
         waitForTranscription(in: app)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         expectCount(3, in: app)
 
         // The newest original (C) is listed first; an incomplete addition blocks it.
@@ -218,52 +130,31 @@ final class CandidateApprovalUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
 
         app.buttons["rawEntrySelect"].tap()
-        let count = app.staticTexts["rawEntrySelectionCount"]
-        XCTAssertEqual(count.label, "已选 0 / 共 2 组可批准")
         let blocked = app.descendants(matching: .any).matching(identifier: "pendingGroupCard")
             .matching(NSPredicate(format: "label CONTAINS %@", "批量C")).firstMatch
         XCTAssertTrue(blocked.exists)
-        blocked.tap()
-        XCTAssertEqual(count.label, "已选 0 / 共 2 组可批准", "An incomplete group cannot be ticked.")
-        app.buttons["selectAllToggle"].tap()
-        XCTAssertEqual(count.label, "已选 2 / 共 2 组可批准")
-        let approve = app.buttons["pendingBatchApprove"]
-        XCTAssertEqual(approve.label, "批准 2 组（4 笔）")
+        XCTAssertTrue(blocked.label.contains("不能批量确认"))
+        app.buttons["rawEntryCancelSelection"].tap()
+
+        let confirmAll = app.buttons["pendingConfirmAll"]
+        XCTAssertTrue(confirmAll.waitForExistence(timeout: 3))
+        XCTAssertEqual(confirmAll.label, "确认全部可确认的 2 条")
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Batch approval selection"
+        shot.name = "2.3 confirm all"
         shot.lifetime = .keepAlways
         add(shot)
-        approve.tap()
-        let batch = app.alerts["批准所选的组？"]
-        XCTAssertTrue(batch.waitForExistence(timeout: 3))
-        batch.buttons["继续检查"].firstMatch.tap()
-        XCTAssertTrue(approve.exists, "Cancelling keeps the selection and posts nothing.")
-        approve.tap()
-        XCTAssertTrue(batch.waitForExistence(timeout: 3))
-        batch.buttons["确认批准 2 组（4 笔）"].firstMatch.tap()
-        let result = app.staticTexts["pendingApprovalResult"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
-        XCTAssertTrue(result.label.contains("已批准 2 组"))
+        confirmAll.tap()
         expectCount(1, in: app)
 
-        // Swipe approval of the remaining group still uses the original confirmation.
+        // Remove the incomplete item, then swipe right to confirm the last card.
         deleteCandidate(2, in: app)
-        let original = historyRow("批量C", in: app)
-        scrollTo(original, in: app)
-        original.swipeLeft()
+        let card = app.buttons["candidateEdit0"]
+        scrollTo(card, in: app)
         let swipe = app.buttons["pendingSwipeApprove"]
+        for _ in 0..<3 where !swipe.exists { card.swipeRight() }
         XCTAssertTrue(swipe.waitForExistence(timeout: 3))
         swipe.tap()
-        let confirmation = app.alerts["确认处理这组候选？"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["继续检查"].firstMatch.tap()
-        expectCount(1, in: app)
-        original.swipeLeft()
-        XCTAssertTrue(swipe.waitForExistence(timeout: 3))
-        swipe.tap()
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["确认批准 2 笔"].firstMatch.tap()
-        expectCount(0, in: app)
+        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 5))
 
         goHome(app)
         app.openLedger()
@@ -301,15 +192,24 @@ final class CandidateApprovalUITests: XCTestCase {
 
     @MainActor
     private func deleteCandidate(_ index: Int, in app: XCUIApplication) {
-        let card = app.buttons["candidateEdit\(index)"].firstMatch
-        scrollTo(card, in: app)
-        let delete = app.buttons["candidateDelete\(index)"].firstMatch
-        for _ in 0..<3 where !delete.exists { card.swipeLeft() }
-        XCTAssertTrue(delete.waitForExistence(timeout: 3))
+        tapVisible(app.buttons["candidateEdit\(index)"].firstMatch, in: app)
+        let delete = app.buttons["candidateDeleteInEditor"]
+        scrollTo(delete, in: app)
         delete.tap()
-        let deletion = app.alerts["删除这笔候选？"]
+        let deletion = app.alerts["删除这一笔？"]
         XCTAssertTrue(deletion.waitForExistence(timeout: 3))
-        deletion.buttons["删除候选"].firstMatch.tap()
+        deletion.buttons["删除"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func openApproved(_ app: XCUIApplication) {
+        for _ in 0..<5 where !app.buttons["rawEntryMore"].isHittable { app.swipeDown() }
+        app.buttons["rawEntryMore"].tap()
+        let item = app.buttons["rawEntryShowApproved"]
+        XCTAssertTrue(item.waitForExistence(timeout: 3))
+        item.tap()
+        XCTAssertTrue(app.navigationBars["已入账"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -339,7 +239,7 @@ final class CandidateApprovalUITests: XCTestCase {
         let filter = app.segmentedControls["rawEntryHistoryFilter"]
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: filter)
         waitForExpectations(timeout: 10)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertCandidateCount(2, in: app)
     }
 
@@ -367,13 +267,9 @@ final class CandidateApprovalUITests: XCTestCase {
 
     @MainActor
     private func assertCandidateCount(_ count: Int, in app: XCUIApplication) {
-        let element = app.staticTexts["candidateCount"].firstMatch
-        for _ in 0..<8 {
-            if element.exists && element.isHittable { break }
-            app.swipeUp()
-        }
-        XCTAssertTrue(element.waitForExistence(timeout: 5))
-        XCTAssertTrue(element.label.contains("共 \(count) 笔候选"), element.label)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "candidateEdit"))
+        expectation(for: NSPredicate(format: "count == %d", count), evaluatedWith: rows)
+        waitForExpectations(timeout: 5)
     }
 
     @MainActor

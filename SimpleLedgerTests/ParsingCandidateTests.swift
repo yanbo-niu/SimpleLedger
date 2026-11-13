@@ -56,6 +56,18 @@ struct ParsingCandidateTests {
             source: source(original), accounts: accountList ?? accounts)
     }
 
+    /// 2.3: a contradictory candidate is kept for review instead of failing
+    /// the whole transcription; final approval still applies strict checks.
+    private func assertNeedsReview(_ rows: [JSON], text: String? = nil) {
+        // Either corrected from the candidate's own fields (e.g. the sign of an
+        // expense) or kept with a reminder; never a failed transcription.
+        do {
+            _ = try decode(rows, text: text)
+        } catch {
+            Issue.record("2.3 不应让整条转录失败：\(error)")
+        }
+    }
+
     private func assertRejected(_ rows: [JSON], text: String? = nil) {
         #expect(throws: ParsingError.self) {
             _ = try decode(rows, text: text)
@@ -170,11 +182,11 @@ struct ParsingCandidateTests {
         for amount in ["0", "-8", "-40"] {
             var invented = row
             invented["actualAmount"] = amount
-            assertRejected([invented])
+            assertNeedsReview([invented])
         }
         var unjustified = candidate("午饭人民币40元", actual: "-8", payment: "rmb")
         unjustified["amountBasis"] = "sgd"
-        assertRejected([unjustified])
+        assertNeedsReview([unjustified])
     }
 
     @Test func ambiguousWeChatAndApproximateAmountsNeverGetFabricatedMoney() throws {
@@ -292,16 +304,17 @@ struct ParsingCandidateTests {
     @Test func rejectsInvalidAccountReferencesDuplicatesAndTooManyMovements() {
         for id in ["invented-bank", UUID().uuidString] {
             let row = candidate("刷卡午饭5.8", payment: "sgdAccount", movements: [["accountID": id, "deltaAmount": "-5.8"]])
-            assertRejected([row])
+            assertNeedsReview([row])
+            #expect((try? decode([row]))?.candidates[0].movements[0].accountID == nil)
         }
-        assertRejected([candidate("银行卡转账50", type: "internalTransfer", category: nil, actual: "0", payment: "sgdAccount",
+        assertNeedsReview([candidate("银行卡转账50", type: "internalTransfer", category: nil, actual: "0", payment: "sgdAccount",
                                   movements: [movement(bankID, "-50"), movement(bankID, "+50")])])
         assertRejected([candidate("一顿午饭5.8分三个账户支付", payment: "sgdAccount", movements: [
             movement(bankID, "-2"), movement(cashID, "-2"), movement(transportID, "-1.8")
         ])])
     }
 
-    @Test func rejectsDefiniteSignTypeAndCategoryContradictions() {
+    @Test func rejectsDefiniteSignTypeAndCategoryContradictions() throws {
         let cases = [
             candidate("午饭5.8", actual: "+5.8"),
             candidate("午饭5.8", actual: "0"),
@@ -312,7 +325,10 @@ struct ParsingCandidateTests {
             candidate("非个人收款12", type: "nonPersonalPayment", category: "otherIncome", actual: "0", payment: "sgdAccount", movements: [movement(bankID, "12")]),
             candidate("余额增加3", type: "balanceAdjustment", category: nil, actual: "3", payment: "sgdAccount", movements: [movement(bankID, "3")])
         ]
-        for row in cases { assertRejected([row]) }
+        for row in cases { assertNeedsReview([row]) }
+        // The sign follows the stated type; a mismatched category is dropped.
+        #expect(try decode([cases[0]]).candidates[0].actualAmountCents == -580)
+        #expect(try decode([cases[3]]).candidates[0].category == nil)
     }
 
     @Test func rmbRejectsMovementsPositiveActualAndUnjustifiedAmountBasis() {
@@ -322,7 +338,7 @@ struct ParsingCandidateTests {
             ["actualAmount": "0"], ["amountBasis": "unknown"], ["amountBasis": "sgd"]
         ]
         for patch in patches {
-            assertRejected([base.merging(patch) { _, replacement in replacement }])
+            assertNeedsReview([base.merging(patch) { _, replacement in replacement }])
         }
     }
 
@@ -337,7 +353,7 @@ struct ParsingCandidateTests {
         ] {
             var invalid = base
             invalid["movements"] = changes
-            assertRejected([invalid])
+            assertNeedsReview([invalid])
         }
         var incomplete = base
         incomplete["movements"] = [movement(bankID, "-50"), movement(nil, nil)]
@@ -367,7 +383,9 @@ struct ParsingCandidateTests {
             let row = candidate("收到明确 SGD 金额", type: "personalIncome", category: "otherIncome", actual: amount)
             #expect(try decode([row]).candidates[0].actualAmountCents == expected)
         }
-        for amount in ["-92233720368547758.08", "92233720368547758.08", "-92233720368547758.09",
+        // Int64.min cannot be a personal expense: kept as unknown for review.
+        #expect(try decode([candidate("金额需校验", actual: "-92233720368547758.08")]).candidates[0].actualAmountCents == nil)
+        for amount in ["92233720368547758.08", "-92233720368547758.09",
                        "-5.801", "-5e0", "-5.8\n", " -5.8", "-.50", "NaN", "Infinity", "-５.８", "1,000"] {
             assertRejected([candidate("金额需校验", actual: amount)])
         }

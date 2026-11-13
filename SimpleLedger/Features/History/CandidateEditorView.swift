@@ -14,7 +14,11 @@ struct CandidateEditorView: View {
     @State private var sameAsActual: Bool
     @State private var saved = false
     @State private var errorMessage: String?
+    @State private var confirmsDelete = false
     @FocusState private var isEditing: Bool
+
+    /// Only the AI's doubts need a tick; field reminders clear when filled (2.3).
+    private var doubts: [String] { draft.ambiguities.filter { !CandidateIssueText.isFieldCheck($0) } }
 
     init(session: CandidateEditingSession) {
         self.session = session
@@ -44,9 +48,9 @@ struct CandidateEditorView: View {
                 }
                 transactionFields
                 paymentFields
-                if !draft.ambiguities.isEmpty {
+                if !doubts.isEmpty {
                     Section("逐项待补充或复核") {
-                        ForEach(Array(draft.ambiguities.enumerated()), id: \.offset) { _, reason in
+                        ForEach(Array(doubts.enumerated()), id: \.offset) { _, reason in
                             Text(verbatim: reason)
                         }
                         Toggle("已逐项核对并解决以上疑问", isOn: $draft.resolvesAmbiguities)
@@ -65,6 +69,15 @@ struct CandidateEditorView: View {
                     Text(verbatim: session.source.originalText).textSelection(.enabled)
                     Text(RawEntryHistoryPresentation.timestampText(session.source.createdAt))
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                if !session.isNew {
+                    Section {
+                        Button("删除这一笔", role: .destructive) { confirmsDelete = true }
+                            .frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("candidateDeleteInEditor")
+                    } footer: {
+                        Text("只删除 AI 解析出的这一笔，原文和同一条原文的其他笔会保留，不影响账本。")
+                    }
                 }
             }
             .disabled(saved)
@@ -93,6 +106,13 @@ struct CandidateEditorView: View {
                 if sameAsActual && isPersonal && draft.movementDrafts.count == 1 {
                     draft.movementDrafts[0].amountText = text
                 }
+            }
+            .alert("删除这一笔？", isPresented: $confirmsDelete) {
+                Button("取消", role: .cancel) { }
+                Button("删除", role: .destructive, action: removeCandidate)
+                    .accessibilityIdentifier("candidateConfirmDelete")
+            } message: {
+                Text("将删除“\(draft.description.isEmpty ? "这一笔" : draft.description)”。原文和其他笔会保留，不影响正式账本。")
             }
             .alert("无法保存候选", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
@@ -239,6 +259,16 @@ struct CandidateEditorView: View {
     private func loadAccounts() {
         do { accounts = try AccountStore.load(in: modelContext.container); accountLoadFailed = false }
         catch { accountLoadFailed = true }
+    }
+
+    private func removeCandidate() {
+        guard !saved else { return }
+        do {
+            try store.removeCandidate(groupID: session.groupID, expectedRevision: session.revision,
+                                      candidateID: draft.id, in: modelContext.container)
+            saved = true
+            dismiss()
+        } catch { errorMessage = error.localizedDescription }
     }
 
     private func save() {

@@ -41,6 +41,7 @@ struct LedgerView: View {
     @State private var summaryError: String?
     @State private var detailID: UUID?
     @State private var showsExport = false
+    @State private var categoryRoute: CategoryRoute?
 
     var title = "账本"
 
@@ -185,6 +186,10 @@ struct LedgerView: View {
         .navigationDestination(item: $detailID) { id in
             TransactionDetailView(transactionID: id)
         }
+        .navigationDestination(item: $categoryRoute) { route in
+            CategoryDetailView(route: route)
+        }
+        .sensoryFeedback(.selection, trigger: categoryRoute) { _, new in new != nil }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if selection.isSelecting {
@@ -365,8 +370,14 @@ struct LedgerView: View {
                     .accessibilityIdentifier(prefix + "Empty")
             } else {
                 ForEach(totals) { total in
-                    categoryRow(total.category?.displayName ?? "未分类", cents: total.amountCents,
-                                income: income, id: "\(prefix)-\(total.id)")
+                    Button {
+                        categoryRoute = CategoryRoute(income: income, category: total.category, range: range,
+                                                      startDate: startDate, endDate: endDate)
+                    } label: {
+                        categoryRow(total.category?.displayName ?? "未分类", cents: total.amountCents,
+                                    income: income, id: "\(prefix)-\(total.id)")
+                    }
+                    .disabled(selection.isSelecting)
                 }
             }
         }
@@ -378,11 +389,17 @@ struct LedgerView: View {
             Spacer()
             Text("S$" + SGDAmount.grouped(cents)).monospacedDigit()
                 .foregroundStyle(cents == 0 ? Color.secondary : (income ? Color.green : Color.primary))
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
         .foregroundStyle(cents == 0 ? Color.secondary : Color.primary)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityValue(money(cents))
+        .accessibilityHint("查看这个分类的明细")
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(id)
     }
 
@@ -416,7 +433,7 @@ struct LedgerView: View {
             if selection.isSelecting {
                 SelectionCircle(state: selectable ? (selected ? .selected : .unselected) : .unavailable)
             }
-            recordSummary(record)
+            LedgerRecordRow(record: record, accountNames: accountNames)
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -475,62 +492,6 @@ struct LedgerView: View {
             deleteError = (error as? LocalizedError)?.errorDescription ?? "未能确认删除结果，请重新读取账本核对。"
         }
         loadRecords()
-    }
-
-    private func recordSummary(_ record: LedgerTransaction) -> some View {
-        let description = Text(record.transactionDescription).font(.body)
-        let amount = Text(record.actualAmountCents.map(AmountStyle.compact) ?? LedgerPresentation.amountText(for: record))
-            .font(.body.weight(.medium))
-            .monospacedDigit()
-            .foregroundStyle(AmountStyle.color(record.actualAmountCents ?? -1))
-
-        return VStack(alignment: .leading, spacing: 5) {
-            // The amount always stays on the first line at the trailing edge;
-            // a long title wraps (up to 3 lines) in the remaining width.
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                description
-                    .lineLimit(3)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                amount
-                    .lineLimit(1)
-                    .fixedSize()
-                    .layoutPriority(1)
-            }
-            Text(categoryLine(record))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            if let values = try? record.readFinancials(),
-               values.actualAmountCents == 0 || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
-                ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
-                    Text("\(accountNames[movement.accountID] ?? "账户不可用") \(AmountStyle.compact(movement.deltaCents))")
-                        .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
-                }
-            }
-            if let status = LedgerPresentation.financialStatusText(for: record) {
-                Text(status).font(.caption).foregroundStyle(.orange)
-            }
-        }
-        .padding(.vertical, 3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-    }
-
-    private func categoryLine(_ record: LedgerTransaction) -> String {
-        var parts = [record.actualAmountCents == 0 || !(record.type == .personalExpense || record.type == .personalIncome)
-                     ? "资金往来" : record.category?.displayName ?? "未分类"]
-        if let merchant = record.merchantOrLocation?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !merchant.isEmpty {
-            parts.append(merchant)
-        }
-        if let values = try? record.readFinancials(), values.movements.count == 1,
-           values.actualAmountCents != 0, values.movements[0].deltaCents == values.actualAmountCents {
-            parts.append(accountNames[values.movements[0].accountID] ?? "账户不可用")
-        } else if let payment = LedgerPresentation.paymentText(for: record),
-                  (try? record.readFinancials().movements.isEmpty) != false {
-            parts.append(payment)
-        }
-        return parts.joined(separator: " · ")
     }
 
     private func loadRecords() {

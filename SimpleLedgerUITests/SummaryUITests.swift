@@ -118,6 +118,56 @@ final class SummaryUITests: XCTestCase {
     }
 
     @MainActor
+    func testCategoryRowOpensDetailThatRefreshesAndReturnsWhenEmpty() {
+        let app = launchIsolatedApp()
+        createTransaction(app, description: "Category meal A", amount: "3.00")
+        createTransaction(app, description: "Category meal B", amount: "4.50")
+        createTransaction(app, description: "Category income", amount: "20.00", income: true)
+        openSummary(app)
+        let row = app.descendants(matching: .any)["summaryExpenseCategory-meal"]
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+
+        let title = app.descendants(matching: .any)["categoryDetailTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "正餐")
+        assertValue(app, id: "categoryDetailTotal", value: "SGD 7.50")
+        XCTAssertTrue(app.staticTexts["categoryDetailCount"].label.hasPrefix("2 笔"))
+        let rows = app.descendants(matching: .any).matching(identifier: "categoryTransactionRow")
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertFalse(rows.matching(NSPredicate(format: "label CONTAINS %@", "Category income")).firstMatch.exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "2.3 category detail"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        // Deleting one refreshes the total; deleting the last returns to the ledger.
+        for (remaining, total) in [(1, "SGD 3.00"), (0, "")] {
+            rows.matching(NSPredicate(format: "label CONTAINS %@", remaining == 1 ? "Category meal B" : "Category meal A"))
+                .firstMatch.tap()
+            let delete = app.buttons["transactionDetailDelete"]
+            XCTAssertTrue(delete.waitForExistence(timeout: 5))
+            for _ in 0..<3 where !delete.isHittable { app.swipeUp() }
+            delete.tap()
+            let confirm = app.buttons.matching(identifier: "transactionDetailConfirmDelete").firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+            confirm.tap()
+            if remaining == 1 {
+                if !title.waitForExistence(timeout: 3) { app.navigationBars.buttons.element(boundBy: 0).tap() }
+                XCTAssertTrue(title.waitForExistence(timeout: 5))
+                assertValue(app, id: "categoryDetailTotal", value: total)
+                XCTAssertEqual(rows.count, 1)
+            }
+        }
+        if !app.navigationBars["账本"].waitForExistence(timeout: 3) {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
+        XCTAssertFalse(title.exists)
+        XCTAssertTrue(app.staticTexts["暂无支出"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testCustomDatePickersRejectReversedRangeAndIncludeSelectedEndpoint() {
         let app = launchIsolatedApp()
         createTransaction(app, description: "Custom endpoint expense", amount: "5.80", rmb: true)

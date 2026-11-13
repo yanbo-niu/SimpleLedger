@@ -2,47 +2,87 @@ import Foundation
 import Observation
 import SwiftData
 
-/// One pending group shown inline in the 待确认 section. `blockReason` comes
-/// from a read-only `prepareApproval` dry run, i.e. the exact final checks the
+/// One pending group shown as a card in 待批准. `blockReason` comes from a
+/// read-only `prepareApproval` dry run, i.e. the exact final checks the
 /// approval itself repeats; nothing here is a second validation rule.
 struct PendingReviewGroup: Identifiable {
     let sourceID: UUID
     let snapshot: PendingCandidateSnapshot
     let aiSummary: String?
     let blockReason: String?
+    /// Current reminders per candidate, recomputed by `CandidateReviewValidation`.
+    let issues: [UUID: [String]]
 
     var id: UUID { sourceID }
     var isApprovable: Bool { blockReason == nil }
+    var candidateCount: Int { snapshot.candidates.count }
 }
 
-/// A frozen batch: every request carries the group revision it was prepared
-/// for, and approval replays each one through the existing idempotent store.
-struct PendingBatchApproval: Identifiable {
+/// Something still missing on a card, with the inline control that fixes it.
+enum PendingFixItem: Identifiable {
+    case amount(candidateID: UUID, prompt: String)
+    case account(candidateID: UUID)
+    case doubts(candidateID: UUID, texts: [String])
+    case other(candidateID: UUID, fields: [String])
+    case groupDoubts(texts: [String])
+
+    var id: String {
+        switch self {
+        case .amount(let id, _): "amount-\(id)"
+        case .account(let id): "account-\(id)"
+        case .doubts(let id, _): "doubts-\(id)"
+        case .other(let id, _): "other-\(id)"
+        case .groupDoubts: "group"
+        }
+    }
+
+    /// How many things this box asks for ("还差 N 项").
+    var count: Int {
+        switch self {
+        case .other(_, let fields): fields.count
+        default: 1
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .amount(_, let prompt): prompt
+        case .account: "用哪个账户付的？"
+        case .doubts(_, let texts): texts.joined(separator: " ")
+        case .other(_, let fields): fields.joined(separator: "、")
+        case .groupDoubts(let texts): texts.joined(separator: " ")
+        }
+    }
+}
+
+/// The approvals just made, kept a few seconds for "撤销".
+struct UndoableApproval: Identifiable {
+    struct Entry {
+        let groupID: UUID
+        let approvalID: UUID
+        let summary: String?
+    }
     let id = UUID()
-    let requests: [CandidateApprovalRequest]
-    var groupCount: Int { requests.count }
-    var candidateCount: Int { requests.reduce(0) { $0 + $1.count } }
+    let entries: [Entry]
+    let transactionCount: Int
 }
 
-/// State and actions for inline review, single/swipe approval and batch
-/// approval. Every write goes through `CandidateReviewStore`; this type never
-/// creates transactions, candidates or receipts itself.
+/// State and actions for card review. Every write goes through
+/// `CandidateReviewStore`; this type never creates transactions, candidates or
+/// receipts itself. 2.3: a tap on "确认" is the explicit approval (the user
+/// agreed to drop the extra dialog); it still runs prepare → approve.
 @MainActor
 @Observable
 final class PendingReviewController {
     private(set) var groups: [PendingReviewGroup] = []
     private(set) var accountNames: [UUID: String] = [:]
+    private(set) var accountOrder: [UUID] = []
     var editingSession: CandidateEditingSession?
-    var pendingApproval: CandidateApprovalRequest?
-    var showsApproval = false
-    var pendingBatch: PendingBatchApproval?
-    var showsBatchApproval = false
-    var pendingDeletion: PendingCandidateDeletion?
-    var showsDeletion = false
-    var resolution: (groupID: UUID, revision: Int)?
-    var showsResolution = false
+    var pendingDiscard: [PendingReviewGroup] = []
+    var showsDiscard = false
     var errorMessage: String?
     var resultMessage: String?
+    private(set) var lastApproval: UndoableApproval?
     private let store: CandidateReviewStore
 
     init(store: CandidateReviewStore? = nil) {
@@ -53,8 +93,10 @@ final class PendingReviewController {
 
     /// Re-reads committed groups for the visible pending originals.
     func load(sourceIDs: [UUID], in container: ModelContainer) {
-        accountNames = Dictionary((try? AccountStore.load(in: container))?.map { ($0.id, $0.draft.name) } ?? [],
-                                  uniquingKeysWith: { first, _ in first })
+        let accounts = (try? AccountStore.load(in: container)) ?? []
+        accountNames = Dictionary(accounts.map { ($0.id, $0.draft.name) }, uniquingKeysWith: { first, _ in first })
+        accountOrder = accounts.map(\.id)
+        let accountIDs = Set(accountOrder)
         groups = sourceIDs.compactMap { sourceID in
             guard let snapshot = try? PendingCandidateReader.load(sourceID: sourceID, in: container),
                   !snapshot.isCompleted else { return nil }
@@ -64,88 +106,200 @@ final class PendingReviewController {
             } catch {
                 reason = Self.blockText(error, snapshot: snapshot)
             }
-            return PendingReviewGroup(sourceID: sourceID, snapshot: snapshot,
-                                      aiSummary: store.summary(for: snapshot), blockReason: reason)
-        }
-    }
-
-    // MARK: Single group approval (button or swipe): original confirmation.
-
-    func prepareApproval(_ group: PendingReviewGroup, in container: ModelContainer) {
-        cancelConfirmations()
-        do {
-            pendingApproval = try store.prepareApproval(groupID: group.snapshot.id,
-                                                        expectedRevision: group.snapshot.revision, in: container)
-            showsApproval = true
-        } catch { errorMessage = error.localizedDescription }
-    }
-
-    func approve(_ request: CandidateApprovalRequest, in container: ModelContainer) {
-        guard pendingApproval?.id == request.id else { return }
-        // Consume the confirmation before writing so queued taps cannot repeat it.
-        pendingApproval = nil
-        do { _ = try store.approve(request, in: container) }
-        catch { errorMessage = error.localizedDescription }
-    }
-
-    // MARK: Batch approval: each group re-prepared, confirmed together, approved one by one.
-
-    func prepareBatch(sourceIDs: [UUID], in container: ModelContainer) {
-        cancelConfirmations()
-        load(sourceIDs: groups.map(\.sourceID), in: container)
-        var requests: [CandidateApprovalRequest] = []
-        var skipped = 0
-        for group in groups where sourceIDs.contains(group.sourceID) {
-            if let request = try? store.prepareApproval(groupID: group.snapshot.id,
-                                                        expectedRevision: group.snapshot.revision, in: container) {
-                requests.append(request)
-            } else {
-                skipped += 1
+            var issues: [UUID: [String]] = [:]
+            for candidate in snapshot.candidates {
+                if let checked = try? CandidateReviewValidation.validate(candidate, source: snapshot.source,
+                                                                         accountIDs: accountIDs) {
+                    issues[candidate.id] = checked.ambiguities
+                } else {
+                    issues[candidate.id] = ["内容前后不一致，请点开修改。"]
+                }
             }
+            return PendingReviewGroup(sourceID: sourceID, snapshot: snapshot,
+                                      aiSummary: store.summary(for: snapshot), blockReason: reason, issues: issues)
         }
-        guard !requests.isEmpty else {
-            errorMessage = "所选的组已变化或仍需补充，没有可以批准的组。尚未入账。"
-            return
-        }
-        if skipped > 0 {
-            resultMessage = "有 \(skipped) 组已变化或仍需补充，未加入本次批准。"
-        }
-        pendingBatch = PendingBatchApproval(requests: requests)
-        showsBatchApproval = true
+    }
+
+    // MARK: Confirm (button, swipe, batch) and undo
+
+    /// One tap = explicit approval of exactly the group revision on screen.
+    @discardableResult
+    func confirm(_ group: PendingReviewGroup, in container: ModelContainer) -> Bool {
+        confirm([group], in: container) == 1
     }
 
     /// Each group is its own atomic, idempotent approval. A failure leaves that
     /// group pending and never affects groups already approved.
     @discardableResult
-    func approveBatch(_ batch: PendingBatchApproval, in container: ModelContainer) -> Int {
-        guard pendingBatch?.id == batch.id else { return 0 }
-        pendingBatch = nil
-        var succeeded = 0
+    func confirm(_ selected: [PendingReviewGroup], in container: ModelContainer) -> Int {
+        cancelConfirmations()
+        resultMessage = nil
+        var entries: [UndoableApproval.Entry] = []
+        var posted = 0
         var failures: [String] = []
-        for request in batch.requests {
+        for group in selected {
             do {
-                _ = try store.approve(request, in: container)
-                succeeded += 1
+                let request = try store.prepareApproval(groupID: group.snapshot.id,
+                                                        expectedRevision: group.snapshot.revision, in: container)
+                let result = try store.approve(request, in: container)
+                if !result.wasAlreadyCompleted {
+                    entries.append(.init(groupID: group.snapshot.id, approvalID: request.id, summary: group.aiSummary))
+                }
+                posted += result.transactionIDs.count
             } catch {
-                let text = groups.first { $0.snapshot.id == request.groupID }?.snapshot.source.originalText ?? "一组记录"
-                failures.append("「\(Self.excerpt(text))」：\(error.localizedDescription)")
+                failures.append("「\(Self.excerpt(group.snapshot.source.originalText))」：\(error.localizedDescription)")
             }
         }
-        if failures.isEmpty {
-            resultMessage = "已批准 \(succeeded) 组，已入账。"
-        } else {
-            resultMessage = "已批准 \(succeeded) 组；\(failures.count) 组未批准，仍保留待确认：\n" + failures.joined(separator: "\n")
+        lastApproval = entries.isEmpty ? nil : UndoableApproval(entries: entries, transactionCount: posted)
+        if !failures.isEmpty {
+            let done = selected.count - failures.count
+            resultMessage = (done > 0 ? "已入账 \(done) 条；" : "") + "\(failures.count) 条未入账，仍保留待批准：\n"
+                + failures.joined(separator: "\n")
         }
-        return succeeded
+        return selected.count - failures.count
     }
 
-    // MARK: Candidate edits (immediately persisted with revision checks).
+    /// Reverts the approvals of the last confirm, each atomically.
+    func undoLastApproval(in container: ModelContainer) {
+        guard let approval = lastApproval else { return }
+        lastApproval = nil
+        var failed = 0
+        for entry in approval.entries {
+            do {
+                try store.undoApproval(groupID: entry.groupID, approvalID: entry.approvalID,
+                                       restoringSummary: entry.summary, in: container)
+            } catch {
+                failed += 1
+            }
+        }
+        if failed > 0 {
+            errorMessage = failed == approval.entries.count
+                ? CandidateReviewError.undoUnavailable.localizedDescription
+                : "有 \(failed) 条未能撤销，已保留在账本中。" + CandidateReviewError.undoUnavailable.localizedDescription
+        }
+    }
+
+    func expireUndo(_ id: UUID) {
+        if lastApproval?.id == id { lastApproval = nil }
+    }
+
+    // MARK: Inline fixes (immediately persisted with revision checks)
+
+    /// Fills the SGD amount the card asks for. Expense vs income comes from the
+    /// candidate's own type; an RMB purchase is an expense by definition.
+    func fillAmount(_ text: String, candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) {
+        guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
+        do {
+            let magnitude = try SGDAmount.parse(text)
+            guard magnitude > 0 else { throw ManualTransactionError.invalidAmount }
+            var draft = CandidateEditDraft(candidate: candidate)
+            if draft.type == nil && draft.paymentMethod == .rmb { draft.type = .personalExpense }
+            let signed = draft.type == .personalIncome ? magnitude : -magnitude
+            draft.actualAmountText = SGDAmount.formatted(signed)
+            if draft.movementDrafts.count == 1, draft.type == .personalExpense || draft.type == .personalIncome {
+                draft.movementDrafts[0].amountText = SGDAmount.formatted(signed)
+            }
+            try save(draft, group: group, in: container)
+        } catch {
+            errorMessage = "请输入大于 0 的新币金额，最多两位小数。"
+        }
+    }
+
+    /// Picks the paying account (or 未指定) for an ordinary personal candidate;
+    /// the account change defaults to the same amount, like manual entry.
+    func chooseAccount(_ accountID: UUID?, candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) {
+        guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
+        var draft = CandidateEditDraft(candidate: candidate)
+        if let accountID {
+            draft.paymentMethod = .sgdAccount
+            draft.movementDrafts = [ManualMovementDraft(accountID: accountID, amountText: draft.actualAmountText)]
+        } else {
+            draft.paymentMethod = nil
+            draft.movementDrafts = []
+        }
+        do { try save(draft, group: group, in: container) }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    /// "没问题": the user has checked the AI's stated doubts on this candidate.
+    func acknowledge(candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) {
+        guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
+        var draft = CandidateEditDraft(candidate: candidate)
+        draft.resolvesAmbiguities = true
+        do { try save(draft, group: group, in: container) }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    func acknowledgeGroup(_ group: PendingReviewGroup, in container: ModelContainer) {
+        do {
+            try store.resolveGroupAmbiguities(groupID: group.snapshot.id, expectedRevision: group.snapshot.revision,
+                                              in: container)
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func save(_ draft: CandidateEditDraft, group: PendingReviewGroup, in container: ModelContainer) throws {
+        cancelConfirmations()
+        try store.saveCandidate(groupID: group.snapshot.id, expectedRevision: group.snapshot.revision,
+                                draft: draft, in: container)
+    }
+
+    /// What is still missing on a card, in display order.
+    func fixItems(for group: PendingReviewGroup) -> [PendingFixItem] {
+        var items: [PendingFixItem] = []
+        if !group.snapshot.ambiguities.isEmpty { items.append(.groupDoubts(texts: group.snapshot.ambiguities)) }
+        for candidate in group.snapshot.candidates {
+            let issues = group.issues[candidate.id] ?? []
+            guard !issues.isEmpty else { continue }
+            let personal = candidate.type == .personalExpense || candidate.type == .personalIncome
+            var covered: Set<String> = []
+            let amountTexts: Set<String> = ["请补充明确的实际个人收支 SGD 金额。", "请确认金额和币种；人民币消费须提供 SGD 等值。"]
+            if issues.contains(where: amountTexts.contains),
+               personal || candidate.paymentMethod == .rmb {
+                items.append(.amount(candidateID: candidate.id,
+                                     prompt: candidate.paymentMethod == .rmb ? "折合多少新币？" : "金额是多少新币？"))
+                covered.formUnion(amountTexts)
+            }
+            let accountTexts: Set<String> = ["请确认 SGD 账户及其变化建议。", "请确认账户变化对应的真实 SGD 账户。",
+                                             "请补充 SGD 账户变化金额。"]
+            if personal, candidate.paymentMethod != .rmb, candidate.movements.count <= 1,
+               issues.contains(where: accountTexts.contains), !accountOrder.isEmpty {
+                items.append(.account(candidateID: candidate.id))
+                covered.formUnion(accountTexts)
+            }
+            let doubts = issues.filter { !CandidateIssueText.isFieldCheck($0) }
+            if !doubts.isEmpty { items.append(.doubts(candidateID: candidate.id, texts: doubts)) }
+            var fields: [String] = []
+            for text in issues where CandidateIssueText.isFieldCheck(text) && !covered.contains(text) {
+                let name = CandidateIssueText.fieldName(text)
+                if !fields.contains(name) { fields.append(name) }
+            }
+            if !fields.isEmpty { items.append(.other(candidateID: candidate.id, fields: fields)) }
+        }
+        return items
+    }
+
+    // MARK: Editing
 
     func edit(_ candidate: ParsedTransactionCandidate, in group: PendingReviewGroup) {
         cancelConfirmations()
         editingSession = CandidateEditingSession(groupID: group.snapshot.id, revision: group.snapshot.revision,
                                                  source: group.snapshot.source,
                                                  draft: CandidateEditDraft(candidate: candidate), isNew: false)
+    }
+
+    func edit(candidateID: UUID, in group: PendingReviewGroup) {
+        guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
+        edit(candidate, in: group)
+    }
+
+    /// Swipe "编辑": the first candidate that still needs something, else the first.
+    func editFirst(in group: PendingReviewGroup) {
+        let candidates = group.snapshot.candidates
+        if let candidate = candidates.first(where: { !(group.issues[$0.id] ?? []).isEmpty }) ?? candidates.first {
+            edit(candidate, in: group)
+        } else {
+            add(to: group)
+        }
     }
 
     func add(to group: PendingReviewGroup) {
@@ -155,57 +309,45 @@ final class PendingReviewController {
                                                  draft: CandidateEditDraft(source: group.snapshot.source), isNew: true)
     }
 
-    func prepareDeletion(_ candidate: ParsedTransactionCandidate, in group: PendingReviewGroup) {
+    // MARK: Delete = "无需入账" (confirmed)
+
+    func prepareDiscard(_ selected: [PendingReviewGroup]) {
         cancelConfirmations()
-        pendingDeletion = PendingCandidateDeletion(groupID: group.snapshot.id, revision: group.snapshot.revision,
-                                                   candidateID: candidate.id,
-                                                   description: candidate.transactionDescription)
-        showsDeletion = true
+        guard !selected.isEmpty else { return }
+        pendingDiscard = selected
+        showsDiscard = true
     }
 
-    func remove(_ request: PendingCandidateDeletion, in container: ModelContainer) {
-        guard pendingDeletion?.candidateID == request.candidateID else { return }
-        pendingDeletion = nil
-        do {
-            try store.removeCandidate(groupID: request.groupID, expectedRevision: request.revision,
-                                      candidateID: request.candidateID, in: container)
-        } catch { errorMessage = error.localizedDescription }
-    }
-
-    func prepareResolution(_ group: PendingReviewGroup) {
-        cancelConfirmations()
-        resolution = (group.snapshot.id, group.snapshot.revision)
-        showsResolution = true
-    }
-
-    func resolve(in container: ModelContainer) {
-        guard let resolution else { return }
-        self.resolution = nil
-        do {
-            try store.resolveGroupAmbiguities(groupID: resolution.groupID, expectedRevision: resolution.revision,
-                                              in: container)
-        } catch { errorMessage = error.localizedDescription }
+    func discard(in container: ModelContainer) {
+        let selected = pendingDiscard
+        pendingDiscard = []
+        showsDiscard = false
+        var failures = 0
+        for group in selected {
+            do {
+                try store.completeWithoutPosting(groupID: group.snapshot.id, expectedRevision: group.snapshot.revision,
+                                                 in: container)
+            } catch { failures += 1 }
+        }
+        if failures > 0 {
+            errorMessage = "有 \(failures) 条记录已变化，未处理。请重新查看后再试。"
+        }
     }
 
     func cancelConfirmations() {
-        showsApproval = false
-        pendingApproval = nil
-        showsBatchApproval = false
-        pendingBatch = nil
-        showsDeletion = false
-        pendingDeletion = nil
-        showsResolution = false
-        resolution = nil
+        showsDiscard = false
+        pendingDiscard = []
     }
 
     // MARK: Presentation text
 
     private static func blockText(_ error: Error, snapshot: PendingCandidateSnapshot) -> String {
         if (error as? CandidateReviewError) == .unresolved || (error as? CandidateReviewError) == .invalidCandidate {
-            if let index = snapshot.candidates.firstIndex(where: CandidatePresentation.needsSupplement) {
-                return "候选\(CandidatePresentation.ordinal(index + 1))需要补充"
+            if snapshot.candidates.count > 1,
+               let index = snapshot.candidates.firstIndex(where: CandidatePresentation.needsSupplement) {
+                return "第\(CandidatePresentation.ordinal(index + 1))笔还需要补充"
             }
-            return snapshot.ambiguities.isEmpty ? "还有信息需要补充" : "整组还有疑问待确认"
+            return snapshot.ambiguities.isEmpty ? "还有信息需要补充" : "还有疑问待核对"
         }
         return error.localizedDescription
     }
@@ -213,13 +355,6 @@ final class PendingReviewController {
     static func excerpt(_ text: String) -> String {
         text.count > 16 ? String(text.prefix(16)) + "…" : text
     }
-}
-
-struct PendingCandidateDeletion {
-    let groupID: UUID
-    let revision: Int
-    let candidateID: UUID
-    let description: String
 }
 
 /// Read-only text for candidate cards.
@@ -234,7 +369,8 @@ enum CandidatePresentation {
             || candidate.type == nil || candidate.movements.contains { $0.accountID == nil || $0.deltaCents == nil }
     }
 
-    static func subtitle(_ candidate: ParsedTransactionCandidate) -> String {
+    /// "饮料零食 · 7-Eleven · 银行卡1": category (or 资金往来 · purpose), merchant, payment.
+    static func subtitle(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> String {
         var parts: [String] = []
         switch candidate.type {
         case .personalExpense?, .personalIncome?:
@@ -245,8 +381,18 @@ enum CandidatePresentation {
             parts.append("类型待补充")
         }
         if let merchant = candidate.merchantOrLocation, !merchant.isEmpty { parts.append(merchant) }
-        parts.append(candidate.transactionDate.map(dayText) ?? "日期待补充")
+        if candidate.type == .personalExpense || candidate.type == .personalIncome || candidate.type == nil {
+            parts.append(paymentText(candidate, names: names))
+        }
         return parts.joined(separator: " · ")
+    }
+
+    static func paymentText(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> String {
+        if candidate.paymentMethod == .rmb { return "人民币支付" }
+        let ids = candidate.movements.compactMap(\.accountID)
+        if ids.isEmpty { return candidate.paymentMethod == .sgdAccount || candidate.movements.contains { $0.accountID == nil }
+            ? "账户未知" : "未指定账户" }
+        return ids.map { names[$0] ?? "账户不可用" }.joined(separator: "、")
     }
 
     static func dayText(_ date: Date) -> String {
@@ -258,22 +404,21 @@ enum CandidatePresentation {
         return formatter.string(from: date)
     }
 
-    /// nil when no SGD account is chosen where one is required.
-    static func movementText(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> String? {
-        if candidate.movements.isEmpty {
-            switch candidate.paymentMethod {
-            case .rmb?: return "人民币支付，不动账户"
-            case .sgdAccount?: return nil
-            case nil: return "未指定账户"
-            }
+    /// The movement lines of one candidate ("银行卡1 −2.60"); nil when none.
+    static func movementLines(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> [String] {
+        candidate.movements.map { movement in
+            let name = movement.accountID.map { names[$0] ?? "账户不可用" } ?? "账户待选择"
+            return movement.deltaCents.map { "\(name) \(AmountStyle.compact($0))" } ?? "\(name) 金额待补充"
         }
-        var parts: [String] = []
-        for movement in candidate.movements {
-            guard let id = movement.accountID else { return nil }
-            let name = names[id] ?? "账户不可用"
-            parts.append(movement.deltaCents.map { "\(name) \(AmountStyle.compact($0))" } ?? "\(name) 金额待补充")
-        }
-        return parts.joined(separator: "，")
+    }
+
+    /// Whether the actual amount and account changes differ (代付、转账、部分承担),
+    /// in which case the 账户变化 area opens by itself.
+    static func movementsDiffer(_ candidate: ParsedTransactionCandidate) -> Bool {
+        guard !candidate.movements.isEmpty else { return false }
+        if candidate.actualAmountCents == 0 { return true }
+        return candidate.movements.count > 1
+            || candidate.movements.contains { $0.deltaCents != nil && $0.deltaCents != candidate.actualAmountCents }
     }
 
     /// Group card title: candidate descriptions joined, or the original excerpt.
@@ -295,15 +440,8 @@ enum CandidatePresentation {
         return any ? total : nil
     }
 
-    static func groupPaymentText(_ snapshot: PendingCandidateSnapshot, names: [UUID: String]) -> String {
-        var seen: [String] = []
-        for candidate in snapshot.candidates {
-            let text: String
-            if let id = candidate.movements.first?.accountID { text = names[id] ?? "SGD 账户" }
-            else if candidate.paymentMethod == .rmb { text = "人民币支付" }
-            else { text = "未指定账户" }
-            if !seen.contains(text) { seen.append(text) }
-        }
-        return seen.joined(separator: "、")
+    /// "S$2.60" / "+S$500.00" / "S$0.00" in the 2.3 card style.
+    static func cardAmount(_ cents: Int64) -> String {
+        (cents > 0 ? "+" : "") + AmountStyle.magnitude(cents)
     }
 }

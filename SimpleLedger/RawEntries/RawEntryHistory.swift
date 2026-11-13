@@ -4,7 +4,7 @@ import SwiftData
 /// Candidate persistence and approval are separate from legacy transcription status.
 enum RawEntryHistoryFilter: String, CaseIterable, Identifiable {
     case untranscribed = "未转录"
-    case pending = "待确认"
+    case pending = "待批准"
     case approved = "已入账"
 
     var id: Self { self }

@@ -85,7 +85,10 @@ struct CandidateEditDraft: Identifiable {
 enum CandidateReviewValidation {
     static func validate(_ candidate: ParsedTransactionCandidate, source: RawEntrySourceSnapshot,
                          accountIDs: Set<UUID>) throws -> ParsedTransactionCandidate {
-        var issues = candidate.ambiguities
+        // Field checks below are recomputed from the current values every time.
+        // Their stored copies are dropped first, so a filled-in field clears its
+        // own reminder instead of blocking until "已解决" is ticked (2.3).
+        var issues = candidate.ambiguities.filter { !CandidateIssueText.isFieldCheck($0) }
         func require(_ condition: Bool, _ message: String) {
             if !condition { issues.append(message) }
         }
@@ -193,5 +196,51 @@ enum CandidateReviewValidation {
         }, paymentMethod: candidate.paymentMethod)
         try FinancialEngine.validateStructure(values)
         return values
+    }
+}
+
+/// Local, app-written reminder texts (never matched against user text or AI
+/// prose). Field checks describe a missing/inconsistent value and are always
+/// recomputed by `CandidateReviewValidation`; every other text is a doubt the
+/// user must explicitly acknowledge.
+enum CandidateIssueText {
+    static let checkAmount = "请核对金额和币种是否正确。"
+    static let checkNature = "请确认这笔是个人收支还是资金往来。"
+
+    static let fieldChecks: Set<String> = [
+        "请明确交易日期。",
+        "请明确个人收支或资金往来的性质。",
+        "请填写交易描述。",
+        "请补充明确的实际个人收支 SGD 金额。",
+        "请确认金额和币种；人民币消费须提供 SGD 等值。",
+        "请提供明确的 SGD 等值，不能自动换汇。",
+        "请确认金额、币种及收支性质。",
+        "请确认个人收支分类。",
+        "请确认账户变化对应的真实 SGD 账户。",
+        "请补充 SGD 账户变化金额。",
+        "请确认 SGD 账户及其变化建议。",
+        "内部转账需要两个 SGD 账户的变化。",
+        "内部转账需要补齐两个 SGD 账户的变化。",
+        "请补充余额调整的 SGD 账户及明确变化金额。",
+        "转账两边金额需要一正一负且相等，请核对。",
+        checkNature
+    ]
+
+    static func isFieldCheck(_ text: String) -> Bool { fieldChecks.contains(text) }
+
+    /// Short field name for the card's "还差 N 项：日期、金额" line.
+    static func fieldName(_ text: String) -> String {
+        switch text {
+        case "请明确交易日期。": "日期"
+        case "请明确个人收支或资金往来的性质。", checkNature: "收支性质"
+        case "请填写交易描述。": "名称"
+        case "请确认个人收支分类。": "分类"
+        case "请确认账户变化对应的真实 SGD 账户。", "请确认 SGD 账户及其变化建议。": "账户"
+        case "请补充 SGD 账户变化金额。": "账户变化金额"
+        case "内部转账需要两个 SGD 账户的变化。", "内部转账需要补齐两个 SGD 账户的变化。",
+             "转账两边金额需要一正一负且相等，请核对。": "转账两边账户"
+        case "请补充余额调整的 SGD 账户及明确变化金额。": "调整的账户"
+        default: "金额"
+        }
     }
 }

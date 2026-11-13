@@ -110,19 +110,14 @@ enum FinancialSummaryEngine {
             guard let values = entry.record.financials else { throw FinancialError.incompleteRecord }
             try FinancialEngine.validate(values, accountIDs: accountIDs)
             let actual = values.actualAmountCents
-            if actual < 0 {
+            guard let key = categoryKey(actualAmountCents: actual, category: entry.category) else { continue }
+            if !key.income {
                 let (magnitude, overflow) = Int64.zero.subtractingReportingOverflow(actual)
                 guard !overflow else { throw FinancialError.overflow }
-                let category = entry.category.flatMap {
-                    TransactionCategory.expenseCategories.contains($0) ? $0 : nil
-                }
-                expenses[category] = try FinancialEngine.checkedSum([expenses[category, default: 0], magnitude])
+                expenses[key.category] = try FinancialEngine.checkedSum([expenses[key.category, default: 0], magnitude])
                 expenseCount += 1
-            } else if actual > 0 {
-                let category = entry.category.flatMap {
-                    TransactionCategory.incomeCategories.contains($0) ? $0 : nil
-                }
-                incomes[category] = try FinancialEngine.checkedSum([incomes[category, default: 0], actual])
+            } else {
+                incomes[key.category] = try FinancialEngine.checkedSum([incomes[key.category, default: 0], actual])
                 incomeCount += 1
             }
             // actual == 0 never contributes to personal totals, count or categories.
@@ -138,6 +133,19 @@ enum FinancialSummaryEngine {
             incomeCategories: categoryTotals(incomes, order: TransactionCategory.incomeCategories),
             excludedTransactionIDs: excluded
         )
+    }
+
+    /// The one rule for which category row an approved actual amount belongs
+    /// to; the category detail page uses the same rule. nil when actual == 0.
+    static func categoryKey(actualAmountCents actual: Int64,
+                            category: TransactionCategory?) -> (income: Bool, category: TransactionCategory?)? {
+        if actual < 0 {
+            return (false, category.flatMap { TransactionCategory.expenseCategories.contains($0) ? $0 : nil })
+        }
+        if actual > 0 {
+            return (true, category.flatMap { TransactionCategory.incomeCategories.contains($0) ? $0 : nil })
+        }
+        return nil
     }
 
     private static func categoryTotals(_ totals: [TransactionCategory?: Int64],

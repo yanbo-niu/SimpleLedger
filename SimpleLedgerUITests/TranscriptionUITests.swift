@@ -17,7 +17,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertFalse(timestamp.isEmpty)
 
         // Browsing and relaunching do not invoke the injected successful parser.
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(0, in: app)
         app.terminate()
         app.launch()
@@ -26,7 +26,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         app.swipeTranscribeFirst()
         waitForTranscription(in: app)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         openCandidates(in: app)
@@ -40,14 +40,14 @@ final class TranscriptionUITests: XCTestCase {
         app.terminate()
         app.launch()
         openHistory(app)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         XCTAssertFalse(app.buttons["rawEntryTranscribeSingle"].exists)
-        // A pending original offers approval only; deletion stays unavailable
-        // here (the deleter's protection itself is covered by unit tests).
-        row(memo, in: app).swipeLeft()
-        XCTAssertTrue(app.buttons["pendingSwipeApprove"].waitForExistence(timeout: 3))
+        // A pending card offers 编辑／删除(=不入账) only; deleting the original
+        // stays unavailable (the deleter's protection is covered by unit tests).
+        app.buttons["candidateEdit0"].firstMatch.swipeLeft()
+        XCTAssertTrue(app.buttons["pendingSwipeDiscard"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["rawEntrySwipeDelete"].exists)
         app.staticTexts["rawEntryHistoryCount"].tap()
         assertRecordCount(1, in: app)
@@ -80,7 +80,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue(row(unselected, in: app).label.contains("未转录"))
         let failureLabel = row(failure, in: app).label
         let unselectedLabel = row(unselected, in: app).label
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue(row(success, in: app).exists)
 
@@ -92,21 +92,23 @@ final class TranscriptionUITests: XCTestCase {
         openHistory(app)
         XCTAssertEqual(row(failure, in: app).label, failureLabel)
         XCTAssertEqual(row(unselected, in: app).label, unselectedLabel)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(1, in: app)
         selectFilter("未转录", in: app)
         app.buttons["rawEntrySelect"].tap()
         row(failure, in: app).tap()
         app.buttons["rawEntryTranscribeSelected"].tap()
         waitForTranscription(in: app)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(2, in: app)
         XCTAssertTrue(findRow(success, in: app))
         XCTAssertTrue(findRow(failure, in: app))
         selectFilter("未转录", in: app)
         assertRecordCount(1, in: app)
         XCTAssertEqual(row(unselected, in: app).label, unselectedLabel)
-        selectFilter("已入账", in: app)
+        app.buttons["rawEntryMore"].tap()
+        app.buttons["rawEntryShowApproved"].tap()
+        XCTAssertTrue(app.navigationBars["已入账"].waitForExistence(timeout: 5))
         assertRecordCount(0, in: app)
         backToHome(in: app)
         assertNoFinancialPosting(in: app)
@@ -131,12 +133,12 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue((recovered.value as? String ?? "").contains(timestamp))
         XCTAssertTrue(recovered.label.contains("转录失败"))
         XCTAssertFalse(progress.exists)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(0, in: app)
         selectFilter("未转录", in: app)
         app.swipeTranscribeFirst()
         waitForTranscription(in: app)
-        selectFilter("待确认", in: app)
+        selectFilter("待批准", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         openCandidates(in: app)
@@ -228,10 +230,9 @@ final class TranscriptionUITests: XCTestCase {
 
     @MainActor
     private func assertTwoCandidates(in app: XCUIApplication) {
-        let count = app.descendants(matching: .any).matching(identifier: "candidateCount").firstMatch
-        for _ in 0..<6 where !count.exists { app.swipeUp() }
-        XCTAssertTrue(count.waitForExistence(timeout: 5))
-        XCTAssertTrue(count.label.contains("共 2 笔候选"), count.label)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "candidateEdit"))
+        expectation(for: NSPredicate(format: "count == 2"), evaluatedWith: rows)
+        waitForExpectations(timeout: 5)
         for description in ["Stage22 午饭候选", "Stage22 饮料候选"] {
             let text = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", description)).firstMatch
             for _ in 0..<3 {
