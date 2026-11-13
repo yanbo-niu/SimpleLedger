@@ -160,28 +160,37 @@ struct AccountInferenceTests {
         #expect(group.candidates[0].ambiguities.isEmpty)
     }
 
-    @Test func inferredForeignAccountAndDuplicateMovementsAreStillRejectedAsWholeGroup() async throws {
+    // Since 2.3 an invalid account no longer fails the whole group: it is
+    // cleared (never used) and flagged, and the valid candidate is kept.
+    @Test func inferredForeignAccountAndDuplicateMovementsAreClearedAndFlagged() async throws {
         let text = "坐车3块，喝饮料2块。"
         var duplicate = row(text, actual: "-2", category: "drinksAndSnacks", account: bank.id)
         duplicate["movements"] = [
             ["accountID": bank.id.uuidString, "deltaAmount": "-2"],
             ["accountID": bank.id.uuidString, "deltaAmount": "-2"]
         ]
-        for invalid in [row(text, actual: "-2", category: "drinksAndSnacks", account: UUID()), duplicate] {
-            do {
-                _ = try await parse(text, rows: [row(text, actual: "-3", account: transit.id), invalid])
-                Issue.record("非法账户或重复变动不能返回部分候选。")
-            } catch { #expect(error as? ParsingError == .invalidCandidate) }
+        let foreign = UUID()
+        for invalid in [row(text, actual: "-2", category: "drinksAndSnacks", account: foreign), duplicate] {
+            let group = try await parse(text, rows: [row(text, actual: "-3", account: transit.id), invalid])
+            #expect(group.candidates.count == 2)
+            #expect(group.candidates[0].movements.map(\.accountID) == [transit.id])
+            let flagged = group.candidates[1]
+            #expect(!flagged.movements.contains { $0.accountID == foreign })
+            #expect(flagged.movements.filter { $0.accountID == bank.id }.count <= 1)
+            #expect(flagged.movements.contains { $0.accountID == nil })
+            #expect(flagged.ambiguities.contains("请确认账户变化对应的真实 SGD 账户。"))
         }
     }
 
-    @Test func RMBWithInferredSGDMovementIsStillRejected() async throws {
+    // Since 2.3 RMB plus an SGD movement is not silently kept as RMB: it is
+    // turned into an account payment and flagged for the user to check.
+    @Test func RMBWithInferredSGDMovementIsFlaggedNotKeptAsRMB() async throws {
         let text = "今天用人民币买午饭，折合6新币。"
         let invalid = row(text, actual: "-6", category: "meal", account: bank.id, rmb: true)
-        do {
-            _ = try await parse(text, rows: [invalid], preferences: [preference(account: bank, category: .meal)])
-            Issue.record("人民币支付不能因习惯而附加 SGD 变动。")
-        } catch { #expect(error as? ParsingError == .invalidCandidate) }
+        let group = try await parse(text, rows: [invalid], preferences: [preference(account: bank, category: .meal)])
+        let candidate = try #require(group.candidates.first)
+        #expect(candidate.paymentMethod != .rmb)
+        #expect(candidate.ambiguities.contains("支付方式与收支方向或账户变化不一致，请核对。"))
     }
 
     @Test func aliasesAreBoundedDeduplicatedMetadataWithoutChangingStoredAccounts() throws {

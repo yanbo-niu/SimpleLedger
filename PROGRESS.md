@@ -22,7 +22,6 @@
 - [ ] 用真实 Key 验证 OpenAI／DeepSeek／Claude 三家转录效果（目前只用模拟响应测过）。
 - [ ] 在 Icon Composer 里目视检查深色／着色图标。
 - [ ] 排查 UI-01 布局警告（见 ④）。
-- [ ] 修正 `AccountInferenceTests` 2 项过时断言（见 ④）。
 - [ ] 用真实 AI 试“BCRS 退回 0.5”“租房押金退回 1000”“信用卡返现 3.2”“退款 15”是否归到新分类。
 - [ ] 规则文档同步：`AGENTS.md`／`PROJECT_PLAN.txt` 的收入分类仍是 4 个、退款归“其他收入”、CSV 字段含交易 ID，与 v2.5 不一致（见 ⑤）。
 - [ ] 规则文档同步：`AGENTS.md`／`PROJECT_PLAN.txt` 仍写“通知只发通用提醒”，与 v1.10 起的数字通知不一致（见 ⑤）。
@@ -46,6 +45,7 @@
 - 测试：相关 UI 5 项（手动录入收入、编辑删除、CSV 导出 3 项）首轮全部通过。全量未跑。
 - 旧 BCRS bug：v2.3 的修复只改了提示词，本次用模拟响应证明 BCRS 收入候选能校验、确认、入账、统计和导出；真实 AI 是否把 type 和分类填对仍未验证。
 - 未验证：真机、真实 AI 分类准确率、Excel／WPS／Numbers 打开新 CSV。
+- 修复了：`AccountInferenceTests` 2 项过时断言（用户要求），改名为 `…AreClearedAndFlagged`、`…IsFlaggedNotKeptAsRMB`，改为验证 v2.3 起的“清空错误账户／人民币带账户改为提示核对”，只改测试不改 App；该套件 13 项通过。
 - 规则文档：用户要求删除 `AGENTS.md` 中“每阶段约 5–10 分钟、超过先拆分”一条，已删除；`PROJECT_PLAN.txt` 第十二节第 3 条仍有同样内容，未改。
 
 ### v2.4 — 2026-11-13 — 2.3 代码审查、冗余清理与修复
@@ -204,7 +204,6 @@
 
 - 撤销：界面上的“撤销”提示只显示约 6 秒（v2.3 记录里的“120 秒”是存储层允许的上限，不是用户实际可撤销的时长）；使用 VoiceOver 时 6 秒可能不够。
 - **UI-01**：输入相关 UI 测试一直有 `Invalid frame dimension (negative or non-finite).` 运行时警告，测试都通过，根因和视觉影响未查明。
-- `AccountInferenceTests` 中 `inferredForeignAccountAndDuplicateMovementsAreStillRejectedAsWholeGroup`、`RMBWithInferredSGDMovementIsStillRejected` 仍期望整组拒绝，与 v2.3 起的“纠正并提示”行为不符，测试失败；只影响测试，不影响 App。
 - 构建有 App Intents 元数据跳过警告（项目没用 AppIntents），不影响功能。
 - SwiftData 容器创建失败会直接终止启动，没有修复页面。
 - 首页保存原文、手动增改删、旧单笔删除没有“保存成功但返回丢失”的核对；极端故障下重试可能重复原文。
