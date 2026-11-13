@@ -9,7 +9,7 @@ struct LedgerRecordRow: View {
     var showsCategory = true
 
     var body: some View {
-        let amount = Text(record.actualAmountCents.map(AmountStyle.compact) ?? LedgerPresentation.amountText(for: record))
+        let amount = Text(record.actualAmountCents.map { AmountStyle.compact($0) } ?? LedgerPresentation.amountText(for: record))
             .font(.body.weight(.medium))
             .monospacedDigit()
             .foregroundStyle(AmountStyle.color(record.actualAmountCents ?? -1))

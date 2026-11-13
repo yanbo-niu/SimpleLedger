@@ -51,7 +51,7 @@ final class RawEntryTranscriber {
          persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
          paymentMemory: PaymentPreferenceStore? = nil,
          parseWithPreferences: ParseWithPreferences? = nil,
-         summaries: CandidateSummaryStore = .shared) {
+         summaries: CandidateSummaryStore? = nil) {
         if let parseWithPreferences {
             self.parse = parseWithPreferences
         } else if let parse {
@@ -67,7 +67,7 @@ final class RawEntryTranscriber {
         self.paymentMemory = paymentMemory ?? PaymentPreferenceStore()
         self.modelID = modelID ?? { AIProvider.saved().savedModel() }
         self.persist = persist
-        self.summaries = summaries
+        self.summaries = summaries ?? .shared
     }
 
     /// Invoked only by a button. The stable selected IDs are frozen for this run;

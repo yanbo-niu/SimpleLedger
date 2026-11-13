@@ -1,7 +1,7 @@
 import Foundation
 
 /// A payment channel is not an account. nil means the channel is unspecified.
-enum PaymentMethod: String, Codable, CaseIterable {
+nonisolated enum PaymentMethod: String, Codable, CaseIterable {
     case sgdAccount
     case rmb
 }
@@ -11,12 +11,12 @@ enum FinancialState: String, Codable {
     case needsReview
 }
 
-struct AccountMovement: Codable, Equatable {
+nonisolated struct AccountMovement: Codable, Equatable {
     let accountID: UUID
     let deltaCents: Int64
 }
 
-struct TransactionFinancials: Codable, Equatable {
+nonisolated struct TransactionFinancials: Codable, Equatable {
     let actualAmountCents: Int64
     let movements: [AccountMovement]
     var paymentMethod: PaymentMethod? = nil

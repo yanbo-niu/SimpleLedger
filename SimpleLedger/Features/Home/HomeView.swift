@@ -273,7 +273,7 @@ struct HomeView: View {
             pendingCount = nil
         }
         yesterday = (try? DailySpendingReportReader.load(in: modelContext.container, relativeTo: .now))
-            .map(HomeYesterdaySummary.init)
+            .map { HomeYesterdaySummary($0) }
     }
 }
 

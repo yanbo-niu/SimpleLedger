@@ -7,7 +7,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v2.3**（2026-11-13），在 `ui-redesign-2.0` 分支，最新提交 `e1df7d8`；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
+- **当前版本：v2.4**（2026-11-13），在 `ui-redesign-2.0` 分支，最新提交见 ③ v2.4；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -27,6 +27,19 @@
 ## ③ 已完成记录（新 → 旧）
 
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
+
+### v2.4 — 2026-11-13 — 2.3 代码审查、冗余清理与修复
+- 提交：见 Git 历史（本条随提交一起写入）。用户要求的 2.3 审查；不改数据模型，无迁移。
+- 审查范围：2.3 提交 `e1df7d8` 的全部代码改动及相邻模块（账本汇总、交易详情／编辑、候选批准／撤销、解析校验、通知图标配置）；上次全量测试（v2.0，`a8a4acd`）之后只有 2.3 改过代码。
+- 修复了：待批准里 0 笔的记录点“无需入账”后仍弹出“撤销”，点了会报“无法撤销”错误；现在只有真正入账了交易才提供撤销。
+- 修复了：10 条 Swift 并发编译警告（2.3 新增 5 条，2.0／2.2 及更早遗留 5 条），改为闭包调用、可选默认参数，并给 `AccountMovement`／`TransactionFinancials`／`PaymentMethod` 三个纯数据类型加 `nonisolated`；运行行为不变，干净构建除苹果 App Intents 工具提示外零警告。
+- 删除：无引用的 `DestinationPlaceholderView.swift`（Stage 01–03 占位页）、未使用的 `AppStyle.cardInsets`、空的 `AppIcon.appiconset`（工程图标早已指向 `Icon_SimpleLedger`）。
+- 更新日志：新增 2.4；2.2 条目改为准确的“OpenAI、DeepSeek 和 Claude”三家。
+- 新增测试 `Release24ReviewTests` 4 项：分类明细合计与账本分类汇总一致（含新加坡月界、未批准排除、收支分开）、编辑／删除后两处同步、0 笔确认不提供撤销、撤销后账户余额精确恢复。
+- 测试：相关单元 19 个套件 184 项，首轮 2 项新测试因测试代码复用保存器失败，修正测试后通过；相关 UI 6 个类 15 项首轮全部通过。
+- 测试：加 `nonisolated` 后干净构建，财务核心／迁移／旧 schema 升级／CSV／候选批准等 17 个套件 163 项通过。全量未跑。
+- 排版：iPhone 17e 深色模式下分类明细页和待批准卡片截图检查，无截断、重叠；大字号沿用 Stage29 最大字号 UI 测试（本次通过）。
+- 未验证：真机、真实 AI、通知送达与点击、iPhone SE（模拟器只有 iOS 27.2，最小用 iPhone 17e 代替）。
 
 ### v2.3 — 2026-11-13 — 分类明细、历史记录重做、新图标
 - 提交：`e1df7d8`。用户要求三项一起做；不改数据模型，无迁移。
@@ -169,6 +182,7 @@
 
 ## ④ 已知问题 / 遗留 bug
 
+- 撤销：界面上的“撤销”提示只显示约 6 秒（v2.3 记录里的“120 秒”是存储层允许的上限，不是用户实际可撤销的时长）；使用 VoiceOver 时 6 秒可能不够。
 - **UI-01**：输入相关 UI 测试一直有 `Invalid frame dimension (negative or non-finite).` 运行时警告，测试都通过，根因和视觉影响未查明。
 - 构建有 App Intents 元数据跳过警告（项目没用 AppIntents），不影响功能。
 - SwiftData 容器创建失败会直接终止启动，没有修复页面。

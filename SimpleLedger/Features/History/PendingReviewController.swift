@@ -142,7 +142,8 @@ final class PendingReviewController {
                 let request = try store.prepareApproval(groupID: group.snapshot.id,
                                                         expectedRevision: group.snapshot.revision, in: container)
                 let result = try store.approve(request, in: container)
-                if !result.wasAlreadyCompleted {
+                // An empty group ("无需入账") posts nothing, so there is nothing to undo.
+                if !result.wasAlreadyCompleted && !result.transactionIDs.isEmpty {
                     entries.append(.init(groupID: group.snapshot.id, approvalID: request.id, summary: group.aiSummary))
                 }
                 posted += result.transactionIDs.count

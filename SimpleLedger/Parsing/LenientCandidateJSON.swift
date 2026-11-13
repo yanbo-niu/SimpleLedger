@@ -17,7 +17,7 @@ enum LenientCandidateJSON {
         var candidates: [[String: Any]] = []
         var dropped = 0
         for row in rows {
-            if let value = (row as? [String: Any]).flatMap(candidate) {
+            if let value = (row as? [String: Any]).flatMap({ candidate($0) }) {
                 candidates.append(value)
             } else {
                 dropped += 1

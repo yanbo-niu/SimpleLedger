@@ -5,7 +5,6 @@ import SwiftUI
 enum AppStyle {
     static let cardRadius: CGFloat = 22
     static let cardSpacing: CGFloat = 10
-    static let cardInsets = EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16)
 }
 
 extension View {

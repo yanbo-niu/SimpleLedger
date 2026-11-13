@@ -44,10 +44,10 @@ final class CandidateReviewStore {
 
     init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
          paymentMemory: PaymentPreferenceStore? = nil,
-         summaries: CandidateSummaryStore = .shared) {
+         summaries: CandidateSummaryStore? = nil) {
         self.persist = persist
         self.paymentMemory = paymentMemory ?? PaymentPreferenceStore()
-        self.summaries = summaries
+        self.summaries = summaries ?? .shared
     }
 
     /// The temporary AI explanation exists only while the group is pending.

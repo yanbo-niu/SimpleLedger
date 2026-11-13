@@ -666,7 +666,7 @@ struct RawEntryHistoryView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Text(candidate.actualAmountCents.map(CandidatePresentation.cardAmount) ?? "S$ ?")
+                Text(candidate.actualAmountCents.map { CandidatePresentation.cardAmount($0) } ?? "S$ ?")
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(missingAmount ? .orange : AmountStyle.color(candidate.actualAmountCents))
@@ -682,7 +682,7 @@ struct RawEntryHistoryView: View {
     private func movementsExpanded(_ group: PendingReviewGroup) -> Bool {
         let hasMovements = group.snapshot.candidates.contains { !$0.movements.isEmpty }
         guard hasMovements else { return false }
-        return movementToggles[group.id] ?? group.snapshot.candidates.contains(where: CandidatePresentation.movementsDiffer)
+        return movementToggles[group.id] ?? group.snapshot.candidates.contains { CandidatePresentation.movementsDiffer($0) }
     }
 
     private func movementToggle(_ group: PendingReviewGroup) -> some View {
@@ -712,7 +712,7 @@ struct RawEntryHistoryView: View {
     }
 
     private func movementBox(_ group: PendingReviewGroup) -> some View {
-        let differs = group.snapshot.candidates.contains(where: CandidatePresentation.movementsDiffer)
+        let differs = group.snapshot.candidates.contains { CandidatePresentation.movementsDiffer($0) }
         return VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(group.snapshot.candidates.enumerated()), id: \.element.id) { index, candidate in
                 ForEach(Array(candidate.movements.enumerated()), id: \.offset) { _, movement in
@@ -720,7 +720,7 @@ struct RawEntryHistoryView: View {
                         HStack {
                             Text(movement.accountID.map { review.accountNames[$0] ?? "账户不可用" } ?? "账户待选择")
                             Spacer()
-                            Text(movement.deltaCents.map(AmountStyle.compact) ?? "金额待补充")
+                            Text(movement.deltaCents.map { AmountStyle.compact($0) } ?? "金额待补充")
                                 .monospacedDigit()
                         }
                         .foregroundStyle(.primary)

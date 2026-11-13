@@ -12,6 +12,10 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.4", date: "2026-11-13", notes: [
+            "修复：待批准里没有解析出交易的记录点“无需入账”后，不再出现点了会报错的“撤销”按钮。",
+            "清理不再使用的旧代码和空的图标占位，修正编译警告；不改变任何功能和已有数据。"
+        ]),
         ChangelogEntry(version: "2.3", date: "2026-11-13", notes: [
             "账本里点支出或收入分类，可以看到这个分类在所选时间内的每一笔，并能直接修改。",
             "历史记录重做：只分“未转录”和“待批准”两栏，已入账放进右上角“…”里；每条原文一张卡片，解析出的几笔一起显示。",
@@ -21,7 +25,7 @@ enum ChangelogData {
             "换上新的 App 图标。"
         ]),
         ChangelogEntry(version: "2.2", date: "2026-11-13", notes: [
-            "AI 解析支持多家服务商（OpenAI、DeepSeek 等）。"
+            "AI 解析支持三家服务商：OpenAI、DeepSeek 和 Claude，可在设置里切换。"
         ]),
         ChangelogEntry(version: "2.1", date: "2026-11-13", notes: [
             "账本新增“昨天”，点击首页“昨天”的统计会直接进入昨天的账单。",
