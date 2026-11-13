@@ -7,7 +7,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v2.5**（2026-11-14），在 `ui-redesign-2.0` 分支，最新提交见 ③ v2.5；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
+- **当前版本：v2.5**（2026-11-14），在 `ui-redesign-2.0` 分支，最新提交 `aac9a44`；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -32,7 +32,7 @@
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
 
 ### v2.5 — 2026-11-14 — 新增三个退款类收入分类、CSV 精简
-- 提交：未提交（提交后补）。用户要求；不改数据模型，无迁移（分类按文字代号保存，新增代号不改库结构）。
+- 提交：`aac9a44`。用户要求；不改数据模型，无迁移（分类按文字代号保存，新增代号不改库结构）。
 - 新增收入分类：押金退款（`depositRefund`，含 BCRS、租房、物品、共享单车等各种押金）、银行卡返现（`cardCashback`）、其他退款（`otherRefund`），排在“奖学金/补助”后、“其他收入”前；按普通收入计，到账账户同额增加。
 - 分类集中在 `Models/TransactionTypes.swift`：代号、显示顺序、中文名、新增的 `aiHint`（给 AI 的一句说明）都在此处，提示词里的收入分类清单改为从这里生成。
 - AI 提示词：BCRS 退押金改归 depositRefund，并说明押金退款“包括但不限于 BCRS”；退款／返现分别归 otherRefund／cardCashback；发给 AI 的分类列表附 meaning 和收支方向。
