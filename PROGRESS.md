@@ -7,7 +7,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v2.6**（2026-11-16），在 `ui-redesign-2.0` 分支，最新提交见 ③ v2.6；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
+- **当前版本：v2.6**（2026-11-16），在 `ui-redesign-2.0` 分支，最新提交 `bc0b0a7`；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -32,7 +32,7 @@
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
 
 ### v2.6 — 2026-11-16 — 界面文案专业化
-- 提交：未提交（待补）。用户要求；只改显示文字，不改数据模型、业务逻辑、AI 提示词和 CSV。
+- 提交：`bc0b0a7`。用户要求；只改显示文字，不改数据模型、业务逻辑、AI 提示词和 CSV。
 - 做了：按用户确认的清单 `Design/文案修改清单-v2.6.md`（全部按默认建议）统一术语并润色约 150 处文案：待确认、确认入账、交易、原文、账本、账户间转账、内容、商家／地点、SGD、API Key、钥匙串、核对、昨天、轻点／轻扫，弹窗按钮“知道了”改“好”。
 - 做了：通知文案去掉口语和催促语气（标题“昨天的账”改“昨日收支”）；错误提示统一为“发生了什么＋怎么做”。
 - 做了：历史记录分栏“待批准”显示为“待确认”：给 `RawEntryHistoryFilter` 加显示用 `title`，枚举原始值不变（清单 D1 方案 A，未存库）。
