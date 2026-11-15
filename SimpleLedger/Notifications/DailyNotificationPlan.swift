@@ -59,9 +59,9 @@ struct DailyNotificationContent: Equatable {
 struct DailyNotificationPlan {
     static let prefix = "simpleledger.daily."
     static let horizon = 60
-    static let title = "昨天的账"
+    static let title = "昨日收支"
     /// Fallback used only when yesterday's records cannot be read.
-    static let body = "打开简记看看昨天的收支和待处理记录吧。"
+    static let body = "打开简记，查看昨天的收支和待处理记录。"
     let state: DailyNotificationState
     let requests: [DailyNotificationReservation]
     let removeIDs: [String]

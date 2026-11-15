@@ -26,7 +26,7 @@ struct AccountsView: View {
                     Button("重试", action: load)
                 }
             } else if accounts.isEmpty {
-                ContentUnavailableView("还没有 SGD 账户", systemImage: "creditcard",
+                ContentUnavailableView("暂无 SGD 账户", systemImage: "creditcard",
                     description: Text("添加银行卡、现金或交通卡，记录初始余额。"))
             } else {
                 List {
@@ -78,7 +78,7 @@ struct AccountsView: View {
                             Text("人民币支付和未指定账户的消费会计入支出，但不改变这里的余额。左滑账户可记录余额调整。")
                                 .accessibilityIdentifier("accountFooterHelp")
                             if let calculation, !calculation.excludedTransactionIDs.isEmpty {
-                                Text("另有 \(calculation.excludedTransactionIDs.count) 笔未确认或待复核记录未计入，请在账本核对；当前余额仅反映已核实账目。")
+                                Text("另有 \(calculation.excludedTransactionIDs.count) 笔待核对的交易未计入，请在账本中处理；当前余额仅包含已入账交易。")
                             }
                             if let financialError {
                                 Text(financialError)
@@ -108,7 +108,7 @@ struct AccountsView: View {
                 load()
             }
         } message: {
-            Text("将以现在作为所有账户的同步时间，同步后两行余额相同。不会修改或删除任何账目。")
+            Text("将以当前时间作为所有账户的同步时间，同步后“上次同步”与“当前余额”一致，不会修改或删除任何交易。")
         }
         .sheet(isPresented: $adding, onDismiss: load) { AccountEditorView() }
         .sheet(item: $editing, onDismiss: load) { account in

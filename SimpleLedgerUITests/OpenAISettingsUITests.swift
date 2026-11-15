@@ -14,21 +14,21 @@ final class OpenAISettingsUITests: XCTestCase {
         selectModel(app, "gpt-5.4")
         app.buttons["openAISettingsSave"].tap()
         assertMessage(app, "设置已保存到本机，尚未测试连接。")
-        assertStatus(app, "已安全保存")
+        assertStatus(app, "已保存")
         assertKeyInputIsEmpty(app)
         attachClearedSettings(app, name: "Stage20 saved settings")
 
         app.terminate()
         app.launch()
         openSettings(app)
-        assertStatus(app, "已安全保存")
+        assertStatus(app, "已保存")
         assertSelectedModel(app, "gpt-5.4")
         assertKeyInputIsEmpty(app)
 
         enterGeneratedKey(app)
         app.buttons["openAISettingsSave"].tap()
         assertMessage(app, "设置已保存到本机，尚未测试连接。")
-        assertStatus(app, "已安全保存")
+        assertStatus(app, "已保存")
         assertKeyInputIsEmpty(app)
 
         showRemovalConfirmation(app)
@@ -38,11 +38,11 @@ final class OpenAISettingsUITests: XCTestCase {
         } else {
             app.otherElements["PopoverDismissRegion"].firstMatch.tap()
         }
-        XCTAssertTrue(app.buttons["移除密钥"].firstMatch.waitForNonExistence(timeout: 3))
-        assertStatus(app, "已安全保存")
+        XCTAssertTrue(app.buttons["移除"].firstMatch.waitForNonExistence(timeout: 3))
+        assertStatus(app, "已保存")
 
         showRemovalConfirmation(app)
-        app.buttons["移除密钥"].firstMatch.tap()
+        app.buttons["移除"].firstMatch.tap()
         assertMessage(app, "API Key 已从本机移除。")
         assertStatus(app, "未配置")
         XCTAssertFalse(app.buttons["openAIKeyRemove"].exists)
@@ -79,15 +79,15 @@ final class OpenAISettingsUITests: XCTestCase {
         assertMessage(app, "请先保存设置，再测试连接。")
         // Saving with a blank SecureField preserves the existing credential.
         app.buttons["openAISettingsSave"].tap()
-        assertStatus(app, "已安全保存")
+        assertStatus(app, "已保存")
         app.buttons["openAIConnectionTest"].tap()
         assertMessage(app, "无法连接网络，请检查网络连接后重试。")
-        assertStatus(app, "已安全保存")
+        assertStatus(app, "已保存")
         assertKeyInputIsEmpty(app)
         attachClearedSettings(app, name: "Stage20 connection failure")
 
         showRemovalConfirmation(app)
-        app.buttons["移除密钥"].firstMatch.tap()
+        app.buttons["移除"].firstMatch.tap()
         assertStatus(app, "未配置")
     }
 
@@ -207,13 +207,13 @@ final class OpenAISettingsUITests: XCTestCase {
         enterGeneratedKey(app)
         app.buttons["openAISettingsSave"].tap()
         assertMessage(app, "设置已保存到本机，尚未测试连接。")
-        assertStatus(app, "已安全保存")
+        assertStatus(app, "已保存")
 
         app.terminate()
         app.launch()
         openSettings(app)
         assertSelectedModel(app, "deepseek-flash")
-        assertStatus(app, "已安全保存")
+        assertStatus(app, "已保存")
         attachClearedSettings(app, name: "2.2 DeepSeek provider")
     }
 
@@ -223,7 +223,7 @@ final class OpenAISettingsUITests: XCTestCase {
         XCTAssertTrue(remove.waitForExistence(timeout: 3))
         if !remove.isHittable { app.swipeUp() }
         remove.tap()
-        XCTAssertTrue(app.buttons["移除密钥"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["移除"].firstMatch.waitForExistence(timeout: 3))
     }
 
     @MainActor

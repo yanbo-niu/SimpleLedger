@@ -64,10 +64,10 @@ struct DailyNotificationSettingsView: View {
                 Button("重新核对通知") { Task { await scheduler.refresh() } }
                     .disabled(scheduler.isBusy)
             } footer: {
-                Text("每次打开自动续排未来 60 天。连续超过 60 天未打开时，请再次打开续排。iOS 可能延迟或抑制通知，无法保证准点送达。")
+                Text("每次打开 App 将自动安排未来 60 天的提醒；如超过 60 天未打开，提醒将暂停，再次打开即可恢复。iOS 可能延迟或抑制通知，无法保证准时送达。")
             }
             Section {
-                NavigationLink("查看昨日记录与支出") { DailySpendingReportView() }
+                NavigationLink("查看昨天的记录与支出") { DailySpendingReportView() }
                     .accessibilityIdentifier("dailyReportLink")
             } footer: {
                 Text("通知会写出新加坡前一自然日的收支笔数和净额；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI 或自动批准。")
@@ -90,7 +90,7 @@ struct DailyNotificationSummarySection: View {
 
     var body: some View {
         Section {
-            Toggle("每天提醒昨天的账", isOn: Binding(get: { scheduler.settings.isEnabled }, set: { enabled in
+            Toggle("每日收支提醒", isOn: Binding(get: { scheduler.settings.isEnabled }, set: { enabled in
                 var settings = scheduler.settings
                 settings.isEnabled = enabled
                 Task { await scheduler.update(settings) }
@@ -105,7 +105,7 @@ struct DailyNotificationSummarySection: View {
         } header: {
             Text("每日通知")
         } footer: {
-            Text("按新加坡时间，每天最多一条。还有没处理完的记录时会先提醒你处理。")
+            Text("按新加坡时间，每天最多一条。如有未处理的记录，将优先提醒处理。")
         }
     }
 }

@@ -115,11 +115,11 @@ struct BalanceSyncTests {
         #expect(less.currentTotalCents == 5_980)
         #expect(less.changeCents == -4_520)
         #expect(less.direction == .decreased)
-        #expect(less.changeText == "比上次同步少了 S$45.20")
+        #expect(less.changeText == "较上次同步减少 S$45.20")
 
         let more = try BalanceSyncSummary.make(synced: [1_000], current: [7_800])
         #expect(more.direction == .increased)
-        #expect(more.changeText == "比上次同步多了 S$68.00")
+        #expect(more.changeText == "较上次同步增加 S$68.00")
 
         let same = try BalanceSyncSummary.make(synced: [-200, 300], current: [100])
         #expect(same.direction == .unchanged)

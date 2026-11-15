@@ -17,7 +17,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertFalse(timestamp.isEmpty)
 
         // Browsing and relaunching do not invoke the injected successful parser.
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(0, in: app)
         app.terminate()
         app.launch()
@@ -26,7 +26,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         app.swipeTranscribeFirst()
         waitForTranscription(in: app)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         openCandidates(in: app)
@@ -40,7 +40,7 @@ final class TranscriptionUITests: XCTestCase {
         app.terminate()
         app.launch()
         openHistory(app)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         XCTAssertFalse(app.buttons["rawEntryTranscribeSingle"].exists)
@@ -80,7 +80,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue(row(unselected, in: app).label.contains("未转录"))
         let failureLabel = row(failure, in: app).label
         let unselectedLabel = row(unselected, in: app).label
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue(row(success, in: app).exists)
 
@@ -92,14 +92,14 @@ final class TranscriptionUITests: XCTestCase {
         openHistory(app)
         XCTAssertEqual(row(failure, in: app).label, failureLabel)
         XCTAssertEqual(row(unselected, in: app).label, unselectedLabel)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
         selectFilter("未转录", in: app)
         app.buttons["rawEntrySelect"].tap()
         row(failure, in: app).tap()
         app.buttons["rawEntryTranscribeSelected"].tap()
         waitForTranscription(in: app)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(2, in: app)
         XCTAssertTrue(findRow(success, in: app))
         XCTAssertTrue(findRow(failure, in: app))
@@ -133,12 +133,12 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue((recovered.value as? String ?? "").contains(timestamp))
         XCTAssertTrue(recovered.label.contains("转录失败"))
         XCTAssertFalse(progress.exists)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(0, in: app)
         selectFilter("未转录", in: app)
         app.swipeTranscribeFirst()
         waitForTranscription(in: app)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertRecordCount(1, in: app)
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         openCandidates(in: app)
@@ -274,7 +274,7 @@ final class TranscriptionUITests: XCTestCase {
     @MainActor
     private func assertNoFinancialPosting(in app: XCUIApplication) {
         app.openLedger()
-        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
         LedgerUITestSupport.openSummary(in: app)
         for (id, expected) in [("summaryExpense", "SGD 0.00"), ("summaryExpenseCount", "0 笔")] {
@@ -284,7 +284,7 @@ final class TranscriptionUITests: XCTestCase {
         }
         backToHome(in: app)
         app.navigationBars.buttons["账户"].tap()
-        XCTAssertTrue(app.staticTexts["还没有 SGD 账户"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 5))
     }
 
     private func sourceTimestamp(from label: String) -> String {

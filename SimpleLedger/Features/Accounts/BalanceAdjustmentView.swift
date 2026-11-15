@@ -73,25 +73,25 @@ struct BalanceAdjustmentView: View {
                 } header: {
                     Text(verbatim: account.draft.name)
                 } footer: {
-                    Text("填入银行 App 里看到的余额，简记会记一笔调整差额，不计入个人收支。")
+                    Text("输入银行 App 中显示的实际余额，简记将自动记录差额调整，不计入个人收支。")
                 }
 
                 Section {
                     if let differenceCents {
-                        LabeledContent("将记一笔调整") {
+                        LabeledContent("将记录调整") {
                             Text(AmountStyle.compact(differenceCents))
                                 .monospacedDigit()
                                 .foregroundStyle(differenceCents == 0 ? .secondary : .primary)
                         }
                         .accessibilityIdentifier("adjustDifference")
                         if differenceCents == 0 {
-                            Text("与当前余额相同，不需要调整。").font(.footnote).foregroundStyle(.secondary)
+                            Text("与当前余额一致，无需调整。").font(.footnote).foregroundStyle(.secondary)
                         }
                     } else if !actualText.isEmpty && actualCents == nil {
                         Text("请输入有效的 SGD 金额，最多两位小数。").font(.footnote).foregroundStyle(.orange)
                     }
                     if hasExcludedRecords {
-                        Text("账本里有待复核的记录未计入当前余额，请确认后再调整。")
+                        Text("账本中有待核对的交易未计入当前余额，请处理后再调整。")
                             .font(.footnote).foregroundStyle(.orange)
                     }
                     LabeledContent("备注") {
@@ -125,8 +125,8 @@ struct BalanceAdjustmentView: View {
             .alert("无法保存", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
             )) {
-                Button("知道了", role: .cancel) { errorMessage = nil }
-            } message: { Text(errorMessage ?? "请重试。") }
+                Button("好", role: .cancel) { errorMessage = nil }
+            } message: { Text(errorMessage ?? "操作未完成，请重试。") }
             .onAppear(perform: loadBalance)
         }
         .interactiveDismissDisabled(busy)

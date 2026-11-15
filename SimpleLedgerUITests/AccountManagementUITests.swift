@@ -9,21 +9,21 @@ final class AccountManagementUITests: XCTestCase {
     func testInvalidAccountInputAndCancelledAddDoNotPersist() {
         let app = launchIsolatedApp()
         openAccounts(app)
-        XCTAssertTrue(app.staticTexts["还没有 SGD 账户"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 3))
         app.buttons["accountAdd"].tap()
         app.buttons["accountSave"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 3))
-        app.alerts.buttons["知道了"].tap()
+        app.alerts.buttons["好"].tap()
 
         replace(app.textFields["accountName"], with: "Invalid account")
         replace(app.textFields["accountInitialBalance"], with: "1.001")
         app.buttons["accountSave"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 3))
-        app.alerts.buttons["知道了"].tap()
+        app.alerts.buttons["好"].tap()
         XCTAssertEqual(app.textFields["accountName"].value as? String, "Invalid account")
         XCTAssertEqual(app.textFields["accountInitialBalance"].value as? String, "1.001")
         app.buttons["accountCancel"].tap()
-        XCTAssertTrue(app.staticTexts["还没有 SGD 账户"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 3))
 
         app.buttons["accountAdd"].tap()
         replace(app.textFields["accountName"], with: "Cancelled account")
@@ -31,7 +31,7 @@ final class AccountManagementUITests: XCTestCase {
         app.terminate()
         app.launch()
         openAccounts(app)
-        XCTAssertTrue(app.staticTexts["还没有 SGD 账户"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 3))
         XCTAssertEqual(accountRows(app).count, 0)
     }
 

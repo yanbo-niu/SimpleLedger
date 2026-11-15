@@ -68,7 +68,7 @@ enum LedgerPresentation {
         case .personalExpense: "个人支出"
         case .personalIncome: "个人收入"
         case .nonPersonalPayment: "非个人收付"
-        case .internalTransfer: "内部转账"
+        case .internalTransfer: "账户间转账"
         case .balanceAdjustment: "余额调整"
         }
     }
@@ -100,7 +100,7 @@ enum LedgerPresentation {
     static func financialStatusText(for transaction: LedgerTransaction) -> String? {
         guard !FinancialLedgerReader.isApproved(transaction)
             || (try? transaction.readFinancials()) == nil else { return nil }
-        return "待复核 · 未计入核算"
+        return "待核对 · 未计入统计"
     }
 
     static func paymentText(for transaction: LedgerTransaction) -> String? {

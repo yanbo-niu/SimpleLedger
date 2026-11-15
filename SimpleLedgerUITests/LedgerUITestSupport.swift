@@ -34,7 +34,7 @@ extension XCUIApplication {
         let edit = buttons["transactionDetailEdit"]
         XCTAssertTrue(edit.waitForExistence(timeout: 5), file: file, line: line)
         edit.tap()
-        XCTAssertTrue(navigationBars["编辑记录"].waitForExistence(timeout: 3), file: file, line: line)
+        XCTAssertTrue(navigationBars["编辑交易"].waitForExistence(timeout: 3), file: file, line: line)
     }
 
     /// After the edit sheet closes, step back from the detail page if it is still shown.
@@ -66,7 +66,7 @@ extension XCUIApplication {
     @MainActor
     func scrollToLedgerTransactions() {
         let header = staticTexts.matching(identifier: "ledgerDateHeader").firstMatch
-        let empties = [staticTexts["还没有记账记录"], staticTexts["ledgerRangeEmpty"]]
+        let empties = [staticTexts["暂无交易"], staticTexts["ledgerRangeEmpty"]]
         let limit = windows.firstMatch.frame.height * 0.45
         var lastY: CGFloat?
         for _ in 0..<10 {

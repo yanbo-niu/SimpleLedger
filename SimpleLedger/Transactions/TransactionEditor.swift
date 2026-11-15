@@ -10,8 +10,8 @@ enum TransactionEditError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notFound: "这条记录已不存在，请关闭后刷新列表。"
-        case .unsupportedType: "这条旧记录的财务含义尚未确定，暂不支持在此编辑。"
+        case .notFound: "该交易已不存在，请返回后刷新列表。"
+        case .unsupportedType: "该旧交易的收支性质尚未确定，暂不支持在此编辑。"
         case .saveFailed: "保存修改失败，输入内容已保留，请重试。"
         case .deleteFailed: "删除失败，记录尚未删除，请重试。"
         }

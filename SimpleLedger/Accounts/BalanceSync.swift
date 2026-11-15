@@ -105,8 +105,8 @@ struct BalanceSyncSummary: Equatable {
         if magnitude.hasPrefix("-") { magnitude.removeFirst() }
         let amount = "S$\(magnitude)"
         switch direction {
-        case .decreased: return "比上次同步少了 \(amount)"
-        case .increased: return "比上次同步多了 \(amount)"
+        case .decreased: return "较上次同步减少 \(amount)"
+        case .increased: return "较上次同步增加 \(amount)"
         case .unchanged: return "与上次同步持平"
         }
     }

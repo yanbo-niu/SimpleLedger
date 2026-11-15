@@ -9,7 +9,7 @@ enum TranscriptionError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .persistenceFailed: "本机处理结果暂时无法确认，原文已保留。请重新读取历史记录，再主动重试未完成项。"
+        case .persistenceFailed: "本机处理结果暂时无法确认，原文已保留。请重新读取历史记录，再重试未完成项。"
         case .sourceChanged: "记录状态或来源已变化，本次结果未保存，请重新查看历史记录。"
         case .invalidStoredCandidate: "无法完整读取待确认候选，原数据已保留，请稍后重试读取。"
         }
@@ -176,7 +176,7 @@ final class RawEntryTranscriber {
         currentClaim = nil
         isProcessing = false
         message = persistenceFailed ? TranscriptionError.persistenceFailed.errorDescription
-            : "已停止转录；已保存的候选保留，其余原文不会自动重试。"
+            : "已停止转录。已保存的候选会保留，其余原文不会自动重试。"
     }
 
     /// History reopening reconciles stale metadata from committed local evidence.

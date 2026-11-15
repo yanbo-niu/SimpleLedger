@@ -39,7 +39,7 @@ struct PaymentHabitSettingsSection: View {
         } header: {
             Text("支付习惯")
         } footer: {
-            Text("只从你批准过的记录里学习，用来让 AI 更准确地推断账户。仅主动 AI 转录时发送简短摘要，不发送历史原文或金额。清除不会删除任何交易。")
+            Text("仅从你确认入账的交易中学习，用来让 AI 更准确地推断账户。仅主动 AI 转录时发送简短摘要，不发送历史原文或金额。清除不会删除任何交易。")
         }
         .onAppear { enabled = settings.isEnabled }
     }

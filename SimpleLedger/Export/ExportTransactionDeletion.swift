@@ -51,9 +51,9 @@ enum ExportDeletionError: LocalizedError, Equatable {
         case .confirmationRequired:
             "本次删除确认已失效，未执行删除。请重新导出并确认文件已保存。"
         case .recordsChanged:
-            "本次导出的账目已发生变化，未执行删除。请重新导出并核对文件。"
+            "本次导出的交易已发生变化，未执行删除。请重新导出并核对文件。"
         case .calculationFailed:
-            "删除后的账目无法安全核算，未执行删除。请先核对账目与账户。"
+            "删除后无法正确计算余额，未执行删除。请先核对交易与账户。"
         case .persistenceUncertain:
             "未能确认删除结果，本次操作已停止。请返回账本核对；如仍需删除，请重新导出并确认。"
         }

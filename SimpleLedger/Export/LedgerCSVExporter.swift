@@ -20,9 +20,9 @@ enum LedgerCSVExportError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedControlCharacter:
-            "所选账目的文本含表格不支持的控制字符，未生成文件。请检查内容、账户名称、商家和备注后重试。"
+            "所选交易的文本含表格不支持的控制字符，未生成文件。请检查内容、账户名称、商家和备注后重试。"
         case .invalidRecordDate:
-            "所选账目的日期信息无效，未生成文件。请先核对账目。"
+            "所选交易的日期信息无效，未生成文件。请先核对交易。"
         }
     }
 }

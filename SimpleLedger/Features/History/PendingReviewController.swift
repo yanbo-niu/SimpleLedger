@@ -47,7 +47,7 @@ enum PendingFixItem: Identifiable {
     var title: String {
         switch self {
         case .amount(_, let prompt): prompt
-        case .account: "用哪个账户付的？"
+        case .account: "请选择付款账户"
         case .doubts(_, let texts): texts.joined(separator: " ")
         case .other(_, let fields): fields.joined(separator: "、")
         case .groupDoubts(let texts): texts.joined(separator: " ")
@@ -112,7 +112,7 @@ final class PendingReviewController {
                                                                          accountIDs: accountIDs) {
                     issues[candidate.id] = checked.ambiguities
                 } else {
-                    issues[candidate.id] = ["内容前后不一致，请点开修改。"]
+                    issues[candidate.id] = ["内容前后不一致，请轻点修改。"]
                 }
             }
             return PendingReviewGroup(sourceID: sourceID, snapshot: snapshot,
@@ -154,7 +154,7 @@ final class PendingReviewController {
         lastApproval = entries.isEmpty ? nil : UndoableApproval(entries: entries, transactionCount: posted)
         if !failures.isEmpty {
             let done = selected.count - failures.count
-            resultMessage = (done > 0 ? "已入账 \(done) 条；" : "") + "\(failures.count) 条未入账，仍保留待批准：\n"
+            resultMessage = (done > 0 ? "已入账 \(done) 条；" : "") + "\(failures.count) 条未入账，仍保留为待确认：\n"
                 + failures.joined(separator: "\n")
         }
         return selected.count - failures.count
@@ -202,7 +202,7 @@ final class PendingReviewController {
             }
             try save(draft, group: group, in: container)
         } catch {
-            errorMessage = "请输入大于 0 的新币金额，最多两位小数。"
+            errorMessage = "请输入大于 0 的 SGD 金额，最多两位小数。"
         }
     }
 
@@ -257,7 +257,7 @@ final class PendingReviewController {
             if issues.contains(where: amountTexts.contains),
                personal || candidate.paymentMethod == .rmb {
                 items.append(.amount(candidateID: candidate.id,
-                                     prompt: candidate.paymentMethod == .rmb ? "折合多少新币？" : "金额是多少新币？"))
+                                     prompt: candidate.paymentMethod == .rmb ? "请输入折合金额（SGD）" : "请输入金额（SGD）"))
                 covered.formUnion(amountTexts)
             }
             let accountTexts: Set<String> = ["请确认 SGD 账户及其变化建议。", "请确认账户变化对应的真实 SGD 账户。",
@@ -331,7 +331,7 @@ final class PendingReviewController {
             } catch { failures += 1 }
         }
         if failures > 0 {
-            errorMessage = "有 \(failures) 条记录已变化，未处理。请重新查看后再试。"
+            errorMessage = "有 \(failures) 条记录已发生变化，未予处理。请刷新后重试。"
         }
     }
 
@@ -346,9 +346,9 @@ final class PendingReviewController {
         if (error as? CandidateReviewError) == .unresolved || (error as? CandidateReviewError) == .invalidCandidate {
             if snapshot.candidates.count > 1,
                let index = snapshot.candidates.firstIndex(where: CandidatePresentation.needsSupplement) {
-                return "第\(CandidatePresentation.ordinal(index + 1))笔还需要补充"
+                return "第\(CandidatePresentation.ordinal(index + 1))笔待补充信息"
             }
-            return snapshot.ambiguities.isEmpty ? "还有信息需要补充" : "还有疑问待核对"
+            return snapshot.ambiguities.isEmpty ? "有信息待补充" : "有疑问待核对"
         }
         return error.localizedDescription
     }

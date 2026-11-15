@@ -73,7 +73,7 @@ struct PendingBatchApprovalTests {
         #expect(review.group(for: a)?.isApprovable == true)
         #expect(review.group(for: b)?.isApprovable == true)
         #expect(review.group(for: c)?.isApprovable == false)
-        #expect(review.group(for: c)?.blockReason == "第二笔还需要补充")
+        #expect(review.group(for: c)?.blockReason == "第二笔待补充信息")
 
         // Confirming all three only posts the complete ones; C stays pending.
         let groups = [a, b, c].compactMap { review.group(for: $0) }
@@ -106,7 +106,7 @@ struct PendingBatchApprovalTests {
 
         #expect(review.confirm(groups, in: store) == 1)
         #expect(try transactionCount(in: store) == 1)
-        #expect(review.resultMessage?.contains("1 条未入账，仍保留待批准") == true)
+        #expect(review.resultMessage?.contains("1 条未入账，仍保留为待确认") == true)
         let stillPending = try #require(try PendingCandidateReader.load(sourceID: b, in: store))
         #expect(!stillPending.isCompleted)
         #expect(stillPending.candidates[0].transactionDescription == "B 已修改")

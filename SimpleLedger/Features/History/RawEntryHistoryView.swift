@@ -56,8 +56,8 @@ struct RawEntryHistoryView: View {
                     Picker("转录状态", selection: $filter) {
                         ForEach([RawEntryHistoryFilter.untranscribed, .pending]) { option in
                             let count = count(option)
-                            Text(count == 0 ? option.rawValue : "\(option.rawValue) \(count)")
-                                .accessibilityLabel(option.rawValue)
+                            Text(count == 0 ? option.title : "\(option.title) \(count)")
+                                .accessibilityLabel(option.title)
                                 .tag(option)
                         }
                     }
@@ -176,40 +176,40 @@ struct RawEntryHistoryView: View {
         }
         .alert("删除所选记录？", isPresented: $showsDeleteConfirmation, presenting: pendingDeletion) { request in
             Button("取消", role: .cancel) { pendingDeletion = nil }
-            Button("删除 \(request.count) 条记录", role: .destructive) {
+            Button("删除 \(request.count) 条原文", role: .destructive) {
                 confirmDeletion(request)
             }
             .accessibilityIdentifier("rawEntryConfirmDelete")
         } message: { request in
-            Text("将永久删除选中的 \(request.count) 条原始记录。此操作无法撤销。\n仅删除原始文字记录，不会删除已生成的账本交易。正在转录或有待批准结果的原文不可删除。")
+            Text("将永久删除所选的 \(request.count) 条原文，此操作无法撤销。\n仅删除原文，不会删除已入账的交易；正在转录或有待确认结果的原文无法删除。")
         }
         .alert("无法删除记录", isPresented: Binding(
             get: { deleteError != nil },
             set: { if !$0 { deleteError = nil } }
         )) {
-            Button("知道了", role: .cancel) { deleteError = nil }
+            Button("好", role: .cancel) { deleteError = nil }
         } message: {
-            Text(deleteError ?? "请重试。")
+            Text(deleteError ?? "操作未完成，请重试。")
         }
         .sheet(item: $review.editingSession, onDismiss: loadRecords) { session in
             CandidateEditorView(session: session)
         }
-        .alert(review.pendingDiscard.count > 1 ? "这 \(review.pendingDiscard.count) 条都不需要入账？" : "这条不需要入账？",
+        .alert(review.pendingDiscard.count > 1 ? "确认这 \(review.pendingDiscard.count) 条无需入账？" : "确认此条无需入账？",
                isPresented: $review.showsDiscard) {
             Button("取消", role: .cancel) { review.cancelConfirmations() }
-            Button("不入账", role: .destructive) {
+            Button("无需入账", role: .destructive) {
                 review.discard(in: modelContext.container)
                 selection.cancel()
                 loadRecords()
             }
             .accessibilityIdentifier("pendingConfirmDiscard")
         } message: {
-            Text("AI 解析出的内容不会入账，原文会移到「已入账」里标为“已处理，无需入账”，之后可以单独删除原文。")
+            Text("解析结果将不会入账。原文将移至“已入账”，并标记为“已处理，无需入账”，之后可单独删除。")
         }
         .alert("无法完成操作", isPresented: Binding(
             get: { review.errorMessage != nil }, set: { if !$0 { review.errorMessage = nil } }
         )) {
-            Button("知道了", role: .cancel) { review.errorMessage = nil; loadRecords() }
+            Button("好", role: .cancel) { review.errorMessage = nil; loadRecords() }
         } message: { Text(review.errorMessage ?? "请重新读取后重试。") }
         .sheet(item: $candidateSource, onDismiss: loadRecords) { source in
             NavigationStack { PendingCandidateDetailView(sourceID: source.id) }
@@ -244,12 +244,12 @@ struct RawEntryHistoryView: View {
 
     private var footerNote: String? {
         guard !selection.isSelecting else {
-            return usesGroupSelection ? "缺少信息的记录不能批量确认，补齐后再勾选。" : nil
+            return usesGroupSelection ? "信息不完整的记录无法批量确认，请补充后再选择。" : nil
         }
         switch currentFilter {
-        case .untranscribed: return "左滑一条可以转录或删除；要一次处理多条，点右上角「选择」。"
-        case .pending: return review.groups.isEmpty ? nil : "点卡片里任意一行可修改 · 右滑确认 · 左滑编辑或删除"
-        case .approved: return "原文可以单独删除，删除不会影响账本里已经入账的交易。"
+        case .untranscribed: return "向左轻扫可转录或删除；如需批量处理，请轻点右上角的“选择”。"
+        case .pending: return review.groups.isEmpty ? nil : "轻点任意一行可修改 · 向右轻扫确认 · 向左轻扫编辑或删除"
+        case .approved: return "原文可单独删除，不影响账本中已入账的交易。"
         }
     }
 
@@ -257,12 +257,12 @@ struct RawEntryHistoryView: View {
     private var emptyState: some View {
         switch currentFilter {
         case .untranscribed:
-            ContentUnavailableView("没有待转录的记录", systemImage: "checkmark.circle",
-                                   description: Text("在首页写下一句话并保存，就会出现在这里。"))
+            ContentUnavailableView("暂无待转录记录", systemImage: "checkmark.circle",
+                                   description: Text("在首页保存的原文将显示在这里。"))
                 .accessibilityIdentifier("rawEntryHistoryEmptyState")
         case .pending:
-            ContentUnavailableView("没有待批准的记录", systemImage: "tray",
-                                   description: Text("AI 转录后的结果会出现在这里，确认后才会入账。"))
+            ContentUnavailableView("暂无待确认记录", systemImage: "tray",
+                                   description: Text("AI 转录结果将显示在这里，确认后才会入账。"))
                 .accessibilityIdentifier("rawEntryHistoryEmptyState")
         case .approved:
             ContentUnavailableView("暂无已入账记录", systemImage: "doc.text",
@@ -326,7 +326,7 @@ struct RawEntryHistoryView: View {
                     review.confirm(ready, in: modelContext.container)
                     loadRecords()
                 } label: {
-                    Label("确认全部可确认的 \(ready.count) 条", systemImage: "checkmark").primaryLabelFrame()
+                    Label("确认全部（\(ready.count) 条）", systemImage: "checkmark").primaryLabelFrame()
                 }
                 .primaryActionStyle()
                 .disabled(isTranscribing)
@@ -370,7 +370,7 @@ struct RawEntryHistoryView: View {
             .buttonBorderShape(.circle)
             .tint(.red)
             .disabled(selected.isEmpty || isTranscribing)
-            .accessibilityLabel("不入账")
+            .accessibilityLabel("无需入账")
             .accessibilityIdentifier("pendingDiscardSelected")
 
             Button {
@@ -561,7 +561,7 @@ struct RawEntryHistoryView: View {
                 .font(.subheadline)
 
                 if snapshot.candidates.isEmpty {
-                    Text("没有解析出交易。可以添加一笔，或确认这条无需入账。")
+                    Text("未识别出交易。可手动添加，或确认此条无需入账。")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(Array(snapshot.candidates.enumerated()), id: \.element.id) { index, candidate in
@@ -575,7 +575,7 @@ struct RawEntryHistoryView: View {
 
                 let missing = items.reduce(0) { $0 + $1.count }
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    fixBox(item, prefix: index == 0 ? "还差 \(missing) 项：" : nil, group: group)
+                    fixBox(item, prefix: index == 0 ? "待补充 \(missing) 项：" : nil, group: group)
                 }
 
                 HStack(spacing: 12) {
@@ -658,7 +658,7 @@ struct RawEntryHistoryView: View {
         return Button { review.edit(candidate, in: group) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: candidate.transactionDescription.isEmpty ? "未命名" : candidate.transactionDescription)
+                    Text(verbatim: candidate.transactionDescription.isEmpty ? "未填写内容" : candidate.transactionDescription)
                         .font(.headline)
                         .foregroundStyle(.primary)
                     Text(CandidatePresentation.subtitle(candidate, names: review.accountNames))
@@ -731,7 +731,7 @@ struct RawEntryHistoryView: View {
                 }
             }
             if differs && movementToggles[group.id] == nil {
-                Text("实际收支和账户变化不同，已自动展开")
+                Text("实际收支与账户变化金额不同，已展开显示")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -761,7 +761,7 @@ struct RawEntryHistoryView: View {
                         .background(Color(.systemBackground).opacity(0.6),
                                     in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .accessibilityIdentifier("pendingAmountField")
-                    Button("填好") {
+                    Button("完成") {
                         review.fillAmount(amountInputs[candidateID] ?? "", candidateID: candidateID,
                                           in: group, container: modelContext.container)
                         amountInputs[candidateID] = nil
@@ -784,9 +784,9 @@ struct RawEntryHistoryView: View {
                 .scrollClipDisabled()
             case .doubts(let candidateID, _):
                 HStack {
-                    Button("去修改") { review.edit(candidateID: candidateID, in: group) }
+                    Button("修改") { review.edit(candidateID: candidateID, in: group) }
                     Spacer()
-                    Button("没问题") {
+                    Button("确认无误") {
                         review.acknowledge(candidateID: candidateID, in: group, container: modelContext.container)
                         loadRecords()
                     }
@@ -795,14 +795,14 @@ struct RawEntryHistoryView: View {
                 }
                 .buttonStyle(.borderless)
             case .other(let candidateID, _):
-                Button("去补充") { review.edit(candidateID: candidateID, in: group) }
+                Button("补充") { review.edit(candidateID: candidateID, in: group) }
                     .buttonStyle(.borderless)
                     .fontWeight(.semibold)
             case .groupDoubts:
                 HStack {
                     Button("添加一笔") { review.add(to: group) }
                     Spacer()
-                    Button("没问题") {
+                    Button("确认无误") {
                         review.acknowledgeGroup(group, in: modelContext.container)
                         loadRecords()
                     }
@@ -957,7 +957,7 @@ struct RawEntryHistoryView: View {
                 selection.cancel()
             }
         } catch {
-            deleteError = (error as? LocalizedError)?.errorDescription ?? "删除失败，请重试。"
+            deleteError = (error as? LocalizedError)?.errorDescription ?? "删除未完成，请重试。"
         }
         // Both success and failure reconcile against committed data, never an optimistic removal.
         loadRecords()

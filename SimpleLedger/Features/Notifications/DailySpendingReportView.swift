@@ -23,49 +23,49 @@ struct DailySpendingReportView: View {
                         Text("相关原文或候选仍需处理，暂不显示完整支出合计。")
                             .foregroundStyle(.secondary)
                     case .needsReview(let count):
-                        Text("有 \(count) 笔账目需要核对")
+                        Text("有 \(count) 笔交易待核对")
                             .accessibilityIdentifier("dailyReportStatus")
-                        Text("尚有未确认或待复核的账目，暂不显示完整支出合计。请到正式账本检查。")
+                        Text("有待核对的交易，暂不显示完整支出合计，请在账本中处理。")
                             .foregroundStyle(.secondary)
                     case .complete(let count, let cents):
-                        Text(count == 0 ? "昨日没有已批准的个人支出" : "昨日已批准的个人支出")
+                        Text(count == 0 ? "昨天没有已入账的个人支出" : "昨天已入账的个人支出")
                             .accessibilityIdentifier("dailyReportStatus")
                         valueRow("个人支出笔数", value: "\(count) 笔", id: "dailyReportExpenseCount")
                         valueRow("个人支出合计", value: "SGD \(SGDAmount.formatted(cents))",
                                  id: "dailyReportExpenseAmount")
                     }
                 } header: {
-                    Text("昨日记录与支出")
+                    Text("昨天的记录与支出")
                 } footer: {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("按新加坡前一自然日统计。人民币支付和未指定账户的个人支出计入；资金往来和未批准候选不计入。")
+                        Text("按新加坡前一自然日统计。人民币支付和未指定账户的个人支出计入；资金往来和待确认候选不计入。")
                         Text("本次读取：\(report.calculationTimeText)（新加坡）")
                             .accessibilityIdentifier("dailyReportCalculatedAt")
                     }
                 }
             } else if failed {
-                Section("昨日记录暂不可用") {
-                    Text("无法读取昨日记录，请重试。原文和账本均已保留。")
+                Section("昨天的记录暂不可用") {
+                    Text("无法读取昨天的记录，请重试。原文和账本均已保留。")
                         .accessibilityIdentifier("dailyReportError")
                     Button("重试读取", action: load)
                         .accessibilityIdentifier("dailyReportRetry")
                 }
             } else {
-                ProgressView("正在读取昨日记录…")
+                ProgressView("正在读取昨天的记录…")
             }
 
             Section {
                 NavigationLink("查看历史记录") { RawEntryHistoryView() }
                     .accessibilityIdentifier("dailyReportHistory")
-                NavigationLink("查看正式账本") { LedgerView() }
+                NavigationLink("查看账本") { LedgerView() }
                     .accessibilityIdentifier("dailyReportLedger")
                 Button("重新计算", action: load)
                     .accessibilityIdentifier("dailyReportRefresh")
             } footer: {
-                Text("通知是查看提醒；这里显示打开应用时重新读取的结果，补录、修改或删除后会更新。")
+                Text("通知仅作提醒；此处显示打开 App 时重新读取的结果，补录、修改或删除后会更新。")
             }
         }
-        .navigationTitle("昨日记录")
+        .navigationTitle("昨天的记录")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
         .onChange(of: scenePhase) { _, phase in

@@ -56,7 +56,7 @@ struct ManualTransactionView: View {
                     Section {
                         Picker("用途", selection: $draft.type) {
                             Text("非个人收付").tag(TransactionType.nonPersonalPayment)
-                            Text("内部转账").tag(TransactionType.internalTransfer)
+                            Text("账户间转账").tag(TransactionType.internalTransfer)
                             Text("余额调整").tag(TransactionType.balanceAdjustment)
                         }
                         .accessibilityIdentifier("manualPurpose")
@@ -98,14 +98,14 @@ struct ManualTransactionView: View {
                         TextField("必填", text: $draft.description)
                             .multilineTextAlignment(.trailing)
                             .focused($isEditing)
-                            .accessibilityLabel("描述（必填）")
+                            .accessibilityLabel("内容（必填）")
                             .accessibilityIdentifier("manualDescription")
                     }
-                    LabeledContent("商家/地点") {
+                    LabeledContent("商家／地点") {
                         TextField("可选", text: $draft.merchantOrLocation)
                             .multilineTextAlignment(.trailing)
                             .focused($isEditing)
-                            .accessibilityLabel("商户或地点")
+                            .accessibilityLabel("商家／地点")
                             .accessibilityIdentifier("manualMerchant")
                     }
                     LabeledContent("备注") {
@@ -137,7 +137,7 @@ struct ManualTransactionView: View {
                             }
                         }
                         if accountLoadFailed {
-                            Button("账户读取失败，重试", action: loadAccounts)
+                            Button("账户读取失败，轻点重试", action: loadAccounts)
                         }
                     }
                 }
@@ -177,7 +177,7 @@ struct ManualTransactionView: View {
                             isEditing = false
                             showsDeleteConfirmation = true
                         } label: {
-                            Text("删除记录").frame(maxWidth: .infinity)
+                            Text("删除交易").frame(maxWidth: .infinity)
                         }
                         .accessibilityIdentifier("deleteTransaction")
                     }
@@ -186,7 +186,7 @@ struct ManualTransactionView: View {
             .disabled(operationFinishedOrRunning)
             .scrollDismissesKeyboard(.interactively)
             .onAppear(perform: loadAccounts)
-            .navigationTitle(transactionID == nil ? "手动记账" : "编辑记录")
+            .navigationTitle(transactionID == nil ? "手动记账" : "编辑交易")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -215,12 +215,12 @@ struct ManualTransactionView: View {
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
             )) {
-                Button("知道了", role: .cancel) { errorMessage = nil }
+                Button("好", role: .cancel) { errorMessage = nil }
             } message: {
                 Text(errorMessage ?? "请检查输入后重试。")
             }
-            .confirmationDialog("删除这条记录？", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
-                Button("删除记录", role: .destructive, action: delete)
+            .confirmationDialog("删除这笔交易？", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
+                Button("删除交易", role: .destructive, action: delete)
                     .accessibilityIdentifier("confirmDeleteTransaction")
                 Button("取消", role: .cancel) { }
                     .accessibilityIdentifier("cancelDeleteTransaction")
@@ -272,7 +272,7 @@ struct ManualTransactionView: View {
     }
 
     private func accountName(_ id: UUID) -> String {
-        accounts.first { $0.id == id }?.draft.name ?? "原账户不可用（保留关联）"
+        accounts.first { $0.id == id }?.draft.name ?? "原账户已不可用（保留关联）"
     }
 
     private var financialHelp: String {
@@ -280,7 +280,7 @@ struct ManualTransactionView: View {
         case .personalExpense, .personalIncome:
             return "金额为实际个人收支，均用 SGD。选定账户默认同额增减，可展开单独修改。人民币支付请填写 SGD 等值，不影响 SGD 账户，也不进行换算。"
         case .nonPersonalPayment:
-            return "实际个人收支为 0。替别人付款选账户减少；收到 SGD 并给对方人民币、或朋友归还代付款，选账户增加。人民币信息只记备注。"
+            return "实际个人收支为 0。代他人付款时选择账户减少；收到 SGD 并支付对方人民币，或朋友归还代付款时，选择账户增加。人民币相关信息仅记入备注。"
         case .internalTransfer:
             return "实际个人收支为 0。选择两个不同的 SGD 账户，转出减少、转入增加，金额必须相等。取现和交通卡充值也使用此用途。"
         case .balanceAdjustment:

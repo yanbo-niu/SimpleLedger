@@ -13,12 +13,12 @@ final class CSVExportUITests: XCTestCase {
         XCTAssertTrue(app.datePickers["csvEndDate"].exists)
         XCTAssertFalse(app.staticTexts["csvExportCount"].exists)
         exportAndCancel(app)
-        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：0 笔正式交易")
+        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：0 笔交易")
         XCTAssertTrue(app.staticTexts["csvEmptyRange"].exists)
         XCTAssertEqual(app.staticTexts["csvExportResult"].label, "已取消导出，账本和原文均保留。")
         XCTAssertFalse(app.staticTexts["csvExportError"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -27,7 +27,7 @@ final class CSVExportUITests: XCTestCase {
         createExpense(app, description: "Stage25 CSV 已批准人民币消费", amount: "8.50")
         openExport(app)
         exportAndCancel(app)
-        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：1 笔正式交易")
+        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：1 笔交易")
         XCTAssertFalse(app.staticTexts["csvEmptyRange"].exists)
         XCTAssertFalse(app.staticTexts["csvExportError"].exists)
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -46,7 +46,7 @@ final class CSVExportUITests: XCTestCase {
         app.buttons["ledgerCSVExport"].tap()
         XCTAssertFalse(app.staticTexts["csvExportCount"].exists)
         exportAndCancel(app)
-        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：1 笔正式交易")
+        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：1 笔交易")
     }
 
     @MainActor
@@ -107,7 +107,7 @@ final class CSVExportUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertEqual(result.label, "系统已完成导出，请到所选位置核对文件。账本和原文均保留。")
         XCTAssertFalse(app.staticTexts["csvExportError"].exists)
-        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：1 笔正式交易")
+        XCTAssertEqual(app.staticTexts["csvExportCount"].label, "本次文件：1 笔交易")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Stage25 successful native file export"
         shot.lifetime = .keepAlways

@@ -37,9 +37,9 @@ enum TransactionDetailReader {
         }
         let origin: String
         if let approvedAt = approval?.approvedAt {
-            origin = "AI 转录 · 你在 \(Self.format(approvedAt, "M月d日 HH:mm")) 批准"
+            origin = "AI 转录 · \(Self.format(approvedAt, "M月d日 HH:mm")) 确认入账"
         } else {
-            origin = "手动记账 · 记入于 \(Self.format(transaction.createdAt, "M月d日 HH:mm"))"
+            origin = "手动记账 · \(Self.format(transaction.createdAt, "M月d日 HH:mm")) 记录"
         }
         let source = transaction.rawEntrySource?.originalText
             ?? (approval == nil ? nil : transaction.originalInput)
@@ -89,7 +89,7 @@ struct TransactionDetailView: View {
                 moneySection(detail)
                 Section("详情") {
                     LabeledContent("支付方式", value: detail.paymentText)
-                    LabeledContent("商家/地点", value: nonEmpty(detail.merchant) ?? "未填写")
+                    LabeledContent("商家／地点", value: nonEmpty(detail.merchant) ?? "未填写")
                     LabeledContent("备注", value: nonEmpty(detail.notes) ?? "未填写")
                 }
                 Section("来源") {
@@ -148,8 +148,8 @@ struct TransactionDetailView: View {
         .alert("无法完成操作", isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) {
-            Button("知道了", role: .cancel) { errorMessage = nil }
-        } message: { Text(errorMessage ?? "请重试。") }
+            Button("好", role: .cancel) { errorMessage = nil }
+        } message: { Text(errorMessage ?? "操作未完成，请重试。") }
         .onAppear(perform: load)
         .accessibilityIdentifier("transactionDetail")
     }
@@ -164,7 +164,7 @@ struct TransactionDetailView: View {
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("transactionDetailTitle")
-                Text(detail.financials.map { LedgerPresentation.signedAmountText($0.actualAmountCents) } ?? "待复核")
+                Text(detail.financials.map { LedgerPresentation.signedAmountText($0.actualAmountCents) } ?? "待核对")
                     .font(.system(size: 52, weight: .bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
@@ -198,7 +198,7 @@ struct TransactionDetailView: View {
                     .accessibilityIdentifier("transactionDetailMovement\(index)")
                 }
             } header: {
-                Text("钱怎么动的")
+                Text("资金变动")
             } footer: {
                 if let text = movementExplanation(values) { Text(text) }
             }
@@ -216,12 +216,12 @@ struct TransactionDetailView: View {
 
     private func movementExplanation(_ values: TransactionFinancials) -> String? {
         if values.movements.isEmpty {
-            return values.actualAmountCents == 0 ? nil : "没有记入任何 SGD 账户，不影响账户余额。"
+            return values.actualAmountCents == 0 ? nil : "未关联 SGD 账户，不影响账户余额。"
         }
         let changes = values.movements.map { movement -> String in
             let name = accountNames[movement.accountID] ?? "账户"
             let magnitude = AmountStyle.magnitude(movement.deltaCents)
-            return "\(name) 余额\(movement.deltaCents < 0 ? "减少" : "增加")了 \(magnitude)"
+            return "\(name) 余额\(movement.deltaCents < 0 ? "减少" : "增加") \(magnitude)"
         }.joined(separator: "，")
         if values.actualAmountCents == 0 {
             return "不计入个人收支，但\(changes)。"

@@ -53,12 +53,12 @@ enum FinancialError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .overflow: "金额合计超出可计算范围，请核对账目。"
-        case .duplicateIdentity: "发现重复的账户或交易标识，暂时无法核算。"
+        case .overflow: "金额合计超出可计算范围，请核对交易。"
+        case .duplicateIdentity: "发现重复的账户或交易标识，暂时无法计算余额。"
         case .invalidMovements: "每笔交易最多关联两个不同的 SGD 账户，请核对账户变化。"
-        case .accountNotFound: "账目引用的 SGD 账户不存在，暂时无法核算。"
+        case .accountNotFound: "交易关联的 SGD 账户不存在，暂时无法计算余额。"
         case .invalidPaymentMethod: "支付方式与实际收支或账户变化不一致，请核对。"
-        case .incompleteRecord: "财务记录尚未完整确认，暂时无法核算。"
+        case .incompleteRecord: "交易信息尚未完整确认，暂时无法计算余额。"
         }
     }
 }

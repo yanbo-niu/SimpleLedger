@@ -61,7 +61,7 @@ struct HomeView: View {
                 .accessibilityIdentifier("rawEntrySave")
 
                 if recorder.hasSavedEntry {
-                    Label("原文已保存到本机，尚未入账。", systemImage: "checkmark.circle")
+                    Label("原文已保存到本机，尚未入账", systemImage: "checkmark.circle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 4)
@@ -78,7 +78,7 @@ struct HomeView: View {
                 }
 
                 if hasSavedTransaction {
-                    Label("已保存到本机。", systemImage: "checkmark.circle")
+                    Label("已保存到本机", systemImage: "checkmark.circle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 4)
@@ -113,7 +113,7 @@ struct HomeView: View {
             }
         }
         .alert("无法保存", isPresented: $showsSaveError) {
-            Button("知道了", role: .cancel) { }
+            Button("好", role: .cancel) { }
         } message: {
             Text(saveErrorMessage)
         }
@@ -211,7 +211,7 @@ struct HomeView: View {
         var parts: [String] = []
         if let count = untranscribedCount, count > 0 { parts.append("\(count) 条待转录") }
         if let count = pendingCount, count > 0 { parts.append("\(count) 条待确认") }
-        if parts.isEmpty, untranscribedCount != nil { return "没有待处理" }
+        if parts.isEmpty, untranscribedCount != nil { return "暂无待处理记录" }
         return parts.joined(separator: "，")
     }
 
@@ -288,15 +288,15 @@ struct HomeYesterdaySummary: Equatable {
         case .unfinished(let work):
             let sources = work.sourceIDs.union(work.undatedSourceIDs).count
             let count = sources > 0 ? sources : work.candidateIDs.union(work.undatedCandidateIDs).count
-            title = "昨天还有 \(count) 条没处理"
+            title = "昨天有 \(count) 条记录待处理"
             amount = nil
             destination = .history
         case .needsReview(let count):
-            title = "昨天有 \(count) 笔账需要核对"
+            title = "昨天有 \(count) 笔交易待核对"
             amount = nil
             destination = .yesterdayLedger
         case .complete(let count, let cents):
-            title = count == 0 ? "昨天没有支出" : "昨天 \(count) 笔支出"
+            title = count == 0 ? "昨天无支出" : "昨天 \(count) 笔支出"
             amount = "S$" + SGDAmount.grouped(cents)
             destination = .yesterdayLedger
         }

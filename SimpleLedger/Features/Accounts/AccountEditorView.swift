@@ -72,7 +72,7 @@ struct AccountEditorView: View {
                     ))
                     .accessibilityIdentifier("accountNegative")
                 } footer: {
-                    Text("币种为 SGD。改名不影响历史账目；改初始余额会重新计算当前余额，不会新增交易。")
+                    Text("币种为 SGD。修改名称不影响历史交易；修改初始余额将重新计算当前余额，不会新增交易。")
                 }
 
                 if let account {
@@ -82,9 +82,9 @@ struct AccountEditorView: View {
                         }
                         .accessibilityIdentifier("accountEditorAdjust")
                     } header: {
-                        Text("余额对不上？")
+                        Text("余额与实际不符？")
                     } footer: {
-                        Text("填入银行 App 里的实际余额，简记会记一笔调整差额，不计入个人收支。")
+                        Text("输入银行 App 中显示的实际余额，简记将自动记录差额调整，不计入个人收支。")
                     }
                     .sheet(isPresented: $adjusting) { BalanceAdjustmentView(account: account) }
                 }
@@ -114,7 +114,7 @@ struct AccountEditorView: View {
                 } header: {
                     Text("别名（选填）")
                 } footer: {
-                    Text("例如工资卡、日常卡。改名或修改别名不会改变账户身份。")
+                    Text("例如工资卡、日常卡。修改名称或别名不影响该账户的历史交易。")
                 }
             }
             .disabled(busy)
@@ -141,7 +141,7 @@ struct AccountEditorView: View {
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
             )) {
-                Button("知道了", role: .cancel) { errorMessage = nil }
+                Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "请检查输入后重试。") }
             .alert("更正初始余额？", isPresented: $confirmsBalance) {
                 Button("继续编辑", role: .cancel) { }

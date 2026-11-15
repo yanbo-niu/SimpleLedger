@@ -96,7 +96,7 @@ struct CategoryDetailView: View {
             if loadFailed {
                 Section {
                     ContentUnavailableView {
-                        Label("无法读取这个分类", systemImage: "exclamationmark.triangle")
+                        Label("无法读取该分类", systemImage: "exclamationmark.triangle")
                     } description: {
                         Text("请重试读取本机保存的记录。")
                     } actions: {
@@ -198,13 +198,13 @@ struct CategoryDetailView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Label("\(periodWord)还没有「\(route.name)」的\(route.income ? "收入" : "支出")",
+            Label("\(periodWord)暂无“\(route.name)”\(route.income ? "收入" : "支出")",
                   systemImage: route.income ? "tray" : "fork.knife")
         } description: {
-            Text("这个范围内只统计已批准的正式交易。")
+            Text("此范围仅统计已入账的交易。")
         } actions: {
             if route.category != nil {
-                Button("记一笔\(route.name)\(route.income ? "收入" : "支出")") { showsManualEntry = true }
+                Button("新增\(route.name)\(route.income ? "收入" : "支出")") { showsManualEntry = true }
                     .primaryActionStyle()
                     .accessibilityIdentifier("categoryAddTransaction")
             }
@@ -218,7 +218,7 @@ struct CategoryDetailView: View {
         case .today: "今天"
         case .month: "本月"
         case .year: "今年"
-        case .custom: "这段时间"
+        case .custom: "所选期间"
         }
     }
 

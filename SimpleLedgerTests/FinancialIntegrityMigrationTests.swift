@@ -393,7 +393,7 @@ struct FinancialIntegrityMigrationTests {
                     for row in rows where partialValues[row.id] != nil {
                         #expect(storedFinancialColumns(row) == partialValues[row.id])
                         #expect(row.amountCents == 580 && row.createdAt == date && row.modifiedAt == date)
-                        #expect(LedgerPresentation.financialStatusText(for: row) == "待复核 · 未计入核算")
+                        #expect(LedgerPresentation.financialStatusText(for: row) == "待核对 · 未计入统计")
                         #expect(!ManualTransactionDraft.canEditFinancials(row))
                         #expect(throws: TransactionEditError.self) {
                             try LedgerReader.loadDraft(id: row.id, in: store)

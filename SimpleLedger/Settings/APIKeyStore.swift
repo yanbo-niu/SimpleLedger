@@ -18,8 +18,8 @@ enum KeychainStoreError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidKey: "API Key 格式无效，请检查是否包含空格或换行。"
-        case .readFailed: "无法读取安全存储，请解锁设备后重试。"
-        case .saveFailed: "API Key 未能保存到安全存储，请解锁设备后重试。"
+        case .readFailed: "无法读取钥匙串，请解锁设备后重试。"
+        case .saveFailed: "API Key 未能保存到钥匙串，请解锁设备后重试。"
         case .deleteFailed: "API Key 未能删除，请解锁设备后重试。"
         }
     }

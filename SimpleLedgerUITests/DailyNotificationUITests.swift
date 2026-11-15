@@ -103,7 +103,7 @@ final class DailyNotificationUITests: XCTestCase {
         let app = launchIsolatedApp(permission: "denied")
         openNotificationSettings(app)
         setToggle(app, enabled: true)
-        assertRow(app, id: "dailyNotificationPermission", contains: "未获允许")
+        assertRow(app, id: "dailyNotificationPermission", contains: "未授权")
         XCTAssertTrue(app.staticTexts["尚未安排提醒；本地记账不受影响。"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["dailyNotificationSchedule"].exists)
         attach(app, name: "Stage28 denied permission")
@@ -129,7 +129,7 @@ final class DailyNotificationUITests: XCTestCase {
     @MainActor
     func testOpeningReminderShowsUnfinishedWorkWithoutPartialAmount() {
         let app = launchIsolatedApp(fixture: "unfinished", opensReport: true)
-        XCTAssertTrue(app.navigationBars["昨日记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["昨天的记录"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["dailyReportDate"].label, yesterdayTitle())
         XCTAssertEqual(app.staticTexts["dailyReportStatus"].label, "有未完成记录，请转录或确认")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "dailyReportExpenseAmount").firstMatch.exists)
@@ -139,7 +139,7 @@ final class DailyNotificationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.navigationBars["昨日记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["昨天的记录"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["dailyReportStatus"].label, "有未完成记录，请转录或确认")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "dailyReportExpenseAmount").firstMatch.exists)
     }
@@ -148,9 +148,9 @@ final class DailyNotificationUITests: XCTestCase {
     func testOpeningReminderShowsApprovedRMBAndUnspecifiedSpendingAfterRelaunch() {
         let app = launchIsolatedApp(fixture: "complete", opensReport: true)
         for pass in 0..<2 {
-            XCTAssertTrue(app.navigationBars["昨日记录"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["昨天的记录"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["dailyReportDate"].label, yesterdayTitle())
-            XCTAssertEqual(app.staticTexts["dailyReportStatus"].label, "昨日已批准的个人支出")
+            XCTAssertEqual(app.staticTexts["dailyReportStatus"].label, "昨天已入账的个人支出")
             assertRow(app, id: "dailyReportExpenseCount", contains: "2 笔")
             assertRow(app, id: "dailyReportExpenseAmount", contains: "SGD 7.80")
             if pass == 0 {

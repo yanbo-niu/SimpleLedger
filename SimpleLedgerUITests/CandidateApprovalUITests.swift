@@ -34,7 +34,7 @@ final class CandidateApprovalUITests: XCTestCase {
         app.terminate()
         app.launch()
         openHistory(app)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertCandidateCount(2, in: app)
         XCTAssertTrue(app.staticTexts["Stage23 已修正午饭"].exists)
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -62,10 +62,10 @@ final class CandidateApprovalUITests: XCTestCase {
 
         goHome(app)
         openHistory(app)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         tapVisible(app.buttons["candidateApprove"], in: app)
         XCTAssertTrue(app.buttons["pendingUndoApproval"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 5))
         openApproved(app)
         XCTAssertTrue(historyRow(memo, in: app).label.contains("已批准入账"))
         XCTAssertTrue(app.staticTexts["已入账 2 笔"].exists)
@@ -92,7 +92,7 @@ final class CandidateApprovalUITests: XCTestCase {
         for _ in 0..<3 where !discard.exists { card.swipeLeft() }
         XCTAssertTrue(discard.waitForExistence(timeout: 3))
         discard.tap()
-        let alert = app.alerts["这条不需要入账？"]
+        let alert = app.alerts["确认此条无需入账？"]
         XCTAssertTrue(alert.waitForExistence(timeout: 3))
         alert.buttons["取消"].firstMatch.tap()
         assertCandidateCount(2, in: app)
@@ -100,8 +100,8 @@ final class CandidateApprovalUITests: XCTestCase {
         for _ in 0..<3 where !discard.exists { card.swipeLeft() }
         discard.tap()
         XCTAssertTrue(alert.waitForExistence(timeout: 3))
-        alert.buttons["不入账"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 5))
+        alert.buttons["无需入账"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 5))
         openApproved(app)
         XCTAssertTrue(historyRow(memo, in: app).label.contains("已处理，无需入账"))
         goHome(app)
@@ -119,7 +119,7 @@ final class CandidateApprovalUITests: XCTestCase {
         XCTAssertEqual(all.label, "全部转录（3）")
         all.tap()
         waitForTranscription(in: app)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         expectCount(3, in: app)
 
         // The newest original (C) is listed first; an incomplete addition blocks it.
@@ -138,7 +138,7 @@ final class CandidateApprovalUITests: XCTestCase {
 
         let confirmAll = app.buttons["pendingConfirmAll"]
         XCTAssertTrue(confirmAll.waitForExistence(timeout: 3))
-        XCTAssertEqual(confirmAll.label, "确认全部可确认的 2 条")
+        XCTAssertEqual(confirmAll.label, "确认全部（2 条）")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "2.3 confirm all"
         shot.lifetime = .keepAlways
@@ -154,7 +154,7 @@ final class CandidateApprovalUITests: XCTestCase {
         for _ in 0..<3 where !swipe.exists { card.swipeRight() }
         XCTAssertTrue(swipe.waitForExistence(timeout: 3))
         swipe.tap()
-        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 5))
 
         goHome(app)
         app.openLedger()
@@ -196,7 +196,7 @@ final class CandidateApprovalUITests: XCTestCase {
         let delete = app.buttons["candidateDeleteInEditor"]
         scrollTo(delete, in: app)
         delete.tap()
-        let deletion = app.alerts["删除这一笔？"]
+        let deletion = app.alerts["删除此笔？"]
         XCTAssertTrue(deletion.waitForExistence(timeout: 3))
         deletion.buttons["删除"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
@@ -239,7 +239,7 @@ final class CandidateApprovalUITests: XCTestCase {
         let filter = app.segmentedControls["rawEntryHistoryFilter"]
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: filter)
         waitForExpectations(timeout: 10)
-        selectFilter("待批准", in: app)
+        selectFilter("待确认", in: app)
         assertCandidateCount(2, in: app)
     }
 
@@ -275,7 +275,7 @@ final class CandidateApprovalUITests: XCTestCase {
     @MainActor
     private func assertEmptyLedgerAndSummary(_ app: XCUIApplication) {
         app.openLedger()
-        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
         LedgerUITestSupport.openSummary(in: app)
         assertSummary("summaryExpense", equals: "SGD 0.00", in: app)

@@ -144,7 +144,7 @@ struct APIKeyStoreTests {
         }
         let malformed = KeychainAPIKeyStore(service: service(), operations: operations)
         #expect(throws: KeychainStoreError.readFailed) { try malformed.readKey() }
-        #expect(KeychainStoreError.readFailed.errorDescription == "无法读取安全存储，请解锁设备后重试。")
-        #expect(KeychainStoreError.saveFailed.errorDescription == "API Key 未能保存到安全存储，请解锁设备后重试。")
+        #expect(KeychainStoreError.readFailed.errorDescription == "无法读取钥匙串，请解锁设备后重试。")
+        #expect(KeychainStoreError.saveFailed.errorDescription == "API Key 未能保存到钥匙串，请解锁设备后重试。")
     }
 }

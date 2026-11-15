@@ -90,9 +90,9 @@ struct LedgerView: View {
             if !loadFailed && records.isEmpty {
                 Section {
                     ContentUnavailableView(
-                        "还没有记账记录",
+                        "暂无交易",
                         systemImage: "book.closed",
-                        description: Text("添加第一笔交易后，就能在这里查看。")
+                        description: Text("添加交易后将显示在这里。")
                     )
                     .accessibilityIdentifier("ledgerEmptyState")
                 }
@@ -112,7 +112,7 @@ struct LedgerView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 } footer: {
-                    Text("仅可选择已批准交易。")
+                    Text("仅可选择已入账的交易。")
                 }
                 .listRowBackground(Color.clear)
             } else {
@@ -144,7 +144,7 @@ struct LedgerView: View {
                 EmptyView()
             } else if visibleRecords.isEmpty {
                 Section {
-                    Text("这个范围内没有交易。")
+                    Text("所选时间范围内暂无交易。")
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("ledgerRangeEmpty")
                 }
@@ -241,9 +241,9 @@ struct LedgerView: View {
             get: { deleteError != nil },
             set: { if !$0 { deleteError = nil } }
         )) {
-            Button("知道了", role: .cancel) { deleteError = nil }
+            Button("好", role: .cancel) { deleteError = nil }
         } message: {
-            Text(deleteError ?? "请重新选择并确认。")
+            Text(deleteError ?? "删除未完成，请重新选择后再试。")
         }
     }
 
@@ -292,7 +292,7 @@ struct LedgerView: View {
                 .padding(.vertical, 6)
             } footer: {
                 if !summary.excludedTransactionIDs.isEmpty {
-                    Text("本期另有 \(summary.excludedTransactionIDs.count) 笔未确认或待复核账目未计入。")
+                    Text("本期另有 \(summary.excludedTransactionIDs.count) 笔待核对的交易未计入。")
                 }
             }
 
@@ -398,7 +398,7 @@ struct LedgerView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityValue(money(cents))
-        .accessibilityHint("查看这个分类的明细")
+        .accessibilityHint("查看该分类明细")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(id)
     }

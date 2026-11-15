@@ -9,6 +9,9 @@ enum RawEntryHistoryFilter: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    /// Display text (2.6: "待批准" shown as "待确认"); rawValue is unchanged.
+    var title: String { self == .pending ? "待确认" : rawValue }
+
     var explanation: String? {
         self == .approved ? "也包含已明确处理为无需入账的原文；此类记录不会生成交易。" : nil
     }

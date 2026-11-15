@@ -1,13 +1,13 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-11-14（Asia/Singapore）
+最后更新：2026-11-16（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
 
 ## ① 当前状态
 
-- **当前版本：v2.5**（2026-11-14），在 `ui-redesign-2.0` 分支，最新提交 `aac9a44`；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
+- **当前版本：v2.6**（2026-11-16），在 `ui-redesign-2.0` 分支，最新提交见 ③ v2.6；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -22,6 +22,7 @@
 - [ ] 用真实 Key 验证 OpenAI／DeepSeek／Claude 三家转录效果（目前只用模拟响应测过）。
 - [ ] 在 Icon Composer 里目视检查深色／着色图标。
 - [ ] 排查 UI-01 布局警告（见 ④）。
+- [ ] 排查 UI-02：`OpenAISettingsUITests.testMissingCredentialsDiscardedDraftAndOfflineConnection` 键盘焦点失败（见 ④）。
 - [ ] 用真实 AI 试“BCRS 退回 0.5”“租房押金退回 1000”“信用卡返现 3.2”“退款 15”是否归到新分类。
 - [ ] 规则文档同步：`AGENTS.md`／`PROJECT_PLAN.txt` 的收入分类仍是 4 个、退款归“其他收入”、CSV 字段含交易 ID，与 v2.5 不一致（见 ⑤）。
 - [ ] 规则文档同步：`AGENTS.md`／`PROJECT_PLAN.txt` 仍写“通知只发通用提醒”，与 v1.10 起的数字通知不一致（见 ⑤）。
@@ -29,6 +30,20 @@
 ## ③ 已完成记录（新 → 旧）
 
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
+
+### v2.6 — 2026-11-16 — 界面文案专业化
+- 提交：未提交（待补）。用户要求；只改显示文字，不改数据模型、业务逻辑、AI 提示词和 CSV。
+- 做了：按用户确认的清单 `Design/文案修改清单-v2.6.md`（全部按默认建议）统一术语并润色约 150 处文案：待确认、确认入账、交易、原文、账本、账户间转账、内容、商家／地点、SGD、API Key、钥匙串、核对、昨天、轻点／轻扫，弹窗按钮“知道了”改“好”。
+- 做了：通知文案去掉口语和催促语气（标题“昨天的账”改“昨日收支”）；错误提示统一为“发生了什么＋怎么做”。
+- 做了：历史记录分栏“待批准”显示为“待确认”：给 `RawEntryHistoryFilter` 加显示用 `title`，枚举原始值不变（清单 D1 方案 A，未存库）。
+- 做了：移除 API Key 确认框里的按钮改为“移除”（清单原写“移除 API Key”，与页面上同名按钮重名导致 UI 测试无法区分，标题已写明对象）。
+- 未改（清单第三节，涉及存库或逐字比对）：候选待补充提示 16 句、`WorkflowRecovery` 两句、交易“待复核”原因 4 句、“共 N 笔”、分类显示名、CSV 列名和内容。
+- 更新日志：新增 2.6；历史条目只润色措辞，2.3 的“待批准”保留原名并注明 2.6 起称“待确认”。三个 target 的 `MARKETING_VERSION` 2.5 → 2.6。
+- 改动文件：`SimpleLedger/` 下 37 个 Swift 文件（只改字符串，另 `RawEntryHistory.swift` 加 `title`）、`project.xcproj`；测试同步 21 个文件的中文断言。
+- 测试：相关 11 个单元套件 149 项，首轮 2 项失败（测试里两处旧文案漏改），修正后补跑 2 套件 15 项通过。
+- 测试：按钮和标题改名影响几乎所有 UI 测试，跑了全部 UI 测试 55 项，首轮 8 项失败：6 项是测试旧文案漏改，修正后补跑通过；`SpecialFinancialUITests` 转账 1 项“无法全选原值”属已知键盘偶发，补跑通过。
+- 测试：`OpenAISettingsUITests.testMissingCredentialsDiscardedDraftAndOfflineConnection` 在 iPhone 18 Pro、iPhone 17 上连续 3 次键盘焦点失败；用 v2.5 提交 `672dec7` 原代码同样失败，不是本次引起，未修（记入 ④ UI-02）。
+- 未验证：真机、VoiceOver 朗读效果、大字号下新文案换行。
 
 ### v2.5 — 2026-11-14 — 新增三个退款类收入分类、CSV 精简
 - 提交：`aac9a44`。用户要求；不改数据模型，无迁移（分类按文字代号保存，新增代号不改库结构）。
@@ -203,6 +218,7 @@
 ## ④ 已知问题 / 遗留 bug
 
 - 撤销：界面上的“撤销”提示只显示约 6 秒（v2.3 记录里的“120 秒”是存储层允许的上限，不是用户实际可撤销的时长）；使用 VoiceOver 时 6 秒可能不够。
+- **UI-02**：`OpenAISettingsUITests.testMissingCredentialsDiscardedDraftAndOfflineConnection` 输入 API Key 时报“元素没有键盘焦点”，v2.5 原代码同样失败；只影响该 UI 测试，App 功能未见异常。
 - **UI-01**：输入相关 UI 测试一直有 `Invalid frame dimension (negative or non-finite).` 运行时警告，测试都通过，根因和视觉影响未查明。
 - 构建有 App Intents 元数据跳过警告（项目没用 AppIntents），不影响功能。
 - SwiftData 容器创建失败会直接终止启动，没有修复页面。
@@ -244,4 +260,5 @@
 - **v2.5 押金退款、返现、退款一律按普通收入**（用户决定）：不做冲抵原支出；复杂分析用户导出 CSV 自行处理。代价是交押金时若没记成支出，退回会让当月收入偏高。与主计划“收入 4 类、退款归其他收入”冲突，按本次要求执行。
 - **v2.5 CSV 去掉内部编号**（用户确认 17 列）：方便阅读和交给别的 AI；代价是两笔完全相同的记录在表格里分不出，也不能从表格反查原文。
 - **v2.3 图标背景用 Icon Composer 底色而非图片层**：这样深色／着色外观由系统替换背景，效果与设计一致。
+- **v2.6 存进数据库并被逐字比对的中文提示不改**（用户确认清单默认方案）：候选待补充提示、恢复提示改字会让手机上已有的待确认候选被误判；代价是这些句子仍保留少量旧用词（如“描述”）。
 - **改动只跑相关测试，全量只在用户要求时跑**（2026-11-07 用户规则）：节省时间。

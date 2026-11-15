@@ -44,15 +44,15 @@ struct CSVExportView: View {
                 .padding(.vertical, 6)
 
                 if let snapshot {
-                    Text("本次文件：\(snapshot.transactionIDs.count) 笔正式交易")
+                    Text("本次文件：\(snapshot.transactionIDs.count) 笔交易")
                         .accessibilityIdentifier("csvExportCount")
                     if snapshot.transactionIDs.isEmpty {
-                        Text("所选日期没有已批准的有效正式交易，文件仅包含列标题。")
+                        Text("所选日期范围内没有已入账的交易，文件仅包含列标题。")
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("csvEmptyRange")
                     }
                     if !snapshot.excludedTransactionIDs.isEmpty {
-                        Text("本期另有 \(snapshot.excludedTransactionIDs.count) 笔未确认或待复核账目未导出，请在账本核对。")
+                        Text("本期另有 \(snapshot.excludedTransactionIDs.count) 笔待核对的交易未导出，请在账本中处理。")
                             .foregroundStyle(.secondary)
                     }
                     if snapshot.protectedTextCellCount > 0 {
@@ -95,7 +95,7 @@ struct CSVExportView: View {
                 Section {
                     Text("本次选中：\(session.snapshot.transactionIDs.count) 笔已导出交易")
                         .accessibilityIdentifier("csvDeletionCount")
-                    Toggle("我已到保存位置核对，确认 CSV 文件已实际保存", isOn: Binding(
+                    Toggle("我已在保存位置确认 CSV 文件已保存", isOn: Binding(
                         get: { session.fileSavedConfirmed },
                         set: { session.setFileSavedConfirmed($0) }
                     ))
@@ -111,7 +111,7 @@ struct CSVExportView: View {
                 } header: {
                     Text("导出后")
                 } footer: {
-                    Text("系统完成导出不代表文件已永久保存。默认保留；如需删除，请先自行检查文件，下一步还需确认删除笔数。仅处理本次文件中的交易，不删除原文或候选。")
+                    Text("导出完成不代表文件已永久保存。交易默认保留；如需删除，请先检查文件，下一步还需确认删除笔数。仅处理本次文件中的交易，不删除原文或候选。")
                 }
             }
 

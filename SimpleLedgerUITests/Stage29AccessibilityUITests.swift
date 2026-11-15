@@ -44,11 +44,11 @@ final class Stage29AccessibilityUITests: XCTestCase {
         openHistory(app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertEqual(row.label, originalLabel)
-        app.segmentedControls["rawEntryHistoryFilter"].buttons["待批准"].tap()
-        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 5))
+        app.segmentedControls["rawEntryHistoryFilter"].buttons["待确认"].tap()
+        XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.openLedger()
-        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         LedgerUITestSupport.openSummary(in: app)
         let expense = app.descendants(matching: .any)["summaryExpense"]
         XCTAssertTrue(expense.waitForExistence(timeout: 5))
@@ -119,8 +119,8 @@ final class Stage29AccessibilityUITests: XCTestCase {
         let filter = app.segmentedControls["rawEntryHistoryFilter"]
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: filter)
         waitForExpectations(timeout: 10)
-        filter.buttons["待批准"].tap()
-        XCTAssertTrue(filter.buttons["待批准"].isSelected)
+        filter.buttons["待确认"].tap()
+        XCTAssertTrue(filter.buttons["待确认"].isSelected)
         // Candidates are reviewed inline; add and approve follow the last candidate.
         tapVisible(app.buttons["candidateAdd"], in: app, performTap: false)
         tapVisible(app.buttons["candidateApprove"], in: app, performTap: false)
@@ -134,7 +134,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.openLedger()
-        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         LedgerUITestSupport.openSummary(in: app)
         let expense = app.descendants(matching: .any)["summaryExpense"]
         tapVisible(expense, in: app, performTap: false)

@@ -39,7 +39,7 @@ final class SimpleLedgerUITests: XCTestCase {
                 save.tap()
             }
             XCTAssertTrue(success.waitForExistence(timeout: 3))
-            XCTAssertEqual(success.label, "原文已保存到本机，尚未入账。")
+            XCTAssertEqual(success.label, "原文已保存到本机，尚未入账")
             let value = input.value as? String
             XCTAssertTrue(value == "" || value == input.placeholderValue)
             XCTAssertFalse(save.isEnabled)
@@ -61,7 +61,7 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["rawEntryTranscribeSingle"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["rawEntrySwipeDelete"].exists)
         historyRows.element(boundBy: 1).tap()
-        filter.buttons["待批准"].tap()
+        filter.buttons["待确认"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: memo).count, 0)
         filter.buttons["未转录"].tap()
         XCTAssertEqual(historyRows.allElementsBoundByIndex.map(\.label), originalLabels)
@@ -142,12 +142,12 @@ final class SimpleLedgerUITests: XCTestCase {
         openRawEntryHistory(app)
         let filter = app.segmentedControls["rawEntryHistoryFilter"]
         XCTAssertTrue(filter.buttons["未转录"].isSelected)
-        XCTAssertTrue(app.staticTexts["没有待转录的记录"].waitForExistence(timeout: 3))
-        filter.buttons["待批准"].tap()
-        XCTAssertTrue(filter.buttons["待批准"].isSelected)
-        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无待转录记录"].waitForExistence(timeout: 3))
+        filter.buttons["待确认"].tap()
+        XCTAssertTrue(filter.buttons["待确认"].isSelected)
+        XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 3))
         filter.buttons["未转录"].tap()
-        XCTAssertTrue(app.staticTexts["没有待转录的记录"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无待转录记录"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "rawEntryHistoryRow").count, 0)
         XCTAssertFalse(app.buttons["AI 转录"].exists)
     }
@@ -202,8 +202,8 @@ final class SimpleLedgerUITests: XCTestCase {
         let app = launchApp(extraArguments: ["-stage07-empty-ledger-test"])
         app.openLedger()
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["还没有记账记录"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["添加第一笔交易后，就能在这里查看。"].exists)
+        XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["添加交易后将显示在这里。"].exists)
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
     }
 
@@ -216,7 +216,7 @@ final class SimpleLedgerUITests: XCTestCase {
         let error = app.alerts["无法保存"]
         XCTAssertTrue(error.waitForExistence(timeout: 3))
         XCTAssertTrue(error.staticTexts["请输入大于 0 的 SGD 金额，最多保留两位小数。"].exists)
-        error.buttons["知道了"].tap()
+        error.buttons["好"].tap()
         let amount = app.textFields["manualAmount"]
         let description = app.textFields["manualDescription"]
         XCTAssertEqual(amount.value as? String, "0")
@@ -230,8 +230,8 @@ final class SimpleLedgerUITests: XCTestCase {
         app.textFields["manualAmount"].typeText("5.80")
         app.buttons["manualSave"].tap()
         XCTAssertTrue(error.waitForExistence(timeout: 3))
-        XCTAssertTrue(error.staticTexts["请填写交易描述。"].exists)
-        error.buttons["知道了"].tap()
+        XCTAssertTrue(error.staticTexts["请填写交易内容。"].exists)
+        error.buttons["好"].tap()
         XCTAssertEqual(amount.value as? String, "5.80")
         XCTAssertTrue(app.navigationBars["手动记账"].exists)
         app.navigationBars.buttons["取消"].tap()
@@ -296,7 +296,7 @@ final class SimpleLedgerUITests: XCTestCase {
             app.otherElements["PopoverDismissRegion"].firstMatch.tap()
         }
         XCTAssertTrue(confirmation.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.navigationBars["编辑记录"].exists)
+        XCTAssertTrue(app.navigationBars["编辑交易"].exists)
         LedgerUITestSupport.cancelEditor(in: app)
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
         app.openTransactionEditor(rows.firstMatch)
@@ -386,12 +386,12 @@ final class SimpleLedgerUITests: XCTestCase {
         delete.tap()
         let confirmation = app.alerts["删除所选记录？"]
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "2 条原始记录")).firstMatch.exists)
+        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "2 条原文")).firstMatch.exists)
         confirmation.buttons["取消"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
         XCTAssertEqual(count.label, "已选 2 / 共 3 条")
 
-        filter.buttons["待批准"].tap()
+        filter.buttons["待确认"].tap()
         XCTAssertEqual(count.label, "已选 0 / 共 3 条")
         XCTAssertFalse(delete.isEnabled)
         rawEntryRows(app, containing: "Stage11 已转录 A").firstMatch.tap()
@@ -399,8 +399,8 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertEqual(count.label, "已选 2 / 共 3 条")
         delete.tap()
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "不会删除已生成的账本交易")).firstMatch.exists)
-        confirmation.buttons["删除 2 条记录"].firstMatch.tap()
+        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "不会删除已入账的交易")).firstMatch.exists)
+        confirmation.buttons["删除 2 条原文"].firstMatch.tap()
         XCTAssertTrue(app.buttons["rawEntrySelect"].waitForExistence(timeout: 3))
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 已转录").count, 1)
         XCTAssertTrue(rawEntryRows(app, containing: "Stage11 已转录 C").firstMatch.exists)
@@ -410,7 +410,7 @@ final class SimpleLedgerUITests: XCTestCase {
         app.buttons["rawEntrySelect"].tap()
         rawEntryRows(app, containing: "Stage11 已转录 C").firstMatch.tap()
         confirmRawEntryDeletion(app, count: 1)
-        XCTAssertTrue(app.staticTexts["没有待批准的记录"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 3))
         XCTAssertEqual(total.label, "共 0 条")
         filter.buttons["未转录"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
@@ -456,13 +456,13 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertEqual(toggle.label, "全选")
 
         toggle.tap()
-        filter.buttons["待批准"].tap()
+        filter.buttons["待确认"].tap()
         XCTAssertEqual(count.label, "已选 0 / 共 3 条", "切换分段清空已选，且只计当前分段")
         toggle.tap()
         app.buttons["rawEntryDelete"].tap()
         let confirmation = app.alerts["删除所选记录？"]
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        XCTAssertTrue(confirmation.buttons["删除 3 条记录"].exists, "全选后批量删除保留二次确认")
+        XCTAssertTrue(confirmation.buttons["删除 3 条原文"].exists, "全选后批量删除保留二次确认")
         confirmation.buttons["取消"].tap()
         app.buttons["rawEntryCancelSelection"].tap()
         XCTAssertFalse(toggle.exists)
@@ -482,12 +482,12 @@ final class SimpleLedgerUITests: XCTestCase {
         let error = app.alerts["无法删除记录"]
         XCTAssertTrue(error.waitForExistence(timeout: 3))
         XCTAssertTrue(error.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "删除失败")).firstMatch.exists)
-        error.buttons["知道了"].tap()
+        error.buttons["好"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 未转录").count, 3)
         XCTAssertEqual(app.staticTexts["rawEntrySelectionCount"].label, "已选 2 / 共 3 条")
         XCTAssertTrue(app.buttons["rawEntryCancelSelection"].exists)
         app.buttons["rawEntryCancelSelection"].tap()
-        app.segmentedControls["rawEntryHistoryFilter"].buttons["待批准"].tap()
+        app.segmentedControls["rawEntryHistoryFilter"].buttons["待确认"].tap()
         XCTAssertEqual(rawEntryRows(app, containing: "Stage11 已转录").count, 3)
     }
 
@@ -533,7 +533,7 @@ final class SimpleLedgerUITests: XCTestCase {
         app.buttons["rawEntryDelete"].tap()
         let confirmation = app.alerts["删除所选记录？"]
         XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
-        confirmation.buttons["删除 \(count) 条记录"].firstMatch.tap()
+        confirmation.buttons["删除 \(count) 条原文"].firstMatch.tap()
     }
 
     @MainActor

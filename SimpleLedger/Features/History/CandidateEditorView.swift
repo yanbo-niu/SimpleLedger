@@ -43,7 +43,7 @@ struct CandidateEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("只保存待确认候选，不会入账。可先保存尚未补齐的内容，批准前必须完成全部校验。")
+                    Text("仅保存候选，不会入账。可先保存未补齐的内容，确认入账前需通过全部校验。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 transactionFields
@@ -55,7 +55,7 @@ struct CandidateEditorView: View {
                         }
                         Toggle("已逐项核对并解决以上疑问", isOn: $draft.resolvesAmbiguities)
                             .accessibilityIdentifier("candidateResolveIssues")
-                        Text("请先修正或补充相关字段。勾选后保存候选，缺失或不一致的财务内容仍会阻止批准。")
+                        Text("请先修正或补充相关字段。勾选并保存后，缺失或不一致的内容仍会阻止入账。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -72,11 +72,11 @@ struct CandidateEditorView: View {
                 }
                 if !session.isNew {
                     Section {
-                        Button("删除这一笔", role: .destructive) { confirmsDelete = true }
+                        Button("删除此笔", role: .destructive) { confirmsDelete = true }
                             .frame(maxWidth: .infinity)
                             .accessibilityIdentifier("candidateDeleteInEditor")
                     } footer: {
-                        Text("只删除 AI 解析出的这一笔，原文和同一条原文的其他笔会保留，不影响账本。")
+                        Text("仅删除 AI 解析出的此笔，原文及同一原文的其他笔均保留，不影响账本。")
                     }
                 }
             }
@@ -107,17 +107,17 @@ struct CandidateEditorView: View {
                     draft.movementDrafts[0].amountText = text
                 }
             }
-            .alert("删除这一笔？", isPresented: $confirmsDelete) {
+            .alert("删除此笔？", isPresented: $confirmsDelete) {
                 Button("取消", role: .cancel) { }
                 Button("删除", role: .destructive, action: removeCandidate)
                     .accessibilityIdentifier("candidateConfirmDelete")
             } message: {
-                Text("将删除“\(draft.description.isEmpty ? "这一笔" : draft.description)”。原文和其他笔会保留，不影响正式账本。")
+                Text("将删除“\(draft.description.isEmpty ? "这一笔" : draft.description)”。原文和其他笔会保留，不影响账本。")
             }
             .alert("无法保存候选", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
             )) {
-                Button("知道了", role: .cancel) { errorMessage = nil }
+                Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "输入内容已保留，请检查后重试。") }
         }
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
@@ -154,7 +154,7 @@ struct CandidateEditorView: View {
                 }
                 .accessibilityIdentifier("candidateCategory")
             }
-            TextField("描述（必填）", text: $draft.description)
+            TextField("内容（必填）", text: $draft.description)
                 .focused($isEditing).accessibilityIdentifier("candidateDescription")
             CandidateSignedAmountField(
                 title: "实际个人收支（SGD）", text: $draft.actualAmountText,
@@ -190,11 +190,11 @@ struct CandidateEditorView: View {
             }
             .accessibilityIdentifier("candidatePayment")
             if draft.paymentMethod == .rmb {
-                Text("使用已确认的 SGD 等值，不换汇，也不改变 SGD 账户余额。")
+                Text("按已确认的 SGD 等值计入，不进行换算，也不影响 SGD 账户余额。")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if accountLoadFailed {
-                Button("账户读取失败，重试", action: loadAccounts)
+                Button("账户读取失败，轻点重试", action: loadAccounts)
             }
             if draft.paymentMethod == .sgdAccount || !draft.movementDrafts.isEmpty {
                 DisclosureGroup("账户变化", isExpanded: $showsMovements) {
@@ -212,7 +212,7 @@ struct CandidateEditorView: View {
                 }
             }
         } footer: {
-            Text("只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。内部转账须两个不同账户一减一增且同额。可选账户未指定时不会自动分配。")
+            Text("只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。账户间转账须选择两个不同账户，一减一增且金额相等。未选择账户时不会自动分配。")
         }
     }
 

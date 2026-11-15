@@ -58,7 +58,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .openAI, .claude:
             "连接成功，已确认所选模型可访问。未发送记账内容；此测试不验证生成权限或余额额度。"
         case .deepSeek:
-            "连接成功，Key、模型名和余额均可用。测试只发送了一个“ping”，未发送记账内容。"
+            "连接成功，API Key、模型名和账户余额均可用。测试只发送了一个“ping”，未发送记账内容。"
         }
     }
 

@@ -28,15 +28,15 @@ struct PendingCandidateDetailView: View {
                     if group.isCompleted {
                         Text(group.postedTransactionIDs.isEmpty
                              ? "已处理，无需入账。没有创建正式交易。"
-                             : "已批准入账，共 \(group.postedTransactionIDs.count) 笔。")
+                             : "已确认入账，共 \(group.postedTransactionIDs.count) 笔。")
                             .accessibilityIdentifier("candidateCompletion")
-                        Text("这里保留批准时的内容。正式交易的后续修改和删除请前往账本。")
+                        Text("此处保留入账时的内容。如需修改或删除交易，请前往账本。")
                             .foregroundStyle(.secondary)
                     } else {
                         Text("候选已保存到本机，尚未入账，不计入余额或支出。")
-                        Text("请逐笔核对，可编辑、删除错误项或添加遗漏项；最后明确批准整组。")
+                        Text("请逐笔核对，可编辑、删除错误项或添加遗漏项，最后确认整组入账。")
                             .foregroundStyle(.secondary)
-                        Text("账户建议可能由 AI 根据语义和支付习惯推断，可在批准前修改。")
+                        Text("账户建议由 AI 根据内容和支付习惯推断，确认前可修改。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Text("共 \(group.candidates.count) 笔候选")
@@ -75,7 +75,7 @@ struct PendingCandidateDetailView: View {
                     Text("目前没有交易候选。可添加遗漏项，或明确确认本条原文无需入账。")
                 }
                 ForEach(Array(group.candidates.enumerated()), id: \.element.id) { index, candidate in
-                    Section(group.isCompleted ? "批准时的第 \(index + 1) 笔" : "候选 \(index + 1) · 尚未入账") {
+                    Section(group.isCompleted ? "入账时的第 \(index + 1) 笔" : "候选 \(index + 1) · 尚未入账") {
                         candidateDetails(candidate)
                         if !group.isCompleted {
                             Button("查看并编辑候选 \(index + 1)") {
@@ -122,7 +122,7 @@ struct PendingCandidateDetailView: View {
                         .accessibilityIdentifier("candidateSaveAndExit")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("批准", action: prepareApproval)
+                    Button("确认", action: prepareApproval)
                         .fontWeight(.semibold)
                         .accessibilityIdentifier("candidateApprove")
                 }
@@ -138,33 +138,33 @@ struct PendingCandidateDetailView: View {
         .alert("确认处理这组候选？", isPresented: $showsApproval, presenting: pendingApproval) { request in
             Button("继续检查", role: .cancel) { pendingApproval = nil }
                 .accessibilityIdentifier("candidateCancelApproval")
-            Button(request.count == 0 ? "确认无需入账" : "确认批准 \(request.count) 笔") {
+            Button(request.count == 0 ? "确认无需入账" : "确认入账 \(request.count) 笔") {
                 approve(request)
             }
             .accessibilityIdentifier("candidateConfirmApproval")
         } message: { request in
             Text(request.count == 0
                  ? "确认本条原文无需生成交易？处理结果会保存到本机，不会创建零金额交易。"
-                 : "请确认已逐笔核对全部 \(request.count) 笔候选。批准成功后才会创建正式交易，并更新账户余额与个人收支。")
+                 : "请确认已逐笔核对全部 \(request.count) 笔候选。确认入账后才会生成交易，并更新账户余额与个人收支。")
         }
         .alert("删除这笔候选？", isPresented: $showsDeletion, presenting: pendingDeletion) { request in
             Button("取消", role: .cancel) { pendingDeletion = nil }
             Button("删除候选", role: .destructive) { remove(request) }
                 .accessibilityIdentifier("candidateConfirmDelete")
         } message: { request in
-            Text("将删除“\(request.description)”。原文和其他候选会保留，不影响正式账本。")
+            Text("将删除“\(request.description)”。原文和其他候选会保留，不影响账本。")
         }
         .alert("整组疑问已解决？", isPresented: $showsGroupResolution) {
             Button("继续检查", role: .cancel) { resolutionRevision = nil }
             Button("确认已解决", action: resolveGroup)
                 .accessibilityIdentifier("candidateConfirmResolveGroup")
         } message: {
-            Text("请先核对原文并补齐遗漏候选、删除错误项或修正内容。确认后仍须单独批准整组，逐笔未解决的问题仍会阻止入账。")
+            Text("请先核对原文并补齐遗漏候选、删除错误项或修正内容。确认后仍需单独确认整组入账；逐笔未解决的问题仍会阻止入账。")
         }
         .alert("无法完成操作", isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) {
-            Button("知道了", role: .cancel) { errorMessage = nil }
+            Button("好", role: .cancel) { errorMessage = nil }
         } message: { Text(errorMessage ?? "请重新读取后重试。") }
         .onAppear(perform: load)
         .onDisappear(perform: cancelConfirmations)
@@ -186,14 +186,14 @@ struct PendingCandidateDetailView: View {
         LabeledContent("支付方式", value: paymentText(candidate.paymentMethod))
         if candidate.movements.isEmpty { Text("无 SGD 账户变化建议").foregroundStyle(.secondary) }
         ForEach(Array(candidate.movements.enumerated()), id: \.offset) { _, movement in
-            LabeledContent(movement.accountID.flatMap { accountNames[$0] } ?? "账户待补充或不可用",
+            LabeledContent(movement.accountID.flatMap { accountNames[$0] } ?? "账户待补充或已不可用",
                            value: "SGD \(amount(movement.deltaCents))")
         }
         if let merchant = candidate.merchantOrLocation { LabeledContent("商家／地点", value: merchant) }
         if let notes = candidate.notes { LabeledContent("备注", value: notes) }
         Text("原文依据：\(candidate.sourceExcerpt)").font(.caption)
         ForEach(Array(candidate.ambiguities.enumerated()), id: \.offset) { _, reason in
-            Text("待补充／复核：\(reason)").foregroundStyle(.secondary)
+            Text("待补充／核对：\(reason)").foregroundStyle(.secondary)
         }
     }
 

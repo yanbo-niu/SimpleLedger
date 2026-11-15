@@ -48,7 +48,7 @@ struct OpenAISettingsView: View {
             } header: {
                 Text("AI 转录")
             } footer: {
-                Text("记账文本会发送给所选服务商（\((settings.savedProvider ?? settings.selectedProvider).displayName)）。Key 保存在 iPhone 钥匙串里；只有你在历史记录里点「AI 转录」时才会发送所选原文，测试连接不发送原文、交易或余额。")
+                Text("记账文本会发送给所选服务商（\((settings.savedProvider ?? settings.selectedProvider).displayName)）。API Key 保存在 iPhone 钥匙串中；仅在历史记录中轻点“AI 转录”时发送所选原文，测试连接不发送原文、交易或余额。")
             }
             PaymentHabitSettingsSection()
             DailyNotificationSummarySection()
@@ -99,9 +99,9 @@ struct OpenAIKeySettingsView: View {
                     .accessibilityIdentifier("openAIModelReset")
                     .disabled(settings.isTesting)
                 }
-                LabeledContent("API Key", value: settings.hasSavedKey ? "已安全保存" : "未配置")
+                LabeledContent("API Key", value: settings.hasSavedKey ? "已保存" : "未配置")
                     .accessibilityIdentifier("openAIKeyStatus")
-                SecureField(settings.hasSavedKey ? "输入新密钥以替换" : "输入 \(settings.selectedProvider.displayName) API Key",
+                SecureField(settings.hasSavedKey ? "输入新的 API Key 以替换" : "输入 \(settings.selectedProvider.displayName) API Key",
                             text: $settings.keyInput)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -119,7 +119,7 @@ struct OpenAIKeySettingsView: View {
             } header: {
                 Text("AI 服务")
             } footer: {
-                Text("记账文本会发送给所选服务商。每个服务商的密钥分别保存在本机 Keychain，不显示已保存的密钥；留空保留原密钥，更换设备后需重新配置。模型名可按服务商官网改写。")
+                Text("记账文本会发送给所选服务商。各服务商的 API Key 分别保存在本机钥匙串中，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。模型名可按服务商官网修改。")
             }
 
             Section {
@@ -143,8 +143,8 @@ struct OpenAIKeySettingsView: View {
                 }
             } footer: {
                 Text(settings.selectedProvider == .deepSeek
-                     ? "仅在点击测试时连接 DeepSeek，发送一个极短的“ping”检查密钥、模型名和余额（会产生极少量费用），不发送原文、交易或余额。保存记录始终只写入本机。"
-                     : "仅在点击测试时连接 \(settings.selectedProvider.displayName)，检查密钥与所选模型的访问权限，不发送原文、交易或余额。保存记录始终只写入本机。")
+                     ? "仅在轻点“测试连接”时连接 DeepSeek，发送一个极短的“ping”检查密钥、模型名和余额（会产生极少量费用），不发送原文、交易或余额。保存记录始终只写入本机。"
+                     : "仅在轻点“测试连接”时连接 \(settings.selectedProvider.displayName)，检查密钥与所选模型的访问权限，不发送原文、交易或余额。保存记录始终只写入本机。")
             }
 
             if settings.hasSavedKey {
@@ -164,10 +164,10 @@ struct OpenAIKeySettingsView: View {
             }
         }
         .confirmationDialog("移除本机保存的 API Key？", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-            Button("移除密钥", role: .destructive) { settings.removeKey() }
+            Button("移除", role: .destructive) { settings.removeKey() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("原文、账本和账户均保留，以后可重新配置密钥。")
+            Text("原文、账本和账户均保留，之后可重新配置 API Key。")
         }
         .onDisappear { settings.leaveScreen() }
         .onChange(of: scenePhase) { _, phase in

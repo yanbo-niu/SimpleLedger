@@ -14,14 +14,14 @@ struct FinancialStartupView: View {
                 ContentView()
             } else if failed {
                 ContentUnavailableView {
-                    Label("历史账目升级未完成", systemImage: "exclamationmark.triangle")
+                    Label("数据升级未完成", systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text("现有数据已保留，尚未显示账户余额。请重试本机升级。")
+                    Text("现有数据已保留，暂不显示账户余额，请重试。")
                 } actions: {
                     Button("重试", action: prepare)
                 }
             } else {
-                ProgressView("正在检查本机账目…")
+                ProgressView("正在检查本机数据…")
             }
         }
         .task { prepare() }

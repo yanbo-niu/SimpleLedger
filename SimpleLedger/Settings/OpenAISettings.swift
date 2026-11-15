@@ -74,7 +74,7 @@ final class OpenAISettings {
             hasSavedKey = try keyStore.containsKey()
         } catch {
             hasSavedKey = false
-            show("无法读取安全存储，请解锁设备后重试。", isError: true)
+            show("无法读取钥匙串，请解锁设备后重试。", isError: true)
         }
     }
 

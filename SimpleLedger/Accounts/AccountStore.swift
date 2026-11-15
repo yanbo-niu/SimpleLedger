@@ -70,7 +70,7 @@ enum AccountError: LocalizedError {
         case .missingName: "请填写账户名称。"
         case .invalidBalance: "请输入有效的 SGD 初始余额，最多保留两位小数；可为 0 或负数。"
         case .balanceOutOfRange: "初始余额超出可保存范围，请检查金额。"
-        case .notFound: "这个账户已不存在，请关闭后刷新列表。"
+        case .notFound: "该账户已不存在，请返回后刷新列表。"
         case .persistenceFailed: "账户保存失败，输入内容已保留，请重试。"
         }
     }
