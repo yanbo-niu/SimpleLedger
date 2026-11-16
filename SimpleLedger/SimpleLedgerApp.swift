@@ -14,6 +14,24 @@ struct SimpleLedgerApp: App {
     @UIApplicationDelegateAdaptor(DailyNotificationAppDelegate.self) private var notificationDelegate
     @State private var notifications = DailyNotificationRuntime.makeScheduler()
     @Environment(\.scenePhase) private var scenePhase
+    @State private var resumePrompt = TranscriptionResumePrompt.shared
+
+    init() {
+        // 2.7: recreate the system background session before any of its events
+        // can arrive, so results finished while the app was away are saved.
+        #if DEBUG
+        guard !Stage15TestIsolation.isUnitTestHost else { return }
+        #endif
+        let container = sharedModelContainer
+        BackgroundTranscriptionSession.shared.activate { tag, result in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    RawEntryTranscriber.completeDelivered(tag, result: result, in: container)
+                }
+            }
+        }
+    }
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Item.self,
@@ -71,10 +89,20 @@ struct SimpleLedgerApp: App {
                         DailyNotificationContentBuilder.make(in: container, fireDate: fireDate)
                     }
                     await notifications.refresh()
+                    await resumePrompt.check(in: container)
+                }
+                .alert("有 \(resumePrompt.pendingIDs.count) 条记录未完成转录", isPresented: Binding(
+                    get: { !resumePrompt.pendingIDs.isEmpty }, set: { if !$0 { resumePrompt.dismiss() } })) {
+                    Button("继续转录") { resumePrompt.resume(in: sharedModelContainer) }
+                    Button("稍后", role: .cancel) { resumePrompt.dismiss() }
+                } message: {
+                    Text("应用关闭时这些记录的转录尚未完成，原文已保留。是否继续转录？")
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         BalanceSyncStore().refresh()
+                        let container = sharedModelContainer
+                        Task { await resumePrompt.check(in: container) }
                         Task { await notifications.refresh() }
                     } else if phase == .background {
                         // Rebuild pending texts with the latest records before suspension.

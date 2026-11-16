@@ -23,11 +23,13 @@ struct RawEntryHistoryView: View {
     @State private var showsApproved = false
     #if DEBUG
     @State private var deleter = RawEntryBatchDeleter(persist: { try Stage11UITestSupport.persistDeletion($0) })
-    @State private var transcriber = Stage22UITestSupport.makeTranscriber() ?? RawEntryTranscriber()
+    @State private var transcriber = Stage22UITestSupport.makeTranscriber() ?? RawEntryTranscriber.shared
     #else
     @State private var deleter = RawEntryBatchDeleter()
-    @State private var transcriber = RawEntryTranscriber()
+    @State private var transcriber = RawEntryTranscriber.shared
     #endif
+    /// Progress of a run the system finishes after the app was relaunched (2.7).
+    @State private var backgroundProgress: (done: Int, total: Int)?
 
     private var currentFilter: RawEntryHistoryFilter { showsApprovedOnly ? .approved : filter }
 
@@ -83,6 +85,16 @@ struct RawEntryHistoryView: View {
                         Spacer()
                         Button("停止转录", action: cancelTranscription)
                             .buttonStyle(.borderless)
+                    }
+                    .font(.subheadline)
+                }
+            } else if let progress = backgroundProgress {
+                Section {
+                    HStack {
+                        ProgressView()
+                        Text("正在后台转录 \(progress.done)/\(progress.total)")
+                            .accessibilityIdentifier("rawEntryTranscriptionProgress")
+                        Spacer()
                     }
                     .font(.subheadline)
                 }
@@ -222,7 +234,7 @@ struct RawEntryHistoryView: View {
         .onAppear(perform: recoverAndLoad)
         .onDisappear {
             review.cancelConfirmations()
-            cancelTranscription()
+            // 2.7: leaving the page no longer stops a running transcription.
             selection.cancel()
             dismissConfirmation()
         }
@@ -234,10 +246,12 @@ struct RawEntryHistoryView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             review.cancelConfirmations()
+            // 2.7: leaving the app or locking the screen no longer stops transcription;
+            // the system background session keeps the requests running.
             if phase == .active { recoverAndLoad() }
-            else { cancelTranscription() }
         }
         .onChange(of: transcriber.completedCount) { _, _ in loadRecords() }
+        .onReceive(NotificationCenter.default.publisher(for: RawEntryTranscriber.deliveryHandled)) { _ in loadRecords() }
     }
 
     // MARK: Header, footer, empty states
@@ -511,7 +525,9 @@ struct RawEntryHistoryView: View {
 
     private func problemText(_ record: RawEntryHistoryRecord) -> String? {
         guard record.status == .failed || record.errorMessage != nil, record.filter == .untranscribed else { return nil }
-        return "转录失败" + (record.errorMessage.map { "：" + $0 } ?? "")
+        // A run stopped by closing the app is unfinished, not a failure.
+        let title = record.errorMessage == WorkflowRecovery.interruptedMessage ? "转录未完成" : "转录失败"
+        return title + (record.errorMessage.map { "：" + $0 } ?? "")
     }
 
     private func accessibilityText(_ record: RawEntryHistoryRecord) -> String {
@@ -878,12 +894,18 @@ struct RawEntryHistoryView: View {
     // MARK: Loading, transcription, deletion
 
     private func recoverAndLoad() {
-        do {
-            _ = try RawEntryTranscriber.recoverInterrupted(in: modelContext.container)
-            loadRecords()
-        } catch {
-            records = []
-            loadFailed = true
+        let container = modelContext.container
+        Task {
+            // Requests still running in the system must not be marked interrupted.
+            await RawEntryTranscriber.refreshLiveBackgroundTokens()
+            do {
+                _ = try RawEntryTranscriber.recoverInterrupted(in: container)
+                TranscriptionBatchStore.finishIfDone(in: container, notify: false)
+                loadRecords()
+            } catch {
+                records = []
+                loadFailed = true
+            }
         }
     }
 
@@ -909,6 +931,8 @@ struct RawEntryHistoryView: View {
         do {
             records = try RawEntryHistoryReader.load(in: modelContext.container)
             loadFailed = false
+            backgroundProgress = transcriber.isProcessing ? nil
+                : TranscriptionBatchStore.progress(in: modelContext.container)
             // Group data is needed for the 待批准 cards; counts come from records.
             review.load(sourceIDs: RawEntryHistoryPresentation.records(records, filter: .pending).map(\.id),
                         in: modelContext.container)

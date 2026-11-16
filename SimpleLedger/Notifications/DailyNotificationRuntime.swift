@@ -16,6 +16,13 @@ final class DailyNotificationAppDelegate: NSObject, UIApplicationDelegate, UNUse
         return true
     }
 
+    /// 2.7: the system woke the app to deliver transcription results.
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        guard identifier == BackgroundTranscriptionSession.shared.identifier else { return completionHandler() }
+        BackgroundTranscriptionSession.shared.handleEvents(completion: completionHandler)
+    }
+
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let isDaily = response.notification.request.identifier.hasPrefix("simpleledger.daily.")

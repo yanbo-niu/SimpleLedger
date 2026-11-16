@@ -127,11 +127,15 @@ final class TranscriptionUITests: XCTestCase {
         app.terminate()
         app.launchEnvironment.removeValue(forKey: "STAGE22_DELAY_SECONDS")
         app.launch()
+        // 2.7: a run stopped by closing the app is offered to continue at launch.
+        let prompt = app.alerts["有 1 条记录未完成转录"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        prompt.buttons["稍后"].tap()
         openHistory(app)
         let recovered = row(memo, in: app)
         XCTAssertTrue(recovered.waitForExistence(timeout: 5))
         XCTAssertTrue((recovered.value as? String ?? "").contains(timestamp))
-        XCTAssertTrue(recovered.label.contains("转录失败"))
+        XCTAssertTrue(recovered.label.contains("转录未完成"))
         XCTAssertFalse(progress.exists)
         selectFilter("待确认", in: app)
         assertRecordCount(0, in: app)
@@ -143,6 +147,26 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue((row(memo, in: app).value as? String ?? "").contains(timestamp))
         openCandidates(in: app)
         assertTwoCandidates(in: app)
+    }
+
+    /// 2.7: leaving the app mid-transcription no longer stops or fails it.
+    @MainActor
+    func testTranscriptionContinuesAfterLeavingTheAppAndReturning() {
+        let app = launchIsolatedApp(delaySeconds: 4)
+        let memo = "Stage22 后台继续 今天午饭5.8，饮料2元。"
+        saveMemo(memo, in: app)
+        openHistory(app)
+        app.swipeTranscribeFirst()
+        let progress = app.descendants(matching: .any).matching(identifier: "rawEntryTranscriptionProgress").firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        sleep(6)
+        app.activate()
+        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
+        waitForTranscription(in: app)
+        XCTAssertFalse(row(memo, in: app).exists && row(memo, in: app).label.contains("转录失败"))
+        selectFilter("待确认", in: app)
+        assertRecordCount(1, in: app)
     }
 
     @MainActor

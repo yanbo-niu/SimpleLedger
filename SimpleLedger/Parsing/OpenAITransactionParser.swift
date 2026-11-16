@@ -68,7 +68,7 @@ final class OpenAITransactionParser {
     /// Without an injected store, each provider reads its own Keychain item.
     init(keyStore: (any APIKeyStore)? = nil, transport: Transport? = nil) {
         self.keyStore = keyStore
-        self.transport = transport ?? Self.send
+        self.transport = transport ?? Self.defaultTransport
     }
 
     func parse(source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
@@ -116,46 +116,58 @@ final class OpenAITransactionParser {
             try Task.checkCancellation()
             let (data, response) = try await transport(request)
             try Task.checkCancellation()
-            guard let http = response as? HTTPURLResponse, http.url == endpoint else {
-                throw ParsingError.invalidResponse
-            }
-            switch http.statusCode {
-            case 200: break
-            case 301...399: throw ParsingError.redirectRejected
-            case 400, 422: throw Self.classifyRejected(data)
-            case 401: throw ParsingError.authenticationFailed
-            case 402: throw ParsingError.insufficientBalance
-            case 403: throw ParsingError.forbidden
-            case 404: throw ParsingError.modelUnavailable
-            case 429: throw ParsingError.rateLimited
-            case 500...599: throw ParsingError.serverUnavailable
-            default: throw ParsingError.invalidResponse
-            }
-            guard data.count <= ParsingContract.maximumResponseBytes else {
-                throw ParsingError.responseTooLarge
-            }
-            let content: Data
-            switch provider {
-            case .openAI: content = try Self.structuredContent(from: data)
-            case .deepSeek: content = try LenientCandidateJSON.normalize(Self.chatCompletionText(from: data))
-            case .claude: content = try LenientCandidateJSON.normalize(Self.claudeMessageText(from: data))
-            }
-            return try ParsingCandidateValidator.decode(content, source: source, accounts: accounts)
-        } catch let error as ParsingError {
-            throw error
-        } catch is CancellationError {
-            throw ParsingError.cancelled
-        } catch let error as URLError {
+            return try Self.interpret(data: data, response: response, provider: provider,
+                                      source: source, accounts: accounts)
+        } catch {
+            throw Self.parsingError(from: error)
+        }
+    }
+
+    /// Shared by the in-process path and by results the system delivers after
+    /// the app was relaunched in the background (2.7).
+    static func interpret(data: Data, response: URLResponse, provider: AIProvider,
+                          source: RawEntrySourceSnapshot, accounts: [ParsingAccount]) throws -> ParsedCandidateGroup {
+        guard let http = response as? HTTPURLResponse, http.url == provider.parsingEndpoint else {
+            throw ParsingError.invalidResponse
+        }
+        switch http.statusCode {
+        case 200: break
+        case 301...399: throw ParsingError.redirectRejected
+        case 400, 422: throw Self.classifyRejected(data)
+        case 401: throw ParsingError.authenticationFailed
+        case 402: throw ParsingError.insufficientBalance
+        case 403: throw ParsingError.forbidden
+        case 404: throw ParsingError.modelUnavailable
+        case 429: throw ParsingError.rateLimited
+        case 500...599: throw ParsingError.serverUnavailable
+        default: throw ParsingError.invalidResponse
+        }
+        guard data.count <= ParsingContract.maximumResponseBytes else {
+            throw ParsingError.responseTooLarge
+        }
+        let content: Data
+        switch provider {
+        case .openAI: content = try Self.structuredContent(from: data)
+        case .deepSeek: content = try LenientCandidateJSON.normalize(Self.chatCompletionText(from: data))
+        case .claude: content = try LenientCandidateJSON.normalize(Self.claudeMessageText(from: data))
+        }
+        return try ParsingCandidateValidator.decode(content, source: source, accounts: accounts)
+    }
+
+    static func parsingError(from error: Error) -> ParsingError {
+        switch error {
+        case let error as ParsingError: return error
+        case is CancellationError: return .cancelled
+        case let error as URLError:
             switch error.code {
-            case .cancelled: throw ParsingError.cancelled
-            case .timedOut: throw ParsingError.timedOut
+            case .cancelled: return .cancelled
+            case .timedOut: return .timedOut
             case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,
                  .cannotConnectToHost, .dnsLookupFailed:
-                throw ParsingError.networkUnavailable
-            default: throw ParsingError.requestFailed
+                return .networkUnavailable
+            default: return .requestFailed
             }
-        } catch {
-            throw ParsingError.requestFailed
+        default: return .requestFailed
         }
     }
 
@@ -270,6 +282,15 @@ final class OpenAITransactionParser {
         configuration.timeoutIntervalForResource = 90
         configuration.waitsForConnectivity = false
         return configuration
+    }
+
+    /// 2.7: a transcription request goes through the system background session,
+    /// so leaving the app or locking the screen does not stop it.
+    private static func defaultTransport(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        if let tag = BackgroundTranscriptionTag.current, BackgroundTranscriptionSession.shared.isActive {
+            return try await BackgroundTranscriptionSession.shared.send(request, tag: tag)
+        }
+        return try await send(request)
     }
 
     private static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {

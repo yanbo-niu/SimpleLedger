@@ -35,12 +35,15 @@ final class RawEntryTranscriber {
     private let persist: (ModelContext) throws -> Void
     private let summaries: CandidateSummaryStore
     private var runID: UUID?
-    private var currentRequest: Task<ParsedCandidateGroup, Error>?
-    private var currentClaim: Claim?
+    private var currentRequests: [UUID: Task<ParsedCandidateGroup, Error>] = [:]
+    private var currentClaims: [UUID: Claim] = [:]
     // A local reader/recovery must not steal another live screen's request.
     private static var activeAttempts: Set<UUID> = []
+    // Requests the system background session is still running, possibly from
+    // an earlier process (2.7). Recovery must not mark them interrupted.
+    private static var liveBackgroundTokens: Set<UUID> = []
 
-    private struct Claim {
+    fileprivate struct Claim {
         let source: RawEntrySourceSnapshot
         let token: UUID
         let container: ModelContainer
@@ -51,7 +54,11 @@ final class RawEntryTranscriber {
          persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
          paymentMemory: PaymentPreferenceStore? = nil,
          parseWithPreferences: ParseWithPreferences? = nil,
-         summaries: CandidateSummaryStore? = nil) {
+         summaries: CandidateSummaryStore? = nil,
+         concurrency: Int = 1,
+         tracksBatch: Bool = false) {
+        self.concurrencyOverride = max(1, concurrency)
+        self.tracksBatchOverride = tracksBatch
         if let parseWithPreferences {
             self.parse = parseWithPreferences
         } else if let parse {
@@ -70,8 +77,22 @@ final class RawEntryTranscriber {
         self.summaries = summaries ?? .shared
     }
 
+    /// Production instance shared by every screen, so leaving the history page
+    /// or the app never stops a run (2.7). All selected requests are handed to
+    /// the system at once; the background session limits parallel connections.
+    static let shared = RawEntryTranscriber(concurrency: 64, tracksBatch: true)
+    /// Posted after a result delivered to a relaunched app was handled.
+    static let deliveryHandled = Notification.Name("SimpleLedger.transcriptionDeliveryHandled")
+
+    private let foregroundGuard = TranscriptionForegroundGuard()
+
+    @ObservationIgnored private var concurrencyOverride: Int?
+    @ObservationIgnored private var tracksBatchOverride = false
+
     /// Invoked only by a button. The stable selected IDs are frozen for this run;
     /// each source commits independently, so one failure preserves prior success.
+    /// The default instance handles one source at a time; the shared production
+    /// instance submits every selected source at once.
     func transcribe(ids: Set<UUID>, in container: ModelContainer) async {
         guard !isProcessing, !ids.isEmpty else { return }
         let run = UUID()
@@ -80,84 +101,123 @@ final class RawEntryTranscriber {
         completedCount = 0
         totalCount = ids.count
         message = nil
-        var saved = 0, failed = 0, skipped = 0
-        var persistenceFailed = false
-        var memoryUnavailable = false
+        saved = 0; failed = 0; skipped = 0
+        runPersistenceFailed = false
+        runMemoryUnavailable = false
+        let ordered = ids.sorted(by: { $0.uuidString < $1.uuidString })
+        if tracksBatchOverride {
+            TranscriptionBatchStore.begin(sourceIDs: ordered)
+            TranscriptionCompletionNotifier.requestPermissionIfNeeded()
+            foregroundGuard.begin()
+        }
         defer {
             if runID == run {
                 runID = nil
                 isProcessing = false
-                currentRequest = nil
-                currentClaim = nil
+                currentRequests = [:]
+                currentClaims = [:]
             }
+            if tracksBatchOverride { foregroundGuard.end() }
         }
 
-        for id in ids.sorted(by: { $0.uuidString < $1.uuidString }) {
-            guard runID == run, !Task.isCancelled else { break }
-            let claim: Claim
-            do {
-                guard let value = try self.claim(id, in: container) else {
-                    skipped += 1
-                    completedCount += 1
-                    continue
+        let width = min(concurrencyOverride ?? 1, ordered.count)
+        await withTaskGroup(of: Void.self) { @MainActor group in
+            var next = 0
+            var started = 0
+            while next < ordered.count {
+                if started >= width {
+                    // Wait for one source to finish before claiming another.
+                    _ = await group.next()
+                    started -= 1
                 }
-                claim = value
-                currentClaim = claim
-                Self.activeAttempts.insert(claim.token)
-            } catch {
-                failed += 1
-                persistenceFailed = true
-                completedCount += 1
-                message = Self.safeMessage(error)
-                continue
+                guard runID == run, !Task.isCancelled else { break }
+                let id = ordered[next]
+                next += 1
+                started += 1
+                group.addTask { @MainActor in await self.process(id, run: run, in: container) }
             }
-
-            do {
-                guard let model = modelID(), AIProvider.isValidModelID(model) else {
-                    throw ParsingError.unsupportedModel
-                }
-                let accounts = try Self.accounts(in: container)
-                let preferences: [PaymentPreferenceSummary]
-                do { preferences = try paymentMemory.summaries(in: container, accounts: accounts) }
-                catch {
-                    // Memory is optional. A failed read cannot silently use old
-                    // cached habits or prevent general semantic transcription.
-                    preferences = []
-                    memoryUnavailable = true
-                }
-                let parse = self.parse
-                let source = claim.source
-                let request = Task { try await parse(source, accounts, model, preferences) }
-                currentRequest = request
-                let result = try await withTaskCancellationHandler {
-                    try await request.value
-                } onCancel: {
-                    request.cancel()
-                }
-                try Task.checkCancellation()
-                guard runID == run else { throw ParsingError.cancelled }
-                try save(result, for: claim)
-                saved += 1
-            } catch {
-                failed += 1
-                do {
-                    try recordFailure(Self.safeMessage(error), for: claim)
-                } catch {
-                    persistenceFailed = true
-                    message = TranscriptionError.persistenceFailed.errorDescription
-                }
-            }
-            Self.activeAttempts.remove(claim.token)
-            guard runID == run else { break }
-            currentClaim = nil
-            currentRequest = nil
-            completedCount += 1
-            if Task.isCancelled { break }
+            await group.waitForAll()
         }
         guard runID == run else { return }
         let summary = "已保存 \(saved) 组待确认候选，失败 \(failed) 条，跳过 \(skipped) 条。尚未入账。"
-        message = persistenceFailed ? summary + "\n本机保存失败；部分状态可能仍显示处理中，请重试读取以恢复。原文已保留。" : summary
-        if memoryUnavailable { message = (message ?? summary) + "\n支付习惯暂时无法读取，相关转录仅使用原文和当前账户信息。" }
+        message = runPersistenceFailed ? summary + "\n本机保存失败；部分状态可能仍显示处理中，请重试读取以恢复。原文已保留。" : summary
+        if runMemoryUnavailable { message = (message ?? summary) + "\n支付习惯暂时无法读取，相关转录仅使用原文和当前账户信息。" }
+    }
+
+    @ObservationIgnored private var saved = 0
+    @ObservationIgnored private var failed = 0
+    @ObservationIgnored private var skipped = 0
+    @ObservationIgnored private var runPersistenceFailed = false
+    @ObservationIgnored private var runMemoryUnavailable = false
+
+    private func process(_ id: UUID, run: UUID, in container: ModelContainer) async {
+        guard runID == run, !Task.isCancelled else { return }
+        let claim: Claim
+        do {
+            guard let value = try self.claim(id, in: container) else {
+                skipped += 1
+                completedCount += 1
+                return
+            }
+            claim = value
+            currentClaims[claim.token] = claim
+            Self.activeAttempts.insert(claim.token)
+        } catch {
+            failed += 1
+            runPersistenceFailed = true
+            completedCount += 1
+            message = Self.safeMessage(error)
+            return
+        }
+
+        do {
+            guard let model = modelID(), AIProvider.isValidModelID(model) else {
+                throw ParsingError.unsupportedModel
+            }
+            let accounts = try Self.accounts(in: container)
+            let preferences: [PaymentPreferenceSummary]
+            do { preferences = try paymentMemory.summaries(in: container, accounts: accounts) }
+            catch {
+                // Memory is optional. A failed read cannot silently use old
+                // cached habits or prevent general semantic transcription.
+                preferences = []
+                runMemoryUnavailable = true
+            }
+            let parse = self.parse
+            let source = claim.source
+            let attempt = BackgroundTranscriptionTag.Attempt(sourceID: source.id, token: claim.token,
+                                                             provider: AIProvider.saved().rawValue)
+            let request = Task {
+                try await BackgroundTranscriptionTag.$current.withValue(attempt) {
+                    try await parse(source, accounts, model, preferences)
+                }
+            }
+            currentRequests[claim.token] = request
+            let result = try await withTaskCancellationHandler {
+                try await request.value
+            } onCancel: {
+                request.cancel()
+            }
+            try Task.checkCancellation()
+            guard runID == run else { throw ParsingError.cancelled }
+            try save(result, for: claim)
+            saved += 1
+        } catch {
+            failed += 1
+            do {
+                try recordFailure(Self.safeMessage(error), for: claim)
+            } catch {
+                runPersistenceFailed = true
+                message = TranscriptionError.persistenceFailed.errorDescription
+            }
+        }
+        Self.activeAttempts.remove(claim.token)
+        BackgroundTranscriptionSession.shared.acknowledgeDelivery(token: claim.token)
+        guard runID == run else { return }
+        currentClaims[claim.token] = nil
+        currentRequests[claim.token] = nil
+        completedCount += 1
+        if tracksBatchOverride { TranscriptionBatchStore.finishIfDone(in: container) }
     }
 
     /// Invalidates ownership before a slow/cancel-insensitive response returns.
@@ -165,16 +225,22 @@ final class RawEntryTranscriber {
     func cancel() {
         guard isProcessing else { return }
         runID = nil
-        currentRequest?.cancel()
-        currentRequest = nil
+        for request in currentRequests.values { request.cancel() }
+        currentRequests = [:]
         var persistenceFailed = false
-        if let claim = currentClaim {
+        var container: ModelContainer?
+        for claim in currentClaims.values {
+            container = claim.container
             do { try recordFailure(ParsingError.cancelled.errorDescription!, for: claim) }
             catch { persistenceFailed = true }
             Self.activeAttempts.remove(claim.token)
         }
-        currentClaim = nil
+        currentClaims = [:]
         isProcessing = false
+        if tracksBatchOverride {
+            foregroundGuard.end()
+            if let container { TranscriptionBatchStore.finishIfDone(in: container, notify: false) }
+        }
         message = persistenceFailed ? TranscriptionError.persistenceFailed.errorDescription
             : "已停止转录。已保存的候选会保留，其余原文不会自动重试。"
     }
@@ -184,15 +250,56 @@ final class RawEntryTranscriber {
     /// invokes the parser or changes text, original time, or formal transactions.
     @discardableResult
     static func recoverInterrupted(in container: ModelContainer) throws -> Int {
-        let report = try WorkflowRecovery.recover(in: container, activeAttemptIDs: activeAttempts)
+        let report = try WorkflowRecovery.recover(in: container,
+                                                  activeAttemptIDs: activeAttempts.union(liveBackgroundTokens))
         guard report.failedSourceIDs.isEmpty else { throw TranscriptionError.persistenceFailed }
         return report.recoveredSourceIDs.count
+    }
+
+    /// Reads which requests the system is still running. Call before recovery
+    /// at launch or when returning to the foreground.
+    static func refreshLiveBackgroundTokens() async {
+        guard BackgroundTranscriptionSession.shared.isActive else { return }
+        liveBackgroundTokens = await BackgroundTranscriptionSession.shared.liveTokens()
+    }
+
+    /// A result the system delivered after the app process that sent it was
+    /// terminated (not by the user). It is saved only if the raw entry is still
+    /// waiting for exactly this attempt, so repeated or late deliveries cannot
+    /// create a second candidate group. It never posts formal transactions.
+    static func completeDelivered(_ tag: BackgroundTranscriptionTag,
+                                  result: Result<(Data, URLResponse), Error>, in container: ModelContainer) {
+        defer {
+            liveBackgroundTokens.remove(tag.token)
+            BackgroundTranscriptionSession.shared.acknowledgeDelivery(token: tag.token)
+            TranscriptionBatchStore.finishIfDone(in: container)
+            NotificationCenter.default.post(name: Self.deliveryHandled, object: nil)
+        }
+        guard !activeAttempts.contains(tag.token),
+              let entry = try? Self.entry(tag.sourceID, in: Self.context(in: container)),
+              entry.status == .processing, entry.transcriptionAttemptID == tag.token else { return }
+        let claim = Claim(source: RawEntrySourceSnapshot(entry), token: tag.token, container: container)
+        let persist: (ModelContext) throws -> Void = { try $0.save() }
+        do {
+            let (data, response) = try result.get()
+            let accounts = try Self.accounts(in: container)
+            let provider = AIProvider(rawValue: tag.provider) ?? .openAI
+            let parsed = try OpenAITransactionParser.interpret(data: data, response: response, provider: provider,
+                                                               source: claim.source, accounts: accounts)
+            try Self.save(parsed, for: claim, persist: persist, summaries: .shared)
+        } catch {
+            let parsing = OpenAITransactionParser.parsingError(from: error)
+            // A request the system cancelled (app force quit) is unfinished, not failed.
+            let text = parsing == .cancelled ? WorkflowRecovery.interruptedMessage
+                : (parsing.errorDescription ?? ParsingError.requestFailed.errorDescription!)
+            try? Self.recordFailure(text, for: claim, persist: persist)
+        }
     }
 
     private func claim(_ id: UUID, in container: ModelContainer) throws -> Claim? {
         // This call itself is explicit user intent. Reconcile only the selected
         // source locally; recovery never schedules a request on its own.
-        let report = try WorkflowRecovery.recover(in: container, activeAttemptIDs: Self.activeAttempts, sourceIDs: [id])
+        let report = try WorkflowRecovery.recover(in: container, activeAttemptIDs: Self.activeAttempts.union(Self.liveBackgroundTokens), sourceIDs: [id])
         guard report.failedSourceIDs.isEmpty else { throw TranscriptionError.persistenceFailed }
         let context = Self.context(in: container)
         var token: UUID?
@@ -220,6 +327,11 @@ final class RawEntryTranscriber {
     }
 
     private func save(_ parsed: ParsedCandidateGroup, for claim: Claim) throws {
+        try Self.save(parsed, for: claim, persist: persist, summaries: summaries)
+    }
+
+    private static func save(_ parsed: ParsedCandidateGroup, for claim: Claim,
+                             persist: (ModelContext) throws -> Void, summaries: CandidateSummaryStore) throws {
         let context = Self.context(in: claim.container)
         do {
             guard let entry = try Self.entry(claim.source.id, in: context),
@@ -268,6 +380,11 @@ final class RawEntryTranscriber {
     }
 
     private func recordFailure(_ message: String, for claim: Claim) throws {
+        try Self.recordFailure(message, for: claim, persist: persist)
+    }
+
+    private static func recordFailure(_ message: String, for claim: Claim,
+                                      persist: @escaping (ModelContext) throws -> Void) throws {
         let context = Self.context(in: claim.container)
         do {
             guard let entry = try Self.entry(claim.source.id, in: context),

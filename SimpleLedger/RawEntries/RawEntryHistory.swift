@@ -53,6 +53,8 @@ struct RawEntryHistoryRecord: Identifiable {
         if hasIncompleteCandidateReferences { return "候选来源不完整，已保留待核对" }
         if candidateGroupID != nil { return "待确认，尚未入账" }
         if filter == .pending { return "待核对（旧转录或来源记录）" }
+        // 2.7: a run stopped by closing the app is unfinished, not a failure.
+        if status == .failed, errorMessage == WorkflowRecovery.interruptedMessage { return "转录未完成" }
         return RawEntryHistoryPresentation.statusText(status)
     }
 }
