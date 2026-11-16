@@ -7,7 +7,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v2.7**（2026-11-16），在 `ui-redesign-2.0` 分支，最新提交见 ③ v2.7；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
+- **当前版本：v2.7**（2026-11-16），在 `ui-redesign-2.0` 分支，最新提交 `8a4fe56`；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -34,7 +34,7 @@
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
 
 ### v2.7 — 2026-11-16 — 转录切后台／锁屏不中断，批量转录后台完成
-- 提交：未提交（提交后补）。用户要求；不改数据模型，无迁移。
+- 提交：`8a4fe56`。用户要求；不改数据模型，无迁移。
 - 原因：历史记录页在 App 离开前台（含下拉控制中心）或离开该页时会主动停止转录，并把记录标成“转录失败：解析已取消”，不是系统打断。
 - 做了：去掉离开前台／离开页面时的停止转录；转录改由全 App 共用的一个转录器执行，离开页面后继续。
 - 做了：所有 AI 转录请求（单条和批量）都交给系统后台通道（background URLSession），请求体先写入受保护的临时文件，完成即删除；同时最多 3 个连接，其余由系统排队。
