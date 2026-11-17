@@ -12,6 +12,9 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.8", date: "2026-11-17", notes: [
+            "新的开屏动画"
+        ]),
         ChangelogEntry(version: "2.7", date: "2026-11-16", notes: [
             "提升转录稳定性：转录过程中切换到后台或锁屏，转录不再中断，也不会误显示“转录失败”。",
             "批量转录支持在后台继续完成：所有选中的记录会一次性提交给系统处理，全部完成后发送通知，告知待确认和未成功的条数。",

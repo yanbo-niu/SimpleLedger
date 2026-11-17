@@ -15,6 +15,7 @@ struct SimpleLedgerApp: App {
     @State private var notifications = DailyNotificationRuntime.makeScheduler()
     @Environment(\.scenePhase) private var scenePhase
     @State private var resumePrompt = TranscriptionResumePrompt.shared
+    @State private var startup = StartupProgress.shared
 
     init() {
         // 2.7: recreate the system background session before any of its events
@@ -79,20 +80,25 @@ struct SimpleLedgerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            FinancialStartupView()
+            AppRootView()
                 .tint(.blue)
                 .environment(notifications)
                 .task {
                     BalanceSyncStore().refresh()
+                    startup.mark(.balanceSynced)
                     let container = sharedModelContainer
                     notifications.contentProvider = { fireDate in
                         DailyNotificationContentBuilder.make(in: container, fireDate: fireDate)
                     }
                     await notifications.refresh()
+                    startup.mark(.notificationsRefreshed)
                     await resumePrompt.check(in: container)
+                    startup.mark(.transcriptionChecked)
                 }
+                // 2.8: the prompt waits until the user has left the splash screen.
                 .alert("有 \(resumePrompt.pendingIDs.count) 条记录未完成转录", isPresented: Binding(
-                    get: { !resumePrompt.pendingIDs.isEmpty }, set: { if !$0 { resumePrompt.dismiss() } })) {
+                    get: { startup.hasEntered && !resumePrompt.pendingIDs.isEmpty },
+                    set: { if !$0 { resumePrompt.dismiss() } })) {
                     Button("继续转录") { resumePrompt.resume(in: sharedModelContainer) }
                     Button("稍后", role: .cancel) { resumePrompt.dismiss() }
                 } message: {

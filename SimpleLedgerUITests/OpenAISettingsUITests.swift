@@ -95,7 +95,7 @@ final class OpenAISettingsUITests: XCTestCase {
     private func launchIsolatedApp() -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
+        app.launchArguments = ["-skip-splash", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
                                "-stage07-empty-ledger-test", "-stage20-settings-test"]
         app.launchEnvironment["STAGE20_SETTINGS_ID"] = UUID().uuidString
         app.launch()

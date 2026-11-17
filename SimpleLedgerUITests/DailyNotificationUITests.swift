@@ -166,7 +166,7 @@ final class DailyNotificationUITests: XCTestCase {
                                    opensReport: Bool = false, nativeCenter: Bool = false) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
+        app.launchArguments = ["-skip-splash", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
                                "-stage14-account-test", "-stage28-notification-test"]
         if opensReport { app.launchArguments.append("-stage28-open-report") }
         app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString

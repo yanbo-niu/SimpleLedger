@@ -152,7 +152,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
     private func isolatedApp() -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
+        app.launchArguments = ["-skip-splash", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
                                "-stage07-empty-ledger-test", "-stage14-account-test",
                                "-stage20-settings-test", "-stage22-transcription-test"]
         app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString

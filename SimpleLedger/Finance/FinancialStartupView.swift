@@ -33,8 +33,10 @@ struct FinancialStartupView: View {
             try LegacyFinancialMigration().migrate(in: modelContext.container)
             ready = true
             failed = false
+            StartupProgress.shared.mark(.dataChecked)
         } catch {
             failed = true
+            StartupProgress.shared.markFailed()
         }
     }
 }

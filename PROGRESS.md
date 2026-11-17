@@ -1,13 +1,13 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-11-16（Asia/Singapore）
+最后更新：2026-11-17（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
 
 ## ① 当前状态
 
-- **当前版本：v2.7**（2026-11-16），在 `ui-redesign-2.0` 分支，最新提交 `8a4fe56`；存档标签 `v1.11`（main 上 `781457b`）。分支未合并到 main，未推送。
+- **当前版本：v2.8**（2026-11-17），在 `2.8-splash` 分支（从 `ui-redesign-2.0` 的 `8a4fe56` 分出），提交号见 ③ v2.8；存档标签 `v1.11`（main 上 `781457b`）。两个分支都未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -18,6 +18,9 @@
 以下都**未获授权**，需用户明确同意才能做。
 
 - [ ] 决定 `ui-redesign-2.0` 是否合并到 main、是否推送。
+- [ ] 决定 `2.8-splash` 是否合并回 `ui-redesign-2.0`。
+- [ ] 真机验证 v2.8 开屏：ProMotion 机型上笔画是否 120Hz 流畅、发光是否掉帧；冷启动和从通知点开时的表现（模拟器看不出帧率）。
+- [ ] 规则文档同步：`AGENTS.md` 写“使用原生控件”，v2.8 按用户要求引入第一个第三方库 lottie-ios（见 ⑤ v2.8），建议补充说明。
 - [ ] 真机验证 v2.7 后台转录：单条转录后立即切后台；一次转录 20 条后切后台并锁屏，10 分钟后回来看结果和通知；转录中上划关闭 App 后重开看提示（模拟器后台行为不准）。
 - [ ] 规则文档同步：`AGENTS.md`／`PROJECT_PLAN.txt` 未写“转录交给系统后台继续完成”，建议补充（见 ⑤ v2.7）。
 - [ ] 真机验收：按 `DEVICE_DEPLOYMENT.md` 覆盖安装，核对旧数据、新图标、通知送达与点击、离线保存、VoiceOver。
@@ -32,6 +35,18 @@
 ## ③ 已完成记录（新 → 旧）
 
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
+
+### v2.8 — 2026-11-17 — 新的开屏动画
+- 提交：未提交（提交后补）。用户要求；不改数据模型、ModelContainer 和业务逻辑。
+- 做了：冷启动先显示开屏页，黑底加蓝紫光晕，「简记」两个字由 Lottie（lottie-spm 4.6.1）一笔一笔写出，线条为白→浅蓝→淡紫渐变，外加蓝色发光。
+- 做了：写字进度跟随真实启动步骤（数据检查、余额同步、通知刷新、未完成转录检查）；CADisplayLink 逐帧推进，最快 3 秒写完，不超前于加载、不回退，等待时只有外圈发光缓慢呼吸。
+- 做了：加载完成后轻点立即进首页（不用等写完），未完成时点击无效；写完停在最后一帧，无提示文字，切换无动画。
+- 做了：未完成转录提示改为进入首页后再弹；数据检查失败时开屏让位给原来的重试页。
+- 做了：系统启动屏改为黑色（避免白屏闪一下）；Info.plist 打开 120Hz（`CADisableMinimumFrameDurationOnPhone`）。
+- 改动文件：新增 `Features/Splash/`（`SplashView.swift`、`WritingAnimationView.swift`、`StartupProgress.swift`、`jianji_writing.json`）、`SimpleLedger-Info.plist`、`Assets.xcassets/LaunchBackground.colorset`；修改 `SimpleLedgerApp.swift`、`Finance/FinancialStartupView.swift`、`Features/Settings/ChangelogData.swift`、`project.xcproj`（版本号、Lottie 包、Info.plist）。
+- 测试：16 个 UI 测试文件启动参数加 `-skip-splash`（仅 DEBUG 有效）；`ChangelogUITests` 中写死的“2.6”（2.7 时已过期）改为 2.8。
+- 测试：新增 `SplashPacingTests` 7 项、`ChangelogTests` 2 项通过；`SplashUITests` 1 项、`SummaryUITests` 4 项通过；`ChangelogUITests` 首轮因写死 2.6 失败，改后重跑通过。全量未跑。
+- 未验证：真机、ProMotion 120Hz 实际帧率、从通知冷启动。
 
 ### v2.7 — 2026-11-16 — 转录切后台／锁屏不中断，批量转录后台完成
 - 提交：`8a4fe56`。用户要求；不改数据模型，无迁移。
@@ -235,6 +250,7 @@
 
 ## ④ 已知问题 / 遗留 bug
 
+- **SPL-01**：开屏期间的数据迁移检查仍在主线程同步执行（v2.8 未改迁移逻辑）；平时无数据要迁移、瞬间完成，若真有大量旧数据要迁移，这段时间笔画和发光会停住。
 - 撤销：界面上的“撤销”提示只显示约 6 秒（v2.3 记录里的“120 秒”是存储层允许的上限，不是用户实际可撤销的时长）；使用 VoiceOver 时 6 秒可能不够。
 - **UI-02**：`OpenAISettingsUITests.testMissingCredentialsDiscardedDraftAndOfflineConnection` 输入 API Key 时报“元素没有键盘焦点”，v2.5 原代码同样失败；只影响该 UI 测试，App 功能未见异常。
 - **UI-01**：输入相关 UI 测试一直有 `Invalid frame dimension (negative or non-finite).` 运行时警告，测试都通过，根因和视觉影响未查明。
@@ -253,6 +269,9 @@
 - 从未验证：真机安装、真实 API 语义准确率、实际断网／断电／磁盘耗尽、锁屏 Keychain、通知点击冷启动、完整 VoiceOver、超大账本性能、低于 iOS 27.2 的系统。
 
 ## ⑤ 重要决定与原因
+
+- **开屏写字速度由真实加载决定，最快 3 秒**：保证“字写完”时一定已加载完；加载先完成时可直接点进首页。用户确认，v2.8。
+- **引入 lottie-ios（lottie-spm）**：用户指定用它播放开屏动画；只用于开屏，渐变和发光用 UIKit 图层叠加，不改动画 JSON。用户确认，v2.8。
 
 - **原文和正式交易分开存**：保存原文不调 AI、不入账，离线也能记；删除任一侧不级联删另一侧，避免误删账目。
 - **AI 结果必须先存为候选、用户明确批准才入账**：语义再清楚也不自动入账，防止 AI 理解错直接改余额。

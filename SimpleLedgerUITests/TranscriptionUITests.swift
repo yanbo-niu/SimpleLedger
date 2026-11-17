@@ -173,7 +173,7 @@ final class TranscriptionUITests: XCTestCase {
     private func launchIsolatedApp(delaySeconds: Int? = nil) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
+        app.launchArguments = ["-skip-splash", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
                                "-stage14-account-test", "-stage22-transcription-test"]
         app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
         if let delaySeconds { app.launchEnvironment["STAGE22_DELAY_SECONDS"] = String(delaySeconds) }
