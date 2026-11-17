@@ -7,7 +7,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v2.8**（2026-11-17），在 `2.8-splash` 分支（从 `ui-redesign-2.0` 的 `8a4fe56` 分出），提交号见 ③ v2.8；存档标签 `v1.11`（main 上 `781457b`）。两个分支都未合并到 main，未推送。
+- **当前版本：v2.8**（2026-11-17），在 `2.8-splash` 分支（从 `ui-redesign-2.0` 的 `8a4fe56` 分出），最新功能提交 `90e0fb2`；存档标签 `v1.11`（main 上 `781457b`）。两个分支都未合并到 main，未推送。
 - Stage 01–29 全部完成，之后的专项更新也都已完成。**下一未完成阶段：无；下一已批准阶段：无。** 现在没有正在进行的开发。
 - 权威需求：`PROJECT_PLAN.txt`（Version 4.0，29 阶段）；执行规则：`AGENTS.md`；真机安装：[DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)。
 - 项目结构：应用在 `SimpleLedger/`，单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体（Item、LedgerTransaction、RawEntry、SGDAccount、PendingCandidateGroup、PendingTransactionCandidate），容器和存储位置自 Stage 01 起未变。
@@ -37,7 +37,7 @@
 > 版本号格式“大版本.小版本”。1.0–1.9 是 2026-11-11 按提交历史补定的（此前 Marketing Version 一直是 1.0），日期取每组最后一次提交日。
 
 ### v2.8 — 2026-11-17 — 新的开屏动画
-- 提交：未提交（提交后补）。用户要求；不改数据模型、ModelContainer 和业务逻辑。
+- 提交：`90e0fb2`。用户要求；不改数据模型、ModelContainer 和业务逻辑。
 - 做了：冷启动先显示开屏页，黑底加蓝紫光晕，「简记」两个字由 Lottie（lottie-spm 4.6.1）一笔一笔写出，线条为白→浅蓝→淡紫渐变，外加蓝色发光。
 - 做了：写字进度跟随真实启动步骤（数据检查、余额同步、通知刷新、未完成转录检查）；CADisplayLink 逐帧推进，最快 3 秒写完，不超前于加载、不回退，等待时只有外圈发光缓慢呼吸。
 - 做了：加载完成后轻点立即进首页（不用等写完），未完成时点击无效；写完停在最后一帧，无提示文字，切换无动画。
