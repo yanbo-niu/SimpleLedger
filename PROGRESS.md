@@ -36,7 +36,7 @@
 ## ③ 已完成记录（新 → 旧）
 
 ### v2.11 — 2026-11-18 — OpenAI 模型改为列表选择，默认 gpt-6.2-sol
-- 提交：见本版本提交（汇报中给出）。用户要求；不改数据模型，模型仍存原键 `openai.supportedModelID`。
+- 提交：`af55a3a`。用户要求；不改数据模型，模型仍存原键 `openai.supportedModelID`。
 - 核对：调用走 Responses API（`/v1/responses`），原默认模型是 `gpt-5.4-mini`（不是 gpt-5.4）；按 OpenAI 官方模型页和推理文档，gpt-6.2-sol／astra 不接受 effort “none”，最低是 low；不涉及 temperature。
 - 做了：OpenAI 默认模型改为 `gpt-6.2-sol`；设置页 OpenAI 的模型输入框改为下拉列表（gpt-6.2-sol（默认）、gpt-6.2-astra、gpt-6.1-terra、gpt-5.4），不标价格（用户要求）；DeepSeek、Claude 仍为输入框。
 - 做了：已保存模型升级后不变；不在列表里的旧模型（如 gpt-5.4-mini）作为额外一项保留在列表末尾。
