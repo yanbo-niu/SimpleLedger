@@ -105,7 +105,9 @@ final class OpenAISettingsUITests: XCTestCase {
     @MainActor
     private func openSettings(_ app: XCUIApplication) {
         // Settings home → "API Key" row → provider, key and model page.
-        if !app.navigationBars["设置"].exists {
+        // UI-02 (2.10): right after "back" the pop animation is still running;
+        // wait for it instead of tapping into the transition.
+        if !app.navigationBars["设置"].waitForExistence(timeout: 3) {
             let button = app.navigationBars.buttons["设置"]
             XCTAssertTrue(button.waitForExistence(timeout: 5))
             button.tap()
@@ -113,6 +115,8 @@ final class OpenAISettingsUITests: XCTestCase {
         }
         let link = app.buttons["openAIKeyLink"]
         XCTAssertTrue(link.waitForExistence(timeout: 5))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: link)
+        _ = XCTWaiter.wait(for: [ready], timeout: 3)
         link.tap()
         // A tap right after popping back can land during the transition; retry once.
         if !app.navigationBars["AI 服务"].waitForExistence(timeout: 3), link.exists, link.isHittable { link.tap() }
@@ -129,12 +133,16 @@ final class OpenAISettingsUITests: XCTestCase {
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: input)
         if XCTWaiter.wait(for: [hittable], timeout: 3) != .completed { app.swipeDown() }
         input.tap()
-        for _ in 0..<3 where !(input.value(forKey: "hasKeyboardFocus") as? Bool ?? false) {
-            usleep(300_000)
+        // UI-02 (2.10): on a reopened page the first taps can land before the
+        // field accepts focus. Wait for the keyboard itself, retrying the tap,
+        // then type into the focused field rather than re-resolving the element.
+        let keyboard = app.keyboards.firstMatch
+        for _ in 0..<4 where !keyboard.waitForExistence(timeout: 2) {
             input.tap()
         }
+        XCTAssertTrue(keyboard.exists, "API Key 输入框未获得键盘")
         // Return dismisses the keyboard so it never covers the Save button.
-        input.typeText(UUID().uuidString + UUID().uuidString + "\n")
+        app.typeText(UUID().uuidString + UUID().uuidString + "\n")
         let done = app.buttons["完成"]
         if done.exists && done.isHittable { done.tap() }
     }

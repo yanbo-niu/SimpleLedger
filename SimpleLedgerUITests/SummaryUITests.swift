@@ -291,7 +291,8 @@ final class SummaryUITests: XCTestCase {
     private func assertTotals(_ app: XCUIApplication, expense: String, income: String, net: String, count: Int) {
         assertValue(app, id: "summaryExpense", value: "SGD \(expense)")
         assertValue(app, id: "summaryIncome", value: "SGD \(income)")
-        assertValue(app, id: "summaryNet", value: "SGD \(net)")
+        // 2.10: negative amounts read "-SGD 5.80".
+        assertValue(app, id: "summaryNet", value: net.hasPrefix("-") ? "-SGD \(net.dropFirst())" : "SGD \(net)")
         assertValue(app, id: "summaryExpenseCount", value: "\(count) 笔")
     }
 

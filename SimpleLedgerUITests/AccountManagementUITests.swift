@@ -189,7 +189,7 @@ final class AccountManagementUITests: XCTestCase {
         XCTAssertFalse(firstAlias.exists)
         app.buttons["accountSave"].tap()
         XCTAssertTrue(accountRow(app, name: "Overdraft").waitForExistence(timeout: 5))
-        XCTAssertTrue(accountRow(app, name: "Overdraft").label.contains("-5.80"))
+        XCTAssertTrue(accountRow(app, name: "Overdraft").label.contains("-SGD 5.80"))
 
         app.terminate()
         app.launch()
