@@ -82,17 +82,28 @@ struct AIKeySettingsView: View {
                 }
                 .accessibilityIdentifier("aiProviderPicker")
                 .disabled(settings.isTesting)
-                LabeledContent("模型名") {
-                    TextField(settings.selectedProvider.defaultModel, text: $settings.modelInput)
-                        .multilineTextAlignment(.trailing)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.asciiCapable)
-                        .focused($focus, equals: .model)
-                        .accessibilityIdentifier("openAIModelInput")
-                        .disabled(settings.isTesting)
+                if settings.modelChoices.isEmpty {
+                    LabeledContent("模型名") {
+                        TextField(settings.selectedProvider.defaultModel, text: $settings.modelInput)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.asciiCapable)
+                            .focused($focus, equals: .model)
+                            .accessibilityIdentifier("openAIModelInput")
+                            .disabled(settings.isTesting)
+                    }
+                } else {
+                    Picker("模型", selection: $settings.modelInput) {
+                        ForEach(settings.modelChoices, id: \.self) { model in
+                            Text(verbatim: model == settings.selectedProvider.defaultModel ? "\(model)（默认）" : model)
+                                .tag(model)
+                        }
+                    }
+                    .accessibilityIdentifier("openAIModelPicker")
+                    .disabled(settings.isTesting)
                 }
-                if settings.modelInput != settings.selectedProvider.defaultModel {
+                if settings.modelChoices.isEmpty, settings.modelInput != settings.selectedProvider.defaultModel {
                     Button("恢复默认模型（\(settings.selectedProvider.defaultModel)）") {
                         settings.resetModelToDefault()
                     }
@@ -119,7 +130,8 @@ struct AIKeySettingsView: View {
             } header: {
                 Text("AI 服务")
             } footer: {
-                Text("记账文本会发送给所选服务商。各服务商的 API Key 分别保存在本机钥匙串中，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。模型名可按服务商官网修改。")
+                Text("记账文本会发送给所选服务商。各服务商的 API Key 分别保存在本机钥匙串中，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。"
+                     + (settings.modelChoices.isEmpty ? "模型名可按服务商官网修改。" : "模型从列表中选择，选好后轻点“保存设置”。"))
             }
 
             Section {

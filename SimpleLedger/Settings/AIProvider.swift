@@ -21,11 +21,16 @@ enum AIProvider: String, CaseIterable, Identifiable {
 
     var defaultModel: String {
         switch self {
-        case .openAI: "gpt-5.4-mini"
+        case .openAI: "gpt-6.2-sol"
         case .deepSeek: "deepseek-flash"
         case .claude: "claude-opus-5-5"
         }
     }
+
+    /// 2.11: OpenAI models offered in settings, default first. Checked against
+    /// OpenAI's model page (2026-11-18). A saved model outside this list (for
+    /// example gpt-5.4-mini from before 2.11) is kept and still offered.
+    static let openAIModelChoices = ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-5.4"]
 
     /// Transaction parsing endpoint.
     var parsingEndpoint: URL {

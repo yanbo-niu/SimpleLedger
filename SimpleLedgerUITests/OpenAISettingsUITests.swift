@@ -175,24 +175,29 @@ final class OpenAISettingsUITests: XCTestCase {
 
     @MainActor
     private func selectModel(_ app: XCUIApplication, _ model: String) {
-        let field = app.textFields["openAIModelInput"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
-        if !field.isHittable { app.swipeDown() }
-        // The text is trailing-aligned; tapping the right edge puts the cursor at the end.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
-        let current = field.value as? String ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
-        field.typeText(model + "\n")
-        let done = app.buttons["完成"]
-        if done.exists && done.isHittable { done.tap() }
+        // 2.11: OpenAI models come from a list instead of a text field.
+        let picker = app.buttons["openAIModelPicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        if !picker.isHittable { app.swipeDown() }
+        picker.tap()
+        let option = app.buttons[model].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 3))
+        option.tap()
         assertSelectedModel(app, model)
     }
 
     @MainActor
     private func assertSelectedModel(_ app: XCUIApplication, _ model: String) {
         let field = app.textFields["openAIModelInput"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
-        XCTAssertEqual(field.value as? String, model)
+        let picker = app.buttons["openAIModelPicker"]
+        let either = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in field.exists || picker.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [either], timeout: 3), .completed)
+        if field.exists {
+            XCTAssertEqual(field.value as? String, model)
+        } else {
+            let text = picker.label + " " + String(describing: picker.value ?? "")
+            XCTAssertTrue(text.contains(model), text)
+        }
     }
 
     @MainActor

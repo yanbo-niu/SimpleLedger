@@ -19,6 +19,7 @@ enum ParsingError: LocalizedError, Equatable {
     case invalidResponse
     case responseTooLarge
     case incompleteResponse
+    case unsupportedParameter
     case refused
     case invalidCandidate
     case networkUnavailable
@@ -45,6 +46,7 @@ enum ParsingError: LocalizedError, Equatable {
         case .invalidResponse: "服务返回的解析结果格式无效，原文未改动。"
         case .responseTooLarge: "解析结果过大，已停止处理；原文未改动。"
         case .incompleteResponse: "解析结果未完整返回，原文未改动，请稍后重试。"
+        case .unsupportedParameter: "所选模型不支持当前请求参数，请在设置中换一个模型；原文未改动。"
         case .refused: "服务未能解析这条记录，原文未改动。"
         case .invalidCandidate: "候选内容未通过本地安全校验，原文未改动。"
         case .networkUnavailable: "无法连接网络，请检查网络后重试。"
@@ -178,6 +180,10 @@ final class AITransactionParser {
         if text.contains("credit balance") || text.contains("insufficient balance")
             || text.contains("insufficient_quota") {
             return .insufficientBalance
+        }
+        if text.contains("unsupported_parameter") || text.contains("unsupported_value")
+            || text.contains("unsupported parameter") || text.contains("unsupported value") {
+            return .unsupportedParameter
         }
         if text.contains("model not exist") || text.contains("model_not_found")
             || text.contains("does not exist") || text.contains("invalid model") {

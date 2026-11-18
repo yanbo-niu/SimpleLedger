@@ -7,7 +7,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v2.10**（2026-11-18），在 `2.10-cleanup` 分支；整理前的状态打了标签 `v2.9-before-2.10`（`50b2ca3`），可随时退回。所有旧分支（`ui-redesign-2.0`、`2.8-splash`、`2.9-ai-parsing`）都是它的祖先；全量测试通过后按用户决定把 main 直接挪到 2.10 的最新提交（旧分支名保留作历史标记）。没有配置远程，未推送。
+- **当前版本：v2.11**（2026-11-18，OpenAI 模型可选、默认 gpt-6.2-sol），在 `2.10-cleanup` 分支，最新提交见 ③ v2.11；v2.10 整理前的状态打了标签 `v2.9-before-2.10`（`50b2ca3`），可随时退回。所有旧分支（`ui-redesign-2.0`、`2.8-splash`、`2.9-ai-parsing`）都是它的祖先；全量测试通过后按用户决定把 main 直接挪到 2.10 的最新提交（旧分支名保留作历史标记）。没有配置远程，未推送。
 - 正在做：无。**下一已批准版本：无。** 原 Stage 01–29 及之后各版本均已完成；3.0 多币种在 `Design/UI-3.0-MultiCurrency/` 规划中，未获开发授权。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.1）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（内容停在 Stage 29，部分过时，见 ②）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，容器和存储位置自 Stage 01 起未变，v2.10 也未改。
@@ -27,11 +27,25 @@
 - [ ] **安装 2.10 并核对旧数据**：①装之前在 App 里导出一份全范围 CSV 作备份（CSV 不能导回 App，只是留底）；②用 Xcode 选同一个 Team、按 ⌘R 覆盖安装，**不要先删 App**；③打开后看历史记录、账本、账户余额和以前一致；④设置→关于显示 2.10；⑤开飞行模式保存一条原文，关掉 App 再打开，原文还在；⑥打开每日通知，第二天早上看通知是否送达、文字是否为“昨天 N 笔支出，共 SGD X”，点开是否进入昨日页面；⑦打开 VoiceOver 走一遍首页→历史→确认入账→撤销（10 秒内）。
 - [ ] **真实 AI 解析抽查**（用你在用的服务商和真实 Key）：把下面几句各保存成一条原文后转录，看是否一次生成、无多余补充提示：“现金减5.8”→支出 5.80、现金 −5.80；“银行卡减12用了券”→支出 12.00，不算优惠；“打车 银行卡余额减18.5”→交通支出 18.50，不是余额调整；“买水 现金减2.3”→支出 2.30；“朋友还我50 现金加50”→资金往来 0、现金 +50；“信用卡返现3块”→银行卡返现收入 3.00；“BCRS 退回 0.5”和“租房押金退回 1000”→押金退款；“退款 15”→其他退款。
 
+- [ ] **2.11 模型对比**：设置→AI 服务→模型，先选 gpt-5.4 保存，转录同样 10 条真实记录；再选 gpt-6.2-sol 保存，对这 10 条重新转录，比较理解效果；顺带确认两种模型都不报“所选模型不支持当前请求参数”。升级后先看模型一栏是否仍是你原来保存的模型（应不变）。
+
 ### 其他待办（未授权）
 
 - [ ] `DEVICE_DEPLOYMENT.md` 内容停在 Stage 29（写着版本 1.0、只有 OpenAI、旧的批准按钮文字），建议按 2.10 更新；不在本次三份文档范围内，需用户同意。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v2.11 — 2026-11-18 — OpenAI 模型改为列表选择，默认 gpt-6.2-sol
+- 提交：见本版本提交（汇报中给出）。用户要求；不改数据模型，模型仍存原键 `openai.supportedModelID`。
+- 核对：调用走 Responses API（`/v1/responses`），原默认模型是 `gpt-5.4-mini`（不是 gpt-5.4）；按 OpenAI 官方模型页和推理文档，gpt-6.2-sol／astra 不接受 effort “none”，最低是 low；不涉及 temperature。
+- 做了：OpenAI 默认模型改为 `gpt-6.2-sol`；设置页 OpenAI 的模型输入框改为下拉列表（gpt-6.2-sol（默认）、gpt-6.2-astra、gpt-6.1-terra、gpt-5.4），不标价格（用户要求）；DeepSeek、Claude 仍为输入框。
+- 做了：已保存模型升级后不变；不在列表里的旧模型（如 gpt-5.4-mini）作为额外一项保留在列表末尾。
+- 做了：OpenAI 请求加 `reasoning.effort = low`；`max_output_tokens` 仍为 16000。
+- 做了：服务商以 400 拒绝参数时显示“所选模型不支持当前请求参数，请在设置中换一个模型；原文未改动。”
+- 版本：三个 target 的 `MARKETING_VERSION` 2.10 → 2.11；更新日志新增 2.11；`ChangelogUITests` 版本号改为 2.11。
+- 改动文件：`Settings/AIProvider.swift`、`Settings/AISettings.swift`、`Parsing/ParsingContract.swift`、`Parsing/AITransactionParser.swift`、`Features/Settings/SettingsView.swift`、`Features/Settings/ChangelogData.swift`、`project.xcproj`；测试新增 `Release211Tests.swift`，改 `OpenAISettingsTests.swift`（默认模型断言）、`OpenAISettingsUITests.swift`（改用下拉列表选模型）、`ChangelogUITests.swift`。
+- 测试：首轮新测试文件编译错误（默认参数的主线程隔离），修正后 8 个单元套件 99 项通过（含 `Release211Tests` 5 项）；`OpenAISettingsUITests` 3 项、`ChangelogUITests` 1 项通过。编译零警告。全量未跑。
+- 未验证：真实 OpenAI 是否接受四个模型和 effort low（尤其 gpt-5.4，官方文档未查到其支持值）、真机。
 
 ### v2.10 — 2026-11-18 — 代码整理、审查与文档重写
 - 提交：`1003c0f`（摸底清单）、`4899a91`、`c308dd1`、`ee0b233`、`eb07b8b`、`ff01d7e`、`df4f505`、`10b7c6c`，测试修复与文档见本版本最后一次提交。用户授权“彻底整理”；不改数据模型（用户选择留到 3.0）。
@@ -292,6 +306,8 @@
 
 ## ⑤ 重要决定与原因
 
+- **v2.11 升级不自动改已保存的模型**（用户确认推荐方案）：默认 gpt-6.2-sol 只对未保存过模型的情况生效，避免悄悄改用户设置；不在列表中的旧模型仍可保留。
+- **v2.11 四个 OpenAI 模型统一 effort low**（用户确认推荐方案）：gpt-6.2 系列不接受 none，统一 low 让对比条件一致并控制费用。
 - **v2.10 数据模型保留到 3.0 再清理**（用户选推荐项）：用户允许清空数据，但 App 没有 CSV 导入，清空后只能手动重建；3.0 多币种本来就要改模型，现在改等于改两次。旧字段、模板 `Item` 和旧数据迁移代码都保留。
 - **v2.10 界面金额统一为 `SGD 1,226.00`**（用户选推荐项）：与 3.0 设计稿一致，3.0 不用再改；CSV 和 AI 提示词不变。
 - **v2.10 撤销统一 10 秒**（用户选择）：提示显示时长和存储层上限用同一个常量 `CandidateReviewStore.undoWindow`，不会再出现“提示 6 秒、存储 120 秒”的不一致；代价是 VoiceOver 用户时间较紧。

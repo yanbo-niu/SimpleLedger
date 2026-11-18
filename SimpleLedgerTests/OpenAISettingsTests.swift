@@ -66,7 +66,7 @@ struct OpenAISettingsTests {
             #expect(settings.keyInput.isEmpty)
             #expect(keys.reads == 0)
             #expect(!settings.hasSavedKey)
-            #expect(settings.modelInput == "gpt-5.4-mini")
+            #expect(settings.modelInput == "gpt-6.2-sol")
             settings.keyInput = UUID().uuidString
             settings.save()
             #expect(settings.hasSavedKey)
@@ -78,7 +78,7 @@ struct OpenAISettingsTests {
             let persisted = defaults.dictionaryRepresentation()
             let secret = try #require(keys.value)
             #expect(!persisted.values.contains { String(describing: $0).contains(secret) })
-            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-5.4-mini")
+            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-6.2-sol")
         }
     }
 
@@ -133,8 +133,8 @@ struct OpenAISettingsTests {
             #expect(settings.messageIsError)
             #expect(settings.keyInput == replacement)
             #expect(keys.value == original)
-            #expect(settings.savedModel == "gpt-5.4-mini")
-            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-5.4-mini")
+            #expect(settings.savedModel == "gpt-6.2-sol")
+            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-6.2-sol")
             keys.fail = false
             settings.save()
             #expect(keys.value == replacement)
@@ -167,13 +167,13 @@ struct OpenAISettingsTests {
             defaults.set(unexpected, forKey: AISettings.modelPreferenceKey)
             keys.value = UUID().uuidString
             let settings = AISettings(keyStore: keys, defaults: defaults, tester: tester)
-            #expect(settings.modelInput == "gpt-5.4-mini")
+            #expect(settings.modelInput == "gpt-6.2-sol")
             #expect(settings.savedModel == nil)
             settings.testConnection()
             #expect(tester.calls == 0)
             #expect(settings.message == "请先保存设置，再测试连接。")
             settings.save()
-            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-5.4-mini")
+            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-6.2-sol")
         }
     }
 
@@ -321,7 +321,7 @@ struct OpenAISettingsTests {
             #expect(reopened.hasSavedKey)
             // Switching back shows the earlier provider's saved model and key status.
             reopened.selectedProvider = .openAI
-            #expect(reopened.modelInput == "gpt-5.4-mini")
+            #expect(reopened.modelInput == "gpt-6.2-sol")
             #expect(reopened.hasSavedKey)
         }
     }
@@ -351,7 +351,7 @@ struct OpenAISettingsTests {
             settings.selectedProvider = .claude
             settings.leaveScreen()
             #expect(settings.selectedProvider == .openAI)
-            #expect(settings.modelInput == "gpt-5.4-mini")
+            #expect(settings.modelInput == "gpt-6.2-sol")
             #expect(settings.hasSavedKey)
         }
     }

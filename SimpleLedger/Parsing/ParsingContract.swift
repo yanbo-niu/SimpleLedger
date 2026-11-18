@@ -118,6 +118,9 @@ enum ParsingContract {
         let body: [String: Any] = [
             "model": modelID, "store": false, "stream": false,
             "max_output_tokens": 16_000,
+            // 2.11: lowest effort every offered model accepts (gpt-6.2 rejects
+            // "none"), to keep cost and latency down.
+            "reasoning": ["effort": "low"],
             "instructions": instructions,
             "input": [["role": "user", "content": input]],
             "text": ["format": ["type": "json_schema", "name": "transaction_candidates_v1",

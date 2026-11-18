@@ -12,6 +12,10 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.11", date: "2026-11-18", notes: [
+            "OpenAI 默认模型改为 gpt-6.2-sol，可在设置中从列表选择 gpt-6.2-sol、gpt-6.2-astra、gpt-6.1-terra 或 gpt-5.4；已保存的模型升级后保持不变。",
+            "AI 解析使用较低的推理强度，速度更快、费用更低；所选模型不支持请求参数时会显示中文提示，原文不受影响。"
+        ]),
         ChangelogEntry(version: "2.10", date: "2026-11-18", notes: [
             "内部代码整理与稳定性优化。",
             "金额统一显示为“SGD 12.30”的格式；确认入账后的“撤销”统一保留 10 秒；首页和每日通知中的“昨天”统一只显示支出。"

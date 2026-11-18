@@ -78,6 +78,14 @@ final class AISettings {
         }
     }
 
+    /// 2.11: OpenAI models for the settings list; empty for providers whose
+    /// model is typed in. A current model outside the list stays selectable.
+    var modelChoices: [String] {
+        guard selectedProvider == .openAI else { return [] }
+        let choices = AIProvider.openAIModelChoices
+        return choices.contains(trimmedModel) || trimmedModel.isEmpty ? choices : choices + [trimmedModel]
+    }
+
     func resetModelToDefault() {
         modelInput = selectedProvider.defaultModel
     }
