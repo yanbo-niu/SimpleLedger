@@ -129,22 +129,26 @@ enum ParsingContract {
         return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
 
-    /// DeepSeek (Chat Completions + optional JSON mode) and Claude (Messages API)
-    /// get the same instructions and input; the schema is described in the
-    /// prompt because neither path relies on OpenAI-style strict schema output.
+    /// Every provider gets the same instructions and input. OpenAI uses strict
+    /// JSON Schema (Responses API); Chat Completions providers (DeepSeek, Qwen,
+    /// custom) use `json_object` mode and Claude uses its Messages API, both
+    /// with the schema described in the prompt and checked locally.
     static func requestBody(provider: AIProvider, source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
                             modelID: String, preferences: [PaymentPreferenceSummary] = []) throws -> Data {
-        if provider == .openAI {
+        let style = provider.profile.style
+        if style == .openAIResponses {
             return try requestBody(source: source, accounts: accounts, modelID: modelID, preferences: preferences)
         }
         let input = try inputJSON(source: source, accounts: accounts, preferences: preferences)
-        let body: [String: Any]
-        switch provider {
-        case .deepSeek:
+        var body: [String: Any]
+        switch style {
+        case .chatCompletions:
             body = ["model": modelID, "stream": false, "max_tokens": 16_000,
                     "response_format": ["type": "json_object"],
                     "messages": [["role": "system", "content": promptOnlyInstructions],
                                  ["role": "user", "content": input]]]
+            // Provider-specific switches from the provider table (Qwen: thinking off).
+            for (key, value) in provider.profile.extraBody { body[key] = value }
         default:
             body = ["model": modelID, "max_tokens": 16_000, "system": promptOnlyInstructions,
                     "messages": [["role": "user", "content": input]]]

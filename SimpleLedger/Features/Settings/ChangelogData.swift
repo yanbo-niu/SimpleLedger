@@ -12,6 +12,11 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.12", date: "2026-11-19", notes: [
+            "新增 AI 服务商：通义千问（阿里云百炼，可选新加坡、中国北京、中国香港地域），以及“自定义（OpenAI 兼容）”，可填写 Base URL、模型名和 API Key 接入 Kimi、智谱 GLM、豆包等服务。",
+            "每个服务商都可从常用模型中选择，或填写自定义模型名；各服务商的模型和 API Key 分别保存，切换时互不影响。原有设置升级后保持不变。",
+            "提高解析稳定性：OpenAI 以外的服务商返回的结果未通过本地校验时，会自动重试一次；仍失败时原文保留，可稍后重试。连接失败时会说明是 API Key、地域、模型名、网络还是额度的问题。"
+        ]),
         ChangelogEntry(version: "2.11", date: "2026-11-18", notes: [
             "OpenAI 默认模型改为 gpt-6.2-sol，可在设置中从列表选择 gpt-6.2-sol、gpt-6.2-astra、gpt-6.1-terra 或 gpt-5.4；已保存的模型升级后保持不变。",
             "AI 解析使用较低的推理强度，速度更快、费用更低；所选模型不支持请求参数时会显示中文提示，原文不受影响。"

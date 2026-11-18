@@ -31,7 +31,7 @@ struct Release211Tests {
             let settings = settings(defaults)
             #expect(settings.modelInput == "gpt-6.2-sol")
             #expect(settings.modelChoices == ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-5.4"])
-            #expect(AIProvider.openAIModelChoices.allSatisfy(AIProvider.isValidModelID))
+            #expect(AIProvider.openAIModelChoices.allSatisfy { AIProvider.isValidModelID($0) })
         }
     }
 
@@ -44,7 +44,9 @@ struct Release211Tests {
             let settings = settings(defaults, keys: keys)
             #expect(settings.modelInput == "gpt-5.4-mini")
             #expect(settings.savedModel == "gpt-5.4-mini")
-            #expect(settings.modelChoices.last == "gpt-5.4-mini")
+            // 2.12: a saved model outside the list shows as "自定义模型名".
+            #expect(settings.usesCustomModel)
+            #expect(settings.modelPickerSelection == AISettings.customModelTag)
             #expect(!settings.hasUnsavedChanges)
             settings.modelInput = "gpt-6.2-astra"
             settings.save()
@@ -53,12 +55,15 @@ struct Release211Tests {
         }
     }
 
-    @Test func typedProvidersHaveNoModelList() throws {
+    /// 2.12: every provider except "自定义" now has a preset list.
+    @Test func onlyCustomProviderHasNoModelList() throws {
         try withDefaults { defaults in
             let settings = settings(defaults)
             settings.selectedProvider = .deepSeek
-            #expect(settings.modelChoices.isEmpty)
+            #expect(settings.modelChoices == ["deepseek-flash", "deepseek-v4-pro"])
             settings.selectedProvider = .claude
+            #expect(settings.modelChoices.first == "claude-opus-5-5")
+            settings.selectedProvider = .custom
             #expect(settings.modelChoices.isEmpty)
         }
     }

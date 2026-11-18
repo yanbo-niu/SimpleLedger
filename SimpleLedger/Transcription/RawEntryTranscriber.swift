@@ -171,7 +171,7 @@ final class RawEntryTranscriber {
         }
 
         do {
-            guard let model = modelID(), AIProvider.isValidModelID(model) else {
+            guard let model = modelID(), AIProvider.saved().isValidModel(model) else {
                 throw ParsingError.unsupportedModel
             }
             let accounts = try Self.accounts(in: container)
@@ -285,7 +285,8 @@ final class RawEntryTranscriber {
             let accounts = try Self.accounts(in: container)
             let provider = AIProvider(rawValue: tag.provider) ?? .openAI
             let parsed = try AITransactionParser.interpret(data: data, response: response, provider: provider,
-                                                               source: claim.source, accounts: accounts)
+                                                           endpoint: provider.parsingEndpoint(),
+                                                           source: claim.source, accounts: accounts)
             try Self.save(parsed, for: claim, persist: persist, summaries: .shared)
         } catch {
             let parsing = AITransactionParser.parsingError(from: error)

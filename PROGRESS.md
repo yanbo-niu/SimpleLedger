@@ -1,13 +1,13 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-11-18（Asia/Singapore）
+最后更新：2026-11-19（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
 
 ## ① 当前状态
 
-- **当前版本：v2.11**（2026-11-18，OpenAI 模型可选、默认 gpt-6.2-sol），在 `2.10-cleanup` 分支，最新提交见 ③ v2.11；v2.10 整理前的状态打了标签 `v2.9-before-2.10`（`50b2ca3`），可随时退回。所有旧分支（`ui-redesign-2.0`、`2.8-splash`、`2.9-ai-parsing`）都是它的祖先；全量测试通过后按用户决定把 main 直接挪到 2.10 的最新提交（旧分支名保留作历史标记）。没有配置远程，未推送。
+- **当前版本：v2.12**（2026-11-19，AI 服务商与模型可切换、新增通义千问和自定义 OpenAI 兼容），在 `2.10-cleanup` 分支，最新提交见 ③ v2.12；v2.10 整理前的状态打了标签 `v2.9-before-2.10`（`50b2ca3`），可随时退回。所有旧分支（`ui-redesign-2.0`、`2.8-splash`、`2.9-ai-parsing`）都是它的祖先；全量测试通过后按用户决定把 main 直接挪到 2.10 的最新提交（旧分支名保留作历史标记）。没有配置远程，未推送。
 - 正在做：无。**下一已批准版本：无。** 原 Stage 01–29 及之后各版本均已完成；3.0 多币种在 `Design/UI-3.0-MultiCurrency/` 规划中，未获开发授权。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.1）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（内容停在 Stage 29，部分过时，见 ②）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，容器和存储位置自 Stage 01 起未变，v2.10 也未改。
@@ -29,11 +29,29 @@
 
 - [ ] **2.11 模型对比**：设置→AI 服务→模型，先选 gpt-5.4 保存，转录同样 10 条真实记录；再选 gpt-6.2-sol 保存，对这 10 条重新转录，比较理解效果；顺带确认两种模型都不报“所选模型不支持当前请求参数”。升级后先看模型一栏是否仍是你原来保存的模型（应不变）。
 
+- [ ] **2.12 新服务商实测**（用你自己的 Key）：①升级后先看设置→AI 服务：原服务商、模型、API Key 状态都和以前一样；②通义千问：在百炼控制台“新加坡”地域创建 API Key，设置里选通义千问、地域选新加坡、模型 qwen-plus，保存→测试连接应显示成功；再转录“现金减5.8”等 3～5 条，看结果是否和 OpenAI 一致；③故意把地域改成中国北京再测试连接，应提示“与所选地域不匹配”；④DeepSeek：选 deepseek-v4-pro 测试连接并转录几条；⑤自定义：填 Kimi／智谱任一家的 Base URL（如 `https://api.moonshot.cn/v1`）、模型名和 Key，测试连接并转录一条；⑥开飞行模式点测试连接，应提示网络不通，原文不受影响。
+
 ### 其他待办（未授权）
 
 - [ ] `DEVICE_DEPLOYMENT.md` 内容停在 Stage 29（写着版本 1.0、只有 OpenAI、旧的批准按钮文字），建议按 2.10 更新；不在本次三份文档范围内，需用户同意。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v2.12 — 2026-11-19 — AI 服务商与模型可切换，新增通义千问和自定义
+- 提交：见本版本提交。用户要求（口头称“2.1”，按 PROGRESS 当前 2.11 取下一个版本 2.12）；不改数据模型、ModelContainer、存储位置和 Bundle ID。
+- 做了：新建“服务商表”（`Settings/AIProvider.swift` 顶部注释标记处），每家一行：名称、请求格式、Base URL／地域、默认模型、预设模型、是否严格 JSON Schema、Key 存放名、额外参数；以后加服务商只加一行。
+- 做了：DeepSeek、通义千问、自定义共用同一套 Chat Completions 请求代码（`json_object` 模式＋同一份提示词）；OpenAI 仍走 Responses API（严格 JSON Schema、effort low），Claude 仍走原生 Messages API，二者行为不变。
+- 做了：新增通义千问（百炼，OpenAI 兼容），地域可选新加坡／中国北京／中国香港，用官方仍支持的共享域名，只需 Key、不需要业务空间 ID；默认 qwen-plus；请求带 `enable_thinking: false` 关闭思考。
+- 做了：新增“自定义（OpenAI 兼容）”：自己填 Base URL（只接受 https，自动去掉末尾的 /chat/completions）、模型名（允许“/”）、API Key。
+- 做了：每家都可从预设模型选择或选“自定义模型名”手填；各服务商的模型、Key 分开保存，切换互不影响；旧设置的存储键全部不变，无需迁移（v2.11 列表外的旧模型如 gpt-5.4-mini 显示为自定义模型名）。
+- 做了：预设模型按官方文档核对（2026-11-19）：DeepSeek deepseek-flash、deepseek-v4-pro；Claude claude-opus-5-5、claude-sonnet-5-5、claude-haiku-5-5、claude-fable-5-2；千问 qwen-plus、qwen-flash、qwen3.8-flash、qwen3.8-max；OpenAI 沿用 v2.11 列表。
+- 做了：OpenAI 以外的服务商返回的 JSON 未通过本地校验（格式或字段类型不对）时自动重发一次，仍失败走原失败流程、原文保留；HTTP 错误不重发；App 被系统唤醒补送的结果不重发。
+- 做了：测试连接支持千问和自定义（发一个 1 token 的 ping）；新增中文错误：千问 401 提示“Key 无效或与所选地域不匹配”、自定义未填 Base URL、千问欠费归为额度不足、模型不支持关闭思考归为“所选模型不支持当前请求参数”。
+- 新增本机偏好键（非机密）：`ai.qwen.region`、`ai.custom.baseURL`、`ai.model.qwen`、`ai.model.custom`；新增 Keychain 服务名 `com.personal.SimpleLedger.qwen`、`com.personal.SimpleLedger.custom`。
+- 版本：三个 target 的 `MARKETING_VERSION` 2.11 → 2.12；更新日志新增 2.12；`ChangelogUITests` 版本号改为 2.12。
+- 改动文件：`Settings/AIProvider.swift`、`Settings/AISettings.swift`、`Settings/AIConnectionTester.swift`、`Parsing/AITransactionParser.swift`、`Parsing/ParsingContract.swift`、`Transcription/RawEntryTranscriber.swift`、`Features/Settings/SettingsView.swift`、`Features/Settings/ChangelogData.swift`、`project.xcproj`；测试新增 `Release212Tests.swift`，改 `Release211Tests.swift`（列表外旧模型改为“自定义模型名”、DeepSeek／Claude 现在也有列表）、`Release27BackgroundTranscriptionTests.swift`（端点改为按设置计算）、`ChangelogUITests.swift`。
+- 测试：首轮测试编译错误 2 次（测试辅助类的主线程隔离、旧测试的函数引用写法），修正后 10 个相关单元套件 115 项中 113 项通过；`Release212Tests` 2 项失败是测试样例 JSON 写错（支付方式值不存在），修正后该套件 14 项补跑通过。`OpenAISettingsUITests` 3 项、`ChangelogUITests` 1 项、`ChangelogTests` 2 项通过。编译零警告。全量未跑。
+- 未验证：真实千问／DeepSeek／自定义服务的接口（全部是模拟响应）、千问三个地域是否都开通了预设模型、设置页千问和自定义布局的目视检查、真机。
 
 ### v2.11 — 2026-11-18 — OpenAI 模型改为列表选择，默认 gpt-6.2-sol
 - 提交：`af55a3a`。用户要求；不改数据模型，模型仍存原键 `openai.supportedModelID`。

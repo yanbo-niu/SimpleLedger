@@ -10,6 +10,8 @@ enum ParsingError: LocalizedError, Equatable {
     case unsupportedModel
     case keyUnavailable
     case authenticationFailed
+    case regionKeyRejected
+    case missingBaseURL
     case forbidden
     case modelUnavailable
     case rateLimited
@@ -37,6 +39,8 @@ enum ParsingError: LocalizedError, Equatable {
         case .unsupportedModel: "模型名格式无效，请在设置中检查。"
         case .keyUnavailable: "无法读取 API Key，请解锁设备后重试。"
         case .authenticationFailed: "API Key 无效或已失效，请更新后重试。"
+        case .regionKeyRejected: "API Key 无效，或与所选地域不匹配（百炼的 API Key 不能跨地域使用），请在设置中检查；原文未改动。"
+        case .missingBaseURL: "请先在设置中填写并保存自定义服务的 Base URL；原文未改动。"
         case .forbidden: "当前 API Key 没有访问权限，请检查服务商后台的项目权限。"
         case .modelUnavailable: "模型名不存在或没有访问权限，请在设置中检查模型名。"
         case .rateLimited: "请求过于频繁或额度不足，请检查服务商账户后稍后重试。"
@@ -66,11 +70,14 @@ final class AITransactionParser {
 
     private let keyStore: (any APIKeyStore)?
     private let transport: Transport
+    private let defaults: UserDefaults
 
     /// Without an injected store, each provider reads its own Keychain item.
-    init(keyStore: (any APIKeyStore)? = nil, transport: Transport? = nil) {
+    /// `defaults` supplies the saved Qwen region and custom base URL.
+    init(keyStore: (any APIKeyStore)? = nil, transport: Transport? = nil, defaults: UserDefaults = .standard) {
         self.keyStore = keyStore
         self.transport = transport ?? Self.defaultTransport
+        self.defaults = defaults
     }
 
     func parse(source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
@@ -79,8 +86,11 @@ final class AITransactionParser {
         do {
             try Task.checkCancellation()
             try ParsingContract.validateInput(source: source, accounts: accounts)
-            guard AIProvider.isValidModelID(modelID) else {
+            guard provider.isValidModel(modelID) else {
                 throw ParsingError.unsupportedModel
+            }
+            guard let endpoint = provider.parsingEndpoint(in: defaults) else {
+                throw ParsingError.missingBaseURL
             }
             // Validate input and build the non-secret body before reading Keychain.
             let body = try ParsingContract.requestBody(provider: provider, source: source, accounts: accounts,
@@ -100,12 +110,11 @@ final class AITransactionParser {
             guard KeychainAPIKeyStore.isValidKey(key) else {
                 throw ParsingError.invalidCredentials
             }
-            let endpoint = provider.parsingEndpoint
-            // Claude/DeepSeek think before answering, so allow longer requests.
+            // Providers other than OpenAI may think before answering, so allow longer requests.
             var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData,
                                      timeoutInterval: provider == .openAI ? 60 : 180)
             request.httpMethod = "POST"
-            if provider == .claude {
+            if provider.profile.style == .anthropicMessages {
                 request.setValue(key, forHTTPHeaderField: "x-api-key")
                 request.setValue(AIProvider.anthropicVersion, forHTTPHeaderField: "anthropic-version")
             } else {
@@ -115,27 +124,50 @@ final class AITransactionParser {
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             request.httpBody = body
 
-            try Task.checkCancellation()
-            let (data, response) = try await transport(request)
-            try Task.checkCancellation()
-            return try Self.interpret(data: data, response: response, provider: provider,
-                                      source: source, accounts: accounts)
+            // 2.12: without strict schema the JSON may be valid but have wrong
+            // fields or types. Such a result is sent once more; a second
+            // failure goes to the normal failure flow (raw text kept).
+            var retried = false
+            while true {
+                try Task.checkCancellation()
+                let (data, response) = try await transport(request)
+                try Task.checkCancellation()
+                try Self.checkStatus(data: data, response: response, provider: provider, endpoint: endpoint)
+                do {
+                    return try Self.decodeContent(data, provider: provider, source: source, accounts: accounts)
+                } catch let error as ParsingError where !retried && Self.retriesInvalidContent(provider)
+                            && (error == .invalidResponse || error == .invalidCandidate) {
+                    retried = true
+                }
+            }
         } catch {
             throw Self.parsingError(from: error)
         }
     }
 
+    /// Providers whose JSON is checked only locally get one automatic resend.
+    static func retriesInvalidContent(_ provider: AIProvider) -> Bool {
+        !provider.profile.supportsStrictSchema
+    }
+
     /// Shared by the in-process path and by results the system delivers after
-    /// the app was relaunched in the background (2.7).
-    static func interpret(data: Data, response: URLResponse, provider: AIProvider,
+    /// the app was relaunched in the background (2.7). A relaunch delivery is
+    /// not resent automatically.
+    static func interpret(data: Data, response: URLResponse, provider: AIProvider, endpoint: URL?,
                           source: RawEntrySourceSnapshot, accounts: [ParsingAccount]) throws -> ParsedCandidateGroup {
-        guard let http = response as? HTTPURLResponse, http.url == provider.parsingEndpoint else {
+        try checkStatus(data: data, response: response, provider: provider, endpoint: endpoint)
+        return try decodeContent(data, provider: provider, source: source, accounts: accounts)
+    }
+
+    static func checkStatus(data: Data, response: URLResponse, provider: AIProvider, endpoint: URL?) throws {
+        guard let http = response as? HTTPURLResponse, let endpoint, http.url == endpoint else {
             throw ParsingError.invalidResponse
         }
         switch http.statusCode {
         case 200: break
         case 301...399: throw ParsingError.redirectRejected
         case 400, 422: throw Self.classifyRejected(data)
+        case 401 where provider == .qwen: throw ParsingError.regionKeyRejected
         case 401: throw ParsingError.authenticationFailed
         case 402: throw ParsingError.insufficientBalance
         case 403: throw ParsingError.forbidden
@@ -147,11 +179,15 @@ final class AITransactionParser {
         guard data.count <= ParsingContract.maximumResponseBytes else {
             throw ParsingError.responseTooLarge
         }
+    }
+
+    static func decodeContent(_ data: Data, provider: AIProvider, source: RawEntrySourceSnapshot,
+                              accounts: [ParsingAccount]) throws -> ParsedCandidateGroup {
         let content: Data
-        switch provider {
-        case .openAI: content = try Self.structuredContent(from: data)
-        case .deepSeek: content = try LenientCandidateJSON.normalize(Self.chatCompletionText(from: data))
-        case .claude: content = try LenientCandidateJSON.normalize(Self.claudeMessageText(from: data))
+        switch provider.profile.style {
+        case .openAIResponses: content = try Self.structuredContent(from: data)
+        case .chatCompletions: content = try LenientCandidateJSON.normalize(Self.chatCompletionText(from: data))
+        case .anthropicMessages: content = try LenientCandidateJSON.normalize(Self.claudeMessageText(from: data))
         }
         return try ParsingCandidateValidator.decode(content, source: source, accounts: accounts)
     }
@@ -178,11 +214,13 @@ final class AITransactionParser {
     static func classifyRejected(_ data: Data) -> ParsingError {
         let text = String(decoding: data.prefix(16_384), as: UTF8.self).lowercased()
         if text.contains("credit balance") || text.contains("insufficient balance")
-            || text.contains("insufficient_quota") {
+            || text.contains("insufficient_quota") || text.contains("arrearage")
+            || text.contains("good standing") {
             return .insufficientBalance
         }
         if text.contains("unsupported_parameter") || text.contains("unsupported_value")
-            || text.contains("unsupported parameter") || text.contains("unsupported value") {
+            || text.contains("unsupported parameter") || text.contains("unsupported value")
+            || text.contains("enable_thinking") {
             return .unsupportedParameter
         }
         if text.contains("model not exist") || text.contains("model_not_found")
@@ -192,7 +230,7 @@ final class AITransactionParser {
         return .invalidResponse
     }
 
-    /// DeepSeek Chat Completions: `choices[0].message.content`. In JSON mode an
+    /// Chat Completions (DeepSeek, Qwen, custom): `choices[0].message.content`. In JSON mode an
     /// invalid result comes back as blank content.
     static func chatCompletionText(from data: Data) throws -> String {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

@@ -64,12 +64,21 @@ struct SettingsView: View {
     }
 }
 
-/// Provider, API key and model editing. Each provider keeps its own key.
+/// Provider, region / base URL, model and API key editing. Each provider keeps
+/// its own model and key.
 struct AIKeySettingsView: View {
+    static func providerNote(_ provider: AIProvider) -> String {
+        switch provider {
+        case .qwen: "\n通义千问：在阿里云百炼控制台所选地域创建 API Key 即可，无需业务空间 ID；API Key 只能在创建它的地域使用，切换地域后请填写该地域的 API Key。思考模式默认关闭。"
+        case .custom: "\n自定义：填写服务商提供的 OpenAI 兼容地址（通常以 /v1 结尾）、模型名和 API Key，例如 Kimi、智谱 GLM、豆包。"
+        default: ""
+        }
+    }
+
     @Bindable var settings: AISettings
     @Environment(\.scenePhase) private var scenePhase
     @State private var confirmsRemoval = false
-    private enum Field: Hashable { case key, model }
+    private enum Field: Hashable { case key, model, baseURL }
     @FocusState private var focus: Field?
 
     var body: some View {
@@ -82,9 +91,42 @@ struct AIKeySettingsView: View {
                 }
                 .accessibilityIdentifier("aiProviderPicker")
                 .disabled(settings.isTesting)
-                if settings.modelChoices.isEmpty {
+                if !settings.regions.isEmpty {
+                    Picker("地域", selection: $settings.regionInput) {
+                        ForEach(settings.regions) { region in
+                            Text(verbatim: region.name).tag(region.id)
+                        }
+                    }
+                    .accessibilityIdentifier("aiRegionPicker")
+                    .disabled(settings.isTesting)
+                }
+                if settings.selectedProvider == .custom {
+                    LabeledContent("Base URL") {
+                        TextField("https://api.example.com/v1", text: $settings.baseURLInput)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .focused($focus, equals: .baseURL)
+                            .accessibilityIdentifier("aiBaseURLInput")
+                            .disabled(settings.isTesting)
+                    }
+                }
+                if !settings.modelChoices.isEmpty {
+                    Picker("模型", selection: $settings.modelPickerSelection) {
+                        ForEach(settings.modelChoices, id: \.self) { model in
+                            Text(verbatim: model == settings.selectedProvider.defaultModel ? "\(model)（默认）" : model)
+                                .tag(model)
+                        }
+                        Text("自定义模型名").tag(AISettings.customModelTag)
+                    }
+                    .accessibilityIdentifier("openAIModelPicker")
+                    .disabled(settings.isTesting)
+                }
+                if settings.modelChoices.isEmpty || settings.usesCustomModel {
                     LabeledContent("模型名") {
-                        TextField(settings.selectedProvider.defaultModel, text: $settings.modelInput)
+                        TextField(settings.selectedProvider.defaultModel.isEmpty ? "例如 kimi-k2.6" : settings.selectedProvider.defaultModel,
+                                  text: $settings.modelInput)
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -93,17 +135,9 @@ struct AIKeySettingsView: View {
                             .accessibilityIdentifier("openAIModelInput")
                             .disabled(settings.isTesting)
                     }
-                } else {
-                    Picker("模型", selection: $settings.modelInput) {
-                        ForEach(settings.modelChoices, id: \.self) { model in
-                            Text(verbatim: model == settings.selectedProvider.defaultModel ? "\(model)（默认）" : model)
-                                .tag(model)
-                        }
-                    }
-                    .accessibilityIdentifier("openAIModelPicker")
-                    .disabled(settings.isTesting)
                 }
-                if settings.modelChoices.isEmpty, settings.modelInput != settings.selectedProvider.defaultModel {
+                if !settings.selectedProvider.defaultModel.isEmpty,
+                   settings.modelInput != settings.selectedProvider.defaultModel {
                     Button("恢复默认模型（\(settings.selectedProvider.defaultModel)）") {
                         settings.resetModelToDefault()
                     }
@@ -130,8 +164,8 @@ struct AIKeySettingsView: View {
             } header: {
                 Text("AI 服务")
             } footer: {
-                Text("记账文本会发送给所选服务商。各服务商的 API Key 分别保存在本机钥匙串中，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。"
-                     + (settings.modelChoices.isEmpty ? "模型名可按服务商官网修改。" : "模型从列表中选择，选好后轻点“保存设置”。"))
+                Text("记账文本会发送给所选服务商。各服务商的模型和 API Key 分别保存，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。模型可从列表选择，或选“自定义模型名”按服务商官网填写，改好后轻点“保存设置”。"
+                     + Self.providerNote(settings.selectedProvider))
             }
 
             Section {
@@ -154,8 +188,8 @@ struct AIKeySettingsView: View {
                         .accessibilityIdentifier("openAISettingsMessage")
                 }
             } footer: {
-                Text(settings.selectedProvider == .deepSeek
-                     ? "仅在轻点“测试连接”时连接 DeepSeek，发送一个极短的“ping”检查密钥、模型名和余额（会产生极少量费用），不发送原文、交易或余额。保存记录始终只写入本机。"
+                Text(settings.selectedProvider.profile.style == .chatCompletions
+                     ? "仅在轻点“测试连接”时连接 \(settings.selectedProvider.displayName)，发送一个极短的“ping”检查密钥、模型名和余额（会产生极少量费用），不发送原文、交易或余额。保存记录始终只写入本机。"
                      : "仅在轻点“测试连接”时连接 \(settings.selectedProvider.displayName)，检查密钥与所选模型的访问权限，不发送原文、交易或余额。保存记录始终只写入本机。")
             }
 

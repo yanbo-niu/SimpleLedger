@@ -1,9 +1,10 @@
 import Foundation
 import Observation
 
-/// Settings for the chosen AI provider: provider, editable model name and a
-/// per-provider Keychain key. Pre-2.2 installs (no provider saved) resolve to
-/// OpenAI with their original Keychain item and model preference.
+/// Settings for the chosen AI provider: provider, model (preset or typed),
+/// region / base URL where needed, and a per-provider Keychain key. Each
+/// provider keeps its own model and key. Pre-2.2 installs (no provider saved)
+/// resolve to OpenAI with their original Keychain item and model preference.
 @MainActor
 @Observable
 final class AISettings {
@@ -15,11 +16,23 @@ final class AISettings {
             guard selectedProvider != oldValue else { return }
             message = nil
             keyInput = ""
-            modelInput = selectedProvider.savedModel(in: defaults) ?? selectedProvider.defaultModel
+            loadDrafts()
             refreshKeyStatus()
         }
     }
     var modelInput: String {
+        didSet { message = nil }
+    }
+    /// 2.12: true while the model is typed instead of picked from the presets.
+    var usesCustomModel = false {
+        didSet { message = nil }
+    }
+    /// 2.12: region ID for region-bound providers (Qwen).
+    var regionInput = "" {
+        didSet { message = nil }
+    }
+    /// 2.12: base URL typed for the custom provider.
+    var baseURLInput = "" {
         didSet { message = nil }
     }
     private(set) var hasSavedKey = false
@@ -47,9 +60,20 @@ final class AISettings {
         modelInput = model ?? provider.defaultModel
         // A provider counts as configured once its model has been saved.
         savedProvider = model == nil ? nil : provider
+        loadDrafts()
         // Never load a stored key into a text field. Reading the page performs
         // no network request.
         refreshKeyStatus()
+    }
+
+    /// Model, region and base URL of the selected provider as saved (or defaults).
+    private func loadDrafts() {
+        let provider = selectedProvider
+        modelInput = provider.savedModel(in: defaults) ?? provider.defaultModel
+        usesCustomModel = !provider.profile.presetModels.contains(modelInput)
+        regionInput = provider.savedRegion(in: defaults)?.id ?? ""
+        baseURLInput = defaults.string(forKey: AIProvider.customBaseURLPreferenceKey) ?? ""
+        message = nil
     }
 
     /// One store for every provider (used by tests).
@@ -67,7 +91,16 @@ final class AISettings {
     var hasUnsavedChanges: Bool {
         !keyInput.isEmpty || selectedProvider != savedProvider
             || trimmedModel != selectedProvider.savedModel(in: defaults)
+            || (!selectedProvider.profile.regions.isEmpty
+                && defaults.string(forKey: selectedProvider.regionPreferenceKey) != regionInput)
+            || (selectedProvider == .custom
+                && trimmedBaseURL != (defaults.string(forKey: AIProvider.customBaseURLPreferenceKey) ?? ""))
     }
+
+    private var trimmedBaseURL: String { baseURLInput.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Regions of the selected provider; empty when it is not region-bound.
+    var regions: [AIRegion] { selectedProvider.profile.regions }
 
     func refreshKeyStatus() {
         do {
@@ -78,24 +111,53 @@ final class AISettings {
         }
     }
 
-    /// 2.11: OpenAI models for the settings list; empty for providers whose
-    /// model is typed in. A current model outside the list stays selectable.
-    var modelChoices: [String] {
-        guard selectedProvider == .openAI else { return [] }
-        let choices = AIProvider.openAIModelChoices
-        return choices.contains(trimmedModel) || trimmedModel.isEmpty ? choices : choices + [trimmedModel]
+    /// 2.12: preset models of the selected provider (default first). Empty for
+    /// the custom provider, whose model is always typed.
+    var modelChoices: [String] { selectedProvider.profile.presetModels }
+
+    /// Tag of the "自定义模型名" row in the model list.
+    static let customModelTag = "__custom_model__"
+
+    /// Selection for the model list: a preset, or `customModelTag` while typing.
+    var modelPickerSelection: String {
+        get { usesCustomModel ? Self.customModelTag : modelInput }
+        set {
+            if newValue == Self.customModelTag {
+                usesCustomModel = true
+            } else {
+                usesCustomModel = false
+                modelInput = newValue
+            }
+        }
     }
 
     func resetModelToDefault() {
         modelInput = selectedProvider.defaultModel
+        usesCustomModel = !modelChoices.contains(modelInput)
     }
 
     func save() {
         guard !isTesting else { return }
         let key = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
         let model = trimmedModel
-        guard AIProvider.isValidModelID(model) else {
-            show("模型名格式无效，只能包含英文字母、数字和 . _ : -，且不能是 API Key。", isError: true)
+        let provider = selectedProvider
+        guard provider.isValidModel(model) else {
+            show(model.isEmpty ? "请填写模型名。"
+                 : (provider.profile.style == .chatCompletions
+                    ? "模型名格式无效，只能包含英文字母、数字和 . _ : - /，且不能是 API Key。"
+                    : "模型名格式无效，只能包含英文字母、数字和 . _ : -，且不能是 API Key。"), isError: true)
+            return
+        }
+        var customBaseURL: String?
+        if provider == .custom {
+            guard let url = AIProvider.normalizedBaseURL(baseURLInput) else {
+                show("Base URL 无效，请填写以 https:// 开头的完整地址，例如 https://api.example.com/v1。", isError: true)
+                return
+            }
+            customBaseURL = url.absoluteString
+        }
+        if !provider.profile.regions.isEmpty, !provider.profile.regions.contains(where: { $0.id == regionInput }) {
+            show("请选择地域。", isError: true)
             return
         }
         do {
@@ -113,11 +175,20 @@ final class AISettings {
                     return
                 }
             }
-            // Only the provider ID and validated model name enter ordinary preferences.
-            defaults.set(model, forKey: selectedProvider.modelPreferenceKey)
-            defaults.set(selectedProvider.rawValue, forKey: AIProvider.providerPreferenceKey)
-            savedProvider = selectedProvider
+            // Only the provider ID, validated model name, region and base URL
+            // enter ordinary preferences; the key stays in the Keychain.
+            defaults.set(model, forKey: provider.modelPreferenceKey)
+            if !provider.profile.regions.isEmpty {
+                defaults.set(regionInput, forKey: provider.regionPreferenceKey)
+            }
+            if let customBaseURL {
+                defaults.set(customBaseURL, forKey: AIProvider.customBaseURLPreferenceKey)
+                baseURLInput = customBaseURL
+            }
+            defaults.set(provider.rawValue, forKey: AIProvider.providerPreferenceKey)
+            savedProvider = provider
             modelInput = model
+            usesCustomModel = !modelChoices.contains(model)
             keyInput = ""
             show("设置已保存到本机，尚未测试连接。", isError: false)
         } catch {
@@ -222,6 +293,6 @@ final class AISettings {
         }
         #endif
         return AISettings(keyStores: { $0.keyStore() }, defaults: .standard,
-                              tester: AIConnectionTester())
+                          tester: AIConnectionTester(defaults: .standard))
     }
 }

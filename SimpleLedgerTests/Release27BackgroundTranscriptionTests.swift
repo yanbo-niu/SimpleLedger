@@ -62,7 +62,7 @@ struct Release27BackgroundTranscriptionTests {
             "output": [["type": "message", "role": "assistant", "status": "completed",
                         "content": [["type": "output_text", "text": text]]]]]
         return (try JSONSerialization.data(withJSONObject: body),
-                HTTPURLResponse(url: AIProvider.openAI.parsingEndpoint, statusCode: 200,
+                HTTPURLResponse(url: AIProvider.openAI.parsingEndpoint()!, statusCode: 200,
                                 httpVersion: "HTTP/1.1", headerFields: nil)!)
     }
 
@@ -177,7 +177,7 @@ struct Release27BackgroundTranscriptionTests {
         let store = try container()
         let source = try insert(in: store)
         let token = try markProcessing(source.id, in: store)
-        let unauthorized = HTTPURLResponse(url: AIProvider.openAI.parsingEndpoint, statusCode: 401,
+        let unauthorized = HTTPURLResponse(url: AIProvider.openAI.parsingEndpoint()!, statusCode: 401,
                                            httpVersion: nil, headerFields: nil)!
         RawEntryTranscriber.completeDelivered(tag(source, token: token), result: .success((Data(), unauthorized)), in: store)
         #expect(try raw(source.id, in: store).errorMessage == ParsingError.authenticationFailed.errorDescription)
