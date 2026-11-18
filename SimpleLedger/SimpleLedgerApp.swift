@@ -124,10 +124,13 @@ struct SimpleLedgerApp: App {
                     Task { await notifications.refresh() }
                 } else if phase == .background {
                     // Rebuild pending texts with the latest records before suspension.
-                    let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
+                    // End the grace time exactly once, also when iOS reclaims it
+                    // early; an unended task gets the app terminated (2.10).
+                    let grace = BackgroundGrace()
+                    grace.begin()
                     Task {
                         await notifications.refresh()
-                        UIApplication.shared.endBackgroundTask(task)
+                        grace.end()
                     }
                 }
             }
@@ -138,6 +141,24 @@ struct SimpleLedgerApp: App {
                 Task { await notifications.refresh() }
             }
             .modelContainer(container)
+    }
+}
+
+/// A one-shot UIKit background-task grace period.
+@MainActor
+private final class BackgroundGrace {
+    private var task: UIBackgroundTaskIdentifier = .invalid
+
+    func begin() {
+        task = UIApplication.shared.beginBackgroundTask { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
     }
 }
 

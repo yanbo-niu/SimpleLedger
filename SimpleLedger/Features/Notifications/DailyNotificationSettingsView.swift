@@ -70,7 +70,7 @@ struct DailyNotificationSettingsView: View {
                 NavigationLink("查看昨天的记录与支出") { DailySpendingReportView() }
                     .accessibilityIdentifier("dailyReportLink")
             } footer: {
-                Text("通知会写出新加坡前一自然日的收支笔数和净额；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI 或自动批准。")
+                Text("通知会写出新加坡前一自然日的支出笔数和合计；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI 或自动批准。")
             }
         }
         .navigationTitle("每日提醒")

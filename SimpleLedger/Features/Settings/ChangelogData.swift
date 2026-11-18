@@ -12,6 +12,10 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "2.10", date: "2026-11-18", notes: [
+            "内部代码整理与稳定性优化。",
+            "金额统一显示为“SGD 12.30”的格式；确认入账后的“撤销”统一保留 10 秒；首页和每日通知中的“昨天”统一只显示支出。"
+        ]),
         ChangelogEntry(version: "2.9", date: "2026-11-18", notes: [
             "优化 AI 解析：输入的金额一律按实际支付或实际收到处理，不再推算原价、优惠或返现；“现金减 5.8”“银行卡减 12”等写法直接识别为从该账户支出。",
             "减少不必要的补充确认：金额、收支方向和账户清楚时直接生成完整结果，分类等次要信息由 AI 给出最合适的一项，之后仍可修改；只有提到返现、退款、退押金时才归入相应收入分类。"
