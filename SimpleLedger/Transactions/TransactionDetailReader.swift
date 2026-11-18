@@ -1,0 +1,66 @@
+import Foundation
+import SwiftData
+
+/// Read-only snapshot of one formal transaction for the detail page.
+struct TransactionDetailSnapshot {
+    let id: UUID
+    let date: Date
+    let type: TransactionType
+    let category: TransactionCategory?
+    let title: String
+    let merchant: String?
+    let notes: String?
+    let financials: TransactionFinancials?
+    let paymentText: String
+    let statusText: String?
+    let sourceText: String?
+    let originText: String
+    let canEdit: Bool
+}
+
+enum TransactionDetailReader {
+    /// Fresh, read-only fetch; never mutates or repairs storage.
+    static func load(id: UUID, in container: ModelContainer) throws -> TransactionDetailSnapshot? {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        var descriptor = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        descriptor.includePendingChanges = false
+        guard let transaction = try context.fetch(descriptor).first else { return nil }
+        let approved = FinancialLedgerReader.isApproved(transaction)
+        let financials = approved ? try? transaction.readFinancials() : nil
+
+        var groups = FetchDescriptor<PendingCandidateGroup>()
+        groups.includePendingChanges = false
+        let approval = try context.fetch(groups).first {
+            $0.hasValidCompletionReceipt && ($0.postedTransactionIDs ?? []).contains(id)
+        }
+        let origin: String
+        if let approvedAt = approval?.approvedAt {
+            origin = "AI 转录 · \(Self.format(approvedAt, "M月d日 HH:mm")) 确认入账"
+        } else {
+            origin = "手动记账 · \(Self.format(transaction.createdAt, "M月d日 HH:mm")) 记录"
+        }
+        let source = transaction.rawEntrySource?.originalText
+            ?? (approval == nil ? nil : transaction.originalInput)
+        return TransactionDetailSnapshot(
+            id: transaction.id, date: transaction.transactionDate, type: transaction.type,
+            category: transaction.category, title: transaction.transactionDescription,
+            merchant: transaction.merchantOrLocation, notes: transaction.notes,
+            financials: financials,
+            paymentText: LedgerPresentation.paymentText(for: transaction) ?? "未指定",
+            statusText: LedgerPresentation.financialStatusText(for: transaction),
+            sourceText: source.flatMap { $0.isEmpty ? nil : $0 },
+            originText: origin,
+            canEdit: ManualTransactionDraft.canEditFinancials(transaction))
+    }
+
+    static func format(_ date: Date, _ pattern: String) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = LedgerTransaction.transactionCalendar
+        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
+        formatter.locale = Locale(identifier: "zh_Hans_SG")
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
+    }
+}

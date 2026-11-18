@@ -14,8 +14,7 @@ enum Stage28NotificationTestSupport {
         testID != nil && ProcessInfo.processInfo.arguments.contains("-stage28-open-report")
     }
     static func scheduler() -> DailyNotificationScheduler? {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard testID != nil || Stage15TestIsolation.isUnitTestHost || arguments.contains(where: { $0.hasPrefix("-stage") }) else {
+        guard testID != nil || Stage15TestIsolation.isTestLaunch else {
             return nil
         }
         let url = URL.applicationSupportDirectory.appendingPathComponent("Stage28NotificationTests")

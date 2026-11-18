@@ -28,7 +28,7 @@ struct FinancialAccount: Equatable {
 }
 
 /// Only the persistence boundary may attest that a formal record is approved.
-/// RawEntry and future candidates are deliberately not engine input types.
+/// RawEntry and pending candidates are deliberately not engine input types.
 struct FinancialRecord: Equatable {
     let id: UUID
     let financials: TransactionFinancials?

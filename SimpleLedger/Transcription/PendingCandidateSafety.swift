@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reuses Stage 21's exact schema and financial safety validation before storing
+/// Reuses the parser's exact schema and financial safety validation before storing
 /// a group. The typed parser boundary is still checked, including injected APIs.
 enum PendingCandidateSafety {
     static func validate(_ group: ParsedCandidateGroup, source: RawEntrySourceSnapshot,

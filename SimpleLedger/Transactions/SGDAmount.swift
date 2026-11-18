@@ -66,10 +66,37 @@ enum SGDAmount {
         return cents
     }
 
+    /// formatted(_:) without a leading minus sign, for text that states the
+    /// direction in words or its own sign. Safe for Int64.min.
+    static func unsignedFormatted(_ cents: Int64) -> String {
+        let text = formatted(cents)
+        return cents < 0 ? String(text.dropFirst()) : text
+    }
+
     static func formatted(_ cents: Int64) -> String {
         // magnitude is also safe for Int64.min.
         let magnitude = cents.magnitude
         let fraction = magnitude % 100
         return "\(cents < 0 ? "-" : "")\(magnitude / 100).\(fraction < 10 ? "0" : "")\(fraction)"
+    }
+}
+
+extension SGDAmount {
+    /// Thousands-grouped display text ("1,226.00"), derived from the exact
+    /// integer formatting; never used for parsing or arithmetic.
+    static func grouped(_ cents: Int64) -> String {
+        let plain = formatted(cents)
+        let negative = plain.hasPrefix("-")
+        let body = negative ? String(plain.dropFirst()) : plain
+        let parts = body.split(separator: ".", maxSplits: 1)
+        var integer = String(parts[0])
+        var groups: [String] = []
+        while integer.count > 3 {
+            groups.insert(String(integer.suffix(3)), at: 0)
+            integer.removeLast(3)
+        }
+        groups.insert(integer, at: 0)
+        let decimals = parts.count > 1 ? "." + parts[1] : ""
+        return (negative ? "-" : "") + groups.joined(separator: ",") + decimals
     }
 }

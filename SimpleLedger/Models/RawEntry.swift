@@ -2,8 +2,8 @@ import Foundation
 import SwiftData
 
 /// Stable legacy storage values. In particular, succeeded is transcription
-/// history, NOT a candidate approval receipt. Later workflows must store their
-/// own durable approval evidence rather than infer it from this enum or links.
+/// history, NOT a candidate approval receipt. Approval evidence lives only in
+/// PendingCandidateGroup's receipt, never inferred from this enum or links.
 enum RawEntryStatus: String, Codable, CaseIterable {
     case notTranscribed
     case processing
@@ -19,7 +19,7 @@ final class RawEntry {
     private(set) var originalText: String
 
     /// Full creation instant, never normalized to a day or changed by processing.
-    /// Future relative-date parsing must interpret it in Asia/Singapore.
+    /// AI relative dates ("今天"/"昨天") are interpreted from it in Asia/Singapore.
     private(set) var createdAt: Date
 
     var status: RawEntryStatus
@@ -28,7 +28,7 @@ final class RawEntry {
     /// not make the original eligible for publishing the same transaction again.
     var linkedTransactionIDs: [UUID]
     var errorMessage: String?
-    /// Future write workflows must update this together with processing metadata.
+    /// Every write workflow updates this together with processing metadata.
     var updatedAt: Date
 
     /// Optional additive claim token. A stale processing claim is recovered

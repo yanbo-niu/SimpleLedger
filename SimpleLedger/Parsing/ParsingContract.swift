@@ -40,7 +40,7 @@ enum ParsingValidationStatus {
 }
 
 /// Transient suggestions, deliberately incompatible with FinancialRecord.
-/// IDs are local to this returned result; persistence/retry identity is Stage 22.
+/// IDs become the stored candidate IDs when RawEntryTranscriber saves the group.
 struct ParsedAccountMovement: Equatable {
     let accountID: UUID?
     let deltaCents: Int64?
@@ -86,14 +86,11 @@ enum ParsingContract {
     static let maximumInputBytes = 24_000
     static let maximumAccounts = 100
     static let maximumCandidates = 80
-    static let maximumResponseBytes = 524_288
+    nonisolated static let maximumResponseBytes = 524_288
     static let maximumSummaryLength = 600
 
-    static var calendar: Calendar {
-        var value = Calendar(identifier: .gregorian)
-        value.timeZone = TimeZone(identifier: "Asia/Singapore")!
-        return value
-    }
+    /// The app's single Asia/Singapore calendar.
+    static var calendar: Calendar { LedgerTransaction.transactionCalendar }
 
     static func validateInput(source: RawEntrySourceSnapshot, accounts: [ParsingAccount]) throws {
         guard !source.originalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,

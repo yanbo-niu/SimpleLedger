@@ -55,7 +55,7 @@ enum ParsingError: LocalizedError, Equatable {
     }
 }
 
-/// Stage 21 returns transient suggestions only. It owns no ModelContext, writes
+/// Returns transient suggestions only. It owns no ModelContext, writes
 /// no RawEntry status, and has no route into the approved ledger or balance engine.
 /// Its caller must explicitly invoke parse; constructing this service does no I/O.
 @MainActor

@@ -6,6 +6,7 @@ import Testing
 /// outflow, refund/cashback only when stated, and clear entries need no
 /// follow-up. AI responses are fixed mock JSON: these prove the prompt rules
 /// and the local post-processing, not the live model's real accuracy.
+@MainActor
 struct Release29ParsingTests {
     private let cash = ParsingAccount(id: UUID(), name: "现金", type: .cash)
     private let bank = ParsingAccount(id: UUID(), name: "DBS", type: .bank)

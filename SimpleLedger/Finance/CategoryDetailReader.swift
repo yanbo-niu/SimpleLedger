@@ -1,0 +1,44 @@
+import Foundation
+import SwiftData
+
+/// Which category row was tapped and the ledger range it was tapped in.
+struct CategoryRoute: Hashable {
+    let income: Bool
+    let category: TransactionCategory?
+    let range: LedgerRange
+    let startDate: Date
+    let endDate: Date
+
+    var name: String { category?.displayName ?? "未分类" }
+}
+
+/// Approved formal transactions of one personal category within a range.
+/// Membership uses `FinancialSummaryEngine.categoryKey`, the same rule as the
+/// ledger's category totals, so the header always equals the tapped row.
+enum CategoryDetailReader {
+    struct Result {
+        let records: [LedgerTransaction]
+        let totalCents: Int64
+    }
+
+    static func load(route: CategoryRoute, interval: DateInterval, in context: ModelContext) throws -> Result {
+        let records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor).filter { record in
+            guard FinancialSummaryCalendar.contains(record.transactionDate, in: interval),
+                  FinancialLedgerReader.isApproved(record),
+                  let values = try? record.readFinancials(),
+                  let key = FinancialSummaryEngine.categoryKey(actualAmountCents: values.actualAmountCents,
+                                                               category: record.category) else { return false }
+            return key.income == route.income && key.category == route.category
+        }
+        return Result(records: records, totalCents: try magnitude(records))
+    }
+
+    static func magnitude(_ records: [LedgerTransaction]) throws -> Int64 {
+        try FinancialEngine.checkedSum(records.map { record in
+            let actual = try record.readFinancials().actualAmountCents
+            let (value, overflow) = Int64.zero.subtractingReportingOverflow(actual)
+            guard !overflow else { throw FinancialError.overflow }
+            return actual < 0 ? value : actual
+        })
+    }
+}

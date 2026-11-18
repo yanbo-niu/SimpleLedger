@@ -217,11 +217,3 @@ final class OpenAISettings {
                               tester: OpenAIConnectionTester())
     }
 }
-
-#if DEBUG
-private struct Stage20OfflineConnectionTester: OpenAIConnectionTesting {
-    func testConnection(apiKey: String, modelID: String, provider: AIProvider) async throws {
-        throw OpenAIConnectionError.networkUnavailable
-    }
-}
-#endif

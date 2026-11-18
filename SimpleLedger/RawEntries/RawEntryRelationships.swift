@@ -1,9 +1,9 @@
 import Foundation
 import SwiftData
 
-/// A value boundary that survives deletion of the original. Future persisted
-/// candidates must own this snapshot (or explicitly block source deletion),
-/// and keep their IDs/approval receipts separate from formal transaction IDs.
+/// A value boundary that survives deletion of the original. Candidate groups
+/// and posted transactions each keep their own copy, so deleting the original
+/// never loses provenance; their IDs/receipts stay separate from transaction IDs.
 struct RawEntrySourceSnapshot: Equatable {
     let id: UUID
     let originalText: String
@@ -43,6 +43,8 @@ final class RawEntryRelationships {
         self.persist = persist
     }
 
+    /// Stage 12 linking API. The app itself links sources during candidate
+    /// approval (CandidateReviewStore); this method is kept for its tests.
     @discardableResult
     func link(rawEntryID: UUID, transactionIDs: [UUID], in container: ModelContainer) throws -> Bool {
         guard !isLinking else { return false }

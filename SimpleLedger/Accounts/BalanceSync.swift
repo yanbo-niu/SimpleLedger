@@ -72,8 +72,7 @@ struct BalanceSyncStore {
     static var defaultStore: UserDefaults {
         #if DEBUG
         // Tests and UI-test launches never touch the user's real sync time.
-        let process = ProcessInfo.processInfo
-        if Stage15TestIsolation.isUnitTestHost || process.arguments.contains(where: { $0.hasPrefix("-stage") }),
+        if Stage15TestIsolation.isTestLaunch,
            let defaults = UserDefaults(suiteName: "BalanceSync.Tests.\(testProcessID)") {
             return defaults
         }
@@ -101,9 +100,7 @@ struct BalanceSyncSummary: Equatable {
 
     /// "比上次同步少了 S$45.20" / "多了 S$68.00" / "与上次同步持平".
     var changeText: String {
-        var magnitude = SGDAmount.formatted(changeCents)
-        if magnitude.hasPrefix("-") { magnitude.removeFirst() }
-        let amount = "S$\(magnitude)"
+        let amount = "S$\(SGDAmount.unsignedFormatted(changeCents))"
         switch direction {
         case .decreased: return "较上次同步减少 \(amount)"
         case .increased: return "较上次同步增加 \(amount)"

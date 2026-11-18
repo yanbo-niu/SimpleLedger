@@ -110,8 +110,8 @@ enum RawEntryHistoryPresentation {
     private static let timestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = TimeZone(identifier: "Asia/Singapore")!
+        formatter.calendar = LedgerTransaction.transactionCalendar
+        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
         return formatter
     }()

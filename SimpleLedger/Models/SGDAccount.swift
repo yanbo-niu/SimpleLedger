@@ -23,12 +23,12 @@ enum SGDAccountType: String, Codable, CaseIterable {
 /// legacy transactions, create movements, or change any existing ledger row.
 @Model
 final class SGDAccount {
-    /// Future movements reference this ID, never a mutable name or alias.
+    /// Account movements reference this ID, never a mutable name or alias.
     @Attribute(.unique) private(set) var id: UUID
     var name: String
     var type: SGDAccountType
     /// No aliases is represented by an empty collection. Names and aliases are
-    /// not unique: matching ambiguous user text belongs to the later workflow.
+    /// not unique: the AI suggests an account; the user confirms it on approval.
     var aliases: [String]
 
     /// Exact signed SGD cents, including zero or an opening overdraft. This is

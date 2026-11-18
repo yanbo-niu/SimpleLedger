@@ -46,7 +46,7 @@ enum FinancialSummaryCalendar {
         return DateInterval(start: start, end: end)
     }
 
-    /// Shared by formal-transaction queries and future unfinished-source queries.
+    /// Shared by formal-transaction queries and the unfinished-work query.
     /// DateInterval.contains includes its end; accounting periods must not.
     static func contains(_ date: Date, in interval: DateInterval) -> Bool {
         date >= interval.start && date < interval.end
@@ -89,7 +89,7 @@ struct FinancialSummary: Equatable {
 }
 
 /// Pure calculations over approved formal-record snapshots. Neither RawEntry
-/// nor a future candidate is a summary input. No balance or summary is stored.
+/// nor a pending candidate is a summary input. No balance or summary is stored.
 enum FinancialSummaryEngine {
     static func calculate(records: [FinancialSummaryRecord], accountIDs: Set<UUID>,
                           interval: DateInterval) throws -> FinancialSummary {

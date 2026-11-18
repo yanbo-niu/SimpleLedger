@@ -12,6 +12,12 @@ struct UnfinishedWorkSummary: Equatable {
     let undatedSourceIDs: Set<UUID>
     let undatedCandidateIDs: Set<UUID>
 
+    /// How many records to mention: originals when any, otherwise candidates.
+    var displayCount: Int {
+        let sources = sourceIDs.union(undatedSourceIDs).count
+        return sources > 0 ? sources : candidateIDs.union(undatedCandidateIDs).count
+    }
+
     var hasUnfinishedWork: Bool {
         !sourceIDs.isEmpty || !candidateIDs.isEmpty
             || !undatedSourceIDs.isEmpty || !undatedCandidateIDs.isEmpty

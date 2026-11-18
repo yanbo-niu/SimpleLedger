@@ -11,7 +11,7 @@ import SwiftData
 
 @main
 struct SimpleLedgerApp: App {
-    @UIApplicationDelegateAdaptor(DailyNotificationAppDelegate.self) private var notificationDelegate
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var notifications = DailyNotificationRuntime.makeScheduler()
     @Environment(\.scenePhase) private var scenePhase
     @State private var resumePrompt = TranscriptionResumePrompt.shared

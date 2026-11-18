@@ -44,7 +44,7 @@ nonisolated final class BackgroundTranscriptionSession: NSObject, URLSessionData
     private var bodies: [Int: Data] = [:]
     private var tooLarge: Set<Int> = []
     private var undelivered: Set<UUID> = []
-    private var finishEvents: (() -> Void)?
+    private var finishEvents: (@MainActor @Sendable () -> Void)?
     private var orphanDelivery: Delivery?
 
     var identifier: String { (Bundle.main.bundleIdentifier ?? "SimpleLedger") + ".transcription" }
@@ -73,13 +73,13 @@ nonisolated final class BackgroundTranscriptionSession: NSObject, URLSessionData
     }
 
     /// The system calls this when it wakes the app only for this session.
-    func handleEvents(completion: @escaping () -> Void) {
+    func handleEvents(completion: @escaping @MainActor @Sendable () -> Void) {
         lock.withLock { finishEvents = completion }
         // Events may already have been delivered to the session created at launch.
         Task {
             guard let session = lock.withLock({ session }) else { return }
             let running = await session.allTasks.contains { $0.state == .running }
-            let finish: (() -> Void)? = lock.withLock {
+            let finish: (@MainActor @Sendable () -> Void)? = lock.withLock {
                 guard !running, undelivered.isEmpty else { return nil }
                 defer { finishEvents = nil }
                 return finishEvents
@@ -128,7 +128,7 @@ nonisolated final class BackgroundTranscriptionSession: NSObject, URLSessionData
 
     /// The caller finished handling the delivered result of this attempt.
     func acknowledgeDelivery(token: UUID) {
-        let finish: (() -> Void)? = lock.withLock {
+        let finish: (@MainActor @Sendable () -> Void)? = lock.withLock {
             guard undelivered.remove(token) != nil, undelivered.isEmpty else { return nil }
             defer { finishEvents = nil }
             return finishEvents
@@ -202,7 +202,7 @@ nonisolated final class BackgroundTranscriptionSession: NSObject, URLSessionData
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        let finish: (() -> Void)? = lock.withLock {
+        let finish: (@MainActor @Sendable () -> Void)? = lock.withLock {
             guard undelivered.isEmpty else { return nil }
             defer { finishEvents = nil }
             return finishEvents

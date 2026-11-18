@@ -89,7 +89,8 @@ enum TransactionCategory: String, Codable, CaseIterable {
     }
 }
 
-/// State only: processing and offline retry workflows belong to later stages.
+/// Legacy per-transaction marker: manual = notRequested, AI posting = succeeded.
+/// It is never approval evidence; see PendingCandidateGroup's receipt.
 enum AIProcessingStatus: String, Codable, CaseIterable {
     case notRequested
     case pending

@@ -24,7 +24,7 @@ final class PaymentHabitSettings {
         } else if process.arguments.contains("-stage20-settings-test"),
                   let value = process.environment["STAGE20_SETTINGS_ID"], let id = UUID(uuidString: value) {
             isolatedID = id.uuidString
-        } else if Stage15TestIsolation.isUnitTestHost || process.arguments.contains(where: { $0.hasPrefix("-stage") }) {
+        } else if Stage15TestIsolation.isTestLaunch {
             isolatedID = testProcessID
         } else {
             isolatedID = nil
