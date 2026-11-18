@@ -260,8 +260,11 @@ struct ParsingCandidateTests {
         ]
         let group = try decode(rows)
         #expect(group.candidates.map { $0.actualAmountCents } == [-580, nil, nil])
-        #expect(group.candidates.map { $0.category } == [nil, .meal, nil])
-        #expect(group.candidates.allSatisfy { $0.validationStatus == .needsReview })
+        // 2.9: an omitted category on a clear expense falls back to 其他 and
+        // needs no follow-up; unknown amounts still ask.
+        #expect(group.candidates.map { $0.category } == [.otherExpense, .meal, nil])
+        #expect(group.candidates[0].validationStatus == .awaitingConfirmation)
+        #expect(group.candidates.dropFirst().allSatisfy { $0.validationStatus == .needsReview })
         #expect(group.requiresUserApproval)
     }
 
@@ -404,10 +407,11 @@ struct ParsingCandidateTests {
 
     @Test func sourceEvidenceAndTextBoundsRejectUnsafeOrFabricatedContent() throws {
         let original = "今天午饭5.8"
-        // 2.2: a paraphrased excerpt keeps the candidate but asks the user to check.
+        // 2.2: a paraphrased excerpt keeps the candidate with the full original;
+        // 2.9: that alone no longer adds a review reminder.
         let paraphrased = try decode([candidate("与原文完全无关的交易")], text: original)
         #expect(paraphrased.candidates[0].sourceExcerpt == original)
-        #expect(paraphrased.candidates[0].ambiguities.contains("原文依据未能逐字对应，请对照原文核对。"))
+        #expect(!paraphrased.candidates[0].ambiguities.contains("原文依据未能逐字对应，请对照原文核对。"))
         for (key, value) in [("description", "   "), ("sourceExcerpt", ""),
                              ("description", String(repeating: "字", count: 1025)),
                              ("notes", String(repeating: "字", count: 2049))] {

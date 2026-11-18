@@ -81,10 +81,10 @@ enum TransactionCategory: String, Codable, CaseIterable {
         case .familyTransfer: "家人给的生活费或转账"
         case .partTimeIncome: "兼职、补课、工资"
         case .scholarshipOrGrant: "奖学金、助学金、补助"
-        case .otherIncome: "其他收入，如红包、奖励、非银行卡的平台返现"
-        case .depositRefund: "各种押金退回，包括但不限于 BCRS 饮料瓶罐押金、租房押金、设备或物品押金、共享单车押金"
-        case .cardCashback: "银行卡或信用卡返现"
-        case .otherRefund: "退货退款、订单取消退款等押金以外的退款"
+        case .otherIncome: "其他收入，如红包、奖励；原文明确说返现但不是银行卡返现的也归此"
+        case .depositRefund: "仅原文明确说退押金或押金退回时使用；各种押金退回，包括但不限于 BCRS 饮料瓶罐押金、租房押金、设备或物品押金、共享单车押金"
+        case .cardCashback: "仅原文明确说返现时使用；银行卡或信用卡返现"
+        case .otherRefund: "仅原文明确说退款、退回或退货时使用；退货退款、订单取消退款等押金以外的退款"
         }
     }
 }

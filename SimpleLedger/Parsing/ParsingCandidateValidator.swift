@@ -39,14 +39,15 @@ enum ParsingCandidateValidator {
               let movementRows = row["movements"] as? [[String: Any]] else { throw ParsingError.invalidCandidate }
         // Models other than OpenAI often paraphrase. A non-verbatim excerpt no
         // longer rejects the group: the full original (capped like a manually
-        // added candidate) is kept as evidence and the user is asked to check.
+        // added candidate) is kept as evidence. 2.9: no longer a review reminder
+        // by itself; the full original is always shown next to the candidate.
         if !source.originalText.contains(excerpt) {
             excerpt = String(source.originalText.unicodeScalars.prefix(4000))
-            issues.append("原文依据未能逐字对应，请对照原文核对。")
         }
         let date = try (row["transactionDate"] as? String).map { try parseDate($0) }
         var type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
         var category = (row["category"] as? String).flatMap(TransactionCategory.init(rawValue:))
+        let categoryOmitted = category == nil
         var method = (row["paymentMethod"] as? String).flatMap(PaymentMethod.init(rawValue:))
         var actual = try amount(row["actualAmount"])
         var basis = statedBasis
@@ -133,6 +134,13 @@ enum ParsingCandidateValidator {
             }
             let allowed = income.map { $0 ? TransactionCategory.incomeCategories : TransactionCategory.expenseCategories }
             if actual == 0 || allowed.map({ !$0.contains(value) }) ?? (type != nil) { category = nil }
+        }
+        // 2.9: a category the model simply left out of an otherwise clear
+        // personal expense/income falls back to 其他／其他收入 (editable later).
+        // A contradictory category that was dropped above still asks the user.
+        if categoryOmitted, let value = actual {
+            if type == .personalExpense, value < 0 { category = .otherExpense }
+            if type == .personalIncome, value > 0 { category = .otherIncome }
         }
         if let value = actual, value != 0, category == nil { issues.append("请确认个人收支分类。") }
 
