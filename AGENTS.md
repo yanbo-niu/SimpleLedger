@@ -34,7 +34,7 @@
 
 - 不修改 SwiftData 数据模型（六个实体：`Item`、`LedgerTransaction`、`RawEntry`、`SGDAccount`、`PendingCandidateGroup`、`PendingTransactionCandidate`）、`ModelContainer` 配置、存储位置和 Bundle Identifier（`com.personal.SimpleLedger`）。确需改模型时先停下询问。模板 `Item` 虽然没用，但仍在库结构里，不能删。
 - 不重建、清空或擦除数据库；迁移必须保守、幂等、可回滚，先用真实旧 schema 的独立测试库验证。
-- 已经写进手机的值不能改：枚举原始值、`Models/CandidateStoredValues.swift` 里的状态字符串、分类代号（只能追加）、存进候选的提示原句（`CandidateIssueText`、`WorkflowRecovery` 的提示）、Keychain 服务名、UserDefaults 键（`ai.providerID`、各服务商模型键、`openai.supportedModelID`、`accountBalanceLastSyncAt`、`transcription.rememberPaymentHabits`）。改名只能改代码里的名字，不能改这些值。
+- 已经写进手机的值不能改：枚举原始值、`Models/CandidateStoredValues.swift` 里的状态字符串、分类代号（只能追加）、存进候选的提示原句（`CandidateIssueText`、`WorkflowRecovery` 的提示）、Keychain 服务名（`com.personal.SimpleLedger.openai`／`.deepseek`／`.anthropic`／`.qwen`／`.custom`）、AI 服务商原始值（`openai`、`deepseek`、`qwen`、`anthropic`、`custom`，只能追加）、UserDefaults 键（`ai.providerID`、各服务商模型键 `openai.supportedModelID`／`ai.model.deepseek`／`ai.model.anthropic`／`ai.model.qwen`／`ai.model.custom`、`ai.qwen.region`、`ai.custom.baseURL`、`accountBalanceLastSyncAt`、`transcription.rememberPaymentHabits`）。改名只能改代码里的名字，不能改这些值。
 - SwiftData 之外还有几个本机小文件，改动时同样要兼容旧内容：`Application Support/CandidateSummaries/summaries.json`（AI 理解）、`Application Support/Transcription/batch.json`（转录批次）、`Application Support/DailyNotifications/state.json`（通知防重）、`Caches/TranscriptionUploads/`（后台上传临时文件）。新增这类文件要在这里登记。
 - API Key 只存 Keychain（仅本机解锁可访问、不同步），不写进源码、普通偏好、导出文件或日志。
 - 所有金额用 `Int64` 分，任何环节不用 `Float`／`Double` 计算钱，所有求和防溢出。
