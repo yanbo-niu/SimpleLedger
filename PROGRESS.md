@@ -38,7 +38,7 @@
 ## ③ 已完成记录（新 → 旧）
 
 ### v2.12 — 2026-11-19 — AI 服务商与模型可切换，新增通义千问和自定义
-- 提交：见本版本提交。用户要求（口头称“2.1”，按 PROGRESS 当前 2.11 取下一个版本 2.12）；不改数据模型、ModelContainer、存储位置和 Bundle ID。
+- 提交：`b2f30db`。用户要求（口头称“2.1”，按 PROGRESS 当前 2.11 取下一个版本 2.12）；不改数据模型、ModelContainer、存储位置和 Bundle ID。
 - 做了：新建“服务商表”（`Settings/AIProvider.swift` 顶部注释标记处），每家一行：名称、请求格式、Base URL／地域、默认模型、预设模型、是否严格 JSON Schema、Key 存放名、额外参数；以后加服务商只加一行。
 - 做了：DeepSeek、通义千问、自定义共用同一套 Chat Completions 请求代码（`json_object` 模式＋同一份提示词）；OpenAI 仍走 Responses API（严格 JSON Schema、effort low），Claude 仍走原生 Messages API，二者行为不变。
 - 做了：新增通义千问（百炼，OpenAI 兼容），地域可选新加坡／中国北京／中国香港，用官方仍支持的共享域名，只需 Key、不需要业务空间 ID；默认 qwen-plus；请求带 `enable_thinking: false` 关闭思考。
