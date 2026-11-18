@@ -232,7 +232,7 @@ struct RawEntryHistoryView: View {
         }
         .task(id: review.lastApproval?.id) {
             guard let id = review.lastApproval?.id else { return }
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(CandidateReviewStore.undoWindow))
             review.expireUndo(id)
         }
         .onAppear(perform: recoverAndLoad)

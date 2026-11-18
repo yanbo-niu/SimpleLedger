@@ -246,7 +246,7 @@ struct DailyNotificationPlanTests {
     /// Fallback text, used only when yesterday's records cannot be read.
     @Test func genericContentHasNoCachedAmountsCountsOrSpecificHistoricalDate() {
         let content = DailyNotificationPlan.title + DailyNotificationPlan.body
-        #expect(DailyNotificationPlan.title == "昨日收支")
+        #expect(DailyNotificationPlan.title == "昨日支出")
         #expect(content.contains("待处理记录"))
         #expect(!content.contains("SGD"))
         #expect(!content.contains("S$"))

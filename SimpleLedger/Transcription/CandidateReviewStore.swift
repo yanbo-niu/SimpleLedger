@@ -41,6 +41,9 @@ final class CandidateReviewStore {
     private let paymentMemory: PaymentPreferenceStore
     private let summaries: CandidateSummaryStore
     private static var activeGroups: Set<UUID> = []
+    /// How long "撤销" stays available after a confirmation (2.10: 10 s). The
+    /// history toast is shown for the same time, so the two always agree.
+    nonisolated static let undoWindow: TimeInterval = 10
 
     init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() },
          paymentMemory: PaymentPreferenceStore? = nil,
@@ -204,7 +207,7 @@ final class CandidateReviewStore {
     /// can never replay; a later confirmation is a fresh, normal approval.
     /// Any mismatch writes nothing and throws `undoUnavailable`.
     func undoApproval(groupID: UUID, approvalID: UUID, restoringSummary summary: String? = nil, now: Date = .now,
-                      window: TimeInterval = 120, in container: ModelContainer) throws {
+                      window: TimeInterval = CandidateReviewStore.undoWindow, in container: ModelContainer) throws {
         guard Self.activeGroups.insert(groupID).inserted else { throw CandidateReviewError.busy }
         defer { Self.activeGroups.remove(groupID) }
         let context = Self.context(container)

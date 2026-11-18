@@ -25,11 +25,10 @@ enum DailyNotificationContentBuilder {
         if !summary.excludedTransactionIDs.isEmpty {
             return "昨天有 \(summary.excludedTransactionIDs.count) 笔交易待核对，请及时处理，以确保统计准确。"
         }
-        let count = summary.personalTransactionCount
-        guard count > 0 else { return "昨天暂无收支记录。如有遗漏，可现在补记。" }
-        let magnitude = SGDAmount.unsignedFormatted(summary.netCents)
-        let net = summary.netCents < 0 ? "净支出 S$\(magnitude)"
-            : (summary.netCents > 0 ? "净收入 S$\(magnitude)" : "收支相抵 S$0.00")
-        return "昨天共 \(count) 笔收支，\(net)。轻点查看明细。"
+        // 2.10: same wording as the home "昨天" row — approved personal
+        // expenses only; income and fund movements are not mentioned.
+        let count = summary.expenseTransactionCount
+        guard count > 0 else { return "昨天无支出。如有遗漏，可现在补记。" }
+        return "昨天 \(count) 笔支出，共 \(AmountStyle.magnitude(summary.expenseCents))。轻点查看明细。"
     }
 }

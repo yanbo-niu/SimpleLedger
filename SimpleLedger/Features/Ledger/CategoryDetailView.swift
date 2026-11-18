@@ -144,7 +144,7 @@ struct CategoryDetailView: View {
                 .lineLimit(1)
                 .foregroundStyle(totalCents == 0 ? .secondary : (route.income ? Color.green : Color.primary))
                 .accessibilityLabel("合计")
-                .accessibilityValue("SGD \(SGDAmount.formatted(totalCents))")
+                .accessibilityValue(SGDAmount.display(totalCents))
                 .accessibilityIdentifier("categoryDetailTotal")
             Text("\(records.count) 笔 · \(periodText)")
                 .font(.subheadline).foregroundStyle(.secondary)

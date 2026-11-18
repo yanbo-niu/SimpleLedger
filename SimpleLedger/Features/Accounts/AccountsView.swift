@@ -43,13 +43,13 @@ struct AccountsView: View {
                                             .font(.body)
                                             .foregroundStyle(.primary)
                                         if let synced = syncedCalculation?.balances[account.id] {
-                                            Text("上次同步 S$" + SGDAmount.grouped(synced))
+                                            Text("上次同步 " + SGDAmount.display(synced))
                                                 .font(.subheadline).monospacedDigit()
                                                 .foregroundStyle(.secondary)
                                         }
                                     }
                                     Spacer(minLength: 8)
-                                    Text(calculation?.balances[account.id].map { "S$" + SGDAmount.grouped($0) } ?? "暂不可用")
+                                    Text(calculation?.balances[account.id].map { SGDAmount.display($0) } ?? "暂不可用")
                                         .font(.body.weight(.semibold)).monospacedDigit()
                                         .foregroundStyle(.primary)
                                 }
@@ -125,7 +125,7 @@ struct AccountsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("当前余额合计").font(.subheadline).foregroundStyle(.secondary)
                 if let summary {
-                    Text("S$" + SGDAmount.grouped(summary.currentTotalCents))
+                    Text(SGDAmount.display(summary.currentTotalCents))
                         .font(.system(size: 44, weight: .bold)).monospacedDigit()
                         .minimumScaleFactor(0.5).lineLimit(1)
                         .accessibilityIdentifier("accountCurrentTotal")
@@ -161,12 +161,12 @@ struct AccountsView: View {
     private func rowAccessibilityText(_ account: AccountSnapshot) -> String {
         var parts = [account.draft.name, account.draft.type.displayName]
         if let lastSync, let synced = syncedCalculation?.balances[account.id] {
-            parts.append("上次同步余额（\(BalanceSyncSchedule.dayText(lastSync))）SGD \(SGDAmount.formatted(synced))")
+            parts.append("上次同步余额（\(BalanceSyncSchedule.dayText(lastSync))）\(SGDAmount.display(synced))")
         } else {
             parts.append("上次同步余额暂不可用")
         }
         if let balance = calculation?.balances[account.id] {
-            parts.append("当前余额（截至今天）SGD \(SGDAmount.formatted(balance))")
+            parts.append("当前余额（截至今天）\(SGDAmount.display(balance))")
         } else {
             parts.append("当前余额暂不可用")
         }

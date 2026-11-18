@@ -70,6 +70,23 @@ enum SGDAmount {
 extension SGDAmount {
     /// Thousands-grouped display text ("1,226.00"), derived from the exact
     /// integer formatting; never used for parsing or arithmetic.
+    /// On-screen amount text (2.10; same as the 3.0 design): "SGD 1,226.00",
+    /// "-SGD 5.80". CSV and the AI prompt use plain numbers, never this.
+    static func display(_ cents: Int64) -> String {
+        (cents < 0 ? "-" : "") + "SGD " + unsignedGrouped(cents)
+    }
+
+    /// display(_:) with "+" for positive values: "+SGD 500.00", "SGD 0.00".
+    static func displaySigned(_ cents: Int64) -> String {
+        (cents > 0 ? "+" : "") + display(cents)
+    }
+
+    /// grouped(_:) without a minus sign.
+    static func unsignedGrouped(_ cents: Int64) -> String {
+        let text = grouped(cents)
+        return cents < 0 ? String(text.dropFirst()) : text
+    }
+
     static func grouped(_ cents: Int64) -> String {
         let plain = formatted(cents)
         let negative = plain.hasPrefix("-")

@@ -368,7 +368,7 @@ struct LedgerView: View {
         HStack {
             Text(name)
             Spacer()
-            Text("S$" + SGDAmount.grouped(cents)).monospacedDigit()
+            Text(SGDAmount.display(cents)).monospacedDigit()
                 .foregroundStyle(cents == 0 ? Color.secondary : (income ? Color.green : Color.primary))
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
@@ -384,7 +384,7 @@ struct LedgerView: View {
         .accessibilityIdentifier(id)
     }
 
-    private func money(_ cents: Int64) -> String { "SGD \(SGDAmount.formatted(cents))" }
+    private func money(_ cents: Int64) -> String { SGDAmount.display(cents) }
 
     private func signed(_ cents: Int64) -> String {
         let text = AmountStyle.magnitude(cents)

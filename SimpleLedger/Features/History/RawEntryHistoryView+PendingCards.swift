@@ -134,7 +134,7 @@ extension RawEntryHistoryView {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Text(candidate.actualAmountCents.map { CandidatePresentation.cardAmount($0) } ?? "S$ ?")
+                Text(candidate.actualAmountCents.map { CandidatePresentation.cardAmount($0) } ?? "SGD ?")
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(missingAmount ? .orange : AmountStyle.color(candidate.actualAmountCents))
@@ -219,7 +219,7 @@ extension RawEntryHistoryView {
             switch item {
             case .amount(let candidateID, _):
                 HStack(spacing: 10) {
-                    TextField("S$ 0.00", text: Binding(
+                    TextField("SGD 0.00", text: Binding(
                         get: { amountInputs[candidateID] ?? "" },
                         set: { amountInputs[candidateID] = $0 }))
                         .keyboardType(.decimalPad)

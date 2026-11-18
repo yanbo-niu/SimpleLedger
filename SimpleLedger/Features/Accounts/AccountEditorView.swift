@@ -29,7 +29,7 @@ struct AccountEditorView: View {
                         AccountIcon(type: draft.type, size: 64)
                         if account != nil {
                             Text("当前余额").font(.subheadline).foregroundStyle(.secondary)
-                            Text(currentBalance.map { "S$" + SGDAmount.grouped($0) } ?? "暂不可用")
+                            Text(currentBalance.map { SGDAmount.display($0) } ?? "暂不可用")
                                 .font(.system(size: 40, weight: .bold)).monospacedDigit()
                                 .minimumScaleFactor(0.5).lineLimit(1)
                                 .accessibilityIdentifier("accountEditorBalance")

@@ -427,7 +427,7 @@ final class SimpleLedgerUITests: XCTestCase {
         let expense = savedRows(app, containing: "Stage11 正式支出").firstMatch
         let income = savedRows(app, containing: "Stage11 正式收入").firstMatch
         XCTAssertTrue(expense.waitForExistence(timeout: 3))
-        // Seeded legacy rows may still show the old signed text ("-S$5.80").
+        // Seeded legacy rows show the legacy signed text ("-SGD 5.80").
         XCTAssertTrue(expense.label.contains("5.80"), expense.label)
         XCTAssertTrue(income.label.contains("+") && income.label.contains("12.50"), income.label)
         XCTAssertEqual(savedRows(app, containing: "Stage11 正式").count, 2)

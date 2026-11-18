@@ -192,6 +192,7 @@ struct LedgerCSVExportTests {
             #expect(row[5] == expectation.1)
             #expect(try SGDAmount.parseSigned(row[5]) == expectation.0)
             #expect(!row[5].contains("S$"))
+            #expect(!row[5].contains("SGD"))
             #expect(!row[5].hasPrefix("文本："))
         }
     }

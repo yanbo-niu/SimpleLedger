@@ -2,7 +2,7 @@ import XCTest
 
 /// 2.1: the home "昨天" row opens the ledger on 昨天; every other entry opens on 今天.
 /// Uses the isolated Stage 28 "complete" fixture: two approved meal expenses
-/// yesterday (S$5.80 RMB + S$2.00 unspecified). No production data is touched.
+/// yesterday (SGD 5.80 RMB + SGD 2.00 unspecified). No production data is touched.
 final class LedgerRangeUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
@@ -20,7 +20,7 @@ final class LedgerRangeUITests: XCTestCase {
         let row = app.descendants(matching: .any)["homeYesterdayRow"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("昨天 2 笔支出"), row.label)
-        XCTAssertTrue(row.label.contains("S$7.80"), row.label)
+        XCTAssertTrue(row.label.contains("SGD 7.80"), row.label)
         row.tap()
 
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))

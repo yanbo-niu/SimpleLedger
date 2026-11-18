@@ -60,14 +60,14 @@ struct LedgerTests {
 
     @Test func allTypesHaveExactAmountsAndDistinctLabels() {
         let examples: [(TransactionType, Int64, String, String)] = [
-            (.personalExpense, 580, "-S$5.80", "个人支出"),
-            (.personalIncome, 1250, "+S$12.50", "个人收入"),
-            (.nonPersonalPayment, 580, "S$5.80", "非个人收付"),
-            (.internalTransfer, 10000, "S$100.00", "账户间转账"),
-            (.balanceAdjustment, -580, "-S$5.80", "余额调整"),
-            (.balanceAdjustment, 580, "+S$5.80", "余额调整"),
-            (.personalIncome, Int64.max, "+S$92233720368547758.07", "个人收入"),
-            (.balanceAdjustment, Int64.min, "-S$92233720368547758.08", "余额调整")
+            (.personalExpense, 580, "-SGD 5.80", "个人支出"),
+            (.personalIncome, 1250, "+SGD 12.50", "个人收入"),
+            (.nonPersonalPayment, 580, "SGD 5.80", "非个人收付"),
+            (.internalTransfer, 1_234_500, "SGD 12,345.00", "账户间转账"),
+            (.balanceAdjustment, -580, "-SGD 5.80", "余额调整"),
+            (.balanceAdjustment, 580, "+SGD 5.80", "余额调整"),
+            (.personalIncome, Int64.max, "+SGD 92,233,720,368,547,758.07", "个人收入"),
+            (.balanceAdjustment, Int64.min, "-SGD 92,233,720,368,547,758.08", "余额调整")
         ]
         for (type, cents, expectedAmount, expectedType) in examples {
             let transaction = record(date: .now, type: type, amount: cents)

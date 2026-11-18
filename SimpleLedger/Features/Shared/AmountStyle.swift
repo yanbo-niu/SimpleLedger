@@ -16,9 +16,8 @@ enum AmountStyle {
         return cents > 0 ? "+" + formatted : formatted
     }
 
-    /// "S$412.60" magnitude text for totals that are always shown unsigned.
+    /// "SGD 412.60" magnitude text for totals that are always shown unsigned.
     static func magnitude(_ cents: Int64) -> String {
-        let formatted = SGDAmount.grouped(cents)
-        return "S$" + (cents < 0 ? String(formatted.dropFirst()) : formatted)
+        "SGD " + SGDAmount.unsignedGrouped(cents)
     }
 }

@@ -18,7 +18,7 @@ struct HomeYesterdaySummary: Equatable {
             destination = .yesterdayLedger
         case .complete(let count, let cents):
             title = count == 0 ? "昨天无支出" : "昨天 \(count) 笔支出"
-            amount = "S$" + SGDAmount.grouped(cents)
+            amount = AmountStyle.magnitude(cents)
             destination = .yesterdayLedger
         }
     }

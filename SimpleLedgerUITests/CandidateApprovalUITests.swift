@@ -28,7 +28,7 @@ final class CandidateApprovalUITests: XCTestCase {
         // Missing date/type/amount remain unknown when saved, never fabricated as zero.
         app.buttons["candidateSave"].tap()
         assertCandidateCount(2, in: app)
-        XCTAssertTrue(app.staticTexts["S$ ?"].exists)
+        XCTAssertTrue(app.staticTexts["SGD ?"].exists)
         XCTAssertFalse(app.buttons["candidateApprove"].isEnabled, "An incomplete card cannot be confirmed.")
 
         app.terminate()

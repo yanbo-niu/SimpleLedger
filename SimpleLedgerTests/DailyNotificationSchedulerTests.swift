@@ -538,13 +538,13 @@ struct DailyNotificationSchedulerTests {
         #expect(components.year == 2027 && components.month == 1 && components.day == 1)
         #expect(components.hour == 8 && components.minute == 0 && components.second == 0)
         #expect(request.identifier == reservation.id)
-        #expect(request.content.title == "昨日收支")
+        #expect(request.content.title == "昨日支出")
         #expect(request.content.body == DailyNotificationPlan.body)
         #expect(request.content.userInfo.count == 1)
         #expect(request.content.userInfo["dailyFormat"] as? Int == 2)
         let built = NativeDailyNotificationCenter.request(reservation, content: DailyNotificationContent(
-            title: "昨日收支", body: "昨天共 1 笔收支，净支出 S$5.80。轻点查看明细。"))
-        #expect(built.content.body == "昨天共 1 笔收支，净支出 S$5.80。轻点查看明细。")
+            title: "昨日支出", body: "昨天 1 笔支出，共 SGD 5.80。轻点查看明细。"))
+        #expect(built.content.body == "昨天 1 笔支出，共 SGD 5.80。轻点查看明细。")
         #expect(request.content.sound != nil)
     }
 }

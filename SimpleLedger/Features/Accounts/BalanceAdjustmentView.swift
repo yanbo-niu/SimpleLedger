@@ -35,7 +35,7 @@ struct BalanceAdjustmentView: View {
             Form {
                 Section {
                     LabeledContent("当前余额") {
-                        Text(currentBalance.map { "S$" + SGDAmount.grouped($0) } ?? "暂不可用").monospacedDigit()
+                        Text(currentBalance.map { SGDAmount.display($0) } ?? "暂不可用").monospacedDigit()
                     }
                     .accessibilityIdentifier("adjustCurrentBalance")
                     LabeledContent("实际余额（SGD）") {

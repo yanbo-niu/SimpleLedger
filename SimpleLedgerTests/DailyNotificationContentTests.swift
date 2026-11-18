@@ -29,11 +29,12 @@ struct DailyNotificationContentTests {
 
     @Test func noRecordsAsksToCatchUp() throws {
         let content = DailyNotificationContentBuilder.make(in: try container(), fireDate: fire)
-        #expect(content.title == "昨日收支")
-        #expect(content.body == "昨天暂无收支记录。如有遗漏，可现在补记。")
+        #expect(content.title == "昨日支出")
+        #expect(content.body == "昨天无支出。如有遗漏，可现在补记。")
     }
 
-    @Test func approvedRecordsShowCountAndNet() throws {
+    /// 2.10: same wording as the home row — expenses only, income not mentioned.
+    @Test func approvedRecordsShowExpenseCountAndTotal() throws {
         let store = try container()
         let context = ModelContext(store)
         try insert(-5000, in: context)
@@ -41,13 +42,13 @@ struct DailyNotificationContentTests {
         try insert(1000, in: context)
         try context.save()
         let content = DailyNotificationContentBuilder.make(in: store, fireDate: fire)
-        #expect(content.body == "昨天共 3 笔收支，净支出 S$45.80。轻点查看明细。")
+        #expect(content.body == "昨天 2 笔支出，共 SGD 55.80。轻点查看明细。")
         let income = try container()
         let incomeContext = ModelContext(income)
         try insert(2000, in: incomeContext)
         try incomeContext.save()
         #expect(DailyNotificationContentBuilder.make(in: income, fireDate: fire).body
-            == "昨天共 1 笔收支，净收入 S$20.00。轻点查看明细。")
+            == "昨天无支出。如有遗漏，可现在补记。")
     }
 
     @Test func unfinishedRecordsComeFirst() throws {

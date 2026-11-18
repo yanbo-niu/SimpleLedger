@@ -441,7 +441,7 @@ enum CandidatePresentation {
         return any ? total : nil
     }
 
-    /// "S$2.60" / "+S$500.00" / "S$0.00" in the 2.3 card style.
+    /// "SGD 2.60" / "+SGD 500.00" / "SGD 0.00" in the 2.3 card style.
     static func cardAmount(_ cents: Int64) -> String {
         (cents > 0 ? "+" : "") + AmountStyle.magnitude(cents)
     }

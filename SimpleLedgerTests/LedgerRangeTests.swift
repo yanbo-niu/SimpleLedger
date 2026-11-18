@@ -51,7 +51,7 @@ struct LedgerRangeTests {
             state: .complete(expenseTransactionCount: 3, expenseCents: 1440)))
         #expect(complete.destination == .yesterdayLedger)
         #expect(complete.title == "昨天 3 笔支出")
-        #expect(complete.amount == "S$14.40")
+        #expect(complete.amount == "SGD 14.40")
         let review = HomeYesterdaySummary(DailySpendingReport(
             interval: interval, calculatedAt: .now, state: .needsReview(transactionCount: 1)))
         #expect(review.destination == .yesterdayLedger)
