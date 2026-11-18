@@ -51,11 +51,11 @@ enum PendingCandidateReader {
         let rows = candidates.sorted { $0.position < $1.position }
         let completed = group.hasValidCompletionReceipt
         guard group.formatVersion == 1, (group.revision ?? 0) >= 0,
-              completed || (group.stateRaw == "pending" && group.hasNoApprovalReceipt),
-              ["needsReview", "awaitingConfirmation"].contains(group.validationStatusRaw),
+              completed || (group.stateRaw == CandidateGroupState.pending && group.hasNoApprovalReceipt),
+              CandidateValidationState.all.contains(group.validationStatusRaw),
               group.validationStatusRaw == (group.ambiguities.isEmpty && rows.allSatisfy({ $0.ambiguities.isEmpty })
-                  ? "awaitingConfirmation" : "needsReview"),
-              rows.allSatisfy({ $0.validationStatusRaw == ($0.ambiguities.isEmpty ? "awaitingConfirmation" : "needsReview") }),
+                  ? CandidateValidationState.awaitingConfirmation : CandidateValidationState.needsReview),
+              rows.allSatisfy({ $0.validationStatusRaw == ($0.ambiguities.isEmpty ? CandidateValidationState.awaitingConfirmation : CandidateValidationState.needsReview) }),
               Set(group.candidateIDs).count == group.candidateIDs.count,
               rows.map(\.id) == group.candidateIDs,
               rows.map(\.position) == Array(rows.indices),
@@ -66,7 +66,7 @@ enum PendingCandidateReader {
             id: group.id, source: group.source, candidates: try rows.map { try $0.snapshot() },
             ambiguities: group.ambiguities, formatVersion: group.formatVersion,
             createdAt: group.createdAt, updatedAt: group.updatedAt,
-            validationStatus: group.validationStatusRaw == "needsReview" ? .needsReview : .awaitingConfirmation,
+            validationStatus: group.validationStatusRaw == CandidateValidationState.needsReview ? .needsReview : .awaitingConfirmation,
             revision: group.revision ?? 0, isCompleted: completed,
             postedTransactionIDs: group.postedTransactionIDs ?? [])
     }

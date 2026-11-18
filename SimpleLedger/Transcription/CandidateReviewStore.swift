@@ -151,13 +151,10 @@ final class CandidateReviewStore {
             // record, so overflows cannot leave a newly unusable balance/total.
             if !transactions.isEmpty {
                 let stored = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
-                let records = try stored.map { row in
-                    let approved = FinancialLedgerReader.isApproved(row)
-                    return FinancialRecord(id: row.id, financials: approved ? try row.readFinancials() : nil, isApproved: approved)
-                } + zip(transactions, values).map { FinancialRecord(id: $0.0.id, financials: $0.1, isApproved: true) }
-                _ = try FinancialEngine.calculate(accounts: accounts(in: context).map {
-                    FinancialAccount(id: $0.id, initialBalanceCents: $0.initialBalanceCents)
-                }, transactions: records)
+                let records = try stored.map { try FinancialLedgerReader.record($0) }
+                    + zip(transactions, values).map { FinancialRecord(id: $0.0.id, financials: $0.1, isApproved: true) }
+                _ = try FinancialEngine.calculate(accounts: FinancialLedgerReader.accounts(in: context),
+                                                  transactions: records)
             }
 
             for transaction in transactions { context.insert(transaction) }
@@ -167,8 +164,8 @@ final class CandidateReviewStore {
             group.approvedAt = now
             group.approvedCandidateIDs = group.candidateIDs
             group.postedTransactionIDs = ids
-            group.stateRaw = ids.isEmpty ? "completedWithoutPosting" : "approved"
-            group.validationStatusRaw = "awaitingConfirmation"
+            group.stateRaw = ids.isEmpty ? CandidateGroupState.completedWithoutPosting : CandidateGroupState.approved
+            group.validationStatusRaw = CandidateValidationState.awaitingConfirmation
             group.updatedAt = now
             source.linkedTransactionIDs = ids
             source.status = .succeeded
@@ -213,7 +210,7 @@ final class CandidateReviewStore {
         let context = Self.context(container)
         do {
             let group = try find(groupID, in: context)
-            guard group.hasValidCompletionReceipt, group.stateRaw == "approved", group.approvalID == approvalID,
+            guard group.hasValidCompletionReceipt, group.stateRaw == CandidateGroupState.approved, group.approvalID == approvalID,
                   let approvedAt = group.approvedAt, now.timeIntervalSince(approvedAt) <= window,
                   now.timeIntervalSince(approvedAt) >= -60,
                   let posted = group.postedTransactionIDs, !posted.isEmpty else {
@@ -246,7 +243,7 @@ final class CandidateReviewStore {
             group.approvedAt = nil
             group.approvedCandidateIDs = nil
             group.postedTransactionIDs = nil
-            group.stateRaw = "pending"
+            group.stateRaw = CandidateGroupState.pending
             updateValidation(group, rows: rows)
             try advance(group)
             source.linkedTransactionIDs = []
@@ -277,8 +274,8 @@ final class CandidateReviewStore {
             group.approvedAt = now
             group.approvedCandidateIDs = []
             group.postedTransactionIDs = []
-            group.stateRaw = "completedWithoutPosting"
-            group.validationStatusRaw = "awaitingConfirmation"
+            group.stateRaw = CandidateGroupState.completedWithoutPosting
+            group.validationStatusRaw = CandidateValidationState.awaitingConfirmation
             source.linkedTransactionIDs = []
             source.status = .succeeded
             source.errorMessage = nil
@@ -307,7 +304,7 @@ final class CandidateReviewStore {
     private func pendingRows(_ group: PendingCandidateGroup, revision: Int,
                              in context: ModelContext) throws -> [PendingTransactionCandidate] {
         guard !group.hasValidCompletionReceipt else { throw CandidateReviewError.alreadyCompleted }
-        guard group.stateRaw == "pending", group.hasNoApprovalReceipt,
+        guard group.stateRaw == CandidateGroupState.pending, group.hasNoApprovalReceipt,
               (group.revision ?? 0) == revision, revision >= 0 else { throw CandidateReviewError.changed }
         let id = group.id
         var descriptor = FetchDescriptor<PendingTransactionCandidate>(predicate: #Predicate { $0.groupID == id })
@@ -385,7 +382,7 @@ final class CandidateReviewStore {
 
     private func updateValidation(_ group: PendingCandidateGroup, rows: [PendingTransactionCandidate]) {
         group.validationStatusRaw = group.ambiguities.isEmpty && rows.allSatisfy { $0.ambiguities.isEmpty }
-            ? "awaitingConfirmation" : "needsReview"
+            ? CandidateValidationState.awaitingConfirmation : CandidateValidationState.needsReview
     }
 
     private static func apply(_ value: ParsedTransactionCandidate, to row: PendingTransactionCandidate) {
@@ -404,7 +401,7 @@ final class CandidateReviewStore {
         row.merchantOrLocation = value.merchantOrLocation
         row.notes = value.notes
         row.ambiguities = value.ambiguities
-        row.validationStatusRaw = value.ambiguities.isEmpty ? "awaitingConfirmation" : "needsReview"
+        row.validationStatusRaw = value.ambiguities.isEmpty ? CandidateValidationState.awaitingConfirmation : CandidateValidationState.needsReview
     }
 
     private func find(_ id: UUID, in context: ModelContext) throws -> PendingCandidateGroup {

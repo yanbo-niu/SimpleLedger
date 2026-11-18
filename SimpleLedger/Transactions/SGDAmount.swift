@@ -2,17 +2,36 @@ import Foundation
 
 /// Decimal text is converted directly to integer cents; no floating-point money.
 enum SGDAmount {
-    /// Independent account changes allow zero and either sign. Parse decimal
-    /// digits directly, including Int64.min, without a floating-point conversion.
+    /// Independent account changes allow zero and either sign.
     static func parseSigned(_ text: String) throws -> Int64 {
+        try cents(from: text, allowsSign: true,
+                  invalid: ManualTransactionError.invalidMovementAmount,
+                  outOfRange: ManualTransactionError.amountOutOfRange)
+    }
+
+    /// A positive amount typed without a sign (the main amount field).
+    static func parse(_ text: String) throws -> Int64 {
+        let value = try cents(from: text, allowsSign: false,
+                              invalid: ManualTransactionError.invalidAmount,
+                              outOfRange: ManualTransactionError.amountOutOfRange)
+        guard value > 0 else { throw ManualTransactionError.invalidAmount }
+        return value
+    }
+
+    /// The one decimal-text → cents parser. Digits, optional "." with one or
+    /// two decimals, and (when allowed) a leading "+"/"-". Checked integer
+    /// arithmetic over the full Int64 range, including Int64.min; never
+    /// floating point. Callers choose the errors shown to the user.
+    static func cents(from text: String, allowsSign: Bool,
+                      invalid: Error, outOfRange: Error) throws -> Int64 {
         var input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let negative = input.first == "-"
-        if input.first == "-" || input.first == "+" { input.removeFirst() }
+        let negative = allowsSign && input.first == "-"
+        if allowsSign, input.first == "-" || input.first == "+" { input.removeFirst() }
         let parts = input.split(separator: ".", omittingEmptySubsequences: false)
         guard (1...2).contains(parts.count), !parts[0].isEmpty,
               parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
               parts.count == 1 || (1...2).contains(parts[1].count) else {
-            throw ManualTransactionError.invalidMovementAmount
+            throw invalid
         }
         var digits = String(parts[0])
         if parts.count == 2 {
@@ -26,44 +45,11 @@ enum SGDAmount {
         for digit in digits.utf8 {
             let (scaled, multiplyOverflow) = magnitude.multipliedReportingOverflow(by: 10)
             let (next, addOverflow) = scaled.addingReportingOverflow(UInt64(digit - 48))
-            guard !multiplyOverflow, !addOverflow, next <= limit else {
-                throw ManualTransactionError.amountOutOfRange
-            }
+            guard !multiplyOverflow, !addOverflow, next <= limit else { throw outOfRange }
             magnitude = next
         }
         if negative && magnitude == Int64.min.magnitude { return Int64.min }
         return negative ? -Int64(magnitude) : Int64(magnitude)
-    }
-
-    static func parse(_ text: String) throws -> Int64 {
-        let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let parts = input.split(separator: ".", omittingEmptySubsequences: false)
-        guard (1...2).contains(parts.count), !parts[0].isEmpty,
-              parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
-              parts.count == 1 || (1...2).contains(parts[1].count) else {
-            throw ManualTransactionError.invalidAmount
-        }
-
-        // Parse the cents digits with checked arithmetic, including the upper
-        // Int64 boundary. Leading zeros do not change the accepted range.
-        var digits = String(parts[0])
-        if parts.count == 2 {
-            digits += parts[1]
-            if parts[1].count == 1 { digits += "0" }
-        } else {
-            digits += "00"
-        }
-        var cents: Int64 = 0
-        for digit in digits.utf8 {
-            let (scaled, multiplyOverflow) = cents.multipliedReportingOverflow(by: 10)
-            let (next, addOverflow) = scaled.addingReportingOverflow(Int64(digit - 48))
-            guard !multiplyOverflow, !addOverflow else {
-                throw ManualTransactionError.amountOutOfRange
-            }
-            cents = next
-        }
-        guard cents > 0 else { throw ManualTransactionError.invalidAmount }
-        return cents
     }
 
     /// formatted(_:) without a leading minus sign, for text that states the

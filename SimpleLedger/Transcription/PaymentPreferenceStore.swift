@@ -88,7 +88,7 @@ final class PaymentPreferenceStore {
                        group: PendingCandidateGroup, accounts: [SGDAccount], in context: ModelContext) throws {
         guard settings.isEnabled, group.modelContext === context,
               group.hasValidCompletionReceipt, group.ambiguities.isEmpty,
-              group.validationStatusRaw == "awaitingConfirmation",
+              group.validationStatusRaw == CandidateValidationState.awaitingConfirmation,
               let approvalID = group.approvalID,
               rows.map(\.id) == group.candidateIDs,
               candidates.map(\.id) == group.candidateIDs else { return }
@@ -123,7 +123,7 @@ final class PaymentPreferenceStore {
         let rowsByGroup = Dictionary(grouping: rows, by: \.groupID)
         let intactGroups = Set(groups.compactMap { group -> UUID? in
             guard group.hasValidCompletionReceipt, group.ambiguities.isEmpty,
-                  group.validationStatusRaw == "awaitingConfirmation",
+                  group.validationStatusRaw == CandidateValidationState.awaitingConfirmation,
                   (try? PendingCandidateReader.snapshot(group, candidates: rowsByGroup[group.id] ?? [])) != nil else { return nil }
             return group.id
         })

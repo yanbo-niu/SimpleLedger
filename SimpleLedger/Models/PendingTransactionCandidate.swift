@@ -60,8 +60,8 @@ final class PendingTransactionCandidate {
             paymentMethod: parsed.paymentMethod, movements: parsed.movements)
         paymentPreferenceData = nil
         switch parsed.validationStatus {
-        case .needsReview: validationStatusRaw = "needsReview"
-        case .awaitingConfirmation: validationStatusRaw = "awaitingConfirmation"
+        case .needsReview: validationStatusRaw = CandidateValidationState.needsReview
+        case .awaitingConfirmation: validationStatusRaw = CandidateValidationState.awaitingConfirmation
         }
     }
 
@@ -71,7 +71,7 @@ final class PendingTransactionCandidate {
               categoryRaw == nil || categoryRaw.flatMap(TransactionCategory.init(rawValue:)) != nil,
               paymentMethodRaw == nil || paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)) != nil,
               let basis = CandidateAmountBasis(rawValue: amountBasisRaw),
-              ["needsReview", "awaitingConfirmation"].contains(validationStatusRaw),
+              CandidateValidationState.all.contains(validationStatusRaw),
               movementCount >= 1 || (firstAccountID == nil && firstDeltaCents == nil),
               movementCount == 2 || (secondAccountID == nil && secondDeltaCents == nil) else {
             throw TranscriptionError.invalidStoredCandidate

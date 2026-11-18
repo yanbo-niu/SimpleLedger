@@ -30,13 +30,8 @@ enum FinancialSummaryReader {
         let records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             .filter { FinancialSummaryCalendar.contains($0.transactionDate, in: interval) }
             .map { transaction in
-                let approved = FinancialLedgerReader.isApproved(transaction)
-                return FinancialSummaryRecord(
-                    record: FinancialRecord(id: transaction.id,
-                        financials: approved ? try transaction.readFinancials() : nil,
-                        isApproved: approved),
-                    date: transaction.transactionDate, category: transaction.category
-                )
+                FinancialSummaryRecord(record: try FinancialLedgerReader.record(transaction),
+                                       date: transaction.transactionDate, category: transaction.category)
             }
         return try FinancialSummaryEngine.calculate(records: records,
             accountIDs: Set(accountIDs), interval: interval)

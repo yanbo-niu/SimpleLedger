@@ -32,10 +32,10 @@ final class PendingCandidateGroup {
         originalText = parsed.source.originalText
         sourceCreatedAt = parsed.source.createdAt
         formatVersion = parsed.formatVersion
-        stateRaw = "pending"
+        stateRaw = CandidateGroupState.pending
         switch parsed.validationStatus {
-        case .needsReview: validationStatusRaw = "needsReview"
-        case .awaitingConfirmation: validationStatusRaw = "awaitingConfirmation"
+        case .needsReview: validationStatusRaw = CandidateValidationState.needsReview
+        case .awaitingConfirmation: validationStatusRaw = CandidateValidationState.awaitingConfirmation
         }
         ambiguities = parsed.ambiguities
         candidateIDs = parsed.candidates.map(\.id)
@@ -66,8 +66,8 @@ final class PendingCandidateGroup {
         guard calendar.component(.era, from: approvedAt) == 1,
               (1...9999).contains(calendar.component(.year, from: approvedAt)) else { return false }
         switch stateRaw {
-        case "approved": return !approvedCandidateIDs.isEmpty
-        case "completedWithoutPosting": return candidateIDs.isEmpty && postedTransactionIDs.isEmpty
+        case CandidateGroupState.approved: return !approvedCandidateIDs.isEmpty
+        case CandidateGroupState.completedWithoutPosting: return candidateIDs.isEmpty && postedTransactionIDs.isEmpty
         default: return false
         }
     }

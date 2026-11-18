@@ -15,19 +15,51 @@ enum FinancialLedgerReader {
     static func load(in container: ModelContainer, recordedThrough cutoff: Date? = nil) throws -> FinancialCalculation {
         let context = ModelContext(container)
         context.autosaveEnabled = false
-        var accounts = FetchDescriptor<SGDAccount>()
-        accounts.includePendingChanges = false
-        let accountValues = try context.fetch(accounts).map {
-            FinancialAccount(id: $0.id, initialBalanceCents: $0.initialBalanceCents)
-        }
         let transactions = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             .filter { record in cutoff.map { record.createdAt <= $0 } ?? true }
-            .map { record in
-            let approved = isApproved(record)
-            return FinancialRecord(id: record.id,
-                                   financials: approved ? try record.readFinancials() : nil,
-                                   isApproved: approved)
+            .map { try record($0) }
+        return try FinancialEngine.calculate(accounts: accounts(in: context), transactions: transactions)
+    }
+
+    /// Engine input for one stored transaction. Financial values are decoded
+    /// (and must be valid) only when the record is approved; otherwise the
+    /// engine just lists it as excluded.
+    static func record(_ row: LedgerTransaction) throws -> FinancialRecord {
+        let approved = isApproved(row)
+        return FinancialRecord(id: row.id, financials: approved ? try row.readFinancials() : nil,
+                               isApproved: approved)
+    }
+
+    /// Committed SGD accounts (opening balances only) as engine input.
+    static func accounts(in context: ModelContext) throws -> [FinancialAccount] {
+        var descriptor = FetchDescriptor<SGDAccount>()
+        descriptor.includePendingChanges = false
+        return try context.fetch(descriptor).map {
+            FinancialAccount(id: $0.id, initialBalanceCents: $0.initialBalanceCents)
         }
-        return try FinancialEngine.calculate(accounts: accountValues, transactions: transactions)
+    }
+
+    /// Pre-check for deletions: the committed ledger without `excluded` rows
+    /// must still calculate. Reads only; never narrows or widens the selection.
+    static func validateLedger(excluding excluded: Set<UUID>, in context: ModelContext) throws {
+        let remaining = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
+            .filter { !excluded.contains($0.id) }.map { try record($0) }
+        _ = try FinancialEngine.calculate(accounts: accounts(in: context), transactions: remaining)
+    }
+
+    /// One committed row by stable ID.
+    static func query(_ id: UUID) -> FetchDescriptor<LedgerTransaction> {
+        var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
+        query.includePendingChanges = false
+        return query
+    }
+
+    /// After a save whose result was lost: are all these rows durably gone?
+    /// Uses a fresh context; never repeats the deletion.
+    static func allAbsent(_ ids: some Sequence<UUID>, in container: ModelContainer) throws -> Bool {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        for id in ids where try !context.fetch(query(id)).isEmpty { return false }
+        return true
     }
 }

@@ -18,38 +18,10 @@ struct AccountDraft: Equatable {
         initialBalanceText = SGDAmount.formatted(account.initialBalanceCents)
     }
 
-    /// Opening balances allow zero and overdrafts. Decimal digits are parsed
-    /// directly with checked integer arithmetic, including Int64.min.
+    /// Opening balances allow zero and overdrafts, including Int64.min.
     func validatedBalance() throws -> Int64 {
-        var input = initialBalanceText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let isNegative = input.first == "-"
-        if input.first == "-" || input.first == "+" { input.removeFirst() }
-        let parts = input.split(separator: ".", omittingEmptySubsequences: false)
-        guard (1...2).contains(parts.count), !parts[0].isEmpty,
-              parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
-              parts.count == 1 || (1...2).contains(parts[1].count) else {
-            throw AccountError.invalidBalance
-        }
-
-        var digits = String(parts[0])
-        if parts.count == 2 {
-            digits += parts[1]
-            if parts[1].count == 1 { digits += "0" }
-        } else {
-            digits += "00"
-        }
-        let limit = isNegative ? Int64.min.magnitude : UInt64(Int64.max)
-        var magnitude: UInt64 = 0
-        for digit in digits.utf8 {
-            let (scaled, multiplyOverflow) = magnitude.multipliedReportingOverflow(by: 10)
-            let (next, addOverflow) = scaled.addingReportingOverflow(UInt64(digit - 48))
-            guard !multiplyOverflow, !addOverflow, next <= limit else {
-                throw AccountError.balanceOutOfRange
-            }
-            magnitude = next
-        }
-        if isNegative && magnitude == Int64.min.magnitude { return Int64.min }
-        return isNegative ? -Int64(magnitude) : Int64(magnitude)
+        try SGDAmount.cents(from: initialBalanceText, allowsSign: true,
+                            invalid: AccountError.invalidBalance, outOfRange: AccountError.balanceOutOfRange)
     }
 }
 

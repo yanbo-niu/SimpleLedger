@@ -85,7 +85,7 @@ enum RawEntryHistoryReader {
                 errorMessage: entry.errorMessage, candidateGroupID: group?.id,
                 hasHistoricalLinks: !entry.linkedTransactionIDs.isEmpty || linkedSources.contains(entry.id),
                 hasValidCompletionReceipt: completed,
-                completedWithoutPosting: completed && group?.stateRaw == "completedWithoutPosting",
+                completedWithoutPosting: completed && group?.stateRaw == CandidateGroupState.completedWithoutPosting,
                 hasIncompleteCandidateReferences: (candidatesBySource[entry.id] ?? []).contains {
                     $0.groupID != group?.id
                 },

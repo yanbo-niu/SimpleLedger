@@ -142,7 +142,7 @@ final class ExportDeletionSession {
             }
             // This whole-ledger read is solely a post-deletion calculation;
             // selection above is exclusively the immutable exported UUID set.
-            do { try validateRemainingLedger(excluding: request.transactionIDs, in: context) }
+            do { try FinancialLedgerReader.validateLedger(excluding: request.transactionIDs, in: context) }
             catch { throw ExportDeletionError.calculationFailed }
             for row in rows { context.delete(row) }
             attemptedSave = true
@@ -153,7 +153,7 @@ final class ExportDeletionSession {
             if attemptedSave {
                 // A provider may commit then lose its return. Observe durable
                 // absence using a fresh context; never blindly repeat deletion.
-                if (try? allAbsent(request.transactionIDs, in: container)) == true {
+                if (try? FinancialLedgerReader.allAbsent(request.transactionIDs, in: container)) == true {
                     return ExportDeletionResult(deletedCount: request.count, missingCount: request.missingCount)
                 }
                 throw ExportDeletionError.persistenceUncertain
@@ -170,7 +170,7 @@ final class ExportDeletionSession {
         }
         var rows: [LedgerTransaction] = []
         for id in snapshot.transactionIDs {
-            let matches = try context.fetch(query(id))
+            let matches = try context.fetch(FinancialLedgerReader.query(id))
             guard matches.count <= 1 else { throw ExportDeletionError.recordsChanged }
             guard let row = matches.first else { continue }
             guard try ExportedTransactionVersion(row) == snapshot.deletionVersions[id] else {
@@ -181,31 +181,4 @@ final class ExportDeletionSession {
         return rows
     }
 
-    private func query(_ id: UUID) -> FetchDescriptor<LedgerTransaction> {
-        var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
-        query.includePendingChanges = false
-        return query
-    }
-
-    private func allAbsent(_ ids: Set<UUID>, in container: ModelContainer) throws -> Bool {
-        let context = ModelContext(container)
-        context.autosaveEnabled = false
-        for id in ids where try !context.fetch(query(id)).isEmpty { return false }
-        return true
-    }
-
-    private func validateRemainingLedger(excluding ids: Set<UUID>, in context: ModelContext) throws {
-        var query = FetchDescriptor<SGDAccount>()
-        query.includePendingChanges = false
-        let accounts = try context.fetch(query).map {
-            FinancialAccount(id: $0.id, initialBalanceCents: $0.initialBalanceCents)
-        }
-        let remaining = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
-            .filter { !ids.contains($0.id) }.map { row in
-                let approved = FinancialLedgerReader.isApproved(row)
-                return FinancialRecord(id: row.id, financials: approved ? try row.readFinancials() : nil,
-                                       isApproved: approved)
-            }
-        _ = try FinancialEngine.calculate(accounts: accounts, transactions: remaining)
-    }
 }

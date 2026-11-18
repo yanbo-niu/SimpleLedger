@@ -135,7 +135,7 @@ final class LedgerBatchDeletionSession {
     private func selectedRows(in context: ModelContext) throws -> [LedgerTransaction] {
         var rows: [LedgerTransaction] = []
         for (id, version) in versions {
-            let matches = try context.fetch(Self.query(id))
+            let matches = try context.fetch(FinancialLedgerReader.query(id))
             guard matches.count == 1, let row = matches.first, Self.isEligible(row),
                   try ExportedTransactionVersion(row) == version else {
                 throw LedgerBatchDeletionError.recordsChanged
@@ -145,35 +145,15 @@ final class LedgerBatchDeletionSession {
         return rows
     }
 
-    private static func query(_ id: UUID) -> FetchDescriptor<LedgerTransaction> {
-        var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
-        query.includePendingChanges = false
-        return query
-    }
-
     private func allSelectedAbsent(in container: ModelContainer) throws -> Bool {
-        let context = ModelContext(container)
-        context.autosaveEnabled = false
-        for id in versions.keys where try !context.fetch(Self.query(id)).isEmpty { return false }
-        return true
+        try FinancialLedgerReader.allAbsent(versions.keys, in: container)
     }
 
     private func validateRemainingLedger(in context: ModelContext) throws {
-        var query = FetchDescriptor<SGDAccount>()
-        query.includePendingChanges = false
-        let accounts = try context.fetch(query).map {
-            FinancialAccount(id: $0.id, initialBalanceCents: $0.initialBalanceCents)
-        }
         // Reading the remaining ledger is solely for calculation. The target
         // set above cannot grow to include newly inserted/unselected records.
-        let remaining = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
-            .filter { versions[$0.id] == nil }.map { row in
-                let approved = FinancialLedgerReader.isApproved(row)
-                return FinancialRecord(id: row.id, financials: approved ? try row.readFinancials() : nil,
-                                       isApproved: approved)
-            }
-        _ = try FinancialEngine.calculate(accounts: accounts, transactions: remaining)
         // No RawEntry, candidate, completion receipt, account, or historical
         // source ID is modified. Existing readers recompute from committed rows.
+        try FinancialLedgerReader.validateLedger(excluding: Set(versions.keys), in: context)
     }
 }
