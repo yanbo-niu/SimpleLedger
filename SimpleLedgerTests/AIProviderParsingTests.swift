@@ -59,7 +59,7 @@ struct AIProviderParsingTests {
     @Test func deepSeekRequestUsesChatCompletionsJSONModeAndPromptSchema() async throws {
         var seen: [URLRequest] = []
         let store = KeyStore()
-        let parser = OpenAITransactionParser(keyStore: store) { request in
+        let parser = AITransactionParser(keyStore: store) { request in
             seen.append(request)
             return try http(request, json: deepSeekReply(looseCandidateText))
         }
@@ -92,7 +92,7 @@ struct AIProviderParsingTests {
     @Test func claudeRequestUsesMessagesAPIAndSkipsThinkingBlocks() async throws {
         var seen: [URLRequest] = []
         let store = KeyStore()
-        let parser = OpenAITransactionParser(keyStore: store) { request in
+        let parser = AITransactionParser(keyStore: store) { request in
             seen.append(request)
             return try http(request, json: claudeReply(looseCandidateText))
         }
@@ -123,7 +123,7 @@ struct AIProviderParsingTests {
             (.claude, ["type": "error"], .invalidResponse)
         ]
         for (provider, reply, expected) in cases {
-            let parser = OpenAITransactionParser(keyStore: KeyStore()) { request in
+            let parser = AITransactionParser(keyStore: KeyStore()) { request in
                 try http(request, json: reply)
             }
             do {
@@ -146,7 +146,7 @@ struct AIProviderParsingTests {
             (529, "{}", .serverUnavailable)
         ]
         for (status, text, expected) in cases {
-            let parser = OpenAITransactionParser(keyStore: store) { request in
+            let parser = AITransactionParser(keyStore: store) { request in
                 (Data(text.utf8), HTTPURLResponse(url: request.url!, statusCode: status,
                                                   httpVersion: "HTTP/1.1", headerFields: nil)!)
             }

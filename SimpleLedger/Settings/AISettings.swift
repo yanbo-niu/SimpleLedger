@@ -6,7 +6,7 @@ import Observation
 /// OpenAI with their original Keychain item and model preference.
 @MainActor
 @Observable
-final class OpenAISettings {
+final class AISettings {
     var keyInput = "" {
         didSet { message = nil }
     }
@@ -32,12 +32,12 @@ final class OpenAISettings {
     static let modelPreferenceKey = AIProvider.openAI.modelPreferenceKey
     private let keyStores: (AIProvider) -> any APIKeyStore
     private let defaults: UserDefaults
-    private let tester: any OpenAIConnectionTesting
+    private let tester: any AIConnectionTesting
     private var testTask: Task<Void, Never>?
     private var testID: UUID?
 
     init(keyStores: @escaping (AIProvider) -> any APIKeyStore, defaults: UserDefaults,
-         tester: any OpenAIConnectionTesting) {
+         tester: any AIConnectionTesting) {
         self.keyStores = keyStores
         self.defaults = defaults
         self.tester = tester
@@ -54,7 +54,7 @@ final class OpenAISettings {
 
     /// One store for every provider (used by tests).
     convenience init(keyStore: any APIKeyStore, defaults: UserDefaults,
-                     tester: any OpenAIConnectionTesting) {
+                     tester: any AIConnectionTesting) {
         self.init(keyStores: { _ in keyStore }, defaults: defaults, tester: tester)
     }
 
@@ -165,7 +165,7 @@ final class OpenAISettings {
                 guard !Task.isCancelled, let self, self.testID == id else { return }
                 // Never surface arbitrary errors: they may contain headers or
                 // an API response echoing a credential.
-                self.show((error as? OpenAIConnectionError)?.errorDescription
+                self.show((error as? AIConnectionError)?.errorDescription
                           ?? "连接失败，请稍后重试。", isError: true)
             }
             guard let self, self.testID == id else { return }
@@ -199,7 +199,7 @@ final class OpenAISettings {
         message = text
     }
 
-    static func live() -> OpenAISettings {
+    static func live() -> AISettings {
         #if DEBUG
         // UI tests get their own Keychain namespace and preferences. An
         // injected offline tester prevents accidental real network requests.
@@ -208,12 +208,12 @@ final class OpenAISettings {
            let value = ProcessInfo.processInfo.environment["STAGE20_SETTINGS_ID"],
            let id = UUID(uuidString: value),
            let defaults = UserDefaults(suiteName: "Stage20.\(id.uuidString)") {
-            return OpenAISettings(
+            return AISettings(
                 keyStores: { KeychainAPIKeyStore(service: "com.personal.SimpleLedger.tests.\(id.uuidString).\($0.rawValue)") },
                 defaults: defaults, tester: Stage20OfflineConnectionTester())
         }
         #endif
-        return OpenAISettings(keyStores: { $0.keyStore() }, defaults: .standard,
-                              tester: OpenAIConnectionTester())
+        return AISettings(keyStores: { $0.keyStore() }, defaults: .standard,
+                              tester: AIConnectionTester())
     }
 }

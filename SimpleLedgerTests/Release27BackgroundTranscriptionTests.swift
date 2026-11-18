@@ -181,8 +181,8 @@ struct Release27BackgroundTranscriptionTests {
                                            httpVersion: nil, headerFields: nil)!
         RawEntryTranscriber.completeDelivered(tag(source, token: token), result: .success((Data(), unauthorized)), in: store)
         #expect(try raw(source.id, in: store).errorMessage == ParsingError.authenticationFailed.errorDescription)
-        #expect(OpenAITransactionParser.parsingError(from: URLError(.networkConnectionLost)) == .networkUnavailable)
-        #expect(OpenAITransactionParser.parsingError(from: URLError(.timedOut)) == .timedOut)
+        #expect(AITransactionParser.parsingError(from: URLError(.networkConnectionLost)) == .networkUnavailable)
+        #expect(AITransactionParser.parsingError(from: URLError(.timedOut)) == .timedOut)
     }
 
     @Test func tagRoundTripsThroughTaskDescription() throws {

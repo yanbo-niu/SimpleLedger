@@ -54,7 +54,7 @@ struct AccountInferenceTests {
                        inspect: ((URLRequest) throws -> Void)? = nil) async throws -> ParsedCandidateGroup {
         let data = try JSONSerialization.data(withJSONObject: ["candidates": rows, "ambiguities": [String]()])
         var requests = 0
-        let parser = OpenAITransactionParser(keyStore: AccountInferenceTestKeyStore()) { request in
+        let parser = AITransactionParser(keyStore: AccountInferenceTestKeyStore()) { request in
             requests += 1
             try inspect?(request)
             let envelope: JSON = [

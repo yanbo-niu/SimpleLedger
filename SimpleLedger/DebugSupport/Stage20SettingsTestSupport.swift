@@ -3,9 +3,9 @@ import Foundation
 
 /// Settings UI tests never reach a real AI service: the connection test
 /// always reports "no network".
-struct Stage20OfflineConnectionTester: OpenAIConnectionTesting {
+struct Stage20OfflineConnectionTester: AIConnectionTesting {
     func testConnection(apiKey: String, modelID: String, provider: AIProvider) async throws {
-        throw OpenAIConnectionError.networkUnavailable
+        throw AIConnectionError.networkUnavailable
     }
 }
 #endif

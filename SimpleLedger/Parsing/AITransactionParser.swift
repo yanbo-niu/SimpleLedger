@@ -59,7 +59,7 @@ enum ParsingError: LocalizedError, Equatable {
 /// no RawEntry status, and has no route into the approved ledger or balance engine.
 /// Its caller must explicitly invoke parse; constructing this service does no I/O.
 @MainActor
-final class OpenAITransactionParser {
+final class AITransactionParser {
     typealias Transport = @MainActor (URLRequest) async throws -> (Data, URLResponse)
 
     private let keyStore: (any APIKeyStore)?
@@ -300,7 +300,7 @@ final class OpenAITransactionParser {
             configuration.timeoutIntervalForResource = request.timeoutInterval + 60
         }
         let session = URLSession(configuration: configuration,
-                                 delegate: OpenAIRedirectBlocker(), delegateQueue: nil)
+                                 delegate: AIRedirectBlocker(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         let (bytes, response) = try await session.bytes(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode

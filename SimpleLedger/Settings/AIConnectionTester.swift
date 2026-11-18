@@ -1,11 +1,11 @@
 import Foundation
 
 @MainActor
-protocol OpenAIConnectionTesting {
+protocol AIConnectionTesting {
     func testConnection(apiKey: String, modelID: String, provider: AIProvider) async throws
 }
 
-enum OpenAIConnectionError: LocalizedError, Equatable {
+enum AIConnectionError: LocalizedError, Equatable {
     case missingCredentials
     case invalidCredentials
     case unsupportedModel
@@ -47,7 +47,7 @@ enum OpenAIConnectionError: LocalizedError, Equatable {
 /// Keep transport errors and response bodies out of user messages and logs because
 /// an upstream service can echo request credentials in either one.
 @MainActor
-final class OpenAIConnectionTester: OpenAIConnectionTesting {
+final class AIConnectionTester: AIConnectionTesting {
     typealias Transport = @MainActor (URLRequest) async throws -> (Data, URLResponse)
     private let transport: Transport
 
@@ -64,16 +64,16 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
     /// one-token "ping" generation, which also reveals an exhausted balance (402).
     func testConnection(apiKey: String, modelID: String, provider: AIProvider) async throws {
         guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw OpenAIConnectionError.missingCredentials
+            throw AIConnectionError.missingCredentials
         }
         // Do not require a particular key prefix; reject header injection and
         // unreasonable input without including any part of the value in errors.
         guard KeychainAPIKeyStore.isValidKey(apiKey) else {
-            throw OpenAIConnectionError.invalidCredentials
+            throw AIConnectionError.invalidCredentials
         }
         // A model entered in the wrong field must never become part of a URL.
         guard AIProvider.isValidModelID(modelID) else {
-            throw OpenAIConnectionError.unsupportedModel
+            throw AIConnectionError.unsupportedModel
         }
         let request = Self.request(apiKey: apiKey, modelID: modelID, provider: provider)
         let url = request.url!
@@ -83,24 +83,24 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
             let (data, response) = try await transport(request)
             try Task.checkCancellation()
             guard let http = response as? HTTPURLResponse, http.url == url else {
-                throw OpenAIConnectionError.invalidResponse
+                throw AIConnectionError.invalidResponse
             }
             switch http.statusCode {
             case 200: break
-            case 301...399: throw OpenAIConnectionError.redirectRejected
+            case 301...399: throw AIConnectionError.redirectRejected
             // The DeepSeek ping is fixed apart from the model, so a rejected
             // request means the model name is wrong.
-            case 400 where provider == .deepSeek, 422 where provider == .deepSeek: throw OpenAIConnectionError.modelUnavailable
-            case 401: throw OpenAIConnectionError.authenticationFailed
-            case 402: throw OpenAIConnectionError.insufficientBalance
-            case 403: throw OpenAIConnectionError.forbidden
-            case 404: throw OpenAIConnectionError.modelUnavailable
-            case 429: throw OpenAIConnectionError.rateLimited
-            case 500...599: throw OpenAIConnectionError.serverUnavailable
-            default: throw OpenAIConnectionError.invalidResponse
+            case 400 where provider == .deepSeek, 422 where provider == .deepSeek: throw AIConnectionError.modelUnavailable
+            case 401: throw AIConnectionError.authenticationFailed
+            case 402: throw AIConnectionError.insufficientBalance
+            case 403: throw AIConnectionError.forbidden
+            case 404: throw AIConnectionError.modelUnavailable
+            case 429: throw AIConnectionError.rateLimited
+            case 500...599: throw AIConnectionError.serverUnavailable
+            default: throw AIConnectionError.invalidResponse
             }
             guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                throw OpenAIConnectionError.invalidResponse
+                throw AIConnectionError.invalidResponse
             }
             let valid: Bool
             switch provider {
@@ -108,22 +108,22 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
             case .claude: valid = root["type"] as? String == "model" && root["id"] is String
             case .deepSeek: valid = root["object"] as? String == "chat.completion"
             }
-            guard valid else { throw OpenAIConnectionError.invalidResponse }
-        } catch let error as OpenAIConnectionError {
+            guard valid else { throw AIConnectionError.invalidResponse }
+        } catch let error as AIConnectionError {
             throw error
         } catch is CancellationError {
-            throw OpenAIConnectionError.cancelled
+            throw AIConnectionError.cancelled
         } catch let error as URLError {
             switch error.code {
-            case .cancelled: throw OpenAIConnectionError.cancelled
-            case .timedOut: throw OpenAIConnectionError.timedOut
+            case .cancelled: throw AIConnectionError.cancelled
+            case .timedOut: throw AIConnectionError.timedOut
             case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,
                  .cannotConnectToHost, .dnsLookupFailed:
-                throw OpenAIConnectionError.networkUnavailable
-            default: throw OpenAIConnectionError.connectionFailed
+                throw AIConnectionError.networkUnavailable
+            default: throw AIConnectionError.connectionFailed
             }
         } catch {
-            throw OpenAIConnectionError.connectionFailed
+            throw AIConnectionError.connectionFailed
         }
     }
 
@@ -171,14 +171,14 @@ final class OpenAIConnectionTester: OpenAIConnectionTesting {
 
     private static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let session = URLSession(configuration: sessionConfiguration(),
-                                 delegate: OpenAIRedirectBlocker(), delegateQueue: nil)
+                                 delegate: AIRedirectBlocker(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         return try await session.data(for: request)
     }
 }
 
 /// Reject even same-origin redirects; credentials stay on the exact chosen URL.
-final class OpenAIRedirectBlocker: NSObject, URLSessionTaskDelegate {
+final class AIRedirectBlocker: NSObject, URLSessionTaskDelegate {
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask,
         willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void) {

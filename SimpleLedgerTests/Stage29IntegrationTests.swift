@@ -105,7 +105,7 @@ struct Stage29IntegrationTests {
             writer.insert(SGDAccount(id: bankID, name: "银行卡", type: .bank, initialBalanceCents: 100_000))
             writer.insert(SGDAccount(id: cashID, name: "现金", type: .cash, initialBalanceCents: 2_000))
             try writer.save()
-            let parser = OpenAITransactionParser(keyStore: key) { request in
+            let parser = AITransactionParser(keyStore: key) { request in
                 requests += 1
                 return try transport(request, candidates: responseRows(bank: bankID, cash: cashID))
             }

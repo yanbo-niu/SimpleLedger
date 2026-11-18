@@ -34,7 +34,7 @@ struct OpenAISettingsTests {
         let errorDescription: String?
     }
 
-    private final class Tester: OpenAIConnectionTesting {
+    private final class Tester: AIConnectionTesting {
         var calls = 0
         var model: String?
         var provider: AIProvider?
@@ -51,13 +51,13 @@ struct OpenAISettingsTests {
         }
     }
 
-    private func withSettings(_ body: (OpenAISettings, MemoryKeyStore, Tester, UserDefaults) async throws -> Void) async throws {
+    private func withSettings(_ body: (AISettings, MemoryKeyStore, Tester, UserDefaults) async throws -> Void) async throws {
         let suite = "Stage20SettingsTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let keys = MemoryKeyStore()
         let tester = Tester()
-        let settings = OpenAISettings(keyStore: keys, defaults: defaults, tester: tester)
+        let settings = AISettings(keyStore: keys, defaults: defaults, tester: tester)
         try await body(settings, keys, tester, defaults)
     }
 
@@ -78,7 +78,7 @@ struct OpenAISettingsTests {
             let persisted = defaults.dictionaryRepresentation()
             let secret = try #require(keys.value)
             #expect(!persisted.values.contains { String(describing: $0).contains(secret) })
-            #expect(defaults.string(forKey: OpenAISettings.modelPreferenceKey) == "gpt-5.4-mini")
+            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-5.4-mini")
         }
     }
 
@@ -96,7 +96,7 @@ struct OpenAISettingsTests {
             }
             #expect(keys.writes == 0)
             #expect(tester.calls == 0)
-            #expect(defaults.string(forKey: OpenAISettings.modelPreferenceKey) == nil)
+            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == nil)
         }
     }
 
@@ -111,7 +111,7 @@ struct OpenAISettingsTests {
             #expect(settings.message == "请先保存设置，再测试连接。")
             settings.save()
             #expect(keys.writes == 1)
-            let reopened = OpenAISettings(keyStore: keys, defaults: defaults, tester: tester)
+            let reopened = AISettings(keyStore: keys, defaults: defaults, tester: tester)
             #expect(reopened.modelInput == "gpt-5.4")
             #expect(reopened.hasSavedKey)
             #expect(reopened.keyInput.isEmpty)
@@ -134,7 +134,7 @@ struct OpenAISettingsTests {
             #expect(settings.keyInput == replacement)
             #expect(keys.value == original)
             #expect(settings.savedModel == "gpt-5.4-mini")
-            #expect(defaults.string(forKey: OpenAISettings.modelPreferenceKey) == "gpt-5.4-mini")
+            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-5.4-mini")
             keys.fail = false
             settings.save()
             #expect(keys.value == replacement)
@@ -164,16 +164,16 @@ struct OpenAISettingsTests {
     @Test func unsupportedPersistedModelIsNeverDisplayedOrSent() async throws {
         try await withSettings { _, keys, tester, defaults in
             let unexpected = "gpt-5.4-mini/../responses?key=value"
-            defaults.set(unexpected, forKey: OpenAISettings.modelPreferenceKey)
+            defaults.set(unexpected, forKey: AISettings.modelPreferenceKey)
             keys.value = UUID().uuidString
-            let settings = OpenAISettings(keyStore: keys, defaults: defaults, tester: tester)
+            let settings = AISettings(keyStore: keys, defaults: defaults, tester: tester)
             #expect(settings.modelInput == "gpt-5.4-mini")
             #expect(settings.savedModel == nil)
             settings.testConnection()
             #expect(tester.calls == 0)
             #expect(settings.message == "请先保存设置，再测试连接。")
             settings.save()
-            #expect(defaults.string(forKey: OpenAISettings.modelPreferenceKey) == "gpt-5.4-mini")
+            #expect(defaults.string(forKey: AISettings.modelPreferenceKey) == "gpt-5.4-mini")
         }
     }
 
@@ -246,13 +246,13 @@ struct OpenAISettingsTests {
 
     // MARK: - 2.2 providers
 
-    private func withProviderSettings(_ body: (OpenAISettings, [AIProvider: MemoryKeyStore], Tester, UserDefaults) async throws -> Void) async throws {
+    private func withProviderSettings(_ body: (AISettings, [AIProvider: MemoryKeyStore], Tester, UserDefaults) async throws -> Void) async throws {
         let suite = "AIProviderSettingsTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let stores = Dictionary(uniqueKeysWithValues: AIProvider.allCases.map { ($0, MemoryKeyStore()) })
         let tester = Tester()
-        let settings = OpenAISettings(keyStores: { stores[$0]! }, defaults: defaults, tester: tester)
+        let settings = AISettings(keyStores: { stores[$0]! }, defaults: defaults, tester: tester)
         try await body(settings, stores, tester, defaults)
     }
 
@@ -267,7 +267,7 @@ struct OpenAISettingsTests {
         legacyStore.value = UUID().uuidString
         var requested: [AIProvider] = []
         let tester = Tester()
-        let settings = OpenAISettings(keyStores: { requested.append($0); return legacyStore },
+        let settings = AISettings(keyStores: { requested.append($0); return legacyStore },
                                       defaults: defaults, tester: tester)
         #expect(AIProvider.openAI.keychainService == "com.personal.SimpleLedger.openai")
         #expect(settings.selectedProvider == .openAI)
@@ -315,7 +315,7 @@ struct OpenAISettingsTests {
             settings.modelInput = "claude-haiku-5-5"
             settings.keyInput = UUID().uuidString
             settings.save()
-            let reopened = OpenAISettings(keyStores: { stores[$0]! }, defaults: defaults, tester: tester)
+            let reopened = AISettings(keyStores: { stores[$0]! }, defaults: defaults, tester: tester)
             #expect(reopened.selectedProvider == .claude)
             #expect(reopened.modelInput == "claude-haiku-5-5")
             #expect(reopened.hasSavedKey)

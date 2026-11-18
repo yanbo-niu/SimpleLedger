@@ -2,27 +2,27 @@ import SwiftUI
 
 /// Settings home: grouped rows for AI transcription, payment habits, daily
 /// notifications and about. Provider/key/model editing lives on its own page.
-struct OpenAISettingsView: View {
+struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var settings = OpenAISettings.live()
+    @State private var settings = AISettings.live()
 
     var body: some View {
         Form {
             Section {
                 NavigationLink {
-                    OpenAIKeySettingsView(settings: settings)
+                    AIKeySettingsView(settings: settings)
                 } label: {
                     LabeledContent("AI 服务", value: (settings.savedProvider ?? settings.selectedProvider).displayName)
                 }
                 .accessibilityIdentifier("aiProviderLink")
                 NavigationLink {
-                    OpenAIKeySettingsView(settings: settings)
+                    AIKeySettingsView(settings: settings)
                 } label: {
                     LabeledContent("API Key", value: settings.hasSavedKey ? "已保存" : "未配置")
                 }
                 .accessibilityIdentifier("openAIKeyLink")
                 NavigationLink {
-                    OpenAIKeySettingsView(settings: settings)
+                    AIKeySettingsView(settings: settings)
                 } label: {
                     LabeledContent("模型", value: settings.savedModel ?? "未配置")
                 }
@@ -65,8 +65,8 @@ struct OpenAISettingsView: View {
 }
 
 /// Provider, API key and model editing. Each provider keeps its own key.
-struct OpenAIKeySettingsView: View {
-    @Bindable var settings: OpenAISettings
+struct AIKeySettingsView: View {
+    @Bindable var settings: AISettings
     @Environment(\.scenePhase) private var scenePhase
     @State private var confirmsRemoval = false
     private enum Field: Hashable { case key, model }

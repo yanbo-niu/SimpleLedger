@@ -64,7 +64,7 @@ final class RawEntryTranscriber {
         } else if let parse {
             self.parse = { source, accounts, model, _ in try await parse(source, accounts, model) }
         } else {
-            let parser = OpenAITransactionParser()
+            let parser = AITransactionParser()
             // The provider saved in Settings; its own Keychain item supplies the key.
             self.parse = { source, accounts, model, preferences in
                 try await parser.parse(source: source, accounts: accounts, modelID: model,
@@ -284,11 +284,11 @@ final class RawEntryTranscriber {
             let (data, response) = try result.get()
             let accounts = try Self.accounts(in: container)
             let provider = AIProvider(rawValue: tag.provider) ?? .openAI
-            let parsed = try OpenAITransactionParser.interpret(data: data, response: response, provider: provider,
+            let parsed = try AITransactionParser.interpret(data: data, response: response, provider: provider,
                                                                source: claim.source, accounts: accounts)
             try Self.save(parsed, for: claim, persist: persist, summaries: .shared)
         } catch {
-            let parsing = OpenAITransactionParser.parsingError(from: error)
+            let parsing = AITransactionParser.parsingError(from: error)
             // A request the system cancelled (app force quit) is unfinished, not failed.
             let text = parsing == .cancelled ? WorkflowRecovery.interruptedMessage
                 : (parsing.errorDescription ?? ParsingError.requestFailed.errorDescription!)

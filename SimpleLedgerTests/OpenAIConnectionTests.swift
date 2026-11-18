@@ -15,21 +15,21 @@ struct OpenAIConnectionTests {
                                                 httpVersion: "HTTP/1.1", headerFields: nil)!)
     }
 
-    private func assertFailure(_ expected: OpenAIConnectionError,
-                               tester: OpenAIConnectionTester,
+    private func assertFailure(_ expected: AIConnectionError,
+                               tester: AIConnectionTester,
                                key: String? = nil, model: String? = nil) async {
         do {
             try await tester.testConnection(apiKey: key ?? testCredential, modelID: model ?? modelID)
             Issue.record("预期连接测试失败，但操作返回成功。")
         } catch {
-            #expect(error as? OpenAIConnectionError == expected)
+            #expect(error as? AIConnectionError == expected)
             #expect(!error.localizedDescription.contains(testCredential))
         }
     }
 
     @Test func connectionRequestOnlySendsAuthorizationToSelectedModelMetadataEndpoint() async throws {
         var requests: [URLRequest] = []
-        let tester = OpenAIConnectionTester { request in
+        let tester = AIConnectionTester { request in
             requests.append(request)
             return response(request)
         }
@@ -50,7 +50,7 @@ struct OpenAIConnectionTests {
 
     @Test func bothSupportedModelIDsCanBeTestedWithoutGeneratingContent() async throws {
         for selected in ["gpt-5.4-mini", "gpt-5.4"] {
-            let tester = OpenAIConnectionTester { request in
+            let tester = AIConnectionTester { request in
                 #expect(request.url?.lastPathComponent == selected)
                 return response(request, body: "{\"object\":\"model\",\"id\":\"\(selected)\"}")
             }
@@ -60,7 +60,7 @@ struct OpenAIConnectionTests {
 
     @Test func missingCredentialsAndUnsafeHeaderCharactersNeverReachTransport() async {
         var requests = 0
-        let tester = OpenAIConnectionTester { request in
+        let tester = AIConnectionTester { request in
             requests += 1
             return response(request)
         }
@@ -76,7 +76,7 @@ struct OpenAIConnectionTests {
 
     @Test func unsupportedOrMisplacedCredentialModelNeverBecomesURL() async {
         var requests = 0
-        let tester = OpenAIConnectionTester { request in
+        let tester = AIConnectionTester { request in
             requests += 1
             return response(request)
         }
@@ -91,20 +91,20 @@ struct OpenAIConnectionTests {
         for body in ["{}", "null", "[]", "not json", "{\"id\":\"gpt-5.4-mini\"}",
                      "{\"object\":\"model\",\"id\":\"different-model\"}",
                      "{\"object\":\"response\",\"id\":\"gpt-5.4-mini\"}"] {
-            let tester = OpenAIConnectionTester { request in response(request, body: body) }
+            let tester = AIConnectionTester { request in response(request, body: body) }
             await assertFailure(.invalidResponse, tester: tester)
         }
-        let wrongStatus = OpenAIConnectionTester { request in response(request, status: 201) }
+        let wrongStatus = AIConnectionTester { request in response(request, status: 201) }
         await assertFailure(.invalidResponse, tester: wrongStatus)
     }
 
     @Test func rejectsNonHTTPAndUnexpectedResponseURLs() async {
-        let nonHTTP = OpenAIConnectionTester { request in
+        let nonHTTP = AIConnectionTester { request in
             (Data(), URLResponse(url: request.url!, mimeType: nil, expectedContentLength: 0,
                                  textEncodingName: nil))
         }
         await assertFailure(.invalidResponse, tester: nonHTTP)
-        let wrongURL = OpenAIConnectionTester { _ in
+        let wrongURL = AIConnectionTester { _ in
             (Data("{\"object\":\"model\",\"id\":\"gpt-5.4-mini\"}".utf8),
              HTTPURLResponse(url: URL(string: "https://example.invalid/")!, statusCode: 200,
                              httpVersion: "HTTP/1.1", headerFields: nil)!)
@@ -113,14 +113,14 @@ struct OpenAIConnectionTests {
     }
 
     @Test func HTTPFailuresUseFixedChineseMessagesAndNeverEchoResponseBodiesOrRetry() async {
-        let cases: [(Int, OpenAIConnectionError)] = [
+        let cases: [(Int, AIConnectionError)] = [
             (400, .invalidResponse), (401, .authenticationFailed), (403, .forbidden),
             (404, .modelUnavailable), (429, .rateLimited), (500, .serverUnavailable),
             (503, .serverUnavailable), (302, .redirectRejected), (307, .redirectRejected)
         ]
         for (status, expected) in cases {
             var requests = 0
-            let tester = OpenAIConnectionTester { request in
+            let tester = AIConnectionTester { request in
                 requests += 1
                 return response(request, status: status, body: "{\"error\":\"\(testCredential)\"}")
             }
@@ -130,7 +130,7 @@ struct OpenAIConnectionTests {
     }
 
     @Test func networkFailuresAndCancellationAreSanitizedWithoutRetry() async {
-        let cases: [(URLError.Code, OpenAIConnectionError)] = [
+        let cases: [(URLError.Code, AIConnectionError)] = [
             (.notConnectedToInternet, .networkUnavailable), (.networkConnectionLost, .networkUnavailable),
             (.cannotFindHost, .networkUnavailable), (.cannotConnectToHost, .networkUnavailable),
             (.dnsLookupFailed, .networkUnavailable), (.timedOut, .timedOut),
@@ -138,16 +138,16 @@ struct OpenAIConnectionTests {
         ]
         for (code, expected) in cases {
             var requests = 0
-            let tester = OpenAIConnectionTester { _ in
+            let tester = AIConnectionTester { _ in
                 requests += 1
                 throw URLError(code, userInfo: [NSLocalizedDescriptionKey: testCredential])
             }
             await assertFailure(expected, tester: tester)
             #expect(requests == 1)
         }
-        let cancelled = OpenAIConnectionTester { _ in throw CancellationError() }
+        let cancelled = AIConnectionTester { _ in throw CancellationError() }
         await assertFailure(.cancelled, tester: cancelled)
-        let other = OpenAIConnectionTester { _ in
+        let other = AIConnectionTester { _ in
             throw NSError(domain: testCredential, code: 1,
                           userInfo: [NSLocalizedDescriptionKey: testCredential])
         }
@@ -156,7 +156,7 @@ struct OpenAIConnectionTests {
 
     @Test func alreadyCancelledTaskDoesNotStartARequest() async {
         var requests = 0
-        let tester = OpenAIConnectionTester { request in
+        let tester = AIConnectionTester { request in
             requests += 1
             return response(request)
         }
@@ -169,7 +169,7 @@ struct OpenAIConnectionTests {
     }
 
     @Test func transportConfigurationHasNoPersistentCachesCookiesOrCredentials() {
-        let config = OpenAIConnectionTester.sessionConfiguration()
+        let config = AIConnectionTester.sessionConfiguration()
         #expect(config.urlCache == nil)
         #expect(config.httpCookieStorage == nil)
         #expect(!config.httpShouldSetCookies)
@@ -192,7 +192,7 @@ struct OpenAIConnectionTests {
             var next = URLRequest(url: URL(string: destination)!)
             next.setValue("Bearer \(testCredential)", forHTTPHeaderField: "Authorization")
             let redirected: URLRequest? = await withCheckedContinuation { continuation in
-                OpenAIRedirectBlocker().urlSession(session, task: task,
+                AIRedirectBlocker().urlSession(session, task: task,
                     willPerformHTTPRedirection: http, newRequest: next) { allowed in
                     continuation.resume(returning: allowed)
                 }
@@ -205,7 +205,7 @@ struct OpenAIConnectionTests {
 
     @Test func deepSeekTestSendsOneTokenPingWithBearerKey() async throws {
         var requests: [URLRequest] = []
-        let tester = OpenAIConnectionTester { request in
+        let tester = AIConnectionTester { request in
             requests.append(request)
             return response(request, body: "{\"object\":\"chat.completion\",\"choices\":[]}")
         }
@@ -223,7 +223,7 @@ struct OpenAIConnectionTests {
 
     @Test func claudeTestUsesFreeModelLookupWithAnthropicHeaders() async throws {
         var requests: [URLRequest] = []
-        let tester = OpenAIConnectionTester { request in
+        let tester = AIConnectionTester { request in
             requests.append(request)
             return response(request, body: "{\"type\":\"model\",\"id\":\"claude-opus-5-5\"}")
         }
@@ -238,7 +238,7 @@ struct OpenAIConnectionTests {
     }
 
     @Test func providerFailuresMapToChineseReasons() async {
-        let cases: [(AIProvider, Int, OpenAIConnectionError)] = [
+        let cases: [(AIProvider, Int, AIConnectionError)] = [
             (.deepSeek, 401, .authenticationFailed), (.deepSeek, 402, .insufficientBalance),
             (.deepSeek, 400, .modelUnavailable), (.deepSeek, 422, .modelUnavailable),
             (.deepSeek, 429, .rateLimited), (.deepSeek, 503, .serverUnavailable),
@@ -246,22 +246,22 @@ struct OpenAIConnectionTests {
             (.claude, 529, .serverUnavailable), (.openAI, 402, .insufficientBalance)
         ]
         for (provider, status, expected) in cases {
-            let tester = OpenAIConnectionTester { request in response(request, status: status) }
+            let tester = AIConnectionTester { request in response(request, status: status) }
             do {
                 try await tester.testConnection(apiKey: testCredential, modelID: provider.defaultModel, provider: provider)
                 Issue.record("预期 \(provider) \(status) 失败")
             } catch {
-                #expect(error as? OpenAIConnectionError == expected)
+                #expect(error as? AIConnectionError == expected)
             }
         }
-        #expect(OpenAIConnectionError.insufficientBalance.errorDescription?.contains("余额") == true)
+        #expect(AIConnectionError.insufficientBalance.errorDescription?.contains("余额") == true)
         // A Claude 200 that is not a model object is not a success.
-        let wrong = OpenAIConnectionTester { request in response(request, body: "{\"type\":\"error\"}") }
+        let wrong = AIConnectionTester { request in response(request, body: "{\"type\":\"error\"}") }
         do {
             try await wrong.testConnection(apiKey: testCredential, modelID: "claude-opus-5-5", provider: .claude)
             Issue.record("预期失败")
         } catch {
-            #expect(error as? OpenAIConnectionError == .invalidResponse)
+            #expect(error as? AIConnectionError == .invalidResponse)
         }
     }
 }

@@ -43,7 +43,7 @@ struct OpenAIParsingServiceTests {
         ]
     }
 
-    private func assertFailure(_ expected: ParsingError, parser: OpenAITransactionParser,
+    private func assertFailure(_ expected: ParsingError, parser: AITransactionParser,
                                source selectedSource: RawEntrySourceSnapshot? = nil,
                                accounts: [ParsingAccount] = [], model: String? = nil) async {
         do {
@@ -59,7 +59,7 @@ struct OpenAIParsingServiceTests {
     @Test func constructionDoesNotReadCredentialsOrMakeRequests() {
         let store = ParsingTestKeyStore()
         var requests = 0
-        _ = OpenAITransactionParser(keyStore: store) { request in
+        _ = AITransactionParser(keyStore: store) { request in
             requests += 1
             return try response(request)
         }
@@ -72,7 +72,7 @@ struct OpenAIParsingServiceTests {
         let account = SGDAccount(name: "DBS 日常卡", type: .bank,
                                  aliases: ["日常银行卡"], initialBalanceCents: 7123456789)
         var requests: [URLRequest] = []
-        let parser = OpenAITransactionParser(keyStore: store) { request in
+        let parser = AITransactionParser(keyStore: store) { request in
             requests.append(request)
             return try response(request)
         }
@@ -127,7 +127,7 @@ struct OpenAIParsingServiceTests {
 
     @Test func bothSupportedModelsAcceptCompletedStructuredOutputWithReasoningMetadata() async throws {
         for model in ["gpt-5.4-mini", "gpt-5.4"] {
-            let parser = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+            let parser = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
                 try response(request, body: envelope(output: [
                     ["type": "reasoning", "id": "rs_test", "summary": []], message()
                 ]))
@@ -143,7 +143,7 @@ struct OpenAIParsingServiceTests {
         let rows = chineseCandidateRows(bankID: account.id)
         let payload = try JSONSerialization.data(withJSONObject: ["candidates": rows, "ambiguities": []])
         let keyStore = ParsingTestKeyStore()
-        let parser = OpenAITransactionParser(keyStore: keyStore) { request in
+        let parser = AITransactionParser(keyStore: keyStore) { request in
             try response(request, body: envelope(output: [message(String(decoding: payload, as: UTF8.self))]))
         }
         let group = try await parser.parse(source: source, accounts: [account], modelID: modelID)
@@ -193,7 +193,7 @@ struct OpenAIParsingServiceTests {
         ]
         for (rows, expected) in cases {
             let payload = try JSONSerialization.data(withJSONObject: ["candidates": rows, "ambiguities": []])
-            let parser = OpenAITransactionParser(keyStore: keyStore) { request in
+            let parser = AITransactionParser(keyStore: keyStore) { request in
                 try response(request, body: envelope(output: [message(String(decoding: payload, as: UTF8.self))]))
             }
             var returnedGroup: ParsedCandidateGroup?
@@ -224,7 +224,7 @@ struct OpenAIParsingServiceTests {
     @Test func invalidSourceAndOversizedInputAreRejectedBeforeKeychainOrNetwork() async {
         let store = ParsingTestKeyStore()
         var requests = 0
-        let parser = OpenAITransactionParser(keyStore: store) { request in
+        let parser = AITransactionParser(keyStore: store) { request in
             requests += 1
             return try response(request)
         }
@@ -243,7 +243,7 @@ struct OpenAIParsingServiceTests {
     @Test func invalidAccountsAndModelsNeverReadKeyOrStartNetwork() async {
         let store = ParsingTestKeyStore()
         var requests = 0
-        let parser = OpenAITransactionParser(keyStore: store) { request in
+        let parser = AITransactionParser(keyStore: store) { request in
             requests += 1
             return try response(request)
         }
@@ -262,7 +262,7 @@ struct OpenAIParsingServiceTests {
         var requests = 0
         for key in [nil, "", "contains space", "line\r\nAuthorization: injected", "中文"] as [String?] {
             let store = ParsingTestKeyStore(key: key)
-            let parser = OpenAITransactionParser(keyStore: store) { request in
+            let parser = AITransactionParser(keyStore: store) { request in
                 requests += 1
                 return try response(request)
             }
@@ -270,7 +270,7 @@ struct OpenAIParsingServiceTests {
         }
         let store = ParsingTestKeyStore()
         store.failRead = true
-        let parser = OpenAITransactionParser(keyStore: store) { request in
+        let parser = AITransactionParser(keyStore: store) { request in
             requests += 1
             return try response(request)
         }
@@ -288,7 +288,7 @@ struct OpenAIParsingServiceTests {
         for (status, expected) in cases {
             let store = ParsingTestKeyStore()
             var requests = 0
-            let parser = OpenAITransactionParser(keyStore: store) { request in
+            let parser = AITransactionParser(keyStore: store) { request in
                 requests += 1
                 return try response(request, status: status, body: ["error": store.key!, "memo": source.originalText])
             }
@@ -308,14 +308,14 @@ struct OpenAIParsingServiceTests {
         for (code, expected) in cases {
             let store = ParsingTestKeyStore()
             var requests = 0
-            let parser = OpenAITransactionParser(keyStore: store) { _ in
+            let parser = AITransactionParser(keyStore: store) { _ in
                 requests += 1
                 throw URLError(code, userInfo: [NSLocalizedDescriptionKey: store.key! + source.originalText])
             }
             await assertFailure(expected, parser: parser)
             #expect(requests == 1)
         }
-        let unknown = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { _ in
+        let unknown = AITransactionParser(keyStore: ParsingTestKeyStore()) { _ in
             throw NSError(domain: "private response", code: 9,
                           userInfo: [NSLocalizedDescriptionKey: source.originalText])
         }
@@ -323,12 +323,12 @@ struct OpenAIParsingServiceTests {
     }
 
     @Test func rejectsNonHTTPAndUnexpectedResponseURLs() async {
-        let nonHTTP = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+        let nonHTTP = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
             (Data(), URLResponse(url: request.url!, mimeType: nil, expectedContentLength: 0,
                                 textEncodingName: nil))
         }
         await assertFailure(.invalidResponse, parser: nonHTTP)
-        let wrongURL = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { _ in
+        let wrongURL = AITransactionParser(keyStore: ParsingTestKeyStore()) { _ in
             (Data(), HTTPURLResponse(url: URL(string: "https://example.invalid/")!, statusCode: 200,
                                      httpVersion: nil, headerFields: nil)!)
         }
@@ -339,19 +339,19 @@ struct OpenAIParsingServiceTests {
         var incomplete = envelope()
         incomplete["status"] = "incomplete"
         incomplete["incomplete_details"] = ["reason": "max_output_tokens"]
-        let parser = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+        let parser = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
             try response(request, body: incomplete)
         }
         await assertFailure(.incompleteResponse, parser: parser)
         var refusal = message()
         refusal["content"] = [["type": "refusal", "refusal": source.originalText]]
-        let refusing = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+        let refusing = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
             try response(request, body: envelope(output: [refusal]))
         }
         await assertFailure(.refused, parser: refusing)
         var unfinished = message()
         unfinished["status"] = "in_progress"
-        let ongoing = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+        let ongoing = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
             try response(request, body: envelope(output: [unfinished]))
         }
         await assertFailure(.incompleteResponse, parser: ongoing)
@@ -374,12 +374,12 @@ struct OpenAIParsingServiceTests {
             envelope(output: [["type": "function_call", "name": "publish_transaction"], message()])
         ]
         for body in bodies {
-            let parser = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+            let parser = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
                 try response(request, body: body)
             }
             await assertFailure(.invalidResponse, parser: parser)
         }
-        let malformed = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+        let malformed = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
             (Data("not json".utf8), HTTPURLResponse(url: request.url!, statusCode: 200,
                                                   httpVersion: nil, headerFields: nil)!)
         }
@@ -387,7 +387,7 @@ struct OpenAIParsingServiceTests {
     }
 
     @Test func rejectsOversizedTransportDataBeforeDecoding() async {
-        let parser = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+        let parser = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
             (Data(repeating: 32, count: ParsingContract.maximumResponseBytes + 1),
              HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
@@ -397,7 +397,7 @@ struct OpenAIParsingServiceTests {
     @Test func cancellationBeforeRequestDoesNotReadKeyOrCallTransport() async {
         let store = ParsingTestKeyStore()
         var requests = 0
-        let parser = OpenAITransactionParser(keyStore: store) { request in
+        let parser = AITransactionParser(keyStore: store) { request in
             requests += 1
             return try response(request)
         }
@@ -412,7 +412,7 @@ struct OpenAIParsingServiceTests {
 
     @Test func cancellationAfterTransportDiscardsLateSuccessfulOutput() async {
         var requests = 0
-        let parser = OpenAITransactionParser(keyStore: ParsingTestKeyStore()) { request in
+        let parser = AITransactionParser(keyStore: ParsingTestKeyStore()) { request in
             requests += 1
             withUnsafeCurrentTask { $0?.cancel() }
             return try response(request)
@@ -425,7 +425,7 @@ struct OpenAIParsingServiceTests {
     }
 
     @Test func ephemeralTransportHasNoPersistentCachesCookiesOrCredentials() {
-        let config = OpenAITransactionParser.sessionConfiguration()
+        let config = AITransactionParser.sessionConfiguration()
         #expect(config.urlCache == nil)
         #expect(config.httpCookieStorage == nil)
         #expect(config.urlCredentialStorage == nil)
@@ -441,7 +441,7 @@ struct OpenAIParsingServiceTests {
             for _ in 0..<ParsingContract.maximumResponseBytes { continuation.yield(65) }
             continuation.finish()
         }
-        let data = try await OpenAITransactionParser.boundedData(from: exact)
+        let data = try await AITransactionParser.boundedData(from: exact)
         #expect(data.count == ParsingContract.maximumResponseBytes)
         #expect(data.first == 65 && data.last == 65)
         let oversized = AsyncStream<UInt8> { continuation in
@@ -449,7 +449,7 @@ struct OpenAIParsingServiceTests {
             continuation.finish()
         }
         do {
-            _ = try await OpenAITransactionParser.boundedData(from: oversized)
+            _ = try await AITransactionParser.boundedData(from: oversized)
             Issue.record("超长流应被拒绝，不能截断成成功结果。")
         } catch {
             #expect(error as? ParsingError == .responseTooLarge)
