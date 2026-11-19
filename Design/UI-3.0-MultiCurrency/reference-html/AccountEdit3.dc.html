@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 3.0 新建账户</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A84FF;text-decoration:none}a:hover{color:#409CFF}
+input::placeholder{color:#98989F}
+</style>
+</helmet>
+<div style="width: 390px; height: 900px; overflow: hidden; box-sizing: border-box; position: relative; background: #000000; color: #F5F5F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: #48484A; align-self: center; margin: -34px 0 14px"></div><div style="display: flex; align-items: center; justify-content: space-between; height: 48px"><a href="Accounts3A.dc.html" style="height: 48px; padding: 0 16px; border-radius: 24px; display: flex; align-items: center; gap: 6px; font-family: inherit; font-size: 17px; color: #F5F5F7; background: rgba(58,58,60,0.55); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18)">取消</a><span style="font-size: 17px; font-weight: 600">新建账户</span><button type="button" style="height: 48px; padding: 0 20px; border-radius: 24px; font-family: inherit; font-size: 17px; font-weight: 600; background: #0A84FF; color: #FFFFFF; border: 0.5px solid rgba(255,255,255,0.25); box-shadow: 0 8px 22px rgba(10,132,255,0.3), inset 0 1px 0 rgba(255,255,255,0.3)">保存</button></div><div style="margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+  <span style="width: 72px; height: 72px; border-radius: 20px; background: #FF453A; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10.5h18"></path></svg></span>
+  <label for="nm" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">账户名称</label>
+  <input id="nm" value="人民币卡" style="width: 100%; box-sizing: border-box; height: 52px; border: 0; outline: none; border-radius: 16px; background: #1C1C1E; text-align: center; font-family: inherit; font-size: 22px; font-weight: 600; color: #F5F5F7; padding: 0 16px">
+</div><h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #98989F; display: flex; justify-content: space-between"><span>类型</span></h2><div role="radiogroup" aria-label="账户类型" style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" role="radio" aria-checked="true" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #0A84FF; color: #FFFFFF; font-weight: 600">银行卡</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">现金</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">交通卡</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">其他</button></div><h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #98989F; display: flex; justify-content: space-between"><span>主币种</span></h2><div style="background: #1C1C1E; border-radius: 26px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; font-size: 16px"><span style="flex: 1 1 auto; min-width: 0">主币种</span><button type="button" aria-label="选择主币种" style="display: flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; font-family: inherit; font-size: 16px; color: #98989F">人民币 CNY <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l3-3 3 3M3 10l3 3 3-3"></path></svg></button></div></div><p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #98989F">建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。</p><h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #98989F; display: flex; justify-content: space-between"><span>余额</span><span>初始余额</span></h2><div style="background: #1C1C1E; border-radius: 26px; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #38383A; font-size: 16px"><span style="flex: 1 1 auto; min-width: 0">人民币 <span style="font-size: 13px; color: #98989F">CNY</span><span style="margin-left: 8px; padding: 2px 7px; border-radius: 7px; background: #2C2C2E; font-size: 11px; color: #98989F">主币种</span></span><input aria-label="CNY 初始余额" inputmode="decimal" value="3,450.00" style="width: 130px; border: 0; outline: none; font-family: inherit; font-size: 17px; font-weight: 600; text-align: right; background: transparent; color: #F5F5F7; padding: 0; font-variant-numeric: tabular-nums"></div>
+  <div style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #38383A; font-size: 16px"><span style="flex: 1 1 auto; min-width: 0">日元 <span style="font-size: 13px; color: #98989F">JPY</span></span><input aria-label="JPY 初始余额" inputmode="decimal" value="0.00" style="width: 130px; border: 0; outline: none; font-family: inherit; font-size: 17px; font-weight: 600; text-align: right; background: transparent; color: #F5F5F7; padding: 0; font-variant-numeric: tabular-nums"></div>
+  <button type="button" style="width: 100%; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #0A84FF; text-align: left"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 7.5v9M7.5 12h9" stroke="#1C1C1E" stroke-width="2" stroke-linecap="round"></path></svg>添加币种</button>
+</div><p style="margin: 8px 16px 0; font-size: 13px; line-height: 1.5; color: #98989F">至少要有一个币种：主币种那一行一直在、不能删，所以新建现金账户也一定有一个币种。余额可以是 0。新加的币种默认 0，左滑一行直接删除，不弹确认。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
