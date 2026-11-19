@@ -30,7 +30,7 @@
 - 阶段 1 做法③：新栏位名：账户 `currencyCodeRaw`／`accountGroupID`／`primaryCurrencyCodeRaw`／`deletedAt`；交易 `currencyCodeRaw`／`locationCodeRaw`／`crossCurrencySlot`／`crossCurrencyFilledAt`；原文、候选组 `locationCodeRaw`；候选 `currencyCodeRaw`。
 - 阶段 1 做法④：分组号 = `accountGroupID ?? id`（旧账户就是自己一组）；选账户的地方只列未删除的 SGD 行，账户名查询包含已删除行，核算包含全部行。
 - 阶段 1 范围补充：本阶段交易仍只有 SGD，余额调整只对 SGD 行开放；非 SGD 行只能通过初始余额设置，记账和调整留到阶段 2。编辑页按设计稿去掉“负余额”开关，已有负初始余额不改动则照原样保留。
-- 2026-11-19：用户口令“继续”，阶段 1 完成，提交见本条所在提交（下一条补号）。
+- 2026-11-19：用户口令“继续”，阶段 1 完成，提交 `d03a87f`。
 - 阶段 1 做了：用 2.12 原代码生成真实旧库，存为 `SimpleLedgerTests/Fixtures/v2.12-real.store`（4 个账户、10 笔各类交易含负余额和人民币支付、4 条原文、2 个候选组）。
 - 阶段 1 做了：币种表／所在地表 `Models/CurrencyTable.swift`（SGD、JPY、CNY；新加坡、日本、中国；醒目注释）；`SGDAmount` 改名 `Money`，解析和显示带币种、小数位读表；新增 `MoneyText`（币种代码小一号次要色）。
 - 阶段 1 做了：数据库第 1 版（`Models/SchemaV1.swift`，冻结的 2.x 结构）、第 2 版和迁移计划（`Models/SchemaV2.swift`）；新栏位全部可空，按 ② 做法③命名。
