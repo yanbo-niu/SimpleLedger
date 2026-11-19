@@ -5,11 +5,14 @@ import SwiftUI
 struct LedgerRecordRow: View {
     let record: LedgerTransaction
     let accountNames: [UUID: String]
+    /// Each account line's currency (3.0); missing entries are SGD.
+    var accountCurrencies: [UUID: String] = [:]
     /// The category detail page already names the category, so it is omitted there.
     var showsCategory = true
 
     var body: some View {
-        let amount = Text(record.actualAmountCents.map { AmountStyle.compact($0) } ?? LedgerPresentation.amountText(for: record))
+        let amount = Text(record.actualAmountCents.map { Self.compact($0, currency: record.currencyCode) }
+                          ?? LedgerPresentation.amountText(for: record))
             .font(.body.weight(.medium))
             .monospacedDigit()
             .foregroundStyle(AmountStyle.color(record.actualAmountCents ?? -1))
@@ -36,7 +39,7 @@ struct LedgerRecordRow: View {
             if let values = try? record.readFinancials(),
                values.actualAmountCents == 0 || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
                 ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
-                    Text("\(accountNames[movement.accountID] ?? "账户不可用") \(AmountStyle.compact(movement.deltaCents))")
+                    Text("\(accountNames[movement.accountID] ?? "账户不可用") \(Self.compact(movement.deltaCents, currency: accountCurrencies[movement.accountID] ?? CurrencyTable.legacyCode))")
                         .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
@@ -47,6 +50,12 @@ struct LedgerRecordRow: View {
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    /// SGD rows keep the pre-3.0 compact text; other currencies name their code.
+    private static func compact(_ cents: Int64, currency: String) -> String {
+        let text = AmountStyle.compact(cents, currency: currency)
+        return currency == CurrencyTable.legacyCode ? text : currency + " " + text
     }
 
     private var subtitleLine: String {

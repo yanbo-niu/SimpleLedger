@@ -23,7 +23,9 @@ enum CategoryDetailReader {
 
     static func load(route: CategoryRoute, interval: DateInterval, in context: ModelContext) throws -> Result {
         let records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor).filter { record in
+            // 3.0: the same single currency (SGD) as the ledger's category totals.
             guard FinancialSummaryCalendar.contains(record.transactionDate, in: interval),
+                  record.currencyCode == CurrencyTable.legacyCode,
                   FinancialLedgerReader.isApproved(record),
                   let values = try? record.readFinancials(),
                   let key = FinancialSummaryEngine.categoryKey(actualAmountCents: values.actualAmountCents,

@@ -158,6 +158,8 @@ final class CandidateReviewStore {
                     + zip(transactions, values).map { FinancialRecord(id: $0.0.id, financials: $0.1, isApproved: true) }
                 _ = try FinancialEngine.calculate(accounts: FinancialLedgerReader.accounts(in: context),
                                                   transactions: records)
+                try BalanceGuard.check(container, action: "确认入账",
+                    adding: zip(transactions, values).map { FinancialRecord(id: $0.0.id, financials: $0.1, isApproved: true) })
             }
 
             for transaction in transactions { context.insert(transaction) }
@@ -240,6 +242,7 @@ final class CandidateReviewStore {
             let rows = try context.fetch(candidates).sorted { $0.position < $1.position }
             guard rows.map(\.id) == group.candidateIDs else { throw CandidateReviewError.undoUnavailable }
 
+            try BalanceGuard.check(container, action: "撤销这次入账", removing: Set(posted))
             for transaction in transactions { context.delete(transaction) }
             for row in rows { row.paymentPreferenceData = nil }
             group.approvalID = nil
@@ -414,11 +417,11 @@ final class CandidateReviewStore {
         return group
     }
 
-    /// Lines a candidate may use (3.0 stage 1: SGD lines not deleted).
+    /// Lines a candidate may use (SGD lines not deleted until stage 5).
     private func accounts(in context: ModelContext) throws -> [SGDAccount] {
         var descriptor = FetchDescriptor<SGDAccount>()
         descriptor.includePendingChanges = false
-        return try context.fetch(descriptor).filter(AccountStore.isEntryLine)
+        return try context.fetch(descriptor).filter { AccountStore.isAIEntryLine($0) }
     }
 
     private static func context(_ container: ModelContainer) -> ModelContext {
@@ -433,7 +436,8 @@ final class CandidateReviewStore {
     }
 
     private static func safe(_ error: Error) -> Error {
-        if error is CandidateReviewError || error is FinancialError || error is ManualTransactionError { return error }
+        if error is CandidateReviewError || error is FinancialError || error is ManualTransactionError
+            || error is BalanceGuardError { return error }
         if error is TranscriptionError { return CandidateReviewError.changed }
         return CandidateReviewError.persistenceFailed
     }

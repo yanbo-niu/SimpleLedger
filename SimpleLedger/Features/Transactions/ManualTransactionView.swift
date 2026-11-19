@@ -11,7 +11,10 @@ struct ManualTransactionView: View {
     @State private var errorTitle = "无法保存"
     @State private var showsDeleteConfirmation = false
     @State private var accounts: [AccountSnapshot] = []
+    @State private var groups: [AccountGroupSnapshot] = []
+    @State private var accountNames: [UUID: String] = [:]
     @State private var accountLoadFailed = false
+    @State private var exchangeItem: IdentifiedExchange?
     @State private var showsMovements: Bool
     @FocusState private var isEditing: Bool
 
@@ -56,7 +59,6 @@ struct ManualTransactionView: View {
                     Section {
                         Picker("用途", selection: $draft.type) {
                             Text("非个人收付").tag(TransactionType.nonPersonalPayment)
-                            Text("账户间转账").tag(TransactionType.internalTransfer)
                             Text("余额调整").tag(TransactionType.balanceAdjustment)
                         }
                         .accessibilityIdentifier("manualPurpose")
@@ -68,16 +70,20 @@ struct ManualTransactionView: View {
                         Text(amountTitle)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        TextField("0.00", text: $draft.amountText)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.center)
-                            .font(.system(size: 48, weight: .bold))
-                            .monospacedDigit()
-                            .minimumScaleFactor(0.5)
-                            .focused($isEditing)
-                            .accessibilityLabel("金额（SGD）")
-                            .accessibilityIdentifier("manualAmount")
-                            .disabled(!draft.isPersonal)
+                        HStack(spacing: 12) {
+                            TextField("0.00", text: $draft.amountText)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.center)
+                                .font(.system(size: 48, weight: .bold))
+                                .monospacedDigit()
+                                .minimumScaleFactor(0.5)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .focused($isEditing)
+                                .accessibilityLabel("金额（\(draft.currency)）")
+                                .accessibilityIdentifier("manualAmount")
+                                .disabled(!draft.isPersonal)
+                            currencyMenu
+                        }
                     }
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
@@ -136,6 +142,7 @@ struct ManualTransactionView: View {
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                         }
+                        currencyNotice
                         if accountLoadFailed {
                             Button("账户读取失败，轻点重试", action: loadAccounts)
                         }
@@ -197,7 +204,7 @@ struct ManualTransactionView: View {
                     Button(transactionID == nil ? "保存" : "保存修改", action: save)
                         .fontWeight(.semibold)
                         .buttonStyle(.glassProminent)
-                        .disabled(operationFinishedOrRunning)
+                        .disabled(operationFinishedOrRunning || isBlockedByCurrency)
                         .accessibilityIdentifier("manualSave")
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -210,6 +217,11 @@ struct ManualTransactionView: View {
                     from: previousType, availableAccountIDs: Set(accounts.map(\.id))
                 )
                 if !draft.isPersonal || draft.usesCustomMovements { showsMovements = true }
+                remapAccountForCurrency()
+            }
+            .onChange(of: draft.currency) { _, _ in remapAccountForCurrency() }
+            .sheet(item: $exchangeItem) { item in
+                TransferView(draft: item.draft) { loadAccounts() }
             }
             .alert(errorTitle, isPresented: Binding(
                 get: { errorMessage != nil },
@@ -236,10 +248,92 @@ struct ManualTransactionView: View {
 
     private var amountTitle: String {
         switch draft.type {
-        case .personalExpense: "实际个人支出（SGD）"
-        case .personalIncome: "实际个人收入（SGD）"
-        default: "实际个人收支（SGD）"
+        case .personalExpense: "实际个人支出"
+        case .personalIncome: "实际个人收入"
+        default: "实际个人收支"
         }
+    }
+
+    /// The currency capsule beside the amount (design 02).
+    private var currencyMenu: some View {
+        Menu {
+            ForEach(CurrencyTable.all) { currency in
+                Button("\(currency.name) \(currency.code)") { draft.currency = currency.code }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(draft.currency).font(.headline)
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+            }
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .glassEffect(.regular, in: Capsule())
+        }
+        .accessibilityLabel("币种 \(draft.currency)")
+        .accessibilityIdentifier("manualCurrency")
+    }
+
+    /// The selected account when it lacks the record's currency.
+    private var accountLackingCurrency: AccountGroupSnapshot? {
+        guard case let .newCurrencyLine(groupID) = draft.accountSelection else { return nil }
+        return groups.first { $0.id == groupID }
+    }
+
+    /// Spending from a cash/transport/other account without the currency, or
+    /// a bank card without it (its actual charge arrives in a later stage).
+    private var isBlockedByCurrency: Bool {
+        guard let group = accountLackingCurrency else { return false }
+        return group.type.hasPrimaryCurrency || draft.type != .personalIncome
+    }
+
+    @ViewBuilder
+    private var currencyNotice: some View {
+        if let group = accountLackingCurrency {
+            if group.type.hasPrimaryCurrency {
+                Text("\(group.name)里没有 \(draft.currency)，暂时不能用它记这笔。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("manualCurrencyNotice")
+            } else if draft.type == .personalIncome {
+                Text("保存后会给\(group.name)加上 \(draft.currency)。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("manualCurrencyNotice")
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Text("\(group.name)里没有 \(draft.currency)，不能记这笔支出。请先记一笔兑换。")
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("manualCurrencyNotice")
+                Button("去兑换") {
+                    var exchange = ExchangeDraft(currency: draft.currency)
+                    exchange.to.groupID = group.id
+                    exchangeItem = IdentifiedExchange(draft: exchange)
+                }
+                .accessibilityIdentifier("manualGoExchange")
+            }
+        }
+    }
+
+    /// The chip for an account maps to its line in the record's currency, or
+    /// marks the account as lacking that currency.
+    private func selection(for group: AccountGroupSnapshot) -> ManualAccountSelection {
+        switch AccountLineResolver.resolve(group, currency: draft.currency, incoming: draft.type == .personalIncome) {
+        case let .line(id): .account(id)
+        case .newLine, .blockedNoCurrency, .bankWithoutCurrency: .newCurrencyLine(group.id)
+        }
+    }
+
+    /// After the currency or direction changes, keep the same account chosen.
+    private func remapAccountForCurrency() {
+        let groupID: UUID?
+        switch draft.accountSelection {
+        case let .account(id): groupID = accounts.first { $0.id == id }?.groupID
+        case let .newCurrencyLine(id): groupID = id
+        default: groupID = nil
+        }
+        guard let groupID, let group = groups.first(where: { $0.id == groupID }) else { return }
+        let updated = selection(for: group)
+        if updated != draft.accountSelection { draft.selectPayment(updated) }
     }
 
     /// Chip options mirror the former payment picker exactly; the accessibility
@@ -250,11 +344,15 @@ struct ManualTransactionView: View {
             || draft.originalFinancials?.movements.isEmpty == false || draft.preservesIndependentMovements {
             options.append(.init(selection: .keepExisting, title: "保留现有账户", label: "保留现有账户"))
         }
-        options += accounts.map {
-            .init(selection: .account($0.id), title: $0.name,
+        options += groups.map {
+            .init(selection: selection(for: $0), title: $0.name,
                   label: "\($0.name) · \($0.type.displayName)")
         }
-        options.append(.init(selection: .rmb, title: "人民币支付", label: "人民币支付"))
+        // 3.0: CNY is a real currency now; only an old RMB-payment record
+        // keeps this choice (用户确认).
+        if draft.originalFinancials?.paymentMethod == .rmb || draft.accountSelection == .rmb {
+            options.append(.init(selection: .rmb, title: "人民币支付", label: "人民币支付"))
+        }
         options.append(.init(selection: .unspecified, title: "未指定", label: "未指定账户"))
         if draft.usesCustomMovements {
             options.append(.init(selection: .customAccounts, title: "在账户变化中指定", label: "在账户变化中指定"))
@@ -265,24 +363,27 @@ struct ManualTransactionView: View {
     private func loadAccounts() {
         do {
             accounts = try AccountStore.load(in: modelContext.container)
+            groups = try AccountStore.groups(in: modelContext.container)
+            accountNames = try AccountStore.names(in: modelContext.container)
             accountLoadFailed = false
+            remapAccountForCurrency()
         } catch {
             accountLoadFailed = true
         }
     }
 
     private func accountName(_ id: UUID) -> String {
-        accounts.first { $0.id == id }?.name ?? "原账户已不可用（保留关联）"
+        accountNames[id] ?? "原账户已不可用（保留关联）"
     }
 
     private var financialHelp: String {
         switch draft.type {
         case .personalExpense, .personalIncome:
-            return "金额为实际个人收支，均用 SGD。选定账户默认同额增减，可展开单独修改。人民币支付请填写 SGD 等值，不影响 SGD 账户，也不进行换算。"
+            return "金额为实际个人收支，币种在金额右边选。选定账户默认同额增减，可展开单独修改。不做任何换算。"
         case .nonPersonalPayment:
-            return "实际个人收支为 0。代他人付款时选择账户减少；收到 SGD 并支付对方人民币，或朋友归还代付款时，选择账户增加。人民币相关信息仅记入备注。"
+            return "实际个人收支为 0，只动你的一个账户：代他人付款时选择账户减少；收到别人的钱或朋友归还代付款时，选择账户增加。钱的两头都是你自己的账户时，请用账户页的“兑换／转账”。"
         case .internalTransfer:
-            return "实际个人收支为 0。选择两个不同的 SGD 账户，转出减少、转入增加，金额必须相等。取现和交通卡充值也使用此用途。"
+            return "这是一笔兑换／转账，请在账户页的“兑换／转账”里修改。"
         case .balanceAdjustment:
             return "只记录指定账户增加或减少的差额，实际个人收支为 0。保存后可在账本查看、修改或删除，不会更改初始余额。"
         }
@@ -300,7 +401,8 @@ struct ManualTransactionView: View {
                         }
                     }
                 ),
-                accounts: accounts, index: index, isEditing: $isEditing
+                accounts: accounts.filter { $0.currency == draft.currency }, index: index,
+                currency: draft.currency, isEditing: $isEditing
             )
             if draft.isPersonal {
                 Button("移除账户变化 \(index + 1)", role: .destructive) {
@@ -325,17 +427,17 @@ struct ManualTransactionView: View {
         switch result {
         case let .success(.some(values)):
             LabeledContent("实际个人收支") {
-                Text(LedgerPresentation.signedAmountText(values.actualAmountCents)).monospacedDigit()
+                Text(Money.displaySigned(values.actualAmountCents, currency: draft.currency)).monospacedDigit()
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("manualActualPreview")
             if values.movements.isEmpty {
-                Text("无 SGD 账户变化")
+                Text("无账户变化")
                     .foregroundStyle(.secondary)
             } else if !draft.usesCustomMovements {
                 ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
                     LabeledContent(accountName(movement.accountID)) {
-                        Text(AmountStyle.compact(movement.deltaCents)).monospacedDigit()
+                        Text(AmountStyle.compact(movement.deltaCents, currency: draft.currency)).monospacedDigit()
                     }
                 }
             }
@@ -382,11 +484,12 @@ private struct ManualMovementFields: View {
     @Binding var movement: ManualMovementDraft
     let accounts: [AccountSnapshot]
     let index: Int
+    let currency: String
     @FocusState.Binding var isEditing: Bool
 
     var body: some View {
         Picker("账户 \(index + 1)", selection: $movement.accountID) {
-            Text("请选择 SGD 账户").tag(nil as UUID?)
+            Text("请选择 \(currency) 账户").tag(nil as UUID?)
             if let id = movement.accountID, !accounts.contains(where: { $0.id == id }) {
                 Text("原账户不可用，请重新选择").tag(Optional(id))
             }
@@ -396,7 +499,7 @@ private struct ManualMovementFields: View {
             }
         }
         .accessibilityIdentifier("movementAccount\(index)")
-        LabeledContent("变化金额（SGD）") {
+        LabeledContent("变化金额（\(currency)）") {
             TextField("例如 20.00", text: $movement.amountText)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -483,4 +586,10 @@ private struct ChipLayout: Layout {
             lineHeight = max(lineHeight, size.height)
         }
     }
+}
+
+/// Sheet item wrapper for the "去兑换" exchange draft.
+private struct IdentifiedExchange: Identifiable {
+    let id = UUID()
+    let draft: ExchangeDraft
 }

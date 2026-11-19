@@ -318,7 +318,7 @@ final class SummaryUITests: XCTestCase {
         replace(app, field: app.textFields["manualDescription"], with: description)
         dismissKeyboard(app)
         if rmb {
-            app.chooseManualPayment("人民币支付")
+            app.chooseManualPayment("未指定账户") // 3.0: 人民币支付 is not offered for new records
         }
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))

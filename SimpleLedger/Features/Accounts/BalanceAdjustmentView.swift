@@ -20,7 +20,7 @@ struct BalanceAdjustmentView: View {
     private var actualCents: Int64? {
         let text = actualText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
-        return try? Money.parseSigned((isNegative ? "-" : "") + text)
+        return try? Money.parseSigned((isNegative ? "-" : "") + text, currency: account.currency)
     }
 
     private var differenceCents: Int64? {
@@ -35,10 +35,10 @@ struct BalanceAdjustmentView: View {
             Form {
                 Section {
                     LabeledContent("当前余额") {
-                        Text(currentBalance.map { Money.display($0) } ?? "暂不可用").monospacedDigit()
+                        Text(currentBalance.map { Money.display($0, currency: account.currency) } ?? "暂不可用").monospacedDigit()
                     }
                     .accessibilityIdentifier("adjustCurrentBalance")
-                    LabeledContent("实际余额（SGD）") {
+                    LabeledContent("实际余额（\(account.currency)）") {
                         TextField("0.00", text: $actualText)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -56,7 +56,7 @@ struct BalanceAdjustmentView: View {
                 Section {
                     if let differenceCents {
                         LabeledContent("将记录调整") {
-                            Text(AmountStyle.compact(differenceCents))
+                            Text(AmountStyle.compact(differenceCents, currency: account.currency))
                                 .monospacedDigit()
                                 .foregroundStyle(differenceCents == 0 ? .secondary : .primary)
                         }
@@ -65,7 +65,7 @@ struct BalanceAdjustmentView: View {
                             Text("与当前余额一致，无需调整。").font(.footnote).foregroundStyle(.secondary)
                         }
                     } else if !actualText.isEmpty && actualCents == nil {
-                        Text("请输入有效的 SGD 金额，最多两位小数。").font(.footnote).foregroundStyle(.orange)
+                        Text("请输入有效的金额，最多两位小数。").font(.footnote).foregroundStyle(.orange)
                     }
                     if hasExcludedRecords {
                         Text("账本中有待核对的交易未计入当前余额，请处理后再调整。")
@@ -133,7 +133,7 @@ struct BalanceAdjustmentView: View {
             let accountIDs = Set(try AccountStore.load(in: modelContext.container).map(\.id))
             let draft = BalanceAdjustmentMath.draft(accountID: account.id, accountName: account.name,
                                                     differenceCents: difference, notes: notes,
-                                                    availableAccountIDs: accountIDs)
+                                                    availableAccountIDs: accountIDs, currency: account.currency)
             if try saver.save(draft, in: modelContext.container) != nil { dismiss() }
         } catch {
             errorMessage = error.localizedDescription

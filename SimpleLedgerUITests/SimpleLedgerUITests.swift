@@ -215,7 +215,7 @@ final class SimpleLedgerUITests: XCTestCase {
         app.buttons["manualSave"].tap()
         let error = app.alerts["无法保存"]
         XCTAssertTrue(error.waitForExistence(timeout: 3))
-        XCTAssertTrue(error.staticTexts["请输入大于 0 的 SGD 金额，最多保留两位小数。"].exists)
+        XCTAssertTrue(error.staticTexts["请输入大于 0 的金额，最多保留两位小数。"].exists)
         error.buttons["好"].tap()
         let amount = app.textFields["manualAmount"]
         let description = app.textFields["manualDescription"]

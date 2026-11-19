@@ -14,6 +14,7 @@ struct CategoryDetailView: View {
     @State private var readContext: ModelContext?
     @State private var totalCents: Int64 = 0
     @State private var accountNames: [UUID: String] = [:]
+    @State private var accountCurrencies: [UUID: String] = [:]
     @State private var loaded = false
     @State private var loadFailed = false
     @State private var detailID: UUID?
@@ -69,7 +70,8 @@ struct CategoryDetailView: View {
                 ForEach(LedgerPresentation.groups(records)) { group in
                     Section {
                         ForEach(group.transactions, id: \.id) { record in
-                            LedgerRecordRow(record: record, accountNames: accountNames, showsCategory: false)
+                            LedgerRecordRow(record: record, accountNames: accountNames, accountCurrencies: accountCurrencies,
+                                            showsCategory: false)
                                 .onTapGesture { detailID = record.id }
                                 .accessibilityElement(children: .combine)
                                 .accessibilityAddTraits(.isButton)
@@ -210,6 +212,7 @@ struct CategoryDetailView: View {
             readContext = context
             totalCents = result.totalCents
             accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
+            accountCurrencies = (try? AccountStore.currencies(in: modelContext.container)) ?? [:]
             loadFailed = false
             loaded = true
             if hadRecords && records.isEmpty && !rangeChanged { dismiss() }

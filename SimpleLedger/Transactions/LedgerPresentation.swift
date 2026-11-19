@@ -51,9 +51,12 @@ enum LedgerPresentation {
 
     /// Display-only day total of approved personal expenses (positive cents).
     /// Unapproved or unreadable records are skipped; nil on overflow.
-    static func dayExpenseCents(_ transactions: [LedgerTransaction]) -> Int64? {
+    /// 3.0: one currency per total (SGD by default); currencies never add up.
+    static func dayExpenseCents(_ transactions: [LedgerTransaction],
+                                currency: String = CurrencyTable.legacyCode) -> Int64? {
         var total: Int64 = 0
-        for transaction in transactions where FinancialLedgerReader.isApproved(transaction) {
+        for transaction in transactions where FinancialLedgerReader.isApproved(transaction)
+            && transaction.currencyCode == currency {
             guard let actual = try? transaction.readFinancials().actualAmountCents, actual < 0 else { continue }
             guard actual != .min else { return nil }
             let (next, overflow) = total.addingReportingOverflow(-actual)
@@ -68,7 +71,7 @@ enum LedgerPresentation {
         case .personalExpense: "个人支出"
         case .personalIncome: "个人收入"
         case .nonPersonalPayment: "非个人收付"
-        case .internalTransfer: "账户间转账"
+        case .internalTransfer: "兑换／转账"
         case .balanceAdjustment: "余额调整"
         }
     }

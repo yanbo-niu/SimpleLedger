@@ -9,6 +9,7 @@ struct LedgerView: View {
     @State private var readContext: ModelContext?
     @State private var loadFailed = false
     @State private var accountNames: [UUID: String] = [:]
+    @State private var accountCurrencies: [UUID: String] = [:]
     @State private var selection = LedgerBatchSelection()
     @State private var deletionSession: LedgerBatchDeletionSession?
     @State private var pendingDeletion: LedgerBatchDeletionConfirmation?
@@ -414,7 +415,7 @@ struct LedgerView: View {
             if selection.isSelecting {
                 SelectionCircle(state: selectable ? (selected ? .selected : .unselected) : .unavailable)
             }
-            LedgerRecordRow(record: record, accountNames: accountNames)
+            LedgerRecordRow(record: record, accountNames: accountNames, accountCurrencies: accountCurrencies)
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -482,6 +483,7 @@ struct LedgerView: View {
         do {
             records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
+            accountCurrencies = (try? AccountStore.currencies(in: modelContext.container)) ?? [:]
             readContext = context
             loadFailed = false
             selection.reconcile(eligibleIDs: eligibleIDs)

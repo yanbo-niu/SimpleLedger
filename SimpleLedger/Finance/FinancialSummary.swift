@@ -66,6 +66,8 @@ struct FinancialSummaryRecord: Equatable {
     let record: FinancialRecord
     let date: Date
     let category: TransactionCategory?
+    /// Currency of the actual amount (3.0).
+    var currency: String = CurrencyTable.legacyCode
 }
 
 struct FinancialCategoryTotal: Equatable, Identifiable {
@@ -91,9 +93,14 @@ struct FinancialSummary: Equatable {
 /// Pure calculations over approved formal-record snapshots. Neither RawEntry
 /// nor a pending candidate is a summary input. No balance or summary is stored.
 enum FinancialSummaryEngine {
+    /// 3.0: totals one currency (SGD by default); records in other currencies
+    /// are left out, never added in.
     static func calculate(records: [FinancialSummaryRecord], accountIDs: Set<UUID>,
-                          interval: DateInterval) throws -> FinancialSummary {
-        let selected = records.filter { FinancialSummaryCalendar.contains($0.date, in: interval) }
+                          interval: DateInterval,
+                          currency: String = CurrencyTable.legacyCode) throws -> FinancialSummary {
+        let selected = records.filter {
+            FinancialSummaryCalendar.contains($0.date, in: interval) && $0.currency == currency
+        }
         guard Set(selected.map { $0.record.id }).count == selected.count else {
             throw FinancialError.duplicateIdentity
         }

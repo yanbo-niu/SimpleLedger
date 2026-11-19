@@ -55,12 +55,8 @@ final class LedgerTransaction {
     var currencyCode: String { currencyCodeRaw ?? CurrencyTable.legacyCode }
     var locationCode: String { locationCodeRaw ?? LocationTable.legacyCode }
 
-    /// Stage 1 of 3.0 only records the currency of single-currency records
-    /// such as a balance adjustment on a JPY line.
-    func setCurrency(_ code: String?, location: String?) {
-        currencyCodeRaw = code
-        locationCodeRaw = location
-    }
+    func setCurrencyCode(_ code: String) { currencyCodeRaw = code }
+    func setLocationCode(_ code: String) { locationCodeRaw = code }
 
     var paymentMethod: PaymentMethod? { paymentMethodRawValue.flatMap(PaymentMethod.init(rawValue:)) }
     var financialState: FinancialState? { financialStateRawValue.flatMap(FinancialState.init(rawValue:)) }

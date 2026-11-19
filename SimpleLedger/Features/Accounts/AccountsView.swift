@@ -16,6 +16,7 @@ struct AccountsView: View {
     @State private var lastSync: Date?
     @State private var syncedCalculation: FinancialCalculation?
     @State private var confirmingSync = false
+    @State private var transferring = false
 
     var body: some View {
         Group {
@@ -59,6 +60,11 @@ struct AccountsView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button { transferring = true } label: { Label("兑换／转账", systemImage: "arrow.left.arrow.right") }
+                    .tint(.primary)
+                    .accessibilityIdentifier("accountTransfer")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button { adding = true } label: { Label("添加账户", systemImage: "plus") }
                     .tint(.primary)
                     .accessibilityIdentifier("accountAdd")
@@ -76,6 +82,7 @@ struct AccountsView: View {
             Text("将以当前时间作为所有账户的同步时间，同步后“比上次同步”归零，不会修改或删除任何交易。")
         }
         .sheet(isPresented: $adding, onDismiss: load) { AccountEditorView() }
+        .sheet(isPresented: $transferring, onDismiss: load) { TransferView() }
         .sheet(item: $editing, onDismiss: load) { group in AccountEditorView(group: group) }
         .sheet(item: $adjusting, onDismiss: load) { line in BalanceAdjustmentView(account: line) }
     }
@@ -240,10 +247,9 @@ struct AccountsView: View {
         return nonZero
     }
 
-    /// 3.0 stage 1: balance adjustments are recorded on SGD lines only.
+    /// Balance adjustments are recorded per currency line.
     private func entryLine(_ line: AccountLineSnapshot, in group: AccountGroupSnapshot) -> AccountSnapshot? {
-        guard line.currency == CurrencyTable.legacyCode else { return nil }
-        return AccountSnapshot(id: line.id, groupID: group.id, name: group.name, type: group.type,
+        AccountSnapshot(id: line.id, groupID: group.id, name: group.name, type: group.type,
                                aliases: group.aliases, currency: line.currency)
     }
 

@@ -42,7 +42,7 @@ final class CSVExportUITests: XCTestCase {
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 1)
         XCTAssertTrue(rows.firstMatch.label.contains("8.50"))
-        XCTAssertTrue(rows.firstMatch.label.contains("人民币支付"))
+        XCTAssertTrue(rows.firstMatch.label.contains("未指定账户"))
         app.buttons["ledgerCSVExport"].tap()
         XCTAssertFalse(app.staticTexts["csvExportCount"].exists)
         exportAndCancel(app)
@@ -117,7 +117,7 @@ final class CSVExportUITests: XCTestCase {
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 1)
         XCTAssertTrue(rows.firstMatch.label.contains("8.50"))
-        XCTAssertTrue(rows.firstMatch.label.contains("人民币支付"))
+        XCTAssertTrue(rows.firstMatch.label.contains("未指定账户"))
     }
 
     @MainActor
@@ -176,7 +176,7 @@ final class CSVExportUITests: XCTestCase {
         descriptionField.tap()
         descriptionField.typeText(description)
         app.buttons["完成"].tap()
-        app.chooseManualPayment("人民币支付")
+        app.chooseManualPayment("未指定账户") // 3.0: 人民币支付 is not offered for new records
         app.buttons["manualSave"].tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 5))
     }

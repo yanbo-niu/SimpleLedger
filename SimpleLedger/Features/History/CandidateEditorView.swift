@@ -257,7 +257,11 @@ struct CandidateEditorView: View {
     }
 
     private func loadAccounts() {
-        do { accounts = try AccountStore.load(in: modelContext.container); accountLoadFailed = false }
+        do {
+            // AI candidates stay SGD-only until stage 5 of 3.0.
+            accounts = try AccountStore.load(in: modelContext.container).filter { $0.currency == CurrencyTable.legacyCode }
+            accountLoadFailed = false
+        }
         catch { accountLoadFailed = true }
     }
 

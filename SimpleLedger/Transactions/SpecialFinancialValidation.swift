@@ -27,10 +27,12 @@ enum SpecialFinancialValidation {
                 throw ManualTransactionError.invalidSpecialMovement
             }
         case .internalTransfer:
+            // 3.0 兑换／转账: both ends are typed by hand. Across currencies the
+            // amounts differ; within one currency the gap is the fee. So the
+            // two ends no longer need to add up to zero.
             guard values.actualAmountCents == 0, values.movements.count == 2,
                   values.movements.contains(where: { $0.deltaCents < 0 }),
-                  values.movements.contains(where: { $0.deltaCents > 0 }),
-                  try FinancialEngine.checkedSum(values.movements.map(\.deltaCents)) == 0 else {
+                  values.movements.contains(where: { $0.deltaCents > 0 }) else {
                 throw ManualTransactionError.invalidTransfer
             }
         }

@@ -11,6 +11,8 @@ struct TransactionDetailSnapshot {
     let merchant: String?
     let notes: String?
     let financials: TransactionFinancials?
+    /// Currency of the actual amount (3.0).
+    let currency: String
     let paymentText: String
     let statusText: String?
     let sourceText: String?
@@ -47,12 +49,23 @@ enum TransactionDetailReader {
             id: transaction.id, date: transaction.transactionDate, type: transaction.type,
             category: transaction.category, title: transaction.transactionDescription,
             merchant: transaction.merchantOrLocation, notes: transaction.notes,
-            financials: financials,
+            financials: financials, currency: transaction.currencyCode,
             paymentText: LedgerPresentation.paymentText(for: transaction) ?? "未指定",
             statusText: LedgerPresentation.financialStatusText(for: transaction),
             sourceText: source.flatMap { $0.isEmpty ? nil : $0 },
             originText: origin,
             canEdit: ManualTransactionDraft.canEditFinancials(transaction))
+    }
+
+    /// The stored transfer as an exchange draft, for the 兑换／转账 sheet.
+    static func exchangeDraft(id: UUID, in container: ModelContainer) throws -> ExchangeDraft? {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        var descriptor = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        descriptor.includePendingChanges = false
+        guard let transaction = try context.fetch(descriptor).first else { return nil }
+        return ExchangeDraft(transaction: transaction, rows: try context.fetch(FetchDescriptor<SGDAccount>()))
     }
 
     static func format(_ date: Date, _ pattern: String) -> String {

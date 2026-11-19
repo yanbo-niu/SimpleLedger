@@ -63,7 +63,7 @@ struct LedgerTests {
             (.personalExpense, 580, "-SGD 5.80", "个人支出"),
             (.personalIncome, 1250, "+SGD 12.50", "个人收入"),
             (.nonPersonalPayment, 580, "SGD 5.80", "非个人收付"),
-            (.internalTransfer, 1_234_500, "SGD 12,345.00", "账户间转账"),
+            (.internalTransfer, 1_234_500, "SGD 12,345.00", "兑换／转账"),
             (.balanceAdjustment, -580, "-SGD 5.80", "余额调整"),
             (.balanceAdjustment, 580, "+SGD 5.80", "余额调整"),
             (.personalIncome, Int64.max, "+SGD 92,233,720,368,547,758.07", "个人收入"),

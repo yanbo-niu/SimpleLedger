@@ -47,20 +47,24 @@ final class FinancialUITests: XCTestCase {
     }
 
     @MainActor
-    func testRMBUnspecifiedAndAccountSwitchingSurviveRelaunch() {
+    func testUnspecifiedAndAccountSwitchingSurviveRelaunch() {
         let app = launchIsolatedApp()
         openAccounts(app)
         addAccount(app, name: "Daily bank", balance: "100.00")
         goHome(app)
-        createTransaction(app, description: "RMB lunch", amount: "8.00", payment: "人民币支付")
+        // 3.0: new records no longer offer 人民币支付; an unspecified account
+        // likewise counts the spending without moving any balance.
+        createTransaction(app, description: "RMB lunch", amount: "8.00", payment: "未指定账户")
         assertBalances(app, values: ["Daily bank": "100.00"])
+        XCTAssertFalse(app.buttons["人民币支付"].exists)
         app.terminate()
         app.launch()
 
         openRecord(app, description: "RMB lunch")
-        let rmbChip = app.buttons["人民币支付"].firstMatch
-        for _ in 0..<3 where !rmbChip.isHittable { app.swipeUp() }
-        XCTAssertTrue(rmbChip.isSelected)
+        let unspecifiedChip = app.buttons["未指定账户"].firstMatch
+        for _ in 0..<3 where !unspecifiedChip.isHittable { app.swipeUp() }
+        XCTAssertTrue(unspecifiedChip.isSelected)
+        XCTAssertFalse(app.buttons["人民币支付"].exists)
         app.swipeDown()
         XCTAssertEqual(app.textFields["manualAmount"].value as? String, "8.00")
         choosePayment(app, "Daily bank · 银行卡")

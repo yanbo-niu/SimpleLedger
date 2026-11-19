@@ -8,6 +8,9 @@ enum ManualAccountSelection: Codable, Hashable {
     case account(UUID)
     case rmb
     case customAccounts
+    /// 3.0: money coming in to a cash, transport or other account that does
+    /// not hold the currency yet; the save adds that currency line first.
+    case newCurrencyLine(UUID)
 }
 
 struct ManualTransactionDraft: Codable {
@@ -15,6 +18,10 @@ struct ManualTransactionDraft: Codable {
     var type: TransactionType = .personalExpense
     var category: TransactionCategory = .meal
     var amountText = ""
+    /// 3.0: currency of the amount; new entries default to the location's.
+    var currency = LocationSettings().defaultCurrency
+    /// 3.0: location stored with a new record (nil: the current setting).
+    var location: String?
     var description = ""
     var merchantOrLocation = ""
     var notes = ""
@@ -98,17 +105,17 @@ struct ManualTransactionDraft: Codable {
             // Capture the current ordinary preview, not the amount when this
             // editing session opened. This also respects a just-changed type
             // when the optional payment channel remains unspecified.
-            let cents = try? Money.parse(amountText)
+            let cents = try? Money.parse(amountText, currency: currency)
             return originalFinancials.movements.map { movement in
                 ManualMovementDraft(accountID: movement.accountID, amountText: cents.map {
-                    Money.formatted(previousType == .personalExpense ? -$0 : $0)
+                    Money.formatted(previousType == .personalExpense ? -$0 : $0, currency: currency)
                 } ?? "")
             }
         }
         if case let .account(id) = accountSelection {
-            let cents = try? Money.parse(amountText)
+            let cents = try? Money.parse(amountText, currency: currency)
             return [ManualMovementDraft(accountID: id, amountText: cents.map {
-                Money.formatted(previousType == .personalExpense ? -$0 : $0)
+                Money.formatted(previousType == .personalExpense ? -$0 : $0, currency: currency)
             } ?? "")]
         }
         return []
@@ -177,6 +184,8 @@ struct ManualTransactionDraft: Codable {
         )
         applyLegacyAccounts(to: transaction, financials: financials)
         try transaction.setFinancials(financials, state: .approved)
+        transaction.setCurrencyCode(currency)
+        transaction.setLocationCode(location ?? LocationSettings().current)
         return transaction
     }
 
@@ -238,6 +247,7 @@ struct ManualTransactionDraft: Codable {
         applyMetadata(to: transaction)
         transaction.type = type
         transaction.amountCents = amount
+        if transaction.currencyCode != currency { transaction.setCurrencyCode(currency) }
         if !sameFinancialMeaning { applyLegacyAccounts(to: transaction, financials: financials) }
         if canRemainApproved {
             try transaction.setFinancials(financials, state: .approved)
@@ -248,9 +258,25 @@ struct ManualTransactionDraft: Codable {
         }
     }
 
-    func validateAccountSelection(in context: ModelContext) throws {
+    func validateAccountSelection(in context: ModelContext, pendingAccountIDs: Set<UUID> = []) throws {
         guard let values = try resolvedFinancials(baseline: originalFinancials), !values.movements.isEmpty else { return }
-        try FinancialEngine.validate(values, accountIDs: Self.accountIDs(in: context))
+        try FinancialEngine.validate(values, accountIDs: Self.accountIDs(in: context).union(pendingAccountIDs))
+    }
+
+    /// 3.0: an ordinary record moves only lines of its own currency. An
+    /// exchange/transfer moves lines of any currency. `pending` maps lines
+    /// added in this write to their currency.
+    func validateLineCurrencies(in context: ModelContext, pending: [UUID: String] = [:]) throws {
+        guard type != .internalTransfer,
+              let values = try resolvedFinancials(baseline: originalFinancials), !values.movements.isEmpty else { return }
+        var descriptor = FetchDescriptor<SGDAccount>()
+        descriptor.includePendingChanges = false
+        var currencies = Dictionary(try context.fetch(descriptor).map { ($0.id, $0.currencyCode) },
+                                    uniquingKeysWith: { first, _ in first })
+        currencies.merge(pending) { _, new in new }
+        guard values.movements.allSatisfy({ currencies[$0.accountID] == currency }) else {
+            throw ManualTransactionError.currencyMismatch
+        }
     }
 
     /// Only callers with an explicit or conventional legacy account need an
@@ -262,6 +288,7 @@ struct ManualTransactionDraft: Codable {
             || (transaction.type == .personalIncome
                 && transaction.sourceAccountID == nil && transaction.destinationAccountID != nil)
         if case .account = accountSelection { return try Self.accountIDs(in: context) }
+        if case .newCurrencyLine = accountSelection { return try Self.accountIDs(in: context) }
         if accountSelection == .customAccounts {
             return movementDrafts.isEmpty ? [] : try Self.accountIDs(in: context)
         }
@@ -280,8 +307,15 @@ struct ManualTransactionDraft: Codable {
     /// The same value calculation drives the preview and the actual save path.
     /// A nil result means the existing financial meaning remains unresolved.
     func financialPreview(accountIDs: Set<UUID>) throws -> TransactionFinancials? {
-        guard let values = try resolvedFinancials(baseline: originalFinancials) else { return nil }
-        try FinancialEngine.validate(values, accountIDs: accountIDs)
+        var draft = self
+        var ids = accountIDs
+        // Preview a line still to be added under its account's (group) ID.
+        if case let .newCurrencyLine(groupID) = accountSelection {
+            draft.accountSelection = .account(groupID)
+            ids.insert(groupID)
+        }
+        guard let values = try draft.resolvedFinancials(baseline: originalFinancials) else { return nil }
+        try FinancialEngine.validate(values, accountIDs: ids)
         return values
     }
 
@@ -291,7 +325,7 @@ struct ManualTransactionDraft: Codable {
     private func resolvedFinancials(baseline: TransactionFinancials?) throws -> TransactionFinancials? {
         let actual: Int64
         if isPersonal {
-            let cents = try Money.parse(amountText)
+            let cents = try Money.parse(amountText, currency: currency)
             actual = type == .personalExpense ? -cents : cents
         } else {
             actual = 0
@@ -307,6 +341,9 @@ struct ManualTransactionDraft: Codable {
         case .rmb:
             guard type == .personalExpense else { throw ManualTransactionError.invalidPaymentMethod }
             values = TransactionFinancials(actualAmountCents: actual, movements: [], paymentMethod: .rmb)
+        case .newCurrencyLine:
+            // The saver replaces this with the added line before resolving.
+            throw ManualTransactionError.accountNotFound
         case .customAccounts:
             guard usesCustomMovements else { throw ManualTransactionError.invalidSpecialMovement }
             let movements = try movementDrafts.map { try $0.movement() }
@@ -351,10 +388,6 @@ struct ManualTransactionDraft: Codable {
         if values.movements.isEmpty { return values.paymentMethod != .sgdAccount }
         return values.movements.count == 1 && (values.paymentMethod == nil || values.paymentMethod == .sgdAccount)
             && values.movements[0].deltaCents == values.actualAmountCents
-    }
-
-    private static func amountInput(_ cents: Int64) -> String {
-        Money.unsignedFormatted(cents)
     }
 
     private func applyMetadata(to transaction: LedgerTransaction) {
@@ -409,7 +442,9 @@ extension ManualTransactionDraft {
         date = transaction.transactionDate
         type = transaction.type
         category = transaction.category ?? (type == .personalIncome ? .familyTransfer : .meal)
-        amountText = Money.formatted(transaction.amountCents)
+        currency = transaction.currencyCode
+        location = transaction.locationCode
+        amountText = Money.formatted(transaction.amountCents, currency: currency)
         description = transaction.transactionDescription
         merchantOrLocation = transaction.merchantOrLocation ?? ""
         notes = transaction.notes ?? ""
@@ -423,7 +458,7 @@ extension ManualTransactionDraft {
         accountSelection = originalSourceAccountID == nil && originalDestinationAccountID == nil
             ? .unspecified : .keepExisting
         if let originalFinancials {
-            amountText = Self.amountInput(originalFinancials.actualAmountCents)
+            amountText = Money.unsignedFormatted(originalFinancials.actualAmountCents, currency: currency)
             preservesIndependentMovements = !Self.isOrdinary(originalFinancials, type: type, legacyAmount: transaction.amountCents)
             if preservesIndependentMovements {
                 usesCustomMovements = true

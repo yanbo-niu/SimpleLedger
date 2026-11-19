@@ -11,14 +11,16 @@ enum BalanceAdjustmentMath {
     /// The same draft the former swipe flow produced, with the computed change:
     /// a balance adjustment (actual personal amount 0) on exactly this account.
     static func draft(accountID: UUID, accountName: String, differenceCents: Int64,
-                      notes: String, availableAccountIDs: Set<UUID>) -> ManualTransactionDraft {
+                      notes: String, availableAccountIDs: Set<UUID>,
+                      currency: String = CurrencyTable.legacyCode) -> ManualTransactionDraft {
         var draft = ManualTransactionDraft()
+        draft.currency = currency
         draft.type = .balanceAdjustment
         draft.prepareForTypeChange(from: .personalExpense, availableAccountIDs: availableAccountIDs)
         draft.description = "\(accountName)余额调整"
         draft.notes = notes
         draft.movementDrafts = [ManualMovementDraft(accountID: accountID,
-                                                    amountText: Money.formatted(differenceCents))]
+                                                    amountText: Money.formatted(differenceCents, currency: currency))]
         return draft
     }
 }

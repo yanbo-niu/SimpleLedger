@@ -248,17 +248,18 @@ struct FinancialIntegrityLifecycleTests {
             var financials: [UUID: TransactionFinancials] = [:]
             try autoreleasepool {
                 let store = try container(at: url)
-                ids = try accounts(in: store, openings: ["-10", "0"])
+                // 3.0: balances may not go negative, so both accounts start at 10.
+                ids = try accounts(in: store, openings: ["10", "10"])
                 let drafts = [personal("100", selection: .account(ids[0]), income: true),
                               personal("5", selection: .account(ids[1])),
                               special(.internalTransfer, movements: [(ids[0], "-20"), (ids[1], "20")]),
                               special(.balanceAdjustment, movements: [(ids[0], "-1.25")])]
                 for draft in drafts { _ = try ManualTransactionSaver().save(draft, in: store) }
                 try verify(store, accounts: ids,
-                           expected: Expected(balances: [6_875, 1_500], income: 10_000, expense: 500, net: 9_500), count: 4)
+                           expected: Expected(balances: [8_875, 2_500], income: 10_000, expense: 500, net: 9_500), count: 4)
                 financials = try Dictionary(uniqueKeysWithValues: records(in: store).map { ($0.id, try $0.readFinancials()) })
                 var correction = try #require(try accountDraft(ids[0], in: store))
-                correction.initialBalanceText = "-50"
+                correction.initialBalanceText = "50"
                 correction.name = "改名后的账户"
                 correction.aliases = ["新别名"]
                 let saver = AccountSaver()
@@ -269,12 +270,12 @@ struct FinancialIntegrityLifecycleTests {
                 try autoreleasepool {
                     let store = try container(at: url)
                     try verify(store, accounts: ids,
-                               expected: Expected(balances: [2_875, 1_500], income: 10_000, expense: 500, net: 9_500), count: 4)
+                               expected: Expected(balances: [12_875, 2_500], income: 10_000, expense: 500, net: 9_500), count: 4)
                     #expect(try Dictionary(uniqueKeysWithValues: records(in: store).map { ($0.id, try $0.readFinancials()) }) == financials)
                     let snapshots = try AccountStore.load(in: store)
                     #expect(snapshots.first { $0.id == ids[0] }?.name == "改名后的账户")
-                    #expect(try accountDraft(ids[0], in: store)?.initialBalanceText == "-50.00")
-                    #expect(try accountDraft(ids[1], in: store)?.initialBalanceText == "0.00")
+                    #expect(try accountDraft(ids[0], in: store)?.initialBalanceText == "50.00")
+                    #expect(try accountDraft(ids[1], in: store)?.initialBalanceText == "10.00")
                     #expect(snapshots.first { $0.id == ids[1] }?.name == "同名 SGD 账户")
                 }
             }

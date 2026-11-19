@@ -58,8 +58,8 @@ struct Release30AccountTests {
         #expect(group.lines.map(\.initialBalanceCents) == [8_280, 1_200_000])
         let balances = try FinancialLedgerReader.load(in: store).balances
         #expect(group.lines.map { balances[$0.id] } == [8_280, 1_200_000])
-        // Stage 1: only the SGD line is offered for recording.
-        #expect(try AccountStore.load(in: store).map(\.currency) == ["SGD"])
+        // Every currency line is offered for recording.
+        #expect(Set(try AccountStore.load(in: store).map(\.currency)) == ["SGD", "JPY"])
     }
 
     @Test func cashAccountMayHoldOnlyAForeignCurrencyButNeverNone() throws {
@@ -152,6 +152,6 @@ struct Release30AccountTests {
         _ = try AccountSaver().save(edit, groupID: group.id, in: store)
         let rows = try ModelContext(store).fetch(FetchDescriptor<SGDAccount>())
         #expect(rows.count == 2 && rows.allSatisfy { $0.groupID == legacy.id })
-        #expect(try AccountStore.load(in: store).map(\.id) == [legacy.id])
+        #expect(try AccountStore.load(in: store).map(\.currency).sorted() == ["JPY", "SGD"])
     }
 }

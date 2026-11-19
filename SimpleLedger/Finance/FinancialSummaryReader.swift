@@ -31,7 +31,8 @@ enum FinancialSummaryReader {
             .filter { FinancialSummaryCalendar.contains($0.transactionDate, in: interval) }
             .map { transaction in
                 FinancialSummaryRecord(record: try FinancialLedgerReader.record(transaction),
-                                       date: transaction.transactionDate, category: transaction.category)
+                                       date: transaction.transactionDate, category: transaction.category,
+                                       currency: transaction.currencyCode)
             }
         return try FinancialSummaryEngine.calculate(records: records,
             accountIDs: Set(accountIDs), interval: interval)

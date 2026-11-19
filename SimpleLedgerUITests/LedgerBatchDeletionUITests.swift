@@ -75,7 +75,7 @@ final class LedgerBatchDeletionUITests: XCTestCase {
         let memo = "Stage27 保留原文"
         saveRawEntry(app, memo: memo)
         createExpense(app, description: "Stage27 删除银行消费", amount: "8.50", payment: "Stage27 bank · 银行卡")
-        createExpense(app, description: "Stage27 删除人民币消费", amount: "2.00", payment: "人民币支付")
+        createExpense(app, description: "Stage27 删除人民币消费", amount: "2.00", payment: "未指定账户")
         createExpense(app, description: "Stage27 保留交易", amount: "3.25", payment: "Stage27 bank · 银行卡")
         assertBankBalance(app, name: "Stage27 bank", amount: "88.25")
         openLedger(app)

@@ -144,6 +144,7 @@ final class ExportDeletionSession {
             // selection above is exclusively the immutable exported UUID set.
             do { try FinancialLedgerReader.validateLedger(excluding: request.transactionIDs, in: context) }
             catch { throw ExportDeletionError.calculationFailed }
+            try BalanceGuard.check(container, action: "删除这些已导出的交易", removing: request.transactionIDs)
             for row in rows { context.delete(row) }
             attemptedSave = true
             try persist(context) // All deletions commit together, once.
@@ -159,6 +160,7 @@ final class ExportDeletionSession {
                 throw ExportDeletionError.persistenceUncertain
             }
             if let known = error as? ExportDeletionError { throw known }
+            if let balance = error as? BalanceGuardError { throw balance }
             throw ExportDeletionError.recordsChanged
         }
     }

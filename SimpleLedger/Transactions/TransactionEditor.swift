@@ -41,9 +41,14 @@ final class TransactionEditor {
             guard ManualTransactionDraft.canEditFinancials(transaction) else {
                 throw TransactionEditError.unsupportedType
             }
-            let accountIDs = try draft.accountIDsForEditing(transaction, in: context)
+            let (draft, newLines) = try ManualLinePreparation.prepare(draft, in: context)
+            let accountIDs = try draft.accountIDsForEditing(transaction, in: context).union(newLines.keys)
+            try draft.validateLineCurrencies(in: context, pending: newLines.mapValues { $0.currency })
             try draft.apply(to: transaction, accountIDs: accountIDs)
             transaction.modifiedAt = .now
+            try BalanceGuard.check(container, action: "保存修改", removing: [id],
+                                   adding: [FinancialLedgerReader.record(transaction)],
+                                   openings: newLines.mapValues { _ in 0 }, newLines: newLines)
             try persist(context)
             isCompleted = true
             return true
@@ -52,6 +57,7 @@ final class TransactionEditor {
             if let validation = error as? ManualTransactionError { throw validation }
             if let editError = error as? TransactionEditError { throw editError }
             if let financialError = error as? FinancialError { throw financialError }
+            if let balance = error as? BalanceGuardError { throw balance }
             throw TransactionEditError.saveFailed
         }
     }
@@ -64,6 +70,8 @@ final class TransactionEditor {
         context.autosaveEnabled = false
         do {
             let transaction = try find(id: id, in: context)
+            try BalanceGuard.check(container, action: transaction.type == .internalTransfer
+                                   ? "删除这笔兑换／转账" : "删除这笔交易", removing: [id])
             context.delete(transaction)
             try persist(context)
             isCompleted = true
@@ -71,6 +79,7 @@ final class TransactionEditor {
         } catch {
             context.rollback()
             if let editError = error as? TransactionEditError { throw editError }
+            if let balance = error as? BalanceGuardError { throw balance }
             throw TransactionEditError.deleteFailed
         }
     }

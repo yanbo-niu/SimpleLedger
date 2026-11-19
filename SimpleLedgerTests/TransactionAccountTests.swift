@@ -20,7 +20,7 @@ struct TransactionAccountTests {
         let writer = ModelContext(store)
         writer.autosaveEnabled = false
         let accounts = [SGDAccount(name: "银行卡1", type: .bank, initialBalanceCents: 10000),
-                        SGDAccount(name: "银行卡2", type: .bank, initialBalanceCents: -20000)]
+                        SGDAccount(name: "银行卡2", type: .bank, initialBalanceCents: 20000)]  // 3.0: no negative balances
         accounts.forEach { writer.insert($0) }
         try writer.save()
         return accounts.map(\.id)
@@ -60,7 +60,7 @@ struct TransactionAccountTests {
         #expect(savedIncome.destinationAccountID == ids[0])
         let accounts = try ModelContext(store).fetch(FetchDescriptor<SGDAccount>())
         #expect(accounts.first { $0.id == ids[0] }?.initialBalanceCents == 10000)
-        #expect(accounts.first { $0.id == ids[1] }?.initialBalanceCents == -20000)
+        #expect(accounts.first { $0.id == ids[1] }?.initialBalanceCents == 20000)
         #expect(try ModelContext(store).fetchCount(FetchDescriptor<RawEntry>()) == 0)
     }
 

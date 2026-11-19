@@ -346,7 +346,7 @@ final class RawEntryTranscriber {
             }
             // Recheck safety and current account references at the persistence
             // boundary; valid but incomplete fields remain nil and pending.
-            let accounts = try context.fetch(FetchDescriptor<SGDAccount>()).filter(AccountStore.isEntryLine).map { ParsingAccount($0) }
+            let accounts = try context.fetch(FetchDescriptor<SGDAccount>()).filter { AccountStore.isAIEntryLine($0) }.map { ParsingAccount($0) }
             let safe = try PendingCandidateSafety.validate(parsed, source: claim.source, accounts: accounts)
             let existingGroups = try context.fetch(FetchDescriptor<PendingCandidateGroup>())
             let existingCandidates = try context.fetch(FetchDescriptor<PendingTransactionCandidate>())
@@ -451,6 +451,6 @@ final class RawEntryTranscriber {
 
     private static func accounts(in container: ModelContainer) throws -> [ParsingAccount] {
         let context = context(in: container)
-        return try context.fetch(FetchDescriptor<SGDAccount>()).filter(AccountStore.isEntryLine).map { ParsingAccount($0) }
+        return try context.fetch(FetchDescriptor<SGDAccount>()).filter { AccountStore.isAIEntryLine($0) }.map { ParsingAccount($0) }
     }
 }

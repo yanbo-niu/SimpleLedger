@@ -117,16 +117,16 @@ struct AccountManagementTests {
             try context.save()
         }
         #expect(throws: (any Error).self) {
-            try edit.save(draft(name: "修改后的银行", balance: "-10.50"), id: id, in: store)
+            try edit.save(draft(name: "修改后的银行", balance: "10.50"), id: id, in: store)
         }
         #expect(try AccountStore.load(in: store) == before)
         fail = false
-        #expect(try edit.save(draft(name: "修改后的银行", balance: "-10.50"), id: id, in: store) == id)
+        #expect(try edit.save(draft(name: "修改后的银行", balance: "10.50"), id: id, in: store) == id)
         #expect(try edit.save(draft(), id: id, in: store) == nil)
         let saved = try AccountStore.load(in: store)
         #expect(saved.count == 1)
         #expect(saved.first?.name == "修改后的银行")
-        #expect(try accountDraft(id, in: store)?.initialBalanceText == "-10.50")
+        #expect(try accountDraft(id, in: store)?.initialBalanceText == "10.50")
     }
 
     @Test func missingEditTargetIsNotRecreated() throws {
@@ -170,7 +170,7 @@ struct AccountManagementTests {
             var edited = try #require(try accountDraft(snapshot.groupID, in: store))
             edited.name = "更正后的账户"
             edited.setType(.other)
-            edited.initialBalanceText = "-92233720368547758.08"
+            edited.initialBalanceText = "0.01" // 3.0: a new negative opening is refused
             #expect(try AccountSaver().save(edited, id: snapshot.id, in: store) == accountID)
         }
         try autoreleasepool {
@@ -180,7 +180,7 @@ struct AccountManagementTests {
             #expect(snapshot.name == "更正后的账户")
             #expect(snapshot.type == .other)
             #expect(snapshot.aliases == aliases)
-            #expect(try accountDraft(snapshot.groupID, in: store)?.validatedBalance() == Int64.min)
+            #expect(try accountDraft(snapshot.groupID, in: store)?.validatedBalance() == 1)
             let reader = ModelContext(store)
             let transactions = try reader.fetch(FetchDescriptor<LedgerTransaction>())
             let transaction = try #require(transactions.first)

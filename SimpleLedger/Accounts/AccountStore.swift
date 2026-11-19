@@ -56,14 +56,16 @@ enum AccountError: LocalizedError {
 }
 
 enum AccountStore {
-    /// 3.0 stage 1: recording (manual entry, AI suggestions, approval and
-    /// balance adjustment) still uses SGD lines only; other currencies are
-    /// held through opening balances until entries carry a currency.
-    static func isEntryLine(_ row: SGDAccount) -> Bool {
+    /// A line usable for recording: not deleted.
+    static func isEntryLine(_ row: SGDAccount) -> Bool { !row.isDeleted }
+
+    /// 3.0: AI suggestions and their approval stay SGD-only until the AI
+    /// returns a currency (stage 5).
+    static func isAIEntryLine(_ row: SGDAccount) -> Bool {
         !row.isDeleted && row.currencyCode == CurrencyTable.legacyCode
     }
 
-    /// Lines usable for recording, sorted by account name.
+    /// Lines usable for recording (every currency), sorted by account name.
     static func load(in container: ModelContainer) throws -> [AccountSnapshot] {
         try rows(in: container).filter { isEntryLine($0) }.map {
             AccountSnapshot(id: $0.id, groupID: $0.groupID, name: $0.name, type: $0.type,
@@ -167,12 +169,19 @@ final class AccountSaver {
             for row in existing {
                 row.setGroupDetails(name: name, type: draft.type, aliases: draft.aliases, primaryCurrencyCode: primary)
             }
+            // 3.0: a new or corrected opening amount may not push a line negative.
+            let lineIDs = Set(existing.filter { !$0.isDeleted }.map(\.id))
+            let added = draft.lines.filter { !lineIDs.contains($0.id) }
+            try BalanceGuard.check(container, action: "保存这个初始余额",
+                                   openings: balances.filter { keep.contains($0.key) },
+                                   newLines: Dictionary(uniqueKeysWithValues: added.map { ($0.id, (name: name, currency: $0.currency)) }))
             try persist(context)
             savedID = target
             return target
         } catch {
             context.rollback()
             if let accountError = error as? AccountError { throw accountError }
+            if let balance = error as? BalanceGuardError { throw balance }
             throw AccountError.persistenceFailed
         }
     }

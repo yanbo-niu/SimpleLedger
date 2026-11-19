@@ -96,8 +96,9 @@ final class AccountManagementUITests: XCTestCase {
     func testTransactionCanSelectSecondBankCancelAndClearAccount() {
         let app = launchIsolatedApp()
         openAccounts(app)
-        addAccount(app, name: "First bank", balance: "0.00")
-        addAccount(app, name: "Second bank", balance: "0.00")
+        // 3.0: balances may not go negative, so both banks hold some money.
+        addAccount(app, name: "First bank", balance: "10.00")
+        addAccount(app, name: "Second bank", balance: "10.00")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let manual = app.buttons["手动记账"]
         XCTAssertTrue(manual.waitForExistence(timeout: 3))

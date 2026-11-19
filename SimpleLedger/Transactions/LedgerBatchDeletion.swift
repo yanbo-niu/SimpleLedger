@@ -115,6 +115,7 @@ final class LedgerBatchDeletionSession {
             let rows = try selectedRows(in: context)
             do { try validateRemainingLedger(in: context) }
             catch { throw LedgerBatchDeletionError.calculationFailed }
+            try BalanceGuard.check(container, action: "删除所选交易", removing: Set(versions.keys))
             for row in rows { context.delete(row) }
             attemptedSave = true
             try persist(context)
@@ -128,6 +129,7 @@ final class LedgerBatchDeletionSession {
                 throw LedgerBatchDeletionError.persistenceUncertain
             }
             if let known = error as? LedgerBatchDeletionError { throw known }
+            if let balance = error as? BalanceGuardError { throw balance }
             throw LedgerBatchDeletionError.recordsChanged
         }
     }

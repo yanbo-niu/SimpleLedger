@@ -93,7 +93,8 @@ final class PendingReviewController {
 
     /// Re-reads committed groups for the visible pending originals.
     func load(sourceIDs: [UUID], in container: ModelContainer) {
-        let accounts = (try? AccountStore.load(in: container)) ?? []
+        // AI candidates stay SGD-only until stage 5 of 3.0.
+        let accounts = ((try? AccountStore.load(in: container)) ?? []).filter { $0.currency == CurrencyTable.legacyCode }
         accountNames = (try? AccountStore.names(in: container)) ?? [:]
         accountOrder = accounts.map(\.id)
         let accountIDs = Set(accountOrder)

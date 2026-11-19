@@ -234,10 +234,10 @@ struct SpecialTransactionTests {
         #expect(try calculation(store).balances[ids[0]] == 8_000)
 
         edit = ManualTransactionDraft(transaction: try record(id, in: store))
-        edit.movementDrafts = [movement(ids[1], "-25")]
+        edit.movementDrafts = [movement(ids[1], "-15")]
         #expect(try TransactionEditor().update(id: id, draft: edit, in: store))
         let result = try calculation(store)
-        #expect(result.balances == [ids[0]: 10_000, ids[1]: -500])
+        #expect(result.balances == [ids[0]: 10_000, ids[1]: 500])
         #expect(result.expenseCents == 1_500)
         #expect(result.incomeCents == 0)
         #expect(result.netCents == -1_500)
@@ -441,7 +441,6 @@ struct SpecialTransactionTests {
         let baseline = try calculation(store)
         let invalid: [[ManualMovementDraft]] = [
             [], [movement(ids[0], "-10")],
-            [movement(ids[0], "-10"), movement(ids[1], "9.99")],
             [movement(ids[0], "10"), movement(ids[1], "10")],
             [movement(ids[0], "-10"), movement(ids[1], "-10")],
             [movement(ids[0], "0"), movement(ids[1], "0")],
@@ -459,6 +458,10 @@ struct SpecialTransactionTests {
             #expect(try calculation(store) == baseline)
             #expect(try count(store) == 0)
         }
+        // 3.0: both ends are typed by hand; the gap is the fee.
+        _ = try #require(try ManualTransactionSaver().save(
+            special(.internalTransfer, [movement(ids[0], "-10"), movement(ids[1], "9.99")]), in: store))
+        #expect(try calculation(store).balances == [ids[0]: 9_000, ids[1]: 2_999])
     }
 
     @Test func missingOrInvalidMovementReferencesCannotChangeExistingSpecialRecords() throws {
@@ -496,16 +499,17 @@ struct SpecialTransactionTests {
             #expect(throws: (any Error).self) { try Money.parseSigned(text) }
         }
         let store = try container()
-        let ids = try accounts(in: store, openingBalances: [0, 0])
+        // 3.0: the sending line starts at the maximum so it never goes negative.
+        let ids = try accounts(in: store, openingBalances: [Int64.max, 0])
         let maximum = "92233720368547758.07"
         let id = try #require(try ManualTransactionSaver().save(
             special(.internalTransfer, [movement(ids[0], "-" + maximum), movement(ids[1], maximum)]), in: store))
-        #expect(try calculation(store).balances == [ids[0]: -Int64.max, ids[1]: Int64.max])
+        #expect(try calculation(store).balances == [ids[0]: 0, ids[1]: Int64.max])
         #expect(try calculation(store).netCents == 0)
         var edit = ManualTransactionDraft(transaction: try record(id, in: store))
         edit.movementDrafts[0].amountText = "-92233720368547758.08"
         #expect(throws: (any Error).self) { try TransactionEditor().update(id: id, draft: edit, in: store) }
-        #expect(try calculation(store).balances == [ids[0]: -Int64.max, ids[1]: Int64.max])
+        #expect(try calculation(store).balances == [ids[0]: 0, ids[1]: Int64.max])
     }
 
     @Test func failedSpecialSaveEditAndDeleteRollBackBothMovementsAndRetryOnce() throws {

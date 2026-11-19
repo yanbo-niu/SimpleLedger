@@ -70,48 +70,74 @@ final class SpecialFinancialUITests: XCTestCase {
     }
 
     @MainActor
-    func testTransferRequiresConservationAndEditsAndDeletionReplaceBothMovements() {
+    func testTransferPageKeepsFeeAndEditsAndDeletionRestoreBothAccounts() {
         let app = launchIsolatedApp()
         openAccounts(app)
         addAccount(app, name: "Bank A", balance: "100.00")
         addAccount(app, name: "Bank B", balance: "20.00")
-        goHome(app)
 
-        beginSpecial(app, description: "Internal transfer", purpose: "账户间转账")
-        setMovement(app, index: 0, account: "Bank A", amount: "-50.00")
-        setMovement(app, index: 1, account: "Bank B", amount: "40.00")
+        // 3.0: transfers between the user's own accounts use the 兑换／转账 page.
+        app.buttons["accountTransfer"].tap()
+        XCTAssertTrue(app.buttons["transferSave"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["transferSave"].isEnabled, "Both ends empty cannot be saved.")
+        chooseMenu(app, "transferFromAccount", "Bank A")
+        chooseMenu(app, "transferToAccount", "Bank B")
+        replace(app, field: app.textFields["transferFromAmount"], with: "50")
+        XCTAssertEqual(app.textFields["transferToAmount"].value as? String, "50")
+        replace(app, field: app.textFields["transferToAmount"], with: "49.50")
         dismissKeyboard(app)
-        app.buttons["manualSave"].tap()
-        XCTAssertTrue(app.alerts["无法保存"].waitForExistence(timeout: 3))
-        app.alerts.buttons["好"].tap()
-        XCTAssertTrue(app.buttons["manualSave"].exists)
-        replace(app, field: app.textFields["movementAmount1"], with: "50.00")
-        saveNew(app)
-        assertBalances(app, values: ["Bank A": "50.00", "Bank B": "70.00"])
+        app.buttons["transferSave"].tap()
+        XCTAssertTrue(app.buttons["accountAdd"].waitForExistence(timeout: 5))
+        goHome(app)
+        assertBalances(app, values: ["Bank A": "50.00", "Bank B": "69.50"])
 
-        openRecord(app, description: "Internal transfer")
-        replace(app, field: app.textFields["movementAmount0"], with: "-20.00")
-        replace(app, field: app.textFields["movementAmount1"], with: "20.00")
-        saveEdit(app)
+        openTransfer(app, description: "Bank A → Bank B")
+        replace(app, field: app.textFields["transferFromAmount"], with: "20")
+        replace(app, field: app.textFields["transferToAmount"], with: "20")
+        dismissKeyboard(app)
+        app.buttons["transferSave"].tap()
+        app.returnToLedger()
+        goHome(app)
         assertBalances(app, values: ["Bank A": "80.00", "Bank B": "40.00"])
         app.terminate()
         app.launch()
         assertBalances(app, values: ["Bank A": "80.00", "Bank B": "40.00"])
 
-        openRecord(app, description: "Internal transfer")
-        let delete = app.buttons["deleteTransaction"]
+        openTransfer(app, description: "Bank A → Bank B")
+        let delete = app.buttons["transferDelete"]
         reveal(app, element: delete)
         delete.tap()
-        let confirm = app.buttons.matching(identifier: "confirmDeleteTransaction").firstMatch
+        let confirm = app.buttons.matching(identifier: "transferConfirmDelete").firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3))
         confirm.tap()
-        XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
-        XCTAssertFalse(record(app, description: "Internal transfer").exists)
+        app.returnToLedger()
+        XCTAssertFalse(record(app, description: "Bank A → Bank B").exists)
         goHome(app)
         assertBalances(app, values: ["Bank A": "100.00", "Bank B": "20.00"])
-        app.terminate()
-        app.launch()
-        assertBalances(app, values: ["Bank A": "100.00", "Bank B": "20.00"])
+    }
+
+    /// Ledger row → detail → 编辑 opens the 兑换／转账 sheet for a transfer.
+    @MainActor
+    private func openTransfer(_ app: XCUIApplication, description: String) {
+        app.openLedger()
+        let row = record(app, description: description)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let edit = app.buttons["transactionDetailEdit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
+        XCTAssertTrue(app.buttons["transferSave"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func chooseMenu(_ app: XCUIApplication, _ id: String, _ item: String) {
+        let menu = app.buttons[id]
+        let option = app.buttons[item].firstMatch
+        for _ in 0..<3 where !option.exists {
+            menu.tap()
+            _ = option.waitForExistence(timeout: 3)
+        }
+        option.tap()
     }
 
     @MainActor
@@ -141,7 +167,8 @@ final class SpecialFinancialUITests: XCTestCase {
         let delta = app.textFields["movementAmount0"]
         reveal(app, element: delta)
         XCTAssertEqual(delta.value as? String, "-20.00")
-        app.chooseManualPayment("人民币支付")
+        // 3.0: 人民币支付 is no longer offered; an unspecified account also moves no balance.
+        app.chooseManualPayment("未指定账户")
         saveEdit(app)
         assertBalances(app, values: ["Bank A": "100.00"])
 

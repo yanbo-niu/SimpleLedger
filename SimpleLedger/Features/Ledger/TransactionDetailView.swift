@@ -7,6 +7,8 @@ struct TransactionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var detail: TransactionDetailSnapshot?
     @State private var accountNames: [UUID: String] = [:]
+    @State private var accountCurrencies: [UUID: String] = [:]
+    @State private var transferEditing: TransferDraftItem?
     @State private var loadFailed = false
     @State private var editing: EditingDraft?
     @State private var confirmsDelete = false
@@ -16,6 +18,11 @@ struct TransactionDetailView: View {
     private struct EditingDraft: Identifiable {
         let id = UUID()
         let draft: ManualTransactionDraft
+    }
+
+    private struct TransferDraftItem: Identifiable {
+        let id = UUID()
+        let draft: ExchangeDraft
     }
 
     var body: some View {
@@ -74,6 +81,9 @@ struct TransactionDetailView: View {
         .sheet(item: $editing, onDismiss: load) { item in
             ManualTransactionView(transactionID: transactionID, draft: item.draft) { }
         }
+        .sheet(item: $transferEditing, onDismiss: load) { item in
+            TransferView(transactionID: transactionID, draft: item.draft)
+        }
         .confirmationDialog("删除这笔交易？", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("删除交易", role: .destructive, action: delete)
                 .accessibilityIdentifier("transactionDetailConfirmDelete")
@@ -100,7 +110,7 @@ struct TransactionDetailView: View {
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("transactionDetailTitle")
-                Text(detail.financials.map { LedgerPresentation.signedAmountText($0.actualAmountCents) } ?? "待核对")
+                Text(detail.financials.map { Money.displaySigned($0.actualAmountCents, currency: detail.currency) } ?? "待核对")
                     .font(.system(size: 52, weight: .bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
@@ -124,12 +134,13 @@ struct TransactionDetailView: View {
         if let values = detail.financials {
             Section {
                 LabeledContent("实际个人收支") {
-                    Text(LedgerPresentation.signedAmountText(values.actualAmountCents)).monospacedDigit()
+                    Text(Money.displaySigned(values.actualAmountCents, currency: detail.currency)).monospacedDigit()
                 }
                 .accessibilityIdentifier("transactionDetailActual")
                 ForEach(Array(values.movements.enumerated()), id: \.offset) { index, movement in
                     LabeledContent(accountNames[movement.accountID] ?? "账户不可用") {
-                        Text(AmountStyle.compact(movement.deltaCents)).monospacedDigit()
+                        Text(Money.displaySigned(movement.deltaCents, currency: currency(of: movement)))
+                            .monospacedDigit()
                     }
                     .accessibilityIdentifier("transactionDetailMovement\(index)")
                 }
@@ -152,17 +163,21 @@ struct TransactionDetailView: View {
 
     private func movementExplanation(_ values: TransactionFinancials) -> String? {
         if values.movements.isEmpty {
-            return values.actualAmountCents == 0 ? nil : "未关联 SGD 账户，不影响账户余额。"
+            return values.actualAmountCents == 0 ? nil : "未关联账户，不影响账户余额。"
         }
         let changes = values.movements.map { movement -> String in
             let name = accountNames[movement.accountID] ?? "账户"
-            let magnitude = AmountStyle.magnitude(movement.deltaCents)
+            let magnitude = AmountStyle.magnitude(movement.deltaCents, currency: currency(of: movement))
             return "\(name) 余额\(movement.deltaCents < 0 ? "减少" : "增加") \(magnitude)"
         }.joined(separator: "，")
         if values.actualAmountCents == 0 {
             return "不计入个人收支，但\(changes)。"
         }
         return changes + "。"
+    }
+
+    private func currency(of movement: AccountMovement) -> String {
+        accountCurrencies[movement.accountID] ?? CurrencyTable.legacyCode
     }
 
     private func nonEmpty(_ text: String?) -> String? {
@@ -174,6 +189,7 @@ struct TransactionDetailView: View {
         do {
             detail = try TransactionDetailReader.load(id: transactionID, in: modelContext.container)
             accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
+            accountCurrencies = (try? AccountStore.currencies(in: modelContext.container)) ?? [:]
             loadFailed = false
             // Deleted from the edit form: return to the ledger.
             if detail == nil { dismiss() }
@@ -185,6 +201,13 @@ struct TransactionDetailView: View {
 
     private func openEditor() {
         do {
+            if detail?.type == .internalTransfer {
+                // 3.0: transfers open in the 兑换／转账 sheet.
+                if let draft = try TransactionDetailReader.exchangeDraft(id: transactionID, in: modelContext.container) {
+                    transferEditing = TransferDraftItem(draft: draft)
+                    return
+                }
+            }
             editing = EditingDraft(draft: try LedgerReader.loadDraft(id: transactionID, in: modelContext.container))
         } catch {
             errorMessage = (error as? TransactionEditError)?.errorDescription ?? "无法读取这条记录，请重试。"
