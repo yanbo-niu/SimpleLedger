@@ -41,7 +41,7 @@
 - 阶段 1 测试：改 `AccountManagementTests`、`FinancialIntegrityLifecycleTests` 用新草稿接口（新增测试辅助 `AccountTestSupport.swift`）；相关 9 个单元套件 47 项、另 17 个迁移／候选／账本套件 177 项通过。编译零警告。
 - 阶段 1 测试：UI 测试 `AccountManagementUITests`、`FinancialUITests`、`SpecialFinancialUITests`、`LedgerBatchDeletionUITests`、`TranscriptionUITests` 共 17 项，首轮 16 通过、1 失败（新写的“添加币种”菜单测试：菜单只在点文字时打开，App 改为整行可点；再等键盘出现后输入），补跑通过。
 - 阶段 1 验证：模拟器上原有的 2.x 测试库启动时自动升级并生成快照，App 正常打开；编辑页 05 目视与设计稿一致（浅色）。账户页 04 有数据时未目视核对（模拟器输入工具不可靠）。
-- 2026-11-19：用户口令“开始阶段 2”，阶段 2 完成，提交见本条所在提交（下一条补号）。
+- 2026-11-19：用户口令“开始阶段 2”，阶段 2 完成，提交 `739ed1f`。
 - 阶段 2 做了：所在地偏好 `Settings/LocationSettings.swift`（键 `location.current`，默认新加坡，设置页入口在阶段 4）；新记录默认币种取所在地，并保存币种和所在地。
 - 阶段 2 做了：`Accounts/AccountLineResolver.swift`：账户有该币种→用那一行；现金／交通卡／其他收钱→保存时自动加一行；花钱→拒绝并提示先兑换；银行卡没有该币种→暂时拒绝（阶段 3 改为待补充）。
 - 阶段 2 做了：余额不能变负 `Finance/BalanceGuard.swift`：新增、修改、删除、批量删除、导出后删除、确认入账、撤销、改初始余额、兑换都先预检；原本已为负的行只拦变得更负；已删除的行不检查；提示用大白话写出账户、币种和变成多少。
