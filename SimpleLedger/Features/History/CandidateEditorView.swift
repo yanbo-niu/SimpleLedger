@@ -225,7 +225,7 @@ struct CandidateEditorView: View {
                     Text("原账户不可用").tag(Optional(id))
                 }
                 ForEach(accounts) { account in
-                    Text("\(account.draft.name) · \(account.draft.type.displayName)").tag(Optional(account.id))
+                    Text("\(account.name) · \(account.type.displayName)").tag(Optional(account.id))
                 }
             }
             .accessibilityIdentifier("candidateMovementAccount\(index)")

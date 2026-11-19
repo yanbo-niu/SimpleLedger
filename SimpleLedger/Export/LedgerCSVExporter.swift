@@ -85,7 +85,7 @@ enum LedgerCSVExporter {
                 quoted(purposeName(transaction.type)),
                 quoted(transaction.category?.displayName ?? ""),
                 try userText(transaction.transactionDescription, protectedCount: &protectedCount),
-                SGDAmount.formatted(financials.actualAmountCents),
+                Money.formatted(financials.actualAmountCents),
                 quoted("SGD"),
                 try userText(paymentName(financials, names: names), protectedCount: &protectedCount)
             ]
@@ -94,7 +94,7 @@ enum LedgerCSVExporter {
                     let movement = financials.movements[index]
                     cells += [
                         try userText(names[movement.accountID]!, protectedCount: &protectedCount),
-                        SGDAmount.formatted(movement.deltaCents)
+                        Money.formatted(movement.deltaCents)
                     ]
                 } else {
                     cells += ["", ""]

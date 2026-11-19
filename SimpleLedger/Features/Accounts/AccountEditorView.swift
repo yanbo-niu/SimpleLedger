@@ -1,6 +1,10 @@
 import SwiftData
 import SwiftUI
 
+/// 3.0 design 05: name, type chips, a fixed primary currency for bank cards
+/// only, one opening balance per currency, add/remove currency lines, and
+/// deleting the account. Removing a line or the account asks no confirmation
+/// for a line (用户确认) and a destructive confirmation for the account.
 struct AccountEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -8,15 +12,13 @@ struct AccountEditorView: View {
     @State private var saver = AccountSaver()
     @State private var errorMessage: String?
     @State private var confirmsBalance = false
-    @State private var adjusting = false
+    @State private var confirmsDelete = false
     @FocusState private var focused: Bool
-    private let account: AccountSnapshot?
-    private let currentBalance: Int64?
+    private let group: AccountGroupSnapshot?
 
-    init(account: AccountSnapshot? = nil, currentBalance: Int64? = nil) {
-        self.account = account
-        self.currentBalance = currentBalance
-        _draft = State(initialValue: account?.draft ?? AccountDraft())
+    init(group: AccountGroupSnapshot? = nil) {
+        self.group = group
+        _draft = State(initialValue: group.map { AccountDraft(group: $0) } ?? AccountDraft())
     }
 
     private var busy: Bool { saver.isSaving || saver.savedID != nil }
@@ -25,68 +27,63 @@ struct AccountEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    VStack(spacing: 8) {
+                    VStack(spacing: 14) {
                         AccountIcon(type: draft.type, size: 64)
-                        if account != nil {
-                            Text("当前余额").font(.subheadline).foregroundStyle(.secondary)
-                            Text(currentBalance.map { SGDAmount.display($0) } ?? "暂不可用")
-                                .font(.system(size: 40, weight: .bold)).monospacedDigit()
-                                .minimumScaleFactor(0.5).lineLimit(1)
-                                .accessibilityIdentifier("accountEditorBalance")
-                        }
+                        TextField("账户名称（必填）", text: $draft.name)
+                            .font(.title2.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .padding(.vertical, 12)
+                            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .focused($focused)
+                            .accessibilityLabel("账户名称（必填）")
+                            .accessibilityIdentifier("accountName")
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .listRowBackground(Color.clear)
 
-                Section {
-                    LabeledContent("名称") {
-                        TextField("必填", text: $draft.name)
-                            .multilineTextAlignment(.trailing)
-                            .focused($focused)
-                            .accessibilityLabel("账户名称（必填）")
-                            .accessibilityIdentifier("accountName")
+                Section("类型") {
+                    typeChips
+                }
+                .listRowBackground(Color.clear)
+
+                if draft.type.hasPrimaryCurrency {
+                    Section {
+                        primaryRow
+                    } header: {
+                        Text("主币种")
+                    } footer: {
+                        Text("建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。")
                     }
-                    Picker("类型", selection: $draft.type) {
-                        ForEach(SGDAccountType.allCases, id: \.self) { type in
-                            Text(type.displayName).tag(type)
-                        }
-                    }
-                    .accessibilityIdentifier("accountType")
-                    LabeledContent("初始余额") {
-                        TextField("0.00", text: $draft.initialBalanceText)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .focused($focused)
-                            .accessibilityIdentifier("accountInitialBalance")
-                    }
-                    Toggle("负余额", isOn: Binding(
-                        get: {
-                            draft.initialBalanceText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("-")
-                        },
-                        set: { negative in
-                            var amount = draft.initialBalanceText.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if amount.hasPrefix("-") || amount.hasPrefix("+") { amount.removeFirst() }
-                            draft.initialBalanceText = (negative ? "-" : "") + amount
-                        }
-                    ))
-                    .accessibilityIdentifier("accountNegative")
-                } footer: {
-                    Text("币种为 SGD。修改名称不影响历史交易；修改初始余额将重新计算当前余额，不会新增交易。")
                 }
 
-                if let account {
-                    Section {
-                        Button { focused = false; adjusting = true } label: {
-                            Label("记录一次余额调整", systemImage: "arrow.left.arrow.right")
-                        }
-                        .accessibilityIdentifier("accountEditorAdjust")
-                    } header: {
-                        Text("余额与实际不符？")
-                    } footer: {
-                        Text("输入银行 App 中显示的实际余额，简记将自动记录差额调整，不计入个人收支。")
+                Section {
+                    ForEach(draft.lines) { line in
+                        lineRow(line)
                     }
-                    .sheet(isPresented: $adjusting) { BalanceAdjustmentView(account: account) }
+                    if !draft.availableCurrencies.isEmpty {
+                        Menu {
+                            ForEach(draft.availableCurrencies) { currency in
+                                Button("\(currency.name) \(currency.code)") { draft.addLine(currency.code) }
+                            }
+                        } label: {
+                            // The whole row opens the menu, not just the text.
+                            Label("添加币种", systemImage: "plus.circle.fill")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("accountAddCurrency")
+                    }
+                } header: {
+                    HStack {
+                        Text("余额")
+                        Spacer()
+                        Text("初始余额")
+                    }
+                } footer: {
+                    Text(draft.type.hasPrimaryCurrency
+                         ? "主币种那一行一直在、不能删。新加的币种默认 0，左滑一行直接删除，不弹确认。"
+                         : "至少要有一个币种，余额可以是 0。新加的币种默认 0，左滑一行直接删除，不弹确认。")
                 }
 
                 Section {
@@ -116,10 +113,19 @@ struct AccountEditorView: View {
                 } footer: {
                     Text("例如工资卡、日常卡。修改名称或别名不影响该账户的历史交易。")
                 }
+
+                if group != nil {
+                    Section {
+                        Button("删除账户", role: .destructive) { focused = false; confirmsDelete = true }
+                            .accessibilityIdentifier("accountDelete")
+                    } footer: {
+                        Text("删除后，账户里各币种的钱直接作废，不再计入余额；以前的交易仍然保留并显示账户名。")
+                    }
+                }
             }
             .disabled(busy)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(account == nil ? "添加账户" : "编辑账户")
+            .navigationTitle(group == nil ? "新建账户" : "编辑账户")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -148,25 +154,120 @@ struct AccountEditorView: View {
                 Button("确认更正", action: save)
                     .accessibilityIdentifier("accountConfirmBalance")
             } message: {
-                Text("初始余额将从 SGD \(account?.draft.initialBalanceText ?? "0.00") 更正为 SGD \(draft.initialBalanceText)。这会替换起始金额，不是当前余额调整，也不会新增交易。")
+                Text(balanceChangeText + "这会替换起始金额，不是当前余额调整，也不会新增交易。")
+            }
+            .confirmationDialog("删除“\(draft.name)”？", isPresented: $confirmsDelete, titleVisibility: .visible) {
+                Button("删除账户", role: .destructive, action: deleteAccount)
+                    .accessibilityIdentifier("accountConfirmDelete")
+            } message: {
+                Text("账户里的钱直接作废，不能恢复；以前的交易会保留。")
             }
         }
         .interactiveDismissDisabled(busy)
     }
 
+    private var typeChips: some View {
+        HStack(spacing: 8) {
+            ForEach(SGDAccountType.allCases, id: \.self) { type in
+                let selected = draft.type == type
+                Button { draft.setType(type) } label: {
+                    Text(type.displayName)
+                        .font(.body.weight(selected ? .semibold : .regular))
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .foregroundStyle(selected ? Color.white : Color.primary)
+                        .background(selected ? Color.blue : Color(.secondarySystemFill), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("accountType-\(type.rawValue)")
+            }
+        }
+        .listRowInsets(EdgeInsets())
+    }
+
+    @ViewBuilder
+    private var primaryRow: some View {
+        let label = "\(CurrencyTable.name(draft.primaryCurrency)) \(draft.primaryCurrency)"
+        if draft.canChoosePrimary {
+            Picker("主币种", selection: Binding(get: { draft.primaryCurrency }, set: { draft.setPrimary($0) })) {
+                ForEach(CurrencyTable.all) { currency in
+                    Text("\(currency.name) \(currency.code)").tag(currency.code)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("accountPrimaryCurrency")
+        } else {
+            LabeledContent("主币种", value: label)
+                .accessibilityIdentifier("accountPrimaryCurrency")
+        }
+    }
+
+    private func lineRow(_ line: AccountLineDraft) -> some View {
+        HStack(spacing: 6) {
+            Text("\(CurrencyTable.name(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
+            if draft.isPrimaryLine(line) {
+                Text("主币种").font(.caption).foregroundStyle(.secondary)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 5))
+            }
+            Spacer(minLength: 8)
+            TextField("0.00", text: Binding(get: { line.initialBalanceText },
+                                            set: { draft.setBalanceText($0, for: line.id) }))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .font(.body.weight(.semibold)).monospacedDigit()
+                .focused($focused)
+                .accessibilityLabel("\(CurrencyTable.name(line.currency))初始余额")
+                .accessibilityIdentifier(line.id == draft.lines.first?.id
+                                         ? "accountInitialBalance" : "accountInitialBalance-\(line.currency)")
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            if !draft.isPrimaryLine(line) && draft.lines.count > 1 {
+                Button(role: .destructive) { draft.removeLine(line.id) } label: { Label("删除", systemImage: "trash") }
+                    .accessibilityIdentifier("accountRemoveCurrency-\(line.currency)")
+            }
+        }
+    }
+
+    /// Existing lines whose opening amount changes.
+    private var changedBalances: [(AccountLineDraft, Int64)] {
+        guard let group else { return [] }
+        return draft.lines.compactMap { line in
+            guard let old = group.lines.first(where: { $0.id == line.id }),
+                  let new = try? Money.cents(from: line.initialBalanceText, allowsSign: true,
+                                             decimals: CurrencyTable.decimals(line.currency),
+                                             invalid: AccountError.invalidBalance,
+                                             outOfRange: AccountError.balanceOutOfRange),
+                  new != old.initialBalanceCents else { return nil }
+            return (line, old.initialBalanceCents)
+        }
+    }
+
+    private var balanceChangeText: String {
+        changedBalances.map { line, old in
+            "\(line.currency) 初始余额将从 \(Money.grouped(old, currency: line.currency)) 更正为 \(line.initialBalanceText)。"
+        }.joined()
+    }
+
     private func prepareSave() {
         focused = false
         do {
-            let balance = try draft.validatedBalance()
-            if let account, balance != (try account.draft.validatedBalance()) {
-                confirmsBalance = true
-            } else { save() }
+            _ = try draft.validatedBalances()
+            if !changedBalances.isEmpty { confirmsBalance = true } else { save() }
         } catch { errorMessage = error.localizedDescription }
     }
 
     private func save() {
         do {
-            if try saver.save(draft, id: account?.id, in: modelContext.container) != nil { dismiss() }
+            if try saver.save(draft, groupID: group?.id, in: modelContext.container) != nil { dismiss() }
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func deleteAccount() {
+        guard let group else { return }
+        do {
+            try saver.delete(groupID: group.id, in: modelContext.container)
+            dismiss()
         } catch { errorMessage = error.localizedDescription }
     }
 }

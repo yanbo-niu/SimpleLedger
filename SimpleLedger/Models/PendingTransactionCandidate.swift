@@ -33,6 +33,8 @@ final class PendingTransactionCandidate {
     /// tracks account choices only; evidence is written with explicit approval.
     var originalPaymentSelection: String?
     var paymentPreferenceData: Data?
+    /// 3.0: currency of the suggested amounts. nil: SGD.
+    var currencyCodeRaw: String?
 
     init(parsed: ParsedTransactionCandidate, groupID: UUID, sourceRawEntryID: UUID, position: Int) {
         id = parsed.id

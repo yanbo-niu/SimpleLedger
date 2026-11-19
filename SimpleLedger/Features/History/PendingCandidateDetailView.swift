@@ -199,7 +199,7 @@ struct PendingCandidateDetailView: View {
 
     private func amount(_ cents: Int64?) -> String {
         guard let cents else { return "待补充" }
-        return SGDAmount.displaySigned(cents)
+        return Money.displaySigned(cents)
     }
 
     private func paymentText(_ method: PaymentMethod?) -> String {
@@ -214,8 +214,7 @@ struct PendingCandidateDetailView: View {
         do {
             group = try PendingCandidateReader.load(sourceID: sourceID, in: modelContext.container)
             aiSummary = group.flatMap { store.summary(for: $0) }
-            accountNames = Dictionary(try AccountStore.load(in: modelContext.container).map { ($0.id, $0.draft.name) },
-                                      uniquingKeysWith: { first, _ in first })
+            accountNames = try AccountStore.names(in: modelContext.container)
             failed = group == nil
         } catch {
             group = nil

@@ -30,9 +30,10 @@ final class SpecialFinancialUITests: XCTestCase {
 
         openAccounts(app)
         let adjustmentHelp = app.staticTexts["accountFooterHelp"]
-        XCTAssertTrue(adjustmentHelp.exists && adjustmentHelp.label.contains("左滑账户可记录余额调整"))
-        let row = account(app, name: "Bank A")
-        row.swipeLeft()
+        XCTAssertTrue(adjustmentHelp.exists && adjustmentHelp.label.contains("左滑某个币种可记录余额调整"))
+        // 3.0: the adjustment is on the account's SGD line (same ID as the account here).
+        let lineID = account(app, name: "Bank A").identifier.replacingOccurrences(of: "accountRow-", with: "")
+        app.descendants(matching: .any)["accountLine-\(lineID)"].swipeLeft()
         let adjust = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "accountAdjust-")).firstMatch
         XCTAssertTrue(adjust.waitForExistence(timeout: 3))
         adjust.tap()
@@ -50,8 +51,8 @@ final class SpecialFinancialUITests: XCTestCase {
         XCTAssertTrue(difference.label.contains("+5.00") || (difference.value as? String)?.contains("+5.00") == true)
         app.buttons["adjustSave"].tap()
         XCTAssertTrue(app.navigationBars["账户"].waitForExistence(timeout: 5))
-        XCTAssertTrue(account(app, name: "Bank A").label.contains("上次同步余额（"))
-        XCTAssertTrue(account(app, name: "Bank A").label.contains("当前余额（截至今天）SGD 193.00"))
+        XCTAssertTrue(app.descendants(matching: .any)["accountSyncChange-SGD"].exists)
+        XCTAssertTrue(account(app, name: "Bank A").label.contains("新币余额 SGD 193.00"))
         goHome(app)
 
         app.terminate()
@@ -202,7 +203,7 @@ final class SpecialFinancialUITests: XCTestCase {
         for (name, amount) in values {
             let row = account(app, name: name)
             XCTAssertTrue(row.waitForExistence(timeout: 5))
-            XCTAssertTrue(row.label.contains("当前余额（截至今天）SGD \(amount)"), row.label)
+            XCTAssertTrue(row.label.contains("新币余额 SGD \(amount)"), row.label)
         }
         goHome(app)
     }

@@ -277,7 +277,7 @@ struct CandidateApprovalTests {
         #expect(try transaction.readFinancials().movements.isEmpty)
     }
 
-    @Test func clearingQuestionsCannotInventMissingSGDAmountOrUnknownDate() throws {
+    @Test func clearingQuestionsCannotInventMissingMoneyOrUnknownDate() throws {
         let store = try container()
         let original = try seed(in: store, rows: { source in
             [row(source: source, actual: nil, ambiguities: ["金额未知"], basis: .unknown)]

@@ -94,7 +94,7 @@ final class PendingReviewController {
     /// Re-reads committed groups for the visible pending originals.
     func load(sourceIDs: [UUID], in container: ModelContainer) {
         let accounts = (try? AccountStore.load(in: container)) ?? []
-        accountNames = Dictionary(accounts.map { ($0.id, $0.draft.name) }, uniquingKeysWith: { first, _ in first })
+        accountNames = (try? AccountStore.names(in: container)) ?? [:]
         accountOrder = accounts.map(\.id)
         let accountIDs = Set(accountOrder)
         groups = sourceIDs.compactMap { sourceID in
@@ -191,14 +191,14 @@ final class PendingReviewController {
     func fillAmount(_ text: String, candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) {
         guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
         do {
-            let magnitude = try SGDAmount.parse(text)
+            let magnitude = try Money.parse(text)
             guard magnitude > 0 else { throw ManualTransactionError.invalidAmount }
             var draft = CandidateEditDraft(candidate: candidate)
             if draft.type == nil && draft.paymentMethod == .rmb { draft.type = .personalExpense }
             let signed = draft.type == .personalIncome ? magnitude : -magnitude
-            draft.actualAmountText = SGDAmount.formatted(signed)
+            draft.actualAmountText = Money.formatted(signed)
             if draft.movementDrafts.count == 1, draft.type == .personalExpense || draft.type == .personalIncome {
-                draft.movementDrafts[0].amountText = SGDAmount.formatted(signed)
+                draft.movementDrafts[0].amountText = Money.formatted(signed)
             }
             try save(draft, group: group, in: container)
         } catch {

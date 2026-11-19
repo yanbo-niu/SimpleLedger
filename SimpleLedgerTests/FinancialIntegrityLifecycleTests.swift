@@ -29,7 +29,7 @@ struct FinancialIntegrityLifecycleTests {
         try openings.enumerated().map { index, amount in
             var draft = AccountDraft()
             draft.name = "同名 SGD 账户"
-            draft.type = index == 2 ? .transportCard : .bank
+            draft.setType(index == 2 ? .transportCard : .bank)
             draft.initialBalanceText = amount
             return try #require(try AccountSaver().save(draft, in: store))
         }
@@ -257,7 +257,7 @@ struct FinancialIntegrityLifecycleTests {
                 try verify(store, accounts: ids,
                            expected: Expected(balances: [6_875, 1_500], income: 10_000, expense: 500, net: 9_500), count: 4)
                 financials = try Dictionary(uniqueKeysWithValues: records(in: store).map { ($0.id, try $0.readFinancials()) })
-                var correction = try #require(try AccountStore.load(in: store).first { $0.id == ids[0] }).draft
+                var correction = try #require(try accountDraft(ids[0], in: store))
                 correction.initialBalanceText = "-50"
                 correction.name = "改名后的账户"
                 correction.aliases = ["新别名"]
@@ -272,10 +272,10 @@ struct FinancialIntegrityLifecycleTests {
                                expected: Expected(balances: [2_875, 1_500], income: 10_000, expense: 500, net: 9_500), count: 4)
                     #expect(try Dictionary(uniqueKeysWithValues: records(in: store).map { ($0.id, try $0.readFinancials()) }) == financials)
                     let snapshots = try AccountStore.load(in: store)
-                    #expect(snapshots.first { $0.id == ids[0] }?.draft.name == "改名后的账户")
-                    #expect(snapshots.first { $0.id == ids[0] }?.draft.initialBalanceText == "-50.00")
-                    #expect(snapshots.first { $0.id == ids[1] }?.draft.initialBalanceText == "0.00")
-                    #expect(snapshots.first { $0.id == ids[1] }?.draft.name == "同名 SGD 账户")
+                    #expect(snapshots.first { $0.id == ids[0] }?.name == "改名后的账户")
+                    #expect(try accountDraft(ids[0], in: store)?.initialBalanceText == "-50.00")
+                    #expect(try accountDraft(ids[1], in: store)?.initialBalanceText == "0.00")
+                    #expect(snapshots.first { $0.id == ids[1] }?.name == "同名 SGD 账户")
                 }
             }
         }

@@ -173,8 +173,7 @@ struct TransactionDetailView: View {
     private func load() {
         do {
             detail = try TransactionDetailReader.load(id: transactionID, in: modelContext.container)
-            accountNames = Dictionary(((try? AccountStore.load(in: modelContext.container)) ?? [])
-                .map { ($0.id, $0.draft.name) }, uniquingKeysWith: { first, _ in first })
+            accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
             loadFailed = false
             // Deleted from the edit form: return to the ledger.
             if detail == nil { dismiss() }

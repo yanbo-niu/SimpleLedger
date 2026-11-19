@@ -368,7 +368,7 @@ struct LedgerView: View {
         HStack {
             Text(name)
             Spacer()
-            Text(SGDAmount.display(cents)).monospacedDigit()
+            Text(Money.display(cents)).monospacedDigit()
                 .foregroundStyle(cents == 0 ? Color.secondary : (income ? Color.green : Color.primary))
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
@@ -384,7 +384,7 @@ struct LedgerView: View {
         .accessibilityIdentifier(id)
     }
 
-    private func money(_ cents: Int64) -> String { SGDAmount.display(cents) }
+    private func money(_ cents: Int64) -> String { Money.display(cents) }
 
     private func signed(_ cents: Int64) -> String {
         let text = AmountStyle.magnitude(cents)
@@ -481,8 +481,7 @@ struct LedgerView: View {
         context.autosaveEnabled = false
         do {
             records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
-            accountNames = Dictionary(uniqueKeysWithValues:
-                ((try? AccountStore.load(in: modelContext.container)) ?? []).map { ($0.id, $0.draft.name) })
+            accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
             readContext = context
             loadFailed = false
             selection.reconcile(eligibleIDs: eligibleIDs)

@@ -34,6 +34,9 @@ final class RawEntry {
     /// Optional additive claim token. A stale processing claim is recovered
     /// locally; it is never permission to send this memo automatically.
     var transcriptionAttemptID: UUID?
+    /// 3.0: the user's location when the memo was saved; transcription uses
+    /// it, not the setting at transcription time. nil: Singapore.
+    var locationCodeRaw: String?
 
     init(
         id: UUID = UUID(),

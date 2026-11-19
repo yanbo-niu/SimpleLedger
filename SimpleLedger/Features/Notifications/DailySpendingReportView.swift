@@ -31,7 +31,7 @@ struct DailySpendingReportView: View {
                         Text(count == 0 ? "昨天没有已入账的个人支出" : "昨天已入账的个人支出")
                             .accessibilityIdentifier("dailyReportStatus")
                         valueRow("个人支出笔数", value: "\(count) 笔", id: "dailyReportExpenseCount")
-                        valueRow("个人支出合计", value: SGDAmount.display(cents),
+                        valueRow("个人支出合计", value: Money.display(cents),
                                  id: "dailyReportExpenseAmount")
                     }
                 } header: {

@@ -22,11 +22,11 @@ struct CandidateEditDraft: Identifiable {
         type = candidate.type
         category = candidate.category
         description = candidate.transactionDescription
-        actualAmountText = candidate.actualAmountCents.map { SGDAmount.formatted($0) } ?? ""
+        actualAmountText = candidate.actualAmountCents.map { Money.formatted($0) } ?? ""
         paymentMethod = candidate.paymentMethod
         movementDrafts = candidate.movements.map {
             ManualMovementDraft(accountID: $0.accountID,
-                                amountText: $0.deltaCents.map { SGDAmount.formatted($0) } ?? "")
+                                amountText: $0.deltaCents.map { Money.formatted($0) } ?? "")
         }
         merchantOrLocation = candidate.merchantOrLocation ?? ""
         notes = candidate.notes ?? ""
@@ -63,7 +63,7 @@ struct CandidateEditDraft: Identifiable {
             return value.isEmpty ? nil : value
         }
         func amount(_ text: String) throws -> Int64? {
-            try optional(text).map { try SGDAmount.parseSigned($0) }
+            try optional(text).map { try Money.parseSigned($0) }
         }
         let actual = try amount(actualAmountText)
         let basis: CandidateAmountBasis = paymentMethod == .rmb

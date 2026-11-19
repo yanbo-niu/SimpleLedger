@@ -20,7 +20,7 @@ struct BalanceAdjustmentView: View {
     private var actualCents: Int64? {
         let text = actualText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
-        return try? SGDAmount.parseSigned((isNegative ? "-" : "") + text)
+        return try? Money.parseSigned((isNegative ? "-" : "") + text)
     }
 
     private var differenceCents: Int64? {
@@ -35,7 +35,7 @@ struct BalanceAdjustmentView: View {
             Form {
                 Section {
                     LabeledContent("当前余额") {
-                        Text(currentBalance.map { SGDAmount.display($0) } ?? "暂不可用").monospacedDigit()
+                        Text(currentBalance.map { Money.display($0) } ?? "暂不可用").monospacedDigit()
                     }
                     .accessibilityIdentifier("adjustCurrentBalance")
                     LabeledContent("实际余额（SGD）") {
@@ -48,7 +48,7 @@ struct BalanceAdjustmentView: View {
                     Toggle("实际余额为负数", isOn: $isNegative)
                         .accessibilityIdentifier("adjustActualNegative")
                 } header: {
-                    Text(verbatim: account.draft.name)
+                    Text(verbatim: account.name)
                 } footer: {
                     Text("输入银行 App 中显示的实际余额，简记将自动记录差额调整，不计入个人收支。")
                 }
@@ -131,7 +131,7 @@ struct BalanceAdjustmentView: View {
                 return
             }
             let accountIDs = Set(try AccountStore.load(in: modelContext.container).map(\.id))
-            let draft = BalanceAdjustmentMath.draft(accountID: account.id, accountName: account.draft.name,
+            let draft = BalanceAdjustmentMath.draft(accountID: account.id, accountName: account.name,
                                                     differenceCents: difference, notes: notes,
                                                     availableAccountIDs: accountIDs)
             if try saver.save(draft, in: modelContext.container) != nil { dismiss() }

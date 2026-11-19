@@ -27,12 +27,12 @@ enum PendingCandidateSafety {
              "type": candidate.type?.rawValue ?? NSNull() as Any,
              "category": candidate.category?.rawValue ?? NSNull() as Any,
              "description": candidate.transactionDescription,
-             "actualAmount": candidate.actualAmountCents.map { SGDAmount.formatted($0) } ?? NSNull() as Any,
+             "actualAmount": candidate.actualAmountCents.map { Money.formatted($0) } ?? NSNull() as Any,
              "amountBasis": candidate.amountBasis.rawValue,
              "paymentMethod": candidate.paymentMethod?.rawValue ?? NSNull() as Any,
              "movements": candidate.movements.map { movement -> [String: Any] in
                  ["accountID": movement.accountID?.uuidString ?? NSNull() as Any,
-                  "deltaAmount": movement.deltaCents.map { SGDAmount.formatted($0) } ?? NSNull() as Any]
+                  "deltaAmount": movement.deltaCents.map { Money.formatted($0) } ?? NSNull() as Any]
              },
              "merchantOrLocation": candidate.merchantOrLocation ?? NSNull() as Any,
              "notes": candidate.notes ?? NSNull() as Any,

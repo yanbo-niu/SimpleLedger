@@ -90,7 +90,7 @@ struct FinancialSummaryTests {
         #expect(result.expenseCategories.isEmpty)
         #expect(result.incomeCategories.isEmpty)
         #expect(result.excludedTransactionIDs.isEmpty)
-        #expect(SGDAmount.formatted(result.expenseCents) == "0.00")
+        #expect(Money.formatted(result.expenseCents) == "0.00")
     }
 
     @Test func personalTotalsUseActualAmountsAcrossAllPaymentChannels() throws {

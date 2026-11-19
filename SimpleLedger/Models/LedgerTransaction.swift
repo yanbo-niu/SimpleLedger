@@ -40,6 +40,28 @@ final class LedgerTransaction {
     private(set) var financialVersion: Int?
     private(set) var financialReviewReason: String?
 
+    // 3.0 additive optional columns; nil keeps the pre-3.0 meaning.
+    /// Currency of the actual amount. nil: SGD.
+    private(set) var currencyCodeRaw: String?
+    /// Where the user was when recording. nil: Singapore.
+    private(set) var locationCodeRaw: String?
+    /// 1 or 2: that movement slot is a cross-currency end (a bank card's actual
+    /// charge in its primary currency, or one end of an exchange). Its amount
+    /// may be nil while it awaits the user's figure (待补充). nil: none.
+    private(set) var crossCurrencySlot: Int?
+    /// When the cross-currency end's amount was last filled in (最近补充).
+    private(set) var crossCurrencyFilledAt: Date?
+
+    var currencyCode: String { currencyCodeRaw ?? CurrencyTable.legacyCode }
+    var locationCode: String { locationCodeRaw ?? LocationTable.legacyCode }
+
+    /// Stage 1 of 3.0 only records the currency of single-currency records
+    /// such as a balance adjustment on a JPY line.
+    func setCurrency(_ code: String?, location: String?) {
+        currencyCodeRaw = code
+        locationCodeRaw = location
+    }
+
     var paymentMethod: PaymentMethod? { paymentMethodRawValue.flatMap(PaymentMethod.init(rawValue:)) }
     var financialState: FinancialState? { financialStateRawValue.flatMap(FinancialState.init(rawValue:)) }
 

@@ -67,7 +67,7 @@ struct DailySpendingReportTests {
         #expect(result.calculatedAt == reference)
         #expect(result.dateText == "2026年11月3日")
         #expect(result.calculationTimeText == "2026-11-04 08:00:00")
-        #expect(SGDAmount.formatted(0) == "0.00")
+        #expect(Money.formatted(0) == "0.00")
     }
 
     @Test func approvedPersonalExpenseUsesActualAndIncludesRMBButExcludesMovementsAndRefunds() throws {
@@ -299,7 +299,7 @@ struct DailySpendingReportTests {
                 let store = try container(at: url)
                 #expect(try report(store).state == .complete(expenseTransactionCount: 1,
                                                             expenseCents: 9_007_199_254_740_993))
-                #expect(SGDAmount.formatted(9_007_199_254_740_993) == "90071992547409.93")
+                #expect(Money.formatted(9_007_199_254_740_993) == "90071992547409.93")
             }
         }
     }

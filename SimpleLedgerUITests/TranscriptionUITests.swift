@@ -308,7 +308,7 @@ final class TranscriptionUITests: XCTestCase {
         }
         backToHome(in: app)
         app.navigationBars.buttons["账户"].tap()
-        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 5))
     }
 
     private func sourceTimestamp(from label: String) -> String {

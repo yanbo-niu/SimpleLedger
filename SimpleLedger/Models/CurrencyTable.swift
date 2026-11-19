@@ -1,0 +1,90 @@
+import Foundation
+
+// =====================================================================
+// MARK: - 币种表和所在地表（3.0，唯一集中处）
+//
+// ★ 想新增币种或所在地，只改这个文件里的两张表。★
+// 代码其他地方不得写死币种代码或币种名；AI 提示词、金额输入和显示、
+// 账户的可选币种、所在地菜单都从这里读取。
+//
+// - 币种 `code` 和所在地 `code` 会存进手机数据库，已发布的不能改名或删除，
+//   只能在表末尾追加（顺序就是界面上的显示顺序，可以调整）。
+// - `decimals` 是该币种允许输入的小数位；金额一律按最小单位存成整数（Int64），
+//   不用浮点数。3 个预设币种都是 2 位（日元也允许输入小数，用户确认）。
+// - 旧数据（3.0 之前）没有币种和所在地，一律当作 `legacyCode`：SGD／新加坡。
+// =====================================================================
+
+nonisolated struct Currency: Hashable, Identifiable, Sendable {
+    /// Stored ISO code, e.g. "SGD". Never rename a published code.
+    let code: String
+    /// Chinese name shown in the UI, e.g. "新币".
+    let name: String
+    /// Common symbol; ambiguous between currencies, so never shown alone.
+    let symbol: String
+    let decimals: Int
+    /// Words the AI may see for this currency (used to build the prompt).
+    let aiNames: [String]
+
+    var id: String { code }
+}
+
+nonisolated enum CurrencyTable {
+    static let all: [Currency] = [
+        Currency(code: "SGD", name: "新币", symbol: "S$", decimals: 2,
+                 aiNames: ["新币", "新加坡元", "坡币", "SGD", "S$"]),
+        Currency(code: "JPY", name: "日元", symbol: "¥", decimals: 2,
+                 aiNames: ["日元", "日币", "円", "JPY"]),
+        Currency(code: "CNY", name: "人民币", symbol: "¥", decimals: 2,
+                 aiNames: ["人民币", "RMB", "CNY", "软妹币"]),
+    ]
+
+    /// Records saved before 3.0 have no currency and are SGD.
+    static let legacyCode = "SGD"
+
+    static func currency(_ code: String) -> Currency? {
+        all.first { $0.code == code }
+    }
+
+    /// Unknown stored codes keep their raw text instead of being guessed.
+    static func name(_ code: String) -> String {
+        currency(code)?.name ?? code
+    }
+
+    static func decimals(_ code: String) -> Int {
+        currency(code)?.decimals ?? 2
+    }
+
+    /// Position for sorting; unknown codes go last.
+    static func order(_ code: String) -> Int {
+        all.firstIndex { $0.code == code } ?? all.count
+    }
+}
+
+nonisolated struct Location: Hashable, Identifiable, Sendable {
+    /// Stored code, e.g. "SG". Never rename a published code.
+    let code: String
+    let name: String
+    /// Default currency when the user does not say one.
+    let defaultCurrency: String
+
+    var id: String { code }
+}
+
+nonisolated enum LocationTable {
+    static let all: [Location] = [
+        Location(code: "SG", name: "新加坡", defaultCurrency: "SGD"),
+        Location(code: "JP", name: "日本", defaultCurrency: "JPY"),
+        Location(code: "CN", name: "中国", defaultCurrency: "CNY"),
+    ]
+
+    /// Records saved before 3.0 have no location and are Singapore.
+    static let legacyCode = "SG"
+
+    static func location(_ code: String) -> Location? {
+        all.first { $0.code == code }
+    }
+
+    static func name(_ code: String) -> String {
+        location(code)?.name ?? code
+    }
+}

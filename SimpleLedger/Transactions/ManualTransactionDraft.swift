@@ -98,17 +98,17 @@ struct ManualTransactionDraft: Codable {
             // Capture the current ordinary preview, not the amount when this
             // editing session opened. This also respects a just-changed type
             // when the optional payment channel remains unspecified.
-            let cents = try? SGDAmount.parse(amountText)
+            let cents = try? Money.parse(amountText)
             return originalFinancials.movements.map { movement in
                 ManualMovementDraft(accountID: movement.accountID, amountText: cents.map {
-                    SGDAmount.formatted(previousType == .personalExpense ? -$0 : $0)
+                    Money.formatted(previousType == .personalExpense ? -$0 : $0)
                 } ?? "")
             }
         }
         if case let .account(id) = accountSelection {
-            let cents = try? SGDAmount.parse(amountText)
+            let cents = try? Money.parse(amountText)
             return [ManualMovementDraft(accountID: id, amountText: cents.map {
-                SGDAmount.formatted(previousType == .personalExpense ? -$0 : $0)
+                Money.formatted(previousType == .personalExpense ? -$0 : $0)
             } ?? "")]
         }
         return []
@@ -120,8 +120,8 @@ struct ManualTransactionDraft: Codable {
         if movementDrafts.isEmpty { movementDrafts.append(ManualMovementDraft()) }
         if count == 2 && movementDrafts.count == 1 {
             let oppositeText: String
-            if let delta = try? SGDAmount.parseSigned(movementDrafts[0].amountText), delta != Int64.min {
-                oppositeText = SGDAmount.formatted(-delta)
+            if let delta = try? Money.parseSigned(movementDrafts[0].amountText), delta != Int64.min {
+                oppositeText = Money.formatted(-delta)
             } else {
                 oppositeText = ""
             }
@@ -218,7 +218,7 @@ struct ManualTransactionDraft: Codable {
             // Preserve the previous ordinary-editor behavior for uncertain old
             // references. This path never creates a guessed actual or movement.
             guard isPersonal else { throw ManualTransactionError.unresolvedFinancials }
-            let cents = try SGDAmount.parse(amountText)
+            let cents = try Money.parse(amountText)
             applyMetadata(to: transaction)
             transaction.type = type
             transaction.amountCents = cents
@@ -291,7 +291,7 @@ struct ManualTransactionDraft: Codable {
     private func resolvedFinancials(baseline: TransactionFinancials?) throws -> TransactionFinancials? {
         let actual: Int64
         if isPersonal {
-            let cents = try SGDAmount.parse(amountText)
+            let cents = try Money.parse(amountText)
             actual = type == .personalExpense ? -cents : cents
         } else {
             actual = 0
@@ -354,7 +354,7 @@ struct ManualTransactionDraft: Codable {
     }
 
     private static func amountInput(_ cents: Int64) -> String {
-        SGDAmount.unsignedFormatted(cents)
+        Money.unsignedFormatted(cents)
     }
 
     private func applyMetadata(to transaction: LedgerTransaction) {
@@ -409,7 +409,7 @@ extension ManualTransactionDraft {
         date = transaction.transactionDate
         type = transaction.type
         category = transaction.category ?? (type == .personalIncome ? .familyTransfer : .meal)
-        amountText = SGDAmount.formatted(transaction.amountCents)
+        amountText = Money.formatted(transaction.amountCents)
         description = transaction.transactionDescription
         merchantOrLocation = transaction.merchantOrLocation ?? ""
         notes = transaction.notes ?? ""

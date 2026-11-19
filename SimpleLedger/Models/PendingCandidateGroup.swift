@@ -25,6 +25,8 @@ final class PendingCandidateGroup {
     var approvedCandidateIDs: [UUID]?
     var postedTransactionIDs: [UUID]?
     var resolvedAmbiguities: [String]?
+    /// 3.0: the source memo's location, kept with the draft. nil: Singapore.
+    var locationCodeRaw: String?
 
     init(parsed: ParsedCandidateGroup, createdAt: Date = .now) {
         id = parsed.id

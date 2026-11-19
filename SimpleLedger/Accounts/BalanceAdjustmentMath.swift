@@ -18,7 +18,7 @@ enum BalanceAdjustmentMath {
         draft.description = "\(accountName)余额调整"
         draft.notes = notes
         draft.movementDrafts = [ManualMovementDraft(accountID: accountID,
-                                                    amountText: SGDAmount.formatted(differenceCents))]
+                                                    amountText: Money.formatted(differenceCents))]
         return draft
     }
 }

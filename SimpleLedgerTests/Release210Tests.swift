@@ -13,23 +13,23 @@ struct Release210Tests {
     // MARK: Amount parsing (three entry points, one parser)
 
     @Test func signedParserKeepsItsRulesAndMessages() throws {
-        #expect(try SGDAmount.parseSigned(" -5.8 ") == -580)
-        #expect(try SGDAmount.parseSigned("+12") == 1200)
-        #expect(try SGDAmount.parseSigned("0") == 0)
-        #expect(try SGDAmount.parseSigned("-92233720368547758.08") == Int64.min)
+        #expect(try Money.parseSigned(" -5.8 ") == -580)
+        #expect(try Money.parseSigned("+12") == 1200)
+        #expect(try Money.parseSigned("0") == 0)
+        #expect(try Money.parseSigned("-92233720368547758.08") == Int64.min)
         for bad in ["", "-", "1.234", "1,00", "S$1", "1e2", ".5"] {
-            #expect(throws: ManualTransactionError.invalidMovementAmount) { try SGDAmount.parseSigned(bad) }
+            #expect(throws: ManualTransactionError.invalidMovementAmount) { try Money.parseSigned(bad) }
         }
-        #expect(throws: ManualTransactionError.amountOutOfRange) { try SGDAmount.parseSigned("92233720368547758.08") }
+        #expect(throws: ManualTransactionError.amountOutOfRange) { try Money.parseSigned("92233720368547758.08") }
     }
 
     @Test func positiveParserRejectsSignsAndZero() throws {
-        #expect(try SGDAmount.parse("5.8") == 580)
-        #expect(try SGDAmount.parse("92233720368547758.07") == Int64.max)
+        #expect(try Money.parse("5.8") == 580)
+        #expect(try Money.parse("92233720368547758.07") == Int64.max)
         for bad in ["0", "0.00", "-5", "+5", "", "abc"] {
-            #expect(throws: ManualTransactionError.invalidAmount) { try SGDAmount.parse(bad) }
+            #expect(throws: ManualTransactionError.invalidAmount) { try Money.parse(bad) }
         }
-        #expect(throws: ManualTransactionError.amountOutOfRange) { try SGDAmount.parse("92233720368547758.08") }
+        #expect(throws: ManualTransactionError.amountOutOfRange) { try Money.parse("92233720368547758.08") }
     }
 
     @Test func openingBalanceUsesTheSameParserWithAccountMessages() throws {
@@ -48,13 +48,13 @@ struct Release210Tests {
     // MARK: On-screen amount text
 
     @Test func amountsShowCurrencyCodeFirstWithGrouping() {
-        #expect(SGDAmount.display(122_600) == "SGD 1,226.00")
-        #expect(SGDAmount.display(-580) == "-SGD 5.80")
-        #expect(SGDAmount.display(0) == "SGD 0.00")
-        #expect(SGDAmount.displaySigned(50_000) == "+SGD 500.00")
-        #expect(SGDAmount.displaySigned(-580) == "-SGD 5.80")
-        #expect(SGDAmount.displaySigned(0) == "SGD 0.00")
-        #expect(SGDAmount.display(Int64.min) == "-SGD 92,233,720,368,547,758.08")
+        #expect(Money.display(122_600) == "SGD 1,226.00")
+        #expect(Money.display(-580) == "-SGD 5.80")
+        #expect(Money.display(0) == "SGD 0.00")
+        #expect(Money.displaySigned(50_000) == "+SGD 500.00")
+        #expect(Money.displaySigned(-580) == "-SGD 5.80")
+        #expect(Money.displaySigned(0) == "SGD 0.00")
+        #expect(Money.display(Int64.min) == "-SGD 92,233,720,368,547,758.08")
         #expect(AmountStyle.magnitude(-41_260) == "SGD 412.60")
     }
 

@@ -190,7 +190,7 @@ struct LedgerCSVExportTests {
         for (record, expectation) in zip(transactions, expected) {
             let row = try #require(result[record.id.uuidString])
             #expect(row[5] == expectation.1)
-            #expect(try SGDAmount.parseSigned(row[5]) == expectation.0)
+            #expect(try Money.parseSigned(row[5]) == expectation.0)
             #expect(!row[5].contains("S$"))
             #expect(!row[5].contains("SGD"))
             #expect(!row[5].hasPrefix("文本："))

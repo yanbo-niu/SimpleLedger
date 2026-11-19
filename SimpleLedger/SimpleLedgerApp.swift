@@ -39,14 +39,8 @@ struct SimpleLedgerApp: App {
     var sharedModelContainer: ModelContainer? { containerResult.success }
 
     private let containerResult: Result<ModelContainer, Error> = Result {
-        let schema = Schema([
-            Item.self,
-            LedgerTransaction.self,
-            RawEntry.self,
-            SGDAccount.self,
-            PendingCandidateGroup.self,
-            PendingTransactionCandidate.self,
-        ])
+        // 3.0: versioned schema; a 2.x store is upgraded by StoreUpgrader.
+        let schema = SchemaV2.schema
         // Empty-state UI verification uses the same schema without touching the
         // user's on-disk store. This launch option is absent from release builds.
         #if DEBUG
@@ -73,7 +67,7 @@ struct SimpleLedgerApp: App {
         #else
         let configuration = modelConfiguration
         #endif
-        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let container = try StoreUpgrader.openContainer(configuration)
         #if DEBUG
         if Stage11UITestSupport.isEnabled {
             try Stage11UITestSupport.seed(in: container)
@@ -85,10 +79,10 @@ struct SimpleLedgerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let container = sharedModelContainer {
-                app(container)
-            } else {
-                StoreUnavailableView()
+            switch containerResult {
+            case .success(let container): app(container)
+            case .failure(let error):
+                StoreUnavailableView(upgradeFailed: (error as? StoreUpgradeError) == .verificationFailed)
             }
         }
     }
@@ -169,11 +163,18 @@ private extension Result {
 /// Shown when SwiftData cannot open the on-disk store. The store file is left
 /// untouched; no recovery, reset or migration is attempted from here.
 struct StoreUnavailableView: View {
+    /// 3.0: the upgrade check found a difference and put the old data back.
+    var upgradeFailed = false
+
     var body: some View {
         ContentUnavailableView {
-            Label("无法打开本机数据", systemImage: "exclamationmark.triangle")
+            Label(upgradeFailed ? "数据升级没有完成" : "无法打开本机数据", systemImage: "exclamationmark.triangle")
         } description: {
-            Text("记账数据未被删除，但这次无法读取。请完全关闭 App 后重新打开；如仍无法打开，请检查 iPhone 剩余存储空间，或重启 iPhone 后再试。")
+            if upgradeFailed {
+                Text("升级到 3.0 时核对没有通过，原来的数据已经保留，没有任何改动。请先不要删除 App，联系开发者处理；也可以装回 2.12 继续使用。")
+            } else {
+                Text("记账数据未被删除，但这次无法读取。请完全关闭 App 后重新打开；如仍无法打开，请检查 iPhone 剩余存储空间，或重启 iPhone 后再试。")
+            }
         }
         .accessibilityIdentifier("storeUnavailable")
     }

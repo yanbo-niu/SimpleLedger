@@ -13,11 +13,11 @@ struct ManualMovementDraft: Codable, Identifiable, Equatable {
 
     init(_ movement: AccountMovement) {
         accountID = movement.accountID
-        amountText = SGDAmount.formatted(movement.deltaCents)
+        amountText = Money.formatted(movement.deltaCents)
     }
 
     func movement() throws -> AccountMovement {
         guard let accountID else { throw ManualTransactionError.missingMovementAccount }
-        return AccountMovement(accountID: accountID, deltaCents: try SGDAmount.parseSigned(amountText))
+        return AccountMovement(accountID: accountID, deltaCents: try Money.parseSigned(amountText))
     }
 }

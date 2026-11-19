@@ -67,7 +67,7 @@ struct AccountManagementTests {
         let accounts = try AccountStore.load(in: store)
         #expect(accounts.count == 2)
         #expect(Set(accounts.map(\.id)) == Set([firstID, secondID]))
-        #expect(accounts.allSatisfy { $0.draft.type == .bank })
+        #expect(accounts.allSatisfy { $0.type == .bank })
         let reader = ModelContext(store)
         #expect(try reader.fetchCount(FetchDescriptor<LedgerTransaction>()) == 0)
         #expect(try reader.fetchCount(FetchDescriptor<RawEntry>()) == 0)
@@ -78,7 +78,8 @@ struct AccountManagementTests {
         let store = try container()
         _ = try AccountSaver().save(draft(), in: store)
         let before = try AccountStore.load(in: store)
-        var cancelled = try #require(before.first).draft
+        let first = try #require(before.first)
+        var cancelled = try #require(try accountDraft(first.groupID, in: store))
         cancelled.name = "取消的名称"
         cancelled.initialBalanceText = "999.99"
         cancelled.aliases = ["取消的别名"]
@@ -90,7 +91,7 @@ struct AccountManagementTests {
         _ = try AccountSaver().save(draft(name: "第二张银行卡"), in: store)
         let saved = try AccountStore.load(in: store)
         #expect(saved.count == 2)
-        #expect(!saved.contains { $0.draft.name == "未提交草稿" })
+        #expect(!saved.contains { $0.name == "未提交草稿" })
         #expect(unrelatedContext.hasChanges)
         #expect(cancelled.name == "取消的名称")
     }
@@ -124,8 +125,8 @@ struct AccountManagementTests {
         #expect(try edit.save(draft(), id: id, in: store) == nil)
         let saved = try AccountStore.load(in: store)
         #expect(saved.count == 1)
-        #expect(saved.first?.draft.name == "修改后的银行")
-        #expect(saved.first?.draft.initialBalanceText == "-10.50")
+        #expect(saved.first?.name == "修改后的银行")
+        #expect(try accountDraft(id, in: store)?.initialBalanceText == "-10.50")
     }
 
     @Test func missingEditTargetIsNotRecreated() throws {
@@ -165,10 +166,10 @@ struct AccountManagementTests {
             let store = try container(at: url)
             let snapshot = try #require(try AccountStore.load(in: store).first)
             #expect(snapshot.id == accountID)
-            #expect(snapshot.draft.initialBalanceText == "92233720368547758.07")
-            var edited = snapshot.draft
+            #expect(try accountDraft(snapshot.groupID, in: store)?.initialBalanceText == "92233720368547758.07")
+            var edited = try #require(try accountDraft(snapshot.groupID, in: store))
             edited.name = "更正后的账户"
-            edited.type = .other
+            edited.setType(.other)
             edited.initialBalanceText = "-92233720368547758.08"
             #expect(try AccountSaver().save(edited, id: snapshot.id, in: store) == accountID)
         }
@@ -176,10 +177,10 @@ struct AccountManagementTests {
             let store = try container(at: url)
             let snapshot = try #require(try AccountStore.load(in: store).first)
             #expect(snapshot.id == accountID)
-            #expect(snapshot.draft.name == "更正后的账户")
-            #expect(snapshot.draft.type == .other)
-            #expect(snapshot.draft.aliases == aliases)
-            #expect(try snapshot.draft.validatedBalance() == Int64.min)
+            #expect(snapshot.name == "更正后的账户")
+            #expect(snapshot.type == .other)
+            #expect(snapshot.aliases == aliases)
+            #expect(try accountDraft(snapshot.groupID, in: store)?.validatedBalance() == Int64.min)
             let reader = ModelContext(store)
             let transactions = try reader.fetch(FetchDescriptor<LedgerTransaction>())
             let transaction = try #require(transactions.first)
@@ -192,7 +193,7 @@ struct AccountManagementTests {
             let raw = try #require(try reader.fetch(FetchDescriptor<RawEntry>()).first)
             #expect(raw.id == rawID)
             #expect(raw.originalText == "保留原文")
-            var aliasesEdit = snapshot.draft
+            var aliasesEdit = try #require(try accountDraft(snapshot.groupID, in: store))
             aliasesEdit.aliases = ["新别名", "备用"]
             _ = try AccountSaver().save(aliasesEdit, id: snapshot.id, in: store)
         }
@@ -201,7 +202,7 @@ struct AccountManagementTests {
             let saved = try AccountStore.load(in: store)
             #expect(saved.count == 1)
             #expect(saved.first?.id == accountID)
-            #expect(saved.first?.draft.aliases == ["新别名", "备用"])
+            #expect(saved.first?.aliases == ["新别名", "备用"])
         }
     }
 }

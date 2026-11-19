@@ -414,10 +414,11 @@ final class CandidateReviewStore {
         return group
     }
 
+    /// Lines a candidate may use (3.0 stage 1: SGD lines not deleted).
     private func accounts(in context: ModelContext) throws -> [SGDAccount] {
         var descriptor = FetchDescriptor<SGDAccount>()
         descriptor.includePendingChanges = false
-        return try context.fetch(descriptor)
+        return try context.fetch(descriptor).filter(AccountStore.isEntryLine)
     }
 
     private static func context(_ container: ModelContainer) -> ModelContext {

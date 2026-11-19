@@ -144,7 +144,7 @@ struct CategoryDetailView: View {
                 .lineLimit(1)
                 .foregroundStyle(totalCents == 0 ? .secondary : (route.income ? Color.green : Color.primary))
                 .accessibilityLabel("合计")
-                .accessibilityValue(SGDAmount.display(totalCents))
+                .accessibilityValue(Money.display(totalCents))
                 .accessibilityIdentifier("categoryDetailTotal")
             Text("\(records.count) 笔 · \(periodText)")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -209,8 +209,7 @@ struct CategoryDetailView: View {
             records = result.records
             readContext = context
             totalCents = result.totalCents
-            accountNames = Dictionary(((try? AccountStore.load(in: modelContext.container)) ?? []).map { ($0.id, $0.draft.name) },
-                                      uniquingKeysWith: { first, _ in first })
+            accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
             loadFailed = false
             loaded = true
             if hadRecords && records.isEmpty && !rangeChanged { dismiss() }

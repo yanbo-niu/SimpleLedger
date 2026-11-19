@@ -251,8 +251,8 @@ struct ManualTransactionView: View {
             options.append(.init(selection: .keepExisting, title: "保留现有账户", label: "保留现有账户"))
         }
         options += accounts.map {
-            .init(selection: .account($0.id), title: $0.draft.name,
-                  label: "\($0.draft.name) · \($0.draft.type.displayName)")
+            .init(selection: .account($0.id), title: $0.name,
+                  label: "\($0.name) · \($0.type.displayName)")
         }
         options.append(.init(selection: .rmb, title: "人民币支付", label: "人民币支付"))
         options.append(.init(selection: .unspecified, title: "未指定", label: "未指定账户"))
@@ -272,7 +272,7 @@ struct ManualTransactionView: View {
     }
 
     private func accountName(_ id: UUID) -> String {
-        accounts.first { $0.id == id }?.draft.name ?? "原账户已不可用（保留关联）"
+        accounts.first { $0.id == id }?.name ?? "原账户已不可用（保留关联）"
     }
 
     private var financialHelp: String {
@@ -391,7 +391,7 @@ private struct ManualMovementFields: View {
                 Text("原账户不可用，请重新选择").tag(Optional(id))
             }
             ForEach(accounts) { account in
-                Text("\(account.draft.name) · \(account.draft.type.displayName)")
+                Text("\(account.name) · \(account.type.displayName)")
                     .tag(Optional(account.id))
             }
         }

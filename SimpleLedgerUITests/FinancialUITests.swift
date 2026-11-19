@@ -130,7 +130,7 @@ final class FinancialUITests: XCTestCase {
         for (name, amount) in values {
             let row = account(app, name: name)
             XCTAssertTrue(row.waitForExistence(timeout: 5))
-            XCTAssertTrue(row.label.contains("当前余额（截至今天）SGD \(amount)"), row.label)
+            XCTAssertTrue(row.label.contains("新币余额 SGD \(amount)"), row.label)
         }
         goHome(app)
     }

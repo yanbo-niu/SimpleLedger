@@ -9,7 +9,7 @@ final class AccountManagementUITests: XCTestCase {
     func testInvalidAccountInputAndCancelledAddDoNotPersist() {
         let app = launchIsolatedApp()
         openAccounts(app)
-        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 3))
         app.buttons["accountAdd"].tap()
         app.buttons["accountSave"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 3))
@@ -23,7 +23,7 @@ final class AccountManagementUITests: XCTestCase {
         XCTAssertEqual(app.textFields["accountName"].value as? String, "Invalid account")
         XCTAssertEqual(app.textFields["accountInitialBalance"].value as? String, "1.001")
         app.buttons["accountCancel"].tap()
-        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 3))
 
         app.buttons["accountAdd"].tap()
         replace(app.textFields["accountName"], with: "Cancelled account")
@@ -31,7 +31,7 @@ final class AccountManagementUITests: XCTestCase {
         app.terminate()
         app.launch()
         openAccounts(app)
-        XCTAssertTrue(app.staticTexts["暂无 SGD 账户"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 3))
         XCTAssertEqual(accountRows(app).count, 0)
     }
 
@@ -54,8 +54,7 @@ final class AccountManagementUITests: XCTestCase {
 
         accountRow(app, name: "Bank A").tap()
         replace(app.textFields["accountName"], with: "Daily funds")
-        app.buttons["accountType"].tap()
-        app.buttons["现金"].firstMatch.tap()
+        app.buttons["accountType-cash"].tap()
         let addAlias = app.buttons["accountAliasAdd"]
         if !addAlias.isHittable { app.swipeUp() }
         addAlias.tap()
@@ -149,25 +148,36 @@ final class AccountManagementUITests: XCTestCase {
     }
 
     @MainActor
-    func testAliasRemovalAndNegativeInitialBalanceSurviveReopening() {
+    func testAliasRemovalAndSecondCurrencySurviveReopening() {
         let app = launchIsolatedApp()
         openAccounts(app)
         app.buttons["accountAdd"].tap()
-        replace(app.textFields["accountName"], with: "Overdraft")
-        replace(app.textFields["accountInitialBalance"], with: "+5.80")
+        replace(app.textFields["accountName"], with: "Travel cash")
         dismissKeyboard(app)
-        let negativeSwitch = app.switches["accountNegative"]
-        XCTAssertEqual(negativeSwitch.value as? String, "0")
-        // SwiftUI exposes the full labelled row as this switch's frame; target
-        // the trailing native control instead of the row's empty center.
-        negativeSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        XCTAssertEqual(app.textFields["accountInitialBalance"].value as? String, "-5.80")
+        app.buttons["accountType-cash"].tap()
+        XCTAssertFalse(app.buttons["accountPrimaryCurrency"].exists, "Cash has no primary currency (3.0).")
+        let addCurrency = app.buttons["accountAddCurrency"]
+        let yen = app.buttons["日元 JPY"]
+        for _ in 0..<3 where !yen.exists {
+            addCurrency.tap()
+            _ = yen.waitForExistence(timeout: 3)
+        }
+        yen.tap()
+        let yenBalance = app.textFields["accountInitialBalance-JPY"]
+        XCTAssertTrue(yenBalance.waitForExistence(timeout: 3))
+        // Let the menu finish closing before the field takes keyboard focus.
+        for _ in 0..<3 where !app.keyboards.firstMatch.exists {
+            yenBalance.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 2)
+        }
+        replace(yenBalance, with: "12000")
+        dismissKeyboard(app)
 
         let addAlias = app.buttons["accountAliasAdd"]
         if !addAlias.isHittable { app.swipeUp() }
         addAlias.tap()
         let firstAlias = app.textFields["accountAlias0"]
-        app.swipeUp()
+        if !firstAlias.isHittable { app.swipeUp() }
         firstAlias.tap()
         firstAlias.typeText("First alias")
         XCTAssertEqual(firstAlias.value as? String, "First alias")
@@ -188,17 +198,37 @@ final class AccountManagementUITests: XCTestCase {
         removeFirst.tap()
         XCTAssertFalse(firstAlias.exists)
         app.buttons["accountSave"].tap()
-        XCTAssertTrue(accountRow(app, name: "Overdraft").waitForExistence(timeout: 5))
-        XCTAssertTrue(accountRow(app, name: "Overdraft").label.contains("-SGD 5.80"))
+        let row = accountRow(app, name: "Travel cash")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("JPY 12,000.00"))
+        XCTAssertTrue(app.descendants(matching: .any)["accountCurrentTotal-JPY"].exists)
 
         app.terminate()
         app.launch()
         openAccounts(app)
-        accountRow(app, name: "Overdraft").tap()
-        XCTAssertEqual(app.textFields["accountInitialBalance"].value as? String, "-5.80")
-        XCTAssertEqual(app.switches["accountNegative"].value as? String, "1")
+        accountRow(app, name: "Travel cash").tap()
+        XCTAssertEqual(app.textFields["accountInitialBalance-JPY"].value as? String, "12000.00")
         XCTAssertFalse(firstAlias.exists)
         app.buttons["accountCancel"].tap()
+    }
+
+    @MainActor
+    func testDeletingAnAccountAsksOnceAndRemovesItFromTheList() {
+        let app = launchIsolatedApp()
+        openAccounts(app)
+        addAccount(app, name: "Old card", balance: "50.00")
+        accountRow(app, name: "Old card").tap()
+        let delete = app.buttons["accountDelete"]
+        for _ in 0..<3 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirm = app.buttons["accountConfirmDelete"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        openAccounts(app)
+        XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 3))
     }
 
     @MainActor

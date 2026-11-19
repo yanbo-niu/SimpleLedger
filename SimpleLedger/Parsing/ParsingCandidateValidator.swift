@@ -185,7 +185,7 @@ enum ParsingCandidateValidator {
 
     private static func amount(_ value: Any?) throws -> Int64? {
         guard let text = value as? String else { return nil }
-        guard let cents = try? SGDAmount.parseSigned(text) else { throw ParsingError.invalidCandidate }
+        guard let cents = try? Money.parseSigned(text) else { throw ParsingError.invalidCandidate }
         return cents
     }
 

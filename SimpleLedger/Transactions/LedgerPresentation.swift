@@ -78,7 +78,7 @@ enum LedgerPresentation {
             return signedAmountText(actual)
         }
         // Strip the text sign without negating Int64.min or using floating point.
-        let magnitude = "SGD " + SGDAmount.unsignedGrouped(transaction.amountCents)
+        let magnitude = "SGD " + Money.unsignedGrouped(transaction.amountCents)
         switch transaction.type {
         case .personalExpense: return "-" + magnitude
         case .personalIncome: return "+" + magnitude
@@ -90,7 +90,7 @@ enum LedgerPresentation {
     }
 
     static func signedAmountText(_ cents: Int64) -> String {
-        SGDAmount.displaySigned(cents)
+        Money.displaySigned(cents)
     }
 
     static func financialStatusText(for transaction: LedgerTransaction) -> String? {

@@ -229,21 +229,21 @@ struct FinancialIntegrityEngineTests {
             0, 1, 99, 100, 101, 9_007_199_254_740_993, Int64.max - 1, Int64.max
         ]
         for value in cents {
-            #expect(try SGDAmount.parseSigned(SGDAmount.formatted(value)) == value)
+            #expect(try Money.parseSigned(Money.formatted(value)) == value)
         }
-        #expect(try SGDAmount.parseSigned("  +0005.80\n") == 580)
-        #expect(try SGDAmount.parseSigned("-0000.00") == 0)
-        #expect(try SGDAmount.parseSigned("-92233720368547758.08") == Int64.min)
-        #expect(try SGDAmount.parse("00092233720368547758.07") == Int64.max)
+        #expect(try Money.parseSigned("  +0005.80\n") == 580)
+        #expect(try Money.parseSigned("-0000.00") == 0)
+        #expect(try Money.parseSigned("-92233720368547758.08") == Int64.min)
+        #expect(try Money.parse("00092233720368547758.07") == Int64.max)
     }
 
     @Test func invalidSignedAmountsRejectAmbiguousNotationAndRangeOverflow() throws {
         for text in ["", "+", "-", "--1", "+-1", "1e2", "NaN", "Infinity", "1,00", "S$1",
                      "١.٢", "５.８", "1\n2", "1.001", ".01", "1.", "1..0"] {
-            #expect(throws: ManualTransactionError.self) { try SGDAmount.parseSigned(text) }
+            #expect(throws: ManualTransactionError.self) { try Money.parseSigned(text) }
         }
         for text in ["92233720368547758.08", "-92233720368547758.09", String(repeating: "9", count: 100)] {
-            #expect(throws: ManualTransactionError.self) { try SGDAmount.parseSigned(text) }
+            #expect(throws: ManualTransactionError.self) { try Money.parseSigned(text) }
         }
     }
 }

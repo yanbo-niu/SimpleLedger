@@ -488,12 +488,12 @@ struct SpecialTransactionTests {
     }
 
     @Test func signedMovementParsingAndTransferConservationAreSafeAtIntegerLimits() throws {
-        #expect(try SGDAmount.parseSigned(" -92233720368547758.08 ") == Int64.min)
-        #expect(try SGDAmount.parseSigned("+92233720368547758.07") == Int64.max)
-        #expect(try SGDAmount.parseSigned("0.00") == 0)
-        #expect(try SGDAmount.parseSigned("-0.01") == -1)
+        #expect(try Money.parseSigned(" -92233720368547758.08 ") == Int64.min)
+        #expect(try Money.parseSigned("+92233720368547758.07") == Int64.max)
+        #expect(try Money.parseSigned("0.00") == 0)
+        #expect(try Money.parseSigned("-0.01") == -1)
         for text in ["", "--1", "+-1", "1.001", "1e3", "92233720368547758.08", "-92233720368547758.09"] {
-            #expect(throws: (any Error).self) { try SGDAmount.parseSigned(text) }
+            #expect(throws: (any Error).self) { try Money.parseSigned(text) }
         }
         let store = try container()
         let ids = try accounts(in: store, openingBalances: [0, 0])

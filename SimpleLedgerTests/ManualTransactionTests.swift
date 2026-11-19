@@ -35,12 +35,12 @@ struct ManualTransactionTests {
             ("92233720368547758.07", Int64.max, "92233720368547758.07")
         ]
         for (input, cents, formatted) in examples {
-            #expect(try SGDAmount.parse(input) == cents)
-            #expect(SGDAmount.formatted(cents) == formatted)
+            #expect(try Money.parse(input) == cents)
+            #expect(Money.formatted(cents) == formatted)
         }
-        #expect(SGDAmount.formatted(0) == "0.00")
-        #expect(SGDAmount.formatted(-580) == "-5.80")
-        #expect(SGDAmount.formatted(Int64.min) == "-92233720368547758.08")
+        #expect(Money.formatted(0) == "0.00")
+        #expect(Money.formatted(-580) == "-5.80")
+        #expect(Money.formatted(Int64.min) == "-92233720368547758.08")
     }
 
     @Test func invalidAndOverflowAmountsNeverCreateRecords() throws {
@@ -51,7 +51,7 @@ struct ManualTransactionTests {
             "92233720368547758.08", "92233720368547759", String(repeating: "9", count: 100)
         ]
         for amount in invalid {
-            #expect(throws: (any Error).self) { try SGDAmount.parse(amount) }
+            #expect(throws: (any Error).self) { try Money.parse(amount) }
             var draft = expense()
             draft.amountText = amount
             #expect(throws: (any Error).self) {
