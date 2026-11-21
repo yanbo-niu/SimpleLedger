@@ -322,21 +322,20 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars.buttons["历史记录"].exists)
         XCTAssertFalse(app.buttons["已保存记录"].exists)
 
-        // A compact capsule right-aligned below the toolbar, above the input,
-        // with the same count as the history page's "未转录" section.
+        // 3.0 plan B (design 01): the input card with a small 保存 capsule at
+        // its trailing edge, then the shortcut list with 历史记录 below it.
         let history = app.buttons["homeHistoryButton"]
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         XCTAssertEqual(history.label, "历史记录")
-        // The badge also counts entries in the "待确认" section, so only the
+        // The value also counts entries in the "待确认" section, so only the
         // untranscribed part is pinned here.
         XCTAssertTrue((history.value as? String)?.hasPrefix("3 条待转录") == true)
         let save = app.buttons["rawEntrySave"]
         let input = app.descendants(matching: .any)["transactionInput"]
-        XCTAssertLessThan(history.frame.maxY, input.frame.minY)
-        XCTAssertGreaterThan(history.frame.minY, app.navigationBars["简记"].buttons["设置"].frame.maxY)
-        XCTAssertLessThan(history.frame.width, save.frame.width / 2, "Compact, not a full-width bar.")
-        // The count badge sticks out 6pt past the capsule's trailing edge.
-        XCTAssertEqual(history.frame.maxX, save.frame.maxX, accuracy: 8, "Right-aligned with the content.")
+        XCTAssertGreaterThan(history.frame.minY, input.frame.maxY)
+        XCTAssertGreaterThan(input.frame.minY, app.navigationBars["简记"].buttons["设置"].frame.maxY)
+        XCTAssertLessThan(save.frame.width, input.frame.width / 2, "A compact capsule, not a full-width bar.")
+        XCTAssertGreaterThan(save.frame.midX, input.frame.midX, "保存 sits at the trailing edge.")
 
         let manual = app.buttons["homeManualEntryButton"]
         XCTAssertTrue(manual.exists && manual.isHittable)

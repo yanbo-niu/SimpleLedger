@@ -256,7 +256,12 @@ struct LedgerView: View {
 
     /// Design 10: "📍 所在地：全部 ▾" and the selected date range.
     private var filterRow: some View {
-        HStack(spacing: 10) {
+        // Accessibility sizes: the range goes under the menu so neither wraps
+        // into a narrow column.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             Menu {
                 Picker("所在地", selection: Binding(get: { locationFilter ?? "" },
                                                  set: { locationFilter = $0.isEmpty ? nil : $0; loadSummary() })) {
@@ -267,8 +272,10 @@ struct LedgerView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "mappin").font(.caption)
                     Text("所在地：\(locationFilter.map { LocationTable.name($0) } ?? "全部")")
+                        .fixedSize(horizontal: false, vertical: true)
                     Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
                 }
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 .font(.subheadline)
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .glassEffect(.regular, in: Capsule())
@@ -278,8 +285,9 @@ struct LedgerView: View {
             .accessibilityIdentifier("summaryLocation")
             Text(rangeText).font(.subheadline).foregroundStyle(.secondary)
                 .accessibilityIdentifier("summaryRangeText")
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var rangeText: String {

@@ -34,12 +34,8 @@ struct HomeView: View {
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("homeTitle")
                     // 3.0 design 01: the location is read-only here (changed in 设置).
-                    HStack(spacing: 4) {
-                        Text(Self.todayText(.now))
-                        Text("·")
-                        Image(systemName: "mappin").font(.caption)
-                        Text(LocationTable.name(location))
-                    }
+                    // One Text so large type wraps like a sentence, not in columns.
+                    Text("\(Self.todayText(.now)) · \(Image(systemName: "mappin")) \(LocationTable.name(location))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)

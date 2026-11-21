@@ -20,12 +20,13 @@ final class Release30StatsUITests: XCTestCase {
         app.navigationBars.buttons["设置"].tap()
         let location = app.buttons["settingsLocation"]
         XCTAssertTrue(location.waitForExistence(timeout: 5))
-        let japan = app.buttons["日本"].firstMatch
+        let japan = locationItem(app, "日本")
         for _ in 0..<3 where !japan.exists {
             location.tap()
             _ = japan.waitForExistence(timeout: 3)
         }
-        XCTAssertTrue(app.buttons["台湾"].firstMatch.exists && app.buttons["马来西亚"].firstMatch.exists)
+        XCTAssertTrue(locationItem(app, "台湾").waitForExistence(timeout: 3))
+        XCTAssertTrue(locationItem(app, "马来西亚").waitForExistence(timeout: 3))
         japan.tap()
         XCTAssertTrue(app.navigationBars["设置"].exists, "The page stays after choosing.")
         XCTAssertEqual(location.value as? String, "日本")
@@ -50,7 +51,7 @@ final class Release30StatsUITests: XCTestCase {
 
         // 所在地 filter: only the Japan record remains.
         for _ in 0..<3 where !app.buttons["summaryLocation"].isHittable { app.swipeDown() }
-        let japanFilter = app.buttons["日本"].firstMatch
+        let japanFilter = locationItem(app, "日本")
         for _ in 0..<3 where !japanFilter.exists {
             app.buttons["summaryLocation"].tap()
             _ = japanFilter.waitForExistence(timeout: 3)
@@ -59,6 +60,13 @@ final class Release30StatsUITests: XCTestCase {
         XCTAssertTrue(jpy.waitForExistence(timeout: 3))
         XCTAssertFalse(sgd.exists)
         XCTAssertFalse(app.buttons["summaryCurrency-JPY"].exists, "One currency needs no buttons.")
+    }
+
+    /// Settings menu items read "日本" or "日本, 默认 JPY" (the subtitle may
+    /// join the label); the ledger filter items read just the name.
+    @MainActor
+    private func locationItem(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
     }
 
     @MainActor

@@ -124,7 +124,12 @@ extension RawEntryHistoryView {
                               group: PendingReviewGroup) -> some View {
         let missingAmount = candidate.actualAmountCents == nil
         return Button { review.edit(candidate, in: group) } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            // 3.0: "SGD 5.80" is wider than the old bare figure; at accessibility
+            // sizes it goes on its own line so the description is not squeezed.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: candidate.transactionDescription.isEmpty ? "未填写内容" : candidate.transactionDescription)
                         .font(.headline)
@@ -133,12 +138,13 @@ extension RawEntryHistoryView {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 8)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 Text(candidate.actualAmountCents.map { CandidatePresentation.cardAmount($0) } ?? "SGD ?")
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(missingAmount ? .orange : AmountStyle.color(candidate.actualAmountCents))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

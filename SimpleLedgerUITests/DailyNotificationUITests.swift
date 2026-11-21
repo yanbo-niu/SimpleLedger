@@ -183,6 +183,9 @@ final class DailyNotificationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars.buttons["设置"].waitForExistence(timeout: 5))
         app.navigationBars.buttons["设置"].tap()
         let link = app.buttons["dailyNotificationSettingsLink"]
+        // 3.0: the 所在地 section sits above, so the link may start below the fold.
+        XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
+        for _ in 0..<3 where !(link.exists && link.isHittable) { app.swipeUp() }
         XCTAssertTrue(link.waitForExistence(timeout: 5))
         link.tap()
         XCTAssertTrue(app.navigationBars["每日提醒"].waitForExistence(timeout: 5))

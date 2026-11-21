@@ -12,6 +12,7 @@ struct RawEntryHistoryView: View {
 
     @Environment(\.modelContext) var modelContext
     @Environment(\.scenePhase) var scenePhase
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @State var filter: RawEntryHistoryFilter = .untranscribed
     @State var records: [RawEntryHistoryRecord] = []
     @State var loadFailed = false

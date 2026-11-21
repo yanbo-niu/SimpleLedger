@@ -203,7 +203,13 @@ final class LedgerBatchDeletionUITests: XCTestCase {
     @MainActor
     private func assertRows(_ app: XCUIApplication, descriptions: [String], count: Int) {
         let rows = app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
+        // 3.0: the taller summary card can push the rows below the fold.
+        for _ in 0..<3 where !rows.firstMatch.waitForExistence(timeout: 2) { app.swipeUp() }
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        // 3.0: the summary card reloads after selection ends; let the list settle.
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", count), object: rows)
+        _ = XCTWaiter.wait(for: [settled], timeout: 5)
+        for _ in 0..<3 where rows.count < count { app.swipeUp() }
         XCTAssertEqual(rows.count, count)
         for description in descriptions { XCTAssertTrue(row(app, description: description).exists) }
     }

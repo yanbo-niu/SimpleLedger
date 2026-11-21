@@ -140,6 +140,9 @@ final class Stage29AccessibilityUITests: XCTestCase {
         XCTAssertEqual(expense.label, "暂无支出")
         let custom = app.segmentedControls["summaryPeriod"].buttons["自定义"]
         tapVisible(custom, in: app)
+        // A tap during the swipe's deceleration only stops the scroll; retry.
+        for _ in 0..<3 where !custom.isSelected { custom.tap() }
+        XCTAssertTrue(custom.isSelected)
         let start = app.datePickers["summaryStartDate"]
         tapVisible(start, in: app, performTap: false)
         capture("Stage29 maximum accessibility text date selection", app)
@@ -203,7 +206,8 @@ final class Stage29AccessibilityUITests: XCTestCase {
 
     @MainActor
     private func assertVisibleBounds(_ element: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(element.exists && element.isHittable)
+        XCTAssertTrue(element.exists && element.isHittable,
+                      "\(element.debugDescription.prefix(300)) exists=\(element.exists) frame=\(element.frame)")
         assertHorizontalBounds(element, in: app)
         XCTAssertTrue(verticallyVisible(element, in: app))
         XCTAssertGreaterThan(element.frame.height, 0)
