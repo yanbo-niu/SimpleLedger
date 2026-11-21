@@ -170,9 +170,9 @@ enum LedgerCSVExporter {
         case .rmb: "人民币支付"
         case .sgdAccount:
             switch values.movements.count {
-            case 1: names[values.movements[0].accountID] ?? "SGD 账户"
+            case 1: names[values.movements[0].accountID] ?? "账户"
             case 2: "兑换／转账"
-            default: "SGD 账户"
+            default: "账户"
             }
         case nil: values.movements.isEmpty ? "未指定账户" : "支付方式未指定"
         }

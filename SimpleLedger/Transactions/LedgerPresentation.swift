@@ -89,10 +89,11 @@ enum LedgerPresentation {
 
     static func amountText(for transaction: LedgerTransaction) -> String {
         if let actual = transaction.actualAmountCents {
-            return signedAmountText(actual)
+            return Money.displaySigned(actual, currency: transaction.currencyCode)
         }
         // Strip the text sign without negating Int64.min or using floating point.
-        let magnitude = "SGD " + Money.unsignedGrouped(transaction.amountCents)
+        let magnitude = transaction.currencyCode + " "
+            + Money.unsignedGrouped(transaction.amountCents, currency: transaction.currencyCode)
         switch transaction.type {
         case .personalExpense: return "-" + magnitude
         case .personalIncome: return "+" + magnitude
@@ -101,10 +102,6 @@ enum LedgerPresentation {
             let sign = transaction.amountCents < 0 ? "-" : (transaction.amountCents > 0 ? "+" : "")
             return sign + magnitude
         }
-    }
-
-    static func signedAmountText(_ cents: Int64) -> String {
-        Money.displaySigned(cents)
     }
 
     static func financialStatusText(for transaction: LedgerTransaction) -> String? {
@@ -117,7 +114,7 @@ enum LedgerPresentation {
         guard transaction.financialVersion == 1, transaction.actualAmountCents != nil else { return nil }
         switch transaction.paymentMethod {
         case .rmb: return "人民币支付"
-        case .sgdAccount: return transaction.actualAmountCents == 0 ? "SGD 账户变动" : "SGD 账户支付"
+        case .sgdAccount: return transaction.actualAmountCents == 0 ? "账户变动" : "账户支付"
         case nil:
             return (try? transaction.readFinancials().movements.isEmpty) == false
                 ? "支付方式未指定" : "未指定账户"

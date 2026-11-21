@@ -100,7 +100,7 @@ struct BalanceSyncSummary: Equatable {
 
     /// "较上次同步减少 SGD 45.20" / "较上次同步增加 SGD 68.00" / "与上次同步持平".
     var changeText: String {
-        let amount = "SGD " + Money.unsignedGrouped(changeCents)
+        let amount = CurrencyTable.legacyCode + " " + Money.unsignedGrouped(changeCents)
         switch direction {
         case .decreased: return "较上次同步减少 \(amount)"
         case .increased: return "较上次同步增加 \(amount)"

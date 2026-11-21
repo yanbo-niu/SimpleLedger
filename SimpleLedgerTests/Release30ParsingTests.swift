@@ -164,7 +164,10 @@ struct Release30ParsingTests {
         let currency = try #require(properties["currency"] as? [String: Any])
         #expect((currency["enum"] as? [Any])?.compactMap { $0 as? String } == CurrencyTable.all.map(\.code))
         #expect((item["required"] as? [String])?.contains("currencyText") == true)
-        #expect((json["instructions"] as? String)?.contains("币种只摘不猜") == true)
+        let instructions = try #require(json["instructions"] as? String)
+        #expect(instructions.contains("币种只摘不猜"))
+        // Generated from the table: names of other currencies that look alike.
+        #expect(instructions.contains("“新台币”不是“新币”") && instructions.contains("“RMB”不是“RM”"))
         let input = try #require(((json["input"] as? [[String: Any]])?.first?["content"]) as? String)
         #expect(input.contains("\"currencies\":[\"SGD\",\"JPY\"]") && input.contains("新台币")
                 && input.contains("\"location\":\"日本\""))

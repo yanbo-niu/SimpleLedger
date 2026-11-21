@@ -180,14 +180,17 @@ struct PendingCandidateDetailView: View {
         LabeledContent("日期", value: candidate.transactionDate.map {
             RawEntryHistoryPresentation.timestampText($0).components(separatedBy: " ")[0]
         } ?? "待补充")
-        LabeledContent("实际个人收支", value: amount(candidate.actualAmountCents))
+        let code = candidate.currency ?? CurrencyTable.legacyCode
+        LabeledContent("实际个人收支", value: amount(candidate.actualAmountCents, code))
         LabeledContent("类型／用途", value: candidate.type.map { LedgerPresentation.typeName($0) } ?? "待确认")
         LabeledContent("分类", value: candidate.category?.displayName ?? "未指定／不适用")
-        LabeledContent("支付方式", value: paymentText(candidate.paymentMethod))
-        if candidate.movements.isEmpty { Text("无 SGD 账户变化建议").foregroundStyle(.secondary) }
+        LabeledContent("支付方式", value: paymentText(candidate.paymentMethod, hasCurrency: candidate.currency != nil))
+        if candidate.movements.isEmpty {
+            Text(candidate.currency == nil ? "无 SGD 账户变化建议" : "无账户变化建议").foregroundStyle(.secondary)
+        }
         ForEach(Array(candidate.movements.enumerated()), id: \.offset) { _, movement in
             LabeledContent(movement.accountID.flatMap { accountNames[$0] } ?? "账户待补充或已不可用",
-                           value: amount(movement.deltaCents))
+                           value: amount(movement.deltaCents, code))
         }
         if let merchant = candidate.merchantOrLocation { LabeledContent("商家／地点", value: merchant) }
         if let notes = candidate.notes { LabeledContent("备注", value: notes) }
@@ -197,15 +200,15 @@ struct PendingCandidateDetailView: View {
         }
     }
 
-    private func amount(_ cents: Int64?) -> String {
+    private func amount(_ cents: Int64?, _ currency: String) -> String {
         guard let cents else { return "待补充" }
-        return Money.displaySigned(cents)
+        return Money.displaySigned(cents, currency: currency)
     }
 
-    private func paymentText(_ method: PaymentMethod?) -> String {
+    private func paymentText(_ method: PaymentMethod?, hasCurrency: Bool) -> String {
         switch method {
         case .rmb: "人民币支付"
-        case .sgdAccount: "SGD 账户"
+        case .sgdAccount: hasCurrency ? "账户" : "SGD 账户"
         case nil: "未指定账户"
         }
     }

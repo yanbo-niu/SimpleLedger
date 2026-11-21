@@ -264,13 +264,13 @@ enum ParsingContract {
     所有相对日期以 createdAt 在 Asia/Singapore 的原始保存日为基准，绝不用本次处理时间。今天/昨天/上周据此解释，明确另一日期则采用原意；没写日期时用保存日，日期有重要歧义时填 null 并说明。输出 yyyy-MM-dd。
     金额照抄原文的数字，原文是什么币种就写原来的数，以带符号十进制字符串输出、至多两位小数，不用科学计数法。actualAmount 是实际个人收支：消费负、收入正、明确没有个人收支的资金往来为 0。未知填 null，绝不把未知填 0。不把账户变动合计当成个人金额。禁止查询或编造汇率，禁止换算。
     amountBasis：金额已知填 sgd（这里只表示“金额已知”，与币种无关），金额未知填 unknown；不要使用 explicitSGDEquivalent 或 missingSGDEquivalent。
-    【币种只摘不猜】currency 只在原文对这一笔明确写出币种词或符号时，填 currencyTable 里对应的 code；没写就填 null。currencyText 填原文里逐字出现的那个币种词或符号（例如“日元”“円”“¥”“$”“RM”“新台币”“新币”），没有就填 null。不要根据 location、账户、地名、商家、上下文或其他笔推断币种；“块”“元”不是币种词。一句话多笔时逐笔独立判断：后面某笔说了日元，不代表前面没写币种的那笔也是日元。“新台币”“台币”不是“新币”。最终币种由 App 决定，你只负责照实摘出。
+    【币种只摘不猜】currency 只在原文对这一笔明确写出币种词或符号时，填 currencyTable 里对应的 code；没写就填 null。currencyText 填原文里逐字出现的那个币种词或符号（例如\(currencyWordExamples)），没有就填 null。不要根据 location、账户、地名、商家、上下文或其他笔推断币种；“块”“元”不是币种词。一句话多笔时逐笔独立判断：后面某笔说了\(sampleCurrency.name)，不代表前面没写币种的那笔也是\(sampleCurrency.name)。\(confusableNames)最终币种由 App 决定，你只负责照实摘出。
     paymentMethod=sgdAccount 表示从某个账户付出或进入某个账户（任何币种都用这个值）；null 表示没有足够依据的未指定渠道；不要使用 rmb。账户只是可编辑建议，明确批准前不会改变余额；不要求用户每次写出账户名，有合理证据时应主动建议最可能的真实账户，而非一律留空。不要因为账户的 currencies 里没有某币种就不选它，App 会处理。
     账户判断优先级：本次明确的账户/支付方式（包括否定、排除和明确要求不分配） > 当前全文语义与支付上下文 > 与本次含义相似的已批准支付习惯 > 账户类型的一般用途。显式信息永远覆盖习惯，不能因为惯用交通卡就忽略本次说用银行卡。
     只能使用 accounts 内真实稳定 UUID，不编造账户/商家。结合名称、aliases、类型及 accountTypeGuidance 理解账户用途，别名不一定唯一。根据整段含义、交易目的、资金流向和已配置账户综合推断；银行卡零售付款或电子转账仅有一个合理 bank 候选时优先建议该账户。公共交通行程有合理证据且有合适交通卡时可建议交通卡；交通类别不等于一定交通卡，仍须理解本次语义。
     有多个合理账户时，考虑当前上下文与相关 paymentPreferences 作有依据的候选选择，不能只选列表第一项或随机选。paymentPreferences 是按交易性质/分类/流向汇总的已批准选择，correctedCount 是手动纠正的较强证据，approvedCount 是未纠正直接批准的较弱证据，score 表示近期证据强弱；它们不是永久规则，不适用于含义不同的交易，单次异常或弱证据不能压过当前原文。无相关证据或候选仍同样合理时留空并解释待确认处；缺可选账户本身不是歧义。明确渠道却无匹配真实账户时留空并说明，绝不改用与显式信息冲突的账户。
     每笔 movements 为 0～2 条独立账户变化（与 actualAmount 同币种），deltaAmount 增加为正、减少为负，未知填 null。普通个人收支的明确或推断账户建议默认与 actualAmount 同额；明确自己承担10而银行扣20，则 actual=-10、delta=-20，保留差异，不重复拆成消费。朋友归还代付10为 actual=0、delta=+10；没有说已经归还时，不能假设发生了偿还或已结清。
-    以下是语义理解示例而非关键词到固定账户的规则，实际 UUID 必须来自当前 accounts。若只有 DBS 银行账户及 Concession Card 交通卡：“今天从学校往返Boon Lay，总共花了3块钱”表示一笔学校至 Boon Lay 往返交通支出，actual=-3.00、交通卡建议=-3.00，3元是往返总价，不能每个方向各算3元。“今天刷卡买饮料花了一块二，然后帮舍友给别人转了10块钱”拆为两笔：饮料个人支出 actual=-1.20、DBS=-1.20、category=drinksAndSnacks；替舍友电子转账 type=nonPersonalPayment、actual=0、DBS=-10.00，不推断已经归还。“今天坐公交花了2块，但我是用DBS银行卡刷的”必须建议 DBS=-2.00，覆盖通常的交通卡倾向。“午饭1200日元，咖啡5块”拆为两笔：午饭 currency=JPY、currencyText=“日元”；咖啡 currency=null、currencyText=null。多个银行时可依据与本次语义相似的习惯选择非首项账户，本次明确另一账户则用明确账户。
+    以下是语义理解示例而非关键词到固定账户的规则，实际 UUID 必须来自当前 accounts。若只有 DBS 银行账户及 Concession Card 交通卡：“今天从学校往返Boon Lay，总共花了3块钱”表示一笔学校至 Boon Lay 往返交通支出，actual=-3.00、交通卡建议=-3.00，3元是往返总价，不能每个方向各算3元。“今天刷卡买饮料花了一块二，然后帮舍友给别人转了10块钱”拆为两笔：饮料个人支出 actual=-1.20、DBS=-1.20、category=drinksAndSnacks；替舍友电子转账 type=nonPersonalPayment、actual=0、DBS=-10.00，不推断已经归还。“今天坐公交花了2块，但我是用DBS银行卡刷的”必须建议 DBS=-2.00，覆盖通常的交通卡倾向。“午饭1200\(sampleCurrency.name)，咖啡5块”拆为两笔：午饭 currency=\(sampleCurrency.code)、currencyText=“\(sampleCurrency.name)”；咖啡 currency=null、currencyText=null。多个银行时可依据与本次语义相似的习惯选择非首项账户，本次明确另一账户则用明确账户。
     type=personalExpense/personalIncome 用于实际负/正个人收支，category 只能从相应支出/收入选项选择。不明性质 type=null、actualAmount=null，列歧义。actual=0 不设个人 category。
     替别人付12（非个人消费）为 type=nonPersonalPayment、actual=0、delta=-12；收到朋友100并给他另一种货币为同类型、actual=0、delta=+100，不是个人收入。用途写入 description/notes。取现、转账、换汇、充值和替人付钱这类资金往来，App 会提示用户到「兑换／转账」页手动记，你照常按下面规则输出即可。
     自有账户取现、银行卡充值交通卡、银行互转为 type=internalTransfer、actual=0、两真实账户一负一正等额守恒；充值不计交通消费，后续乘车扣款另算个人支出。缺一方信息保留 null 变动并列歧义，不能把转出单独当消费。明确余额调整为 type=balanceAdjustment、actual=0、一条非零变动，只提取明确增减差额，不从余额算差额；只有原文明确说“调整”“校正”“对账”“余额改为/更正为”等且没有消费或收入事件时才是余额调整，“现金减5.8”“银行卡余额减18.5”这类带购买内容或日常收付的说法按 R3/R4 处理。
@@ -285,6 +285,41 @@ enum ParsingContract {
     不得为了满足格式猜测或省略未确定事件；超出能完整提取的范围时明确返回组歧义，不把部分结果说成完整成功。
     summary 是给用户核对用的简短中文说明，一般不超过 3～4 句，只描述你填写的结果，不写分析过程、推理步骤、置信度，也不写“我认为”“可能”“推测”等措辞。覆盖已填写的金额（只写数字，不写币种，币种由 App 判断）、收入/支出/资金往来、分类、账户、交易日期（由“昨天”“上周五”等相对说法得出时写出具体日期）和备注；拆成多笔时逐笔说明。未识别或留空的字段用一句话明确标出，如“账户未识别，留空”。示例：“识别为一笔支出：午饭 12.5，分类填正餐，账户用现金，时间为今天（11月11日）。”完全无财务事件时说明未识别出交易；无法给出时填 null。
     """
+
+    // 3.0: the prompt's currency examples come from the currency table.
+
+    /// The first currency after the legacy one, for examples.
+    private static var sampleCurrency: Currency {
+        CurrencyTable.all.first { $0.code != CurrencyTable.legacyCode } ?? CurrencyTable.all[0]
+    }
+
+    /// One name per currency plus the ambiguous symbols, quoted.
+    private static var currencyWordExamples: String {
+        (CurrencyTable.all.compactMap(\.aiNames.first) + ["¥", "$"]).map { "“\($0)”" }.joined()
+    }
+
+    /// Names of different currencies easily confused with each other: a
+    /// shorter name whose characters appear in order inside a longer one
+    /// ("新币" in "新台币", "RM" in "RMB").
+    private static var confusableNames: String {
+        let names = CurrencyTable.all.flatMap { currency in currency.aiNames.map { ($0, currency.code) } }
+        func within(_ short: String, _ long: String) -> Bool {
+            var rest = Substring(long)
+            for character in short {
+                guard let index = rest.firstIndex(of: character) else { return false }
+                rest = rest[rest.index(after: index)...]
+            }
+            return true
+        }
+        var notes: [String] = []
+        for (long, longCode) in names {
+            for (short, shortCode) in names where shortCode != longCode && short.count >= 2
+                && short.count < long.count && within(short, long) {
+                notes.append("“\(long)”不是“\(short)”")
+            }
+        }
+        return notes.isEmpty ? "" : notes.joined(separator: "，") + "。"
+    }
 
     /// Sent to the API. Local validation strips the optional summary and the
     /// 3.0 currency fields first, so stored/legacy responses without them
