@@ -61,7 +61,7 @@
 - 阶段 1 补充做了：记账页只剩支出／收入，编辑已存的余额调整时只显示其用途；UI 测试支持 `-stage30-clear-test`（`DebugSupport/Stage30ClearTestSupport.swift`，只用于独立测试库）。
 - 阶段 1 补充测试：新增 `Release30ClearTests` 3 项；`Release30MigrationTests` 新增 1 项（首轮 3 项失败：快照计数把标记文件算进去，改为只数文件夹后通过）；`Release30AccountTests` 表断言改为 5 个；相关 8 个单元套件 67 项通过。UI：新增 `Release30ClearUITests` 1 项，`SpecialFinancialUITests` 资金往来用例改为“新记账没有资金往来＋余额调整”，与 `Release30EntryUITests` 共 5 项一次通过。编译零警告。
 - 同步更新：`PLAN_3.0_DATA_MIGRATION.md` 顶部注明清空变更；`PLAN_3.0_IMPLEMENTATION.md` 新增“2026-11-21 追加”（阶段 4／5 调整、新增阶段 6 CSV 导入）。用户放进来的 `PROPOSAL_3.0.md` 修改和 `ADDENDUM_2026-11-21_import_and_currencies.md` 未提交（用户文件）。
-- 2026-11-21：用户口令“开始阶段 3”，阶段 3 完成，提交见本条所在提交（下一条补号）。
+- 2026-11-21：用户口令“开始阶段 3”，阶段 3 完成，提交 `d9ee3a4`。
 - 阶段 3 做了：核算支持“待补充的一端”：`TransactionFinancials.crossCurrencyAccountID` 标出跨币种一端，金额为空时不进余额；存库用已有的 `crossCurrencySlot`（金额为空＝待补充）和 `crossCurrencyFilledAt`（补齐时间）。
 - 阶段 3 做了：银行卡没有该币种时照常保存为待补充（支付方式 `.cardCharge`），卡余额不动；记账页提示“照常保存，这笔会放进「待补充」…”；编辑页 08 金额卡下多“实际扣款”一行（卡主币种，空着显示红色“未补充”，空着也能保存；填了才扣卡；删空退回待补充）；同一页可改原金额和实际扣款（预授权）；换到有该币种的卡变普通交易，换到没有的银行卡仍待补充、扣款币种跟新卡。
 - 阶段 3 做了：兑换／转账允许一端留空（不能两端都空），留空一端进待补充；补齐后仍保留标记，从“待补充”移到“最近补充”。
