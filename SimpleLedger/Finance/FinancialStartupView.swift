@@ -7,10 +7,17 @@ struct FinancialStartupView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var ready = false
     @State private var failed = false
+    /// 3.0: the one-time old-records clearing waits for the user's choice.
+    @State private var clearPending = false
 
     var body: some View {
         Group {
-            if ready {
+            if clearPending {
+                ClearOldRecordsView {
+                    clearPending = false
+                    prepare()
+                }
+            } else if ready {
                 ContentView()
             } else if failed {
                 ContentUnavailableView {
@@ -29,6 +36,12 @@ struct FinancialStartupView: View {
 
     private func prepare() {
         guard !ready else { return }
+        if OldRecordsClearing.isPending(modelContext.container) {
+            // Nothing else runs on the old records before the user decides.
+            clearPending = true
+            StartupProgress.shared.mark(.dataChecked)
+            return
+        }
         do {
             try LegacyFinancialMigration().migrate(in: modelContext.container)
             ready = true

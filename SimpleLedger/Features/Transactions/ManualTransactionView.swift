@@ -39,29 +39,25 @@ struct ManualTransactionView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("类型", selection: Binding(
-                        get: { draft.isPersonal ? draft.type : .nonPersonalPayment },
-                        set: { draft.type = $0 }
-                    )) {
-                        Text("支出").accessibilityLabel("个人支出").tag(TransactionType.personalExpense)
-                        Text("收入").accessibilityLabel("个人收入").tag(TransactionType.personalIncome)
-                        Text("资金往来").tag(TransactionType.nonPersonalPayment)
-                    }
-                    .pickerStyle(.segmented)
-                    .controlSize(.large)
-                    .accessibilityIdentifier("manualType")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-
-                if !draft.isPersonal {
+                // 3.0 (PROPOSAL 3.4A, 用户确认): new entries are expense or
+                // income only; transfers use 兑换／转账. A stored special record
+                // (such as a balance adjustment) keeps its own type when edited.
+                if draft.isPersonal {
                     Section {
-                        Picker("用途", selection: $draft.type) {
-                            Text("非个人收付").tag(TransactionType.nonPersonalPayment)
-                            Text("余额调整").tag(TransactionType.balanceAdjustment)
+                        Picker("类型", selection: $draft.type) {
+                            Text("支出").accessibilityLabel("个人支出").tag(TransactionType.personalExpense)
+                            Text("收入").accessibilityLabel("个人收入").tag(TransactionType.personalIncome)
                         }
-                        .accessibilityIdentifier("manualPurpose")
+                        .pickerStyle(.segmented)
+                        .controlSize(.large)
+                        .accessibilityIdentifier("manualType")
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                    }
+                } else {
+                    Section {
+                        LabeledContent("用途", value: LedgerPresentation.typeName(draft.type))
+                            .accessibilityIdentifier("manualPurpose")
                     }
                 }
 

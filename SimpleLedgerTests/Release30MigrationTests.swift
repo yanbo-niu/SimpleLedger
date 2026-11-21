@@ -29,7 +29,9 @@ struct Release30MigrationTests {
     private func snapshotFolders(next url: URL) throws -> [URL] {
         let root = url.deletingLastPathComponent().appendingPathComponent(StoreSnapshot.folderName)
         guard FileManager.default.fileExists(atPath: root.path) else { return [] }
+        // Snapshots are folders; the clearing marker is a file beside them.
         return try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+            .filter(\.hasDirectoryPath)
     }
 
     @Test func realV212StoreIsRecognisedAsTheFrozenV1Schema() throws {
@@ -78,6 +80,21 @@ struct Release30MigrationTests {
         let snapshots = try snapshotFolders(next: url)
         #expect(snapshots.count == 1)
         #expect(FileManager.default.fileExists(atPath: snapshots[0].appendingPathComponent("default.store").path))
+    }
+
+    @Test func onlyASuccessful2xUpgradeAsksToClearOldRecords() throws {
+        let url = try copyFixture()
+        #expect(throws: StoreUpgradeError.verificationFailed) {
+            _ = try StoreUpgrader.openContainer(configuration(url), now: .now) { $0.counts["Item"] = 9 }
+        }
+        #expect(!FileManager.default.fileExists(atPath: OldRecordsClearing.markerURL(for: url).path))
+        let container = try StoreUpgrader.openContainer(configuration(url))
+        #expect(OldRecordsClearing.isPending(container))
+
+        let fresh = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Release30FreshClear-\(UUID().uuidString)/default.store")
+        try FileManager.default.createDirectory(at: fresh.deletingLastPathComponent(), withIntermediateDirectories: true)
+        #expect(!OldRecordsClearing.isPending(try StoreUpgrader.openContainer(configuration(fresh))))
     }
 
     @Test func reopeningAnUpgradedStoreTakesNoSecondSnapshot() throws {

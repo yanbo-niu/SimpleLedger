@@ -73,6 +73,7 @@ struct SimpleLedgerApp: App {
             try Stage11UITestSupport.seed(in: container)
         }
         try Stage28NotificationTestSupport.seed(in: container)
+        try Stage30ClearTestSupport.seed(in: container)
         #endif
         return container
     }

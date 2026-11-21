@@ -10,7 +10,7 @@ import Foundation
 // - 币种 `code` 和所在地 `code` 会存进手机数据库，已发布的不能改名或删除，
 //   只能在表末尾追加（顺序就是界面上的显示顺序，可以调整）。
 // - `decimals` 是该币种允许输入的小数位；金额一律按最小单位存成整数（Int64），
-//   不用浮点数。3 个预设币种都是 2 位（日元也允许输入小数，用户确认）。
+//   不用浮点数。预设币种都是 2 位（日元也允许输入小数，用户确认）。
 // - 旧数据（3.0 之前）没有币种和所在地，一律当作 `legacyCode`：SGD／新加坡。
 // =====================================================================
 
@@ -36,6 +36,11 @@ nonisolated enum CurrencyTable {
                  aiNames: ["日元", "日币", "円", "JPY"]),
         Currency(code: "CNY", name: "人民币", symbol: "¥", decimals: 2,
                  aiNames: ["人民币", "RMB", "CNY", "软妹币"]),
+        // 2026-11-21 新增（用户要求）
+        Currency(code: "MYR", name: "马来西亚令吉", symbol: "RM", decimals: 2,
+                 aiNames: ["令吉", "马币", "MYR", "RM"]),
+        Currency(code: "TWD", name: "新台币", symbol: "NT$", decimals: 2,
+                 aiNames: ["新台币", "台币", "NTD", "NT$", "TWD"]),
     ]
 
     /// Records saved before 3.0 have no currency and are SGD.
@@ -75,6 +80,9 @@ nonisolated enum LocationTable {
         Location(code: "SG", name: "新加坡", defaultCurrency: "SGD"),
         Location(code: "JP", name: "日本", defaultCurrency: "JPY"),
         Location(code: "CN", name: "中国", defaultCurrency: "CNY"),
+        // 2026-11-21 新增（用户要求）
+        Location(code: "MY", name: "马来西亚", defaultCurrency: "MYR"),
+        Location(code: "TW", name: "台湾", defaultCurrency: "TWD"),
     ]
 
     /// Records saved before 3.0 have no location and are Singapore.

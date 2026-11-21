@@ -16,6 +16,8 @@ enum StoreUpgradeError: Error, Equatable {
 ///    (read-only), migrate in place with Apple's versioned migration, inventory
 ///    again; any difference → release, put the snapshot back, throw;
 /// 3. any other version → throw without touching the store.
+/// A successful 2.x upgrade also marks the one-time old-records clearing
+/// (OldRecordsClearing) as pending; it runs only after the user confirms.
 enum StoreUpgrader {
     enum StoreVersion: Equatable { case none, v1, v2, unknown }
 
@@ -65,6 +67,10 @@ enum StoreUpgrader {
             try snapshot.restore(to: url)
             throw StoreUpgradeError.verificationFailed
         }
+        // 3.0 starts from blank records: ask the user once, in the app, before
+        // clearing old transactions. If the marker cannot be written the old
+        // records simply stay (the safe direction).
+        try? OldRecordsClearing.markPending(for: url)
     }
 
     private static func inventoryV1(_ url: URL) throws -> StoreInventory {

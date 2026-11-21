@@ -28,10 +28,12 @@ struct Release30AccountTests {
 
     @Test func tablesAreConsistentAndLegacyDefaultsAreSGDSingapore() {
         let codes = CurrencyTable.all.map(\.code)
-        #expect(codes == ["SGD", "JPY", "CNY"])
+        #expect(codes == ["SGD", "JPY", "CNY", "MYR", "TWD"]) // MYR/TWD added 2026-11-21
         #expect(Set(codes).count == codes.count)
         #expect(CurrencyTable.all.allSatisfy { $0.decimals == 2 && !$0.aiNames.isEmpty })
-        #expect(LocationTable.all.map(\.name) == ["新加坡", "日本", "中国"])
+        #expect(LocationTable.all.map(\.name) == ["新加坡", "日本", "中国", "马来西亚", "台湾"])
+        #expect(LocationTable.location("TW")?.defaultCurrency == "TWD")
+        #expect(LocationTable.location("MY")?.defaultCurrency == "MYR")
         #expect(LocationTable.all.allSatisfy { CurrencyTable.currency($0.defaultCurrency) != nil })
         #expect(CurrencyTable.legacyCode == "SGD" && LocationTable.legacyCode == "SG")
     }
