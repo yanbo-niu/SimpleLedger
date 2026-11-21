@@ -42,7 +42,7 @@ struct Release212Tests {
         createdAt: ISO8601DateFormatter().date(from: "2026-11-19T04:00:00Z")!)
 
     private var validCandidateJSON: String {
-        #"{"candidates":[{"transactionDate":"2026-11-19","type":"personalExpense","category":"meal","description":"午饭","actualAmount":"-5.80","amountBasis":"sgd","paymentMethod":null,"movements":[],"merchantOrLocation":null,"notes":null,"sourceExcerpt":"现金减5.8 午饭","ambiguities":[]}],"ambiguities":[]}"#
+        #"{"candidates":[{"transactionDate":"2026-11-19","type":"personalExpense","category":"meal","description":"午饭","actualAmount":"-5.80","amountBasis":"sgd","paymentMethod":null,"movements":[],"merchantOrLocation":null,"notes":null,"sourceExcerpt":"现金减5.8 午饭","ambiguities":[],"currency":null,"currencyText":null}],"ambiguities":[]}"#
     }
 
     private func chatReply(_ content: String) -> [String: Any] {

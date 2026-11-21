@@ -189,7 +189,10 @@ final class AITransactionParser {
         case .chatCompletions: content = try LenientCandidateJSON.normalize(Self.chatCompletionText(from: data))
         case .anthropicMessages: content = try LenientCandidateJSON.normalize(Self.claudeMessageText(from: data))
         }
-        return try ParsingCandidateValidator.decode(content, source: source, accounts: accounts)
+        // 3.0: a live response must carry the currency fields; a model that
+        // drops them gets the usual one resend, never a silent SGD.
+        return try ParsingCandidateValidator.decode(content, source: source, accounts: accounts,
+                                                    requiresCurrency: true)
     }
 
     static func parsingError(from error: Error) -> ParsingError {

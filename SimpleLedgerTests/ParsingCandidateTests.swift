@@ -220,7 +220,7 @@ struct ParsingCandidateTests {
         let sentAccounts = try #require(payload["accounts"] as? [JSON])
         #expect(sentAccounts.count == accounts.count)
         for (sent, configured) in zip(sentAccounts, accounts) {
-            #expect(Set(sent.keys) == ["id", "name", "type", "aliases"])
+            #expect(Set(sent.keys) == ["id", "name", "type", "aliases", "currencies"])
             #expect(sent["id"] as? String == configured.id.uuidString)
             #expect(sent["name"] as? String == configured.name)
             #expect(sent["type"] as? String == configured.type.rawValue)

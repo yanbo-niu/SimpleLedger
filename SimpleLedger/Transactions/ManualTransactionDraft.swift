@@ -179,13 +179,15 @@ struct ManualTransactionDraft: Codable {
         }
     }
 
-    func makeTransaction(id: UUID) throws -> LedgerTransaction {
+    /// `originalInput`: 3.0 approved AI candidates keep the memo text instead
+    /// of the form snapshot.
+    func makeTransaction(id: UUID, originalInput memo: String? = nil) throws -> LedgerTransaction {
         try validateCategoryAndDescription()
         guard let financials = try resolvedFinancials(baseline: nil) else {
             throw ManualTransactionError.accountNotFound
         }
         // Keep the full, untrimmed manual form as a structured input snapshot.
-        let originalInput = String(decoding: try JSONEncoder().encode(self), as: UTF8.self)
+        let originalInput = try memo ?? String(decoding: JSONEncoder().encode(self), as: UTF8.self)
         let transaction = LedgerTransaction(
             id: id, transactionDate: date, type: type, category: isPersonal ? category : nil,
             transactionDescription: description.trimmingCharacters(in: .whitespacesAndNewlines),

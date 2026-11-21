@@ -139,7 +139,9 @@ extension RawEntryHistoryView {
                         .foregroundStyle(.secondary)
                 }
                 if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                Text(candidate.actualAmountCents.map { CandidatePresentation.cardAmount($0) } ?? "SGD ?")
+                Text(candidate.actualAmountCents.map {
+                    CandidatePresentation.cardAmount($0, currency: candidate.currency ?? CurrencyTable.legacyCode)
+                } ?? "\(candidate.currency ?? CurrencyTable.legacyCode) ?")
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(missingAmount ? .orange : AmountStyle.color(candidate.actualAmountCents))
@@ -225,7 +227,7 @@ extension RawEntryHistoryView {
             switch item {
             case .amount(let candidateID, _):
                 HStack(spacing: 10) {
-                    TextField("SGD 0.00", text: Binding(
+                    TextField("0.00", text: Binding(
                         get: { amountInputs[candidateID] ?? "" },
                         set: { amountInputs[candidateID] = $0 }))
                         .keyboardType(.decimalPad)
@@ -249,7 +251,7 @@ extension RawEntryHistoryView {
             case .account(let candidateID):
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(review.accountOrder, id: \.self) { id in
+                        ForEach(review.accountChoices(for: candidateID, in: group), id: \.self) { id in
                             accountChip(review.accountNames[id] ?? "账户", id: id, candidateID: candidateID, group: group)
                         }
                         accountChip("未指定", id: nil, candidateID: candidateID, group: group)
@@ -320,7 +322,8 @@ extension RawEntryHistoryView {
                         .foregroundStyle(group.isApprovable ? .primary : .secondary)
                     Spacer(minLength: 8)
                     if let total = CandidatePresentation.groupTotal(snapshot) {
-                        Text(CandidatePresentation.cardAmount(total))
+                        Text(CandidatePresentation.cardAmount(
+                            total, currency: CandidatePresentation.groupCurrency(snapshot) ?? CurrencyTable.legacyCode))
                             .font(.title3.weight(.semibold)).monospacedDigit()
                             .foregroundStyle(group.isApprovable ? AmountStyle.color(total) : .secondary)
                     }

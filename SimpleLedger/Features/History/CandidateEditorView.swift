@@ -9,6 +9,8 @@ struct CandidateEditorView: View {
     @State private var draft: CandidateEditDraft
     @State private var store = CandidateReviewStore()
     @State private var accounts: [AccountSnapshot] = []
+    /// 3.0 candidates pick an account (group); the line follows the currency.
+    @State private var groups: [AccountGroupSnapshot] = []
     @State private var accountLoadFailed = false
     @State private var showsMovements: Bool
     @State private var sameAsActual: Bool
@@ -38,6 +40,12 @@ struct CandidateEditorView: View {
     }
 
     private var isPersonal: Bool { draft.type == .personalExpense || draft.type == .personalIncome }
+    /// The amounts' currency (pre-3.0 candidates: SGD).
+    private var code: String { draft.currency ?? CurrencyTable.legacyCode }
+    private var hasCurrency: Bool { draft.currency != nil }
+    private var types: [TransactionType] {
+        hasCurrency ? [.personalExpense, .personalIncome] : TransactionType.allCases
+    }
 
     var body: some View {
         NavigationStack {
@@ -140,11 +148,19 @@ struct CandidateEditorView: View {
             }
             Picker("类型／用途", selection: $draft.type) {
                 Text("待确认").tag(Optional<TransactionType>.none)
-                ForEach(TransactionType.allCases, id: \.self) { type in
+                ForEach(types, id: \.self) { type in
                     Text(LedgerPresentation.typeName(type)).tag(Optional(type))
                 }
             }
             .accessibilityIdentifier("candidateType")
+            if hasCurrency {
+                Picker("币种", selection: Binding(get: { code }, set: { draft.setCurrency($0) })) {
+                    ForEach(CurrencyTable.all) { currency in
+                        Text("\(currency.name) \(currency.code)").tag(currency.code)
+                    }
+                }
+                .accessibilityIdentifier("candidateCurrency")
+            }
             if !categories.isEmpty {
                 Picker("分类", selection: $draft.category) {
                     Text("待补充").tag(Optional<TransactionCategory>.none)
@@ -157,13 +173,14 @@ struct CandidateEditorView: View {
             TextField("内容（必填）", text: $draft.description)
                 .focused($isEditing).accessibilityIdentifier("candidateDescription")
             CandidateSignedAmountField(
-                title: "实际个人收支（SGD）", text: $draft.actualAmountText,
+                title: "实际个人收支（\(code)）", text: $draft.actualAmountText,
                 defaultNegative: draft.type == .personalExpense, identifier: "candidateActual", isEditing: $isEditing)
-            if !isPersonal && draft.type != nil {
+            if !isPersonal && draft.type != nil && !hasCurrency {
                 Button("设为无个人收支（0）") { draft.actualAmountText = "0.00" }
                     .accessibilityIdentifier("candidateSetZero")
             }
-            Text("支出为负数、收入为正数；无个人收支为 0。未知金额请留空，人民币支付请填写自己确认的 SGD 等值。")
+            Text(hasCurrency ? "支出为负数、收入为正数。未知金额请留空。"
+                 : "支出为负数、收入为正数；无个人收支为 0。未知金额请留空，人民币支付请填写自己确认的 SGD 等值。")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -185,8 +202,10 @@ struct CandidateEditorView: View {
                 }
             )) {
                 Text("未指定账户").tag(Optional<PaymentMethod>.none)
-                Text("SGD 账户").tag(Optional(PaymentMethod.sgdAccount))
-                Text("人民币支付").tag(Optional(PaymentMethod.rmb))
+                Text(hasCurrency ? "账户" : "SGD 账户").tag(Optional(PaymentMethod.sgdAccount))
+                if !hasCurrency || draft.paymentMethod == .rmb {
+                    Text("人民币支付").tag(Optional(PaymentMethod.rmb))
+                }
             }
             .accessibilityIdentifier("candidatePayment")
             if draft.paymentMethod == .rmb {
@@ -212,7 +231,9 @@ struct CandidateEditorView: View {
                 }
             }
         } footer: {
-            Text("只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。账户间转账须选择两个不同账户，一减一增且金额相等。未选择账户时不会自动分配。")
+            Text(hasCurrency
+                 ? "账户里没有这个币种时：银行卡会进“待补充”，之后再填实际扣款；现金等账户收入会自动加这个币种，支出不能记。未选择账户时不会自动分配。"
+                 : "只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。账户间转账须选择两个不同账户，一减一增且金额相等。未选择账户时不会自动分配。")
         }
     }
 
@@ -221,16 +242,16 @@ struct CandidateEditorView: View {
         ForEach(Array(draft.movementDrafts.enumerated()), id: \.element.id) { index, movement in
             Picker("账户 \(index + 1)", selection: movementBinding(movement).accountID) {
                 Text("待选择").tag(Optional<UUID>.none)
-                if let id = movement.accountID, !accounts.contains(where: { $0.id == id }) {
+                if let id = movement.accountID, !accountChoices.contains(where: { $0.id == id }) {
                     Text("原账户不可用").tag(Optional(id))
                 }
-                ForEach(accounts) { account in
+                ForEach(accountChoices, id: \.id) { account in
                     Text("\(account.name) · \(account.type.displayName)").tag(Optional(account.id))
                 }
             }
             .accessibilityIdentifier("candidateMovementAccount\(index)")
             CandidateSignedAmountField(
-                title: "账户 \(index + 1) 变化（SGD）", text: movementBinding(movement).amountText,
+                title: "账户 \(index + 1) 变化（\(code)）", text: movementBinding(movement).amountText,
                 defaultNegative: index == 0, identifier: "candidateMovementAmount\(index)", isEditing: $isEditing)
                 .disabled(sameAsActual && isPersonal && draft.movementDrafts.count == 1)
             Button("移除账户变化 \(index + 1)", role: .destructive) {
@@ -248,6 +269,10 @@ struct CandidateEditorView: View {
         }
     }
 
+    private var accountChoices: [(id: UUID, name: String, type: SGDAccountType)] {
+        hasCurrency ? groups.map { ($0.id, $0.name, $0.type) } : accounts.map { ($0.id, $0.name, $0.type) }
+    }
+
     private func movementBinding(_ row: ManualMovementDraft) -> Binding<ManualMovementDraft> {
         Binding(get: { draft.movementDrafts.first { $0.id == row.id } ?? row }, set: { value in
             if let index = draft.movementDrafts.firstIndex(where: { $0.id == row.id }) {
@@ -258,8 +283,9 @@ struct CandidateEditorView: View {
 
     private func loadAccounts() {
         do {
-            // AI candidates stay SGD-only until stage 5 of 3.0.
+            // Pre-3.0 candidates use SGD rows; 3.0 candidates pick an account.
             accounts = try AccountStore.load(in: modelContext.container).filter { $0.currency == CurrencyTable.legacyCode }
+            groups = try AccountStore.groups(in: modelContext.container)
             accountLoadFailed = false
         }
         catch { accountLoadFailed = true }

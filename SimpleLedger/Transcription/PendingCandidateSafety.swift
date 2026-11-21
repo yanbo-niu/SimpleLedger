@@ -23,6 +23,20 @@ enum PendingCandidateSafety {
         formatter.timeZone = ParsingContract.calendar.timeZone
         formatter.dateFormat = "yyyy-MM-dd"
         let rows = group.candidates.map { candidate -> [String: Any] in
+            var row = baseRow(candidate, formatter: formatter)
+            // 3.0: re-run the same currency decision from what the model said.
+            if candidate.currency != nil {
+                row["currency"] = candidate.statedCurrency ?? NSNull() as Any
+                row["currencyText"] = candidate.currencyText ?? NSNull() as Any
+            }
+            return row
+        }
+        let data = try JSONSerialization.data(withJSONObject: ["candidates": rows, "ambiguities": group.ambiguities])
+        let verified = try ParsingCandidateValidator.decode(data, source: source, accounts: accounts)
+        return try merge(group, verified: verified, source: source)
+    }
+
+    private static func baseRow(_ candidate: ParsedTransactionCandidate, formatter: DateFormatter) -> [String: Any] {
             ["transactionDate": candidate.transactionDate.map { formatter.string(from: $0) } ?? NSNull() as Any,
              "type": candidate.type?.rawValue ?? NSNull() as Any,
              "category": candidate.category?.rawValue ?? NSNull() as Any,
@@ -40,9 +54,10 @@ enum PendingCandidateSafety {
              // Recheck structural safety without treating already enriched
              // local reasons as a second API response. Merge them below.
              "ambiguities": [String]()]
-        }
-        let data = try JSONSerialization.data(withJSONObject: ["candidates": rows, "ambiguities": group.ambiguities])
-        let verified = try ParsingCandidateValidator.decode(data, source: source, accounts: accounts)
+    }
+
+    private static func merge(_ group: ParsedCandidateGroup, verified: ParsedCandidateGroup,
+                              source: RawEntrySourceSnapshot) throws -> ParsedCandidateGroup {
         let candidates = zip(group.candidates, verified.candidates).map { original, checked in
             ParsedTransactionCandidate(
                 id: original.id, transactionDate: checked.transactionDate, type: checked.type, category: checked.category,
@@ -50,7 +65,8 @@ enum PendingCandidateSafety {
                 amountBasis: checked.amountBasis, paymentMethod: checked.paymentMethod, movements: checked.movements,
                 merchantOrLocation: checked.merchantOrLocation, notes: checked.notes,
                 sourceExcerpt: checked.sourceExcerpt,
-                ambiguities: unique(original.ambiguities + checked.ambiguities))
+                ambiguities: unique(original.ambiguities + checked.ambiguities),
+                currency: checked.currency)
         }
         let summary = group.summary?.trimmingCharacters(in: .whitespacesAndNewlines)
         return ParsedCandidateGroup(id: group.id, source: source, candidates: candidates, ambiguities: verified.ambiguities,

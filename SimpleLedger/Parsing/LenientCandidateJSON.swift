@@ -75,6 +75,13 @@ enum LenientCandidateJSON {
         value["actualAmount"] = actual ?? NSNull()
         // Amounts are SGD unless the model says otherwise (same rule as the prompt).
         value["amountBasis"] = text(row["amountBasis"]) ?? (actual == nil ? "unknown" : "sgd")
+        // 3.0: the currency fields pass through but are never invented; a row
+        // without them fails the live check and gets the usual resend.
+        if row.keys.contains("currency") || row.keys.contains("currencyText") {
+            let code = text(row["currency"])?.uppercased()
+            value["currency"] = code ?? NSNull()
+            value["currencyText"] = text(row["currencyText"]) ?? NSNull()
+        }
         let movements = (row["movements"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
         value["movements"] = movements.map { movement -> [String: Any] in
             ["accountID": text(movement["accountID"]) ?? NSNull(),

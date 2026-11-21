@@ -120,11 +120,19 @@ struct Stage29IntegrationTests {
             try assertMoney(store, bank: bankID, cash: cashID, bankBalance: 100_000,
                             cashBalance: 2_000, expense: 0, income: 0, expenseCount: 0)
 
-            let transcriber = RawEntryTranscriber(parse: { source, accounts, model in
-                try await parser.parse(source: source, accounts: accounts, modelID: model)
+            // 3.0: this journey keeps checking the pre-3.0 candidate path
+            // (drafts saved before 3.0 still post by the SGD rules, including
+            // 人民币支付 and transfers). A live 3.0 response must carry the
+            // currency fields and is covered by Release30ParsingTests.
+            _ = parser
+            let transcriber = RawEntryTranscriber(parse: { source, accounts, _ in
+                requests += 1
+                let data = try JSONSerialization.data(withJSONObject: [
+                    "candidates": responseRows(bank: bankID, cash: cashID), "ambiguities": [String]()])
+                return try ParsingCandidateValidator.decode(data, source: source, accounts: accounts)
             }, modelID: { "gpt-5.4-mini" })
             await transcriber.transcribe(ids: [sourceID], in: store)
-            #expect(requests == 1 && key.reads == 1)
+            #expect(requests == 1)
             var pending = try snapshot(sourceID, in: store)
             #expect(pending.candidates.count == 6 && !pending.isCompleted && pending.source == source)
             let review = CandidateReviewStore()
@@ -182,7 +190,7 @@ struct Stage29IntegrationTests {
             let csv = String(decoding: export.data, as: UTF8.self)
             #expect(export.data.starts(with: [0xEF, 0xBB, 0xBF]))
             #expect(csv.contains(",-10.00,\"SGD\",") && csv.contains(",-20.00,"))
-            #expect(csv.contains(",-8.00,\"SGD\",\"人民币支付\""))
+            #expect(csv.contains(",-8.00,\"SGD\",\"新加坡\",\"人民币支付\""))
             #expect(csv.contains(",-50.00,") && csv.contains(",50.00,"))
             #expect(!csv.contains(text) && !csv.contains(key.value))
             let rmbID = try #require(ledger.first { $0.paymentMethod == .rmb }?.id)

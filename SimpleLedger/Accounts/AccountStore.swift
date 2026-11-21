@@ -59,12 +59,6 @@ enum AccountStore {
     /// A line usable for recording: not deleted.
     static func isEntryLine(_ row: SGDAccount) -> Bool { !row.isDeleted }
 
-    /// 3.0: AI suggestions and their approval stay SGD-only until the AI
-    /// returns a currency (stage 5).
-    static func isAIEntryLine(_ row: SGDAccount) -> Bool {
-        !row.isDeleted && row.currencyCode == CurrencyTable.legacyCode
-    }
-
     /// Lines usable for recording (every currency), sorted by account name.
     static func load(in container: ModelContainer) throws -> [AccountSnapshot] {
         try rows(in: container).filter { isEntryLine($0) }.map {

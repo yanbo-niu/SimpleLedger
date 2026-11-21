@@ -9,6 +9,9 @@ import Testing
 struct LedgerCSVExportTests {
     private enum CSVError: Error { case malformed }
     private let day = ISO8601DateFormatter().date(from: "2026-11-04T12:00:00+08:00")!
+    /// The pre-3.0 17 columns. 3.0 adds columns (checked in
+    /// LedgerCSVFormatTests); `decode` checks the full 3.0 header and then
+    /// projects every row onto these, so the assertions below keep their indexes.
     private let headers = [
         "日期", "类型", "资金往来用途", "分类", "内容", "实际个人收支", "币种", "支付方式",
         "账户1", "账户1变化", "账户2", "账户2变化",
@@ -102,9 +105,10 @@ struct LedgerCSVExportTests {
             position += 1
         }
         guard !quoted, field.isEmpty, record.isEmpty else { throw CSVError.malformed }
-        #expect(records.first == headers)
-        #expect(records.allSatisfy { $0.count == headers.count })
-        return records
+        #expect(records.first == LedgerCSVFormat.headers)
+        #expect(records.allSatisfy { $0.count == LedgerCSVFormat.headers.count })
+        let positions = headers.map { LedgerCSVFormat.headers.firstIndex(of: $0)! }
+        return records.map { record in positions.map { $0 < record.count ? record[$0] : "" } }
     }
 
     private func rows(_ snapshot: LedgerCSVSnapshot) throws -> [String: [String]] {
@@ -234,8 +238,8 @@ struct LedgerCSVExportTests {
         let decoded = try decode(export.data)
         #expect(decoded.count == 2)
         #expect(export.transactionIDs == [transfer.id])
-        #expect(decoded[1][1...11] == ["资金往来", "账户间转账", "", "银行卡取现", "0.00", "SGD",
-            "账户间转账", "同名账户", "-50.00", "同名账户", "50.00"])
+        #expect(decoded[1][1...11] == ["资金往来", "兑换／转账", "", "银行卡取现", "0.00", "SGD",
+            "兑换／转账", "同名账户", "-50.00", "同名账户", "50.00"])
     }
 
     @Test func partialPersonalExpenseNonPersonalFlowsRMBAndUnspecifiedRemainDistinct() throws {

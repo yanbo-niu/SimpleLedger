@@ -19,7 +19,8 @@ struct AIProviderParsingTests {
         func deleteKey() throws {}
     }
 
-    /// Deliberately loose: no amountBasis/merchant/notes/ambiguities, a numeric
+    /// Deliberately loose: no amountBasis/merchant/notes/ambiguities (the 3.0
+    /// currency fields are required and present), a numeric
     /// amount, wrapped in prose and a code fence as non-OpenAI models often do.
     private var looseCandidateText: String {
         """
@@ -28,7 +29,7 @@ struct AIProviderParsingTests {
         {"candidates":[{"transactionDate":"2026-11-13","type":"personalExpense","category":"meal",
           "description":"吃饭","actualAmount":-5.8,"paymentMethod":"sgdAccount",
           "movements":[{"accountID":"\(bank.id.uuidString)","deltaAmount":"-5.80"}],
-          "sourceExcerpt":"今天刷卡吃饭5块8","extra":"ignored"}],
+          "sourceExcerpt":"今天刷卡吃饭5块8","currency":null,"currencyText":null,"extra":"ignored"}],
          "summary":"识别为一笔支出：吃饭 5.80 新币。"}
         ```
         如有问题请告诉我 {不是 JSON}

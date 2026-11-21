@@ -8,15 +8,28 @@ struct RawEntrySourceSnapshot: Equatable {
     let id: UUID
     let originalText: String
     let createdAt: Date
+    /// 3.0: where the memo was saved (its default currency). nil: before 3.0,
+    /// Singapore. Context only; not part of the source's identity.
+    let location: String?
 
-    init(id: UUID, originalText: String, createdAt: Date) {
+    init(id: UUID, originalText: String, createdAt: Date, location: String? = nil) {
         self.id = id
         self.originalText = originalText
         self.createdAt = createdAt
+        self.location = location
     }
 
     init(_ entry: RawEntry) {
-        self.init(id: entry.id, originalText: entry.originalText, createdAt: entry.createdAt)
+        self.init(id: entry.id, originalText: entry.originalText, createdAt: entry.createdAt,
+                  location: entry.locationCodeRaw)
+    }
+
+    /// The memo's location, or Singapore for memos saved before 3.0.
+    var locationCode: String { location ?? LocationTable.legacyCode }
+
+    /// Identity is the memo itself; a group stored before 3.0 has no location.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.originalText == rhs.originalText && lhs.createdAt == rhs.createdAt
     }
 }
 

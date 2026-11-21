@@ -22,7 +22,10 @@ struct ExportedTransactionVersion: Equatable {
             row.sourceAccountID?.uuidString, row.destinationAccountID?.uuidString, row.notes,
             row.originalInput, row.sourceRawEntryID?.uuidString, row.sourceRawEntryText,
             date(row.sourceRawEntryCreatedAt), row.aiProcessingStatus.rawValue,
-            row.reviewStatus.rawValue, row.settlementStatus?.rawValue, date(row.createdAt), date(row.modifiedAt)
+            row.reviewStatus.rawValue, row.settlementStatus?.rawValue, date(row.createdAt), date(row.modifiedAt),
+            // 3.0 columns: a change after export also blocks deletion.
+            row.currencyCodeRaw, row.locationCodeRaw, row.crossCurrencySlot.map { String($0) },
+            date(row.crossCurrencyFilledAt)
         ]
         data = try JSONEncoder().encode(fields)
     }
@@ -168,6 +171,12 @@ final class ExportDeletionSession {
     private func exportedRows(in context: ModelContext) throws -> [LedgerTransaction] {
         let ids = Set(snapshot.transactionIDs)
         guard ids.count == snapshot.transactionIDs.count, ids == Set(snapshot.deletionVersions.keys) else {
+            throw ExportDeletionError.recordsChanged
+        }
+        // 3.0 (PROPOSAL 3.9): the saved file must hold exactly one data row
+        // per exported record before anything is deleted.
+        guard let fileRows = try? LedgerCSVFormat.rows(snapshot.data),
+              fileRows.first == LedgerCSVFormat.headers, fileRows.count - 1 == snapshot.transactionIDs.count else {
             throw ExportDeletionError.recordsChanged
         }
         var rows: [LedgerTransaction] = []

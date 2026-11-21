@@ -76,6 +76,8 @@ struct UndoableApproval: Identifiable {
 final class PendingReviewController {
     private(set) var groups: [PendingReviewGroup] = []
     private(set) var accountNames: [UUID: String] = [:]
+    /// SGD rows for pre-3.0 candidates.
+    private(set) var legacyAccountOrder: [UUID] = []
     private(set) var accountOrder: [UUID] = []
     var editingSession: CandidateEditingSession?
     var pendingDiscard: [PendingReviewGroup] = []
@@ -91,13 +93,23 @@ final class PendingReviewController {
 
     func group(for sourceID: UUID) -> PendingReviewGroup? { groups.first { $0.sourceID == sourceID } }
 
+    /// 3.0 candidates choose any account; pre-3.0 candidates SGD rows only.
+    func accountChoices(for candidate: ParsedTransactionCandidate) -> [UUID] {
+        candidate.currency == nil ? legacyAccountOrder : accountOrder
+    }
+
+    func accountChoices(for candidateID: UUID, in group: PendingReviewGroup) -> [UUID] {
+        group.snapshot.candidates.first { $0.id == candidateID }.map(accountChoices(for:)) ?? []
+    }
+
     /// Re-reads committed groups for the visible pending originals.
     func load(sourceIDs: [UUID], in container: ModelContainer) {
-        // AI candidates stay SGD-only until stage 5 of 3.0.
+        // Pre-3.0 candidates use SGD rows; 3.0 candidates pick an account.
         let accounts = ((try? AccountStore.load(in: container)) ?? []).filter { $0.currency == CurrencyTable.legacyCode }
         accountNames = (try? AccountStore.names(in: container)) ?? [:]
-        accountOrder = accounts.map(\.id)
-        let accountIDs = Set(accountOrder)
+        legacyAccountOrder = accounts.map(\.id)
+        accountOrder = ((try? AccountStore.groups(in: container)) ?? []).map(\.id)
+        let accountIDs = Set(legacyAccountOrder).union(accountOrder)
         groups = sourceIDs.compactMap { sourceID in
             guard let snapshot = try? PendingCandidateReader.load(sourceID: sourceID, in: container),
                   !snapshot.isCompleted else { return nil }
@@ -192,18 +204,19 @@ final class PendingReviewController {
     func fillAmount(_ text: String, candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) {
         guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
         do {
-            let magnitude = try Money.parse(text)
+            let magnitude = try Money.parse(text, currency: candidate.currency ?? CurrencyTable.legacyCode)
             guard magnitude > 0 else { throw ManualTransactionError.invalidAmount }
             var draft = CandidateEditDraft(candidate: candidate)
             if draft.type == nil && draft.paymentMethod == .rmb { draft.type = .personalExpense }
             let signed = draft.type == .personalIncome ? magnitude : -magnitude
-            draft.actualAmountText = Money.formatted(signed)
+            let code = candidate.currency ?? CurrencyTable.legacyCode
+            draft.actualAmountText = Money.formatted(signed, currency: code)
             if draft.movementDrafts.count == 1, draft.type == .personalExpense || draft.type == .personalIncome {
-                draft.movementDrafts[0].amountText = Money.formatted(signed)
+                draft.movementDrafts[0].amountText = Money.formatted(signed, currency: code)
             }
             try save(draft, group: group, in: container)
         } catch {
-            errorMessage = "请输入大于 0 的 SGD 金额，最多两位小数。"
+            errorMessage = "请输入大于 0 的 \(candidate.currency ?? CurrencyTable.legacyCode) 金额，最多两位小数。"
         }
     }
 
@@ -254,17 +267,20 @@ final class PendingReviewController {
             guard !issues.isEmpty else { continue }
             let personal = candidate.type == .personalExpense || candidate.type == .personalIncome
             var covered: Set<String> = []
-            let amountTexts: Set<String> = ["请补充明确的实际个人收支 SGD 金额。", "请确认金额和币种；人民币消费须提供 SGD 等值。"]
+            let amountTexts: Set<String> = ["请补充明确的实际个人收支 SGD 金额。", "请确认金额和币种；人民币消费须提供 SGD 等值。",
+                                            CandidateIssueText.needsAmount]
             if issues.contains(where: amountTexts.contains),
                personal || candidate.paymentMethod == .rmb {
+                let code = candidate.currency ?? CurrencyTable.legacyCode
                 items.append(.amount(candidateID: candidate.id,
-                                     prompt: candidate.paymentMethod == .rmb ? "请输入折合金额（SGD）" : "请输入金额（SGD）"))
+                                     prompt: candidate.paymentMethod == .rmb ? "请输入折合金额（SGD）" : "请输入金额（\(code)）"))
                 covered.formUnion(amountTexts)
             }
             let accountTexts: Set<String> = ["请确认 SGD 账户及其变化建议。", "请确认账户变化对应的真实 SGD 账户。",
-                                             "请补充 SGD 账户变化金额。"]
+                                             "请补充 SGD 账户变化金额。", CandidateIssueText.needsAccountChoice,
+                                             CandidateIssueText.needsAccount, CandidateIssueText.needsAccountAmount]
             if personal, candidate.paymentMethod != .rmb, candidate.movements.count <= 1,
-               issues.contains(where: accountTexts.contains), !accountOrder.isEmpty {
+               issues.contains(where: accountTexts.contains), !accountChoices(for: candidate).isEmpty {
                 items.append(.account(candidateID: candidate.id))
                 covered.formUnion(accountTexts)
             }
@@ -410,7 +426,9 @@ enum CandidatePresentation {
     static func movementLines(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> [String] {
         candidate.movements.map { movement in
             let name = movement.accountID.map { names[$0] ?? "账户不可用" } ?? "账户待选择"
-            return movement.deltaCents.map { "\(name) \(AmountStyle.compact($0))" } ?? "\(name) 金额待补充"
+            return movement.deltaCents.map {
+                "\(name) \(AmountStyle.compact($0, currency: candidate.currency ?? CurrencyTable.legacyCode))"
+            } ?? "\(name) 金额待补充"
         }
     }
 
@@ -429,8 +447,17 @@ enum CandidatePresentation {
         return names.isEmpty ? PendingReviewController.excerpt(snapshot.source.originalText) : names.joined(separator: "、")
     }
 
-    /// Signed sum of known actual amounts; nil on overflow or when all unknown.
+    /// 3.0: the one currency of a group's candidates (pre-3.0: SGD); nil when
+    /// they differ, so amounts of different currencies are never added.
+    static func groupCurrency(_ snapshot: PendingCandidateSnapshot) -> String? {
+        let codes = Set(snapshot.candidates.map { $0.currency ?? CurrencyTable.legacyCode })
+        return codes.count <= 1 ? (codes.first ?? CurrencyTable.legacyCode) : nil
+    }
+
+    /// Signed sum of known actual amounts; nil on overflow, when all unknown
+    /// or when the candidates are in different currencies.
     static func groupTotal(_ snapshot: PendingCandidateSnapshot) -> Int64? {
+        guard groupCurrency(snapshot) != nil else { return nil }
         var total: Int64 = 0
         var any = false
         for value in snapshot.candidates.compactMap(\.actualAmountCents) {
@@ -443,7 +470,7 @@ enum CandidatePresentation {
     }
 
     /// "SGD 2.60" / "+SGD 500.00" / "SGD 0.00" in the 2.3 card style.
-    static func cardAmount(_ cents: Int64) -> String {
-        (cents > 0 ? "+" : "") + AmountStyle.magnitude(cents)
+    static func cardAmount(_ cents: Int64, currency: String = CurrencyTable.legacyCode) -> String {
+        (cents > 0 ? "+" : "") + AmountStyle.magnitude(cents, currency: currency)
     }
 }

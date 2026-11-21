@@ -23,14 +23,17 @@ struct AccountInferenceTests {
     private func row(_ excerpt: String, description: String? = nil,
                      actual: String, category: String? = "transport",
                      type: String = "personalExpense", account: UUID? = nil,
-                     delta: String? = nil, rmb: Bool = false) -> JSON {
+                     delta: String? = nil, rmb: Bool = false,
+                     currency: Any = NSNull(), currencyText: Any = NSNull()) -> JSON {
         ["transactionDate": "2026-11-05", "type": type,
          "category": category ?? NSNull() as Any, "description": description ?? excerpt,
          "actualAmount": actual, "amountBasis": rmb ? "explicitSGDEquivalent" : "sgd",
          "paymentMethod": rmb ? "rmb" : account == nil ? NSNull() as Any : "sgdAccount",
          "movements": account.map { [["accountID": $0.uuidString, "deltaAmount": delta ?? actual]] } ?? [],
          "merchantOrLocation": NSNull(), "notes": NSNull(),
-         "sourceExcerpt": excerpt, "ambiguities": [String]()]
+         "sourceExcerpt": excerpt, "ambiguities": [String](),
+         // 3.0: live responses carry the currency fields.
+         "currency": currency, "currencyText": currencyText]
     }
 
     private func preference(account: ParsingAccount, category: TransactionCategory? = .transport,
@@ -100,14 +103,16 @@ struct AccountInferenceTests {
         ])
         #expect(group.candidates.count == 2)
         #expect(Set(group.candidates.map(\.id)).count == 2)
-        #expect(group.candidates.map(\.actualAmountCents) == [-120, 0])
-        #expect(group.candidates.map(\.type) == [.personalExpense, .nonPersonalPayment])
+        // 3.0: paying for someone else is recorded by hand on 兑换／转账, so
+        // the second candidate only carries that reminder.
+        #expect(group.candidates.map(\.actualAmountCents) == [-120, nil])
+        #expect(group.candidates.map(\.type) == [.personalExpense, nil])
         #expect(group.candidates.map(\.category) == [.drinksAndSnacks, nil])
         #expect(group.candidates.map(\.movements) == [
-            [ParsedAccountMovement(accountID: bank.id, deltaCents: -120)],
-            [ParsedAccountMovement(accountID: bank.id, deltaCents: -1000)]
+            [ParsedAccountMovement(accountID: bank.id, deltaCents: -120)], []
         ])
-        #expect(group.candidates.allSatisfy { $0.notes == nil && $0.ambiguities.isEmpty })
+        #expect(group.candidates[0].ambiguities.isEmpty)
+        #expect(group.candidates[1].ambiguities.contains(CandidateIssueText.recordTransferManually))
     }
 
     @Test func explicitDBSBusPaymentIsRetainedDespiteStrongerTransportCardHabit() async throws {
@@ -123,13 +128,16 @@ struct AccountInferenceTests {
         #expect(group.candidates[0].category == .transport)
     }
 
+    // 3.0: 人民币支付 is gone; the amount stays in CNY, decided by code from
+    // the quoted word, with no account unless one was said.
     @Test func explicitRMBMealHasNoSGDMovementDespiteBankPreference() async throws {
-        let text = "今天用人民币买午饭，折合6新币。"
-        let group = try await parse(text, rows: [row(text, actual: "-6.00", category: "meal", rmb: true)],
+        let text = "今天用人民币买午饭，30块。"
+        let group = try await parse(text, rows: [row(text, actual: "-30.00", category: "meal",
+                                                     currency: "CNY", currencyText: "人民币")],
             preferences: [preference(account: bank, category: .meal)])
-        #expect(group.candidates[0].actualAmountCents == -600)
-        #expect(group.candidates[0].paymentMethod == .rmb)
-        #expect(group.candidates[0].amountBasis == .explicitSGDEquivalent)
+        #expect(group.candidates[0].actualAmountCents == -3_000)
+        #expect(group.candidates[0].currency == "CNY")
+        #expect(group.candidates[0].paymentMethod == nil)
         #expect(group.candidates[0].movements.isEmpty)
     }
 
@@ -178,19 +186,20 @@ struct AccountInferenceTests {
             #expect(!flagged.movements.contains { $0.accountID == foreign })
             #expect(flagged.movements.filter { $0.accountID == bank.id }.count <= 1)
             #expect(flagged.movements.contains { $0.accountID == nil })
-            #expect(flagged.ambiguities.contains("请确认账户变化对应的真实 SGD 账户。"))
+            #expect(flagged.ambiguities.contains(CandidateIssueText.needsAccount))
         }
     }
 
-    // Since 2.3 RMB plus an SGD movement is not silently kept as RMB: it is
-    // turned into an account payment and flagged for the user to check.
+    // 3.0: a stray "rmb" from the model is never kept; the account it named
+    // stays, and the quoted word decides the currency.
     @Test func RMBWithInferredSGDMovementIsFlaggedNotKeptAsRMB() async throws {
-        let text = "今天用人民币买午饭，折合6新币。"
-        let invalid = row(text, actual: "-6", category: "meal", account: bank.id, rmb: true)
+        let text = "今天用人民币买午饭，30块，刷的DBS。"
+        let invalid = row(text, actual: "-30", category: "meal", account: bank.id, rmb: true,
+                          currency: "CNY", currencyText: "人民币")
         let group = try await parse(text, rows: [invalid], preferences: [preference(account: bank, category: .meal)])
         let candidate = try #require(group.candidates.first)
-        #expect(candidate.paymentMethod != .rmb)
-        #expect(candidate.ambiguities.contains("支付方式与收支方向或账户变化不一致，请核对。"))
+        #expect(candidate.paymentMethod == .sgdAccount && candidate.currency == "CNY")
+        #expect(candidate.movements.first?.accountID == bank.id)
     }
 
     @Test func aliasesAreBoundedDeduplicatedMetadataWithoutChangingStoredAccounts() throws {

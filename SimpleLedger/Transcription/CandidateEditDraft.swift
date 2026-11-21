@@ -15,6 +15,8 @@ struct CandidateEditDraft: Identifiable {
     var sourceExcerpt: String
     var resolvesAmbiguities = false
     var ambiguities: [String]
+    /// 3.0: the amounts' currency; nil for a pre-3.0 SGD candidate.
+    private(set) var currency: String?
 
     init(candidate: ParsedTransactionCandidate) {
         id = candidate.id
@@ -32,6 +34,7 @@ struct CandidateEditDraft: Identifiable {
         notes = candidate.notes ?? ""
         sourceExcerpt = candidate.sourceExcerpt
         ambiguities = candidate.ambiguities
+        currency = candidate.currency
     }
 
     init(source: RawEntrySourceSnapshot) {
@@ -47,6 +50,15 @@ struct CandidateEditDraft: Identifiable {
         notes = ""
         sourceExcerpt = String(source.originalText.unicodeScalars.prefix(4000))
         ambiguities = []
+        // 3.0: a candidate added by hand uses the memo location's currency.
+        currency = LocationTable.location(source.locationCode)?.defaultCurrency ?? CurrencyTable.legacyCode
+    }
+
+    /// 3.0: choosing a currency answers the AI's currency doubt.
+    mutating func setCurrency(_ code: String) {
+        guard currency != nil, CurrencyTable.currency(code) != nil, code != currency else { return }
+        currency = code
+        ambiguities.removeAll { CandidateIssueText.currencyDoubts.contains($0) }
     }
 
     mutating func selectPayment(_ method: PaymentMethod?) {
@@ -63,10 +75,10 @@ struct CandidateEditDraft: Identifiable {
             return value.isEmpty ? nil : value
         }
         func amount(_ text: String) throws -> Int64? {
-            try optional(text).map { try Money.parseSigned($0) }
+            try optional(text).map { try Money.parseSigned($0, currency: currency ?? CurrencyTable.legacyCode) }
         }
         let actual = try amount(actualAmountText)
-        let basis: CandidateAmountBasis = paymentMethod == .rmb
+        let basis: CandidateAmountBasis = currency != nil ? (actual == nil ? .unknown : .sgd) : paymentMethod == .rmb
             ? (actual == nil ? .missingSGDEquivalent : .explicitSGDEquivalent)
             : (actual == nil ? .unknown : .sgd)
         return ParsedTransactionCandidate(
@@ -76,6 +88,7 @@ struct CandidateEditDraft: Identifiable {
             movements: try movementDrafts.map {
                 ParsedAccountMovement(accountID: $0.accountID, deltaCents: try amount($0.amountText))
             }, merchantOrLocation: optional(merchantOrLocation), notes: optional(notes),
-            sourceExcerpt: sourceExcerpt, ambiguities: resolvesAmbiguities ? [] : reasons)
+            sourceExcerpt: sourceExcerpt, ambiguities: resolvesAmbiguities ? [] : reasons,
+            currency: currency)
     }
 }

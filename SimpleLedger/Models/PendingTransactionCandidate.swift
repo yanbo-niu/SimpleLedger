@@ -58,6 +58,7 @@ final class PendingTransactionCandidate {
         notes = parsed.notes
         sourceExcerpt = parsed.sourceExcerpt
         ambiguities = parsed.ambiguities
+        currencyCodeRaw = parsed.currency
         originalPaymentSelection = PaymentPreferenceStore.selectionSignature(
             paymentMethod: parsed.paymentMethod, movements: parsed.movements)
         paymentPreferenceData = nil
@@ -73,6 +74,7 @@ final class PendingTransactionCandidate {
               categoryRaw == nil || categoryRaw.flatMap(TransactionCategory.init(rawValue:)) != nil,
               paymentMethodRaw == nil || paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)) != nil,
               let basis = CandidateAmountBasis(rawValue: amountBasisRaw),
+              currencyCodeRaw == nil || CurrencyTable.currency(currencyCodeRaw!) != nil,
               CandidateValidationState.all.contains(validationStatusRaw),
               movementCount >= 1 || (firstAccountID == nil && firstDeltaCents == nil),
               movementCount == 2 || (secondAccountID == nil && secondDeltaCents == nil) else {
@@ -87,6 +89,7 @@ final class PendingTransactionCandidate {
             transactionDescription: transactionDescription, actualAmountCents: actualAmountCents,
             amountBasis: basis, paymentMethod: paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)),
             movements: movements, merchantOrLocation: merchantOrLocation, notes: notes,
-            sourceExcerpt: sourceExcerpt, ambiguities: ambiguities)
+            sourceExcerpt: sourceExcerpt, ambiguities: ambiguities,
+            currency: currencyCodeRaw)
     }
 }

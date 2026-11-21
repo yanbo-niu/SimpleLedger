@@ -36,7 +36,8 @@ enum Stage22UITestSupport {
             let data = try JSONSerialization.data(withJSONObject: [
                 "candidates": candidates, "ambiguities": [String]()
             ])
-            return try ParsingCandidateValidator.decode(data, source: source, accounts: accounts)
+            return try ParsingCandidateValidator.decode(data, source: source, accounts: accounts,
+                                                        requiresCurrency: true)
         }, modelID: { AIProvider.openAI.defaultModel })
     }
 
@@ -46,6 +47,8 @@ enum Stage22UITestSupport {
          "description": description, "actualAmount": amount, "amountBasis": "sgd",
          "paymentMethod": NSNull(), "movements": [[String: Any]](),
          "merchantOrLocation": NSNull(), "notes": NSNull(), "sourceExcerpt": excerpt,
+         // 3.0 shape: no currency said, so the memo location decides.
+         "currency": NSNull(), "currencyText": NSNull(),
          "ambiguities": [String]()]
     }
 }

@@ -71,8 +71,13 @@ final class CandidateReviewStore {
             let accounts = try self.accounts(in: context)
             // Reasons come from committed storage, never from a caller's stale
             // draft. Clearing them requires an explicit resolution choice.
+            var preserved = old?.ambiguities ?? []
+            // 3.0: choosing a different currency answers the currency doubt.
+            if let old, old.currencyCodeRaw != draft.currency {
+                preserved.removeAll { CandidateIssueText.currencyDoubts.contains($0) }
+            }
             let candidate = try CandidateReviewValidation.validate(
-                draft.candidate(preserving: old?.ambiguities ?? []), source: group.source,
+                draft.candidate(preserving: preserved), source: group.source,
                 accountIDs: Set(accounts.map(\.id)))
             let row = old ?? PendingTransactionCandidate(parsed: candidate, groupID: group.id,
                                                          sourceRawEntryID: group.sourceRawEntryID, position: rows.count)
@@ -147,19 +152,38 @@ final class CandidateReviewStore {
             guard request.candidateIDs == group.candidateIDs else { throw CandidateReviewError.changed }
             let source = try sourceForMutation(group, in: context)
             let candidates = try validatedCandidates(group, rows: rows, in: context)
-            let values = try candidates.map { try CandidateReviewValidation.financials($0) }
-            let transactions = try zip(candidates, values).map { try makeTransaction($0.0, values: $0.1, source: group.source) }
+            // 3.0: a candidate with a currency is posted by the manual-entry
+            // rules (its line, a bank card's 待补充, a new incoming line);
+            // a pre-3.0 candidate keeps its SGD path.
+            let builder = CandidateTransactionBuilder(groups: try AccountStore.groups(in: container),
+                                                      source: group.source)
+            let lineCurrencies = try AccountStore.currencies(in: container)
+            var transactions: [LedgerTransaction] = []
+            for candidate in candidates {
+                if candidate.currency != nil {
+                    transactions.append(try builder.transaction(for: candidate, in: context))
+                } else {
+                    // A pre-3.0 candidate's amounts are SGD: SGD rows only.
+                    guard candidate.movements.allSatisfy({ movement in
+                        movement.accountID.map { lineCurrencies[$0] == CurrencyTable.legacyCode } ?? true
+                    }) else { throw ManualTransactionError.currencyMismatch }
+                    let values = try CandidateReviewValidation.financials(candidate)
+                    transactions.append(try makeTransaction(candidate, values: values, source: group.source))
+                }
+            }
+            let added = try transactions.map { try FinancialLedgerReader.record($0) }
 
             // Check the whole resulting financial state before inserting any
             // record, so overflows cannot leave a newly unusable balance/total.
             if !transactions.isEmpty {
                 let stored = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
-                let records = try stored.map { try FinancialLedgerReader.record($0) }
-                    + zip(transactions, values).map { FinancialRecord(id: $0.0.id, financials: $0.1, isApproved: true) }
-                _ = try FinancialEngine.calculate(accounts: FinancialLedgerReader.accounts(in: context),
-                                                  transactions: records)
-                try BalanceGuard.check(container, action: "确认入账",
-                    adding: zip(transactions, values).map { FinancialRecord(id: $0.0.id, financials: $0.1, isApproved: true) })
+                let records = try stored.map { try FinancialLedgerReader.record($0) } + added
+                _ = try FinancialEngine.calculate(
+                    accounts: FinancialLedgerReader.accounts(in: context)
+                        + builder.newLines.keys.map { FinancialAccount(id: $0, initialBalanceCents: 0) },
+                    transactions: records)
+                try BalanceGuard.check(container, action: "确认入账", adding: added,
+                                       openings: builder.newLines.mapValues { _ in 0 }, newLines: builder.newLines)
             }
 
             for transaction in transactions { context.insert(transaction) }
@@ -407,6 +431,7 @@ final class CandidateReviewStore {
         row.merchantOrLocation = value.merchantOrLocation
         row.notes = value.notes
         row.ambiguities = value.ambiguities
+        row.currencyCodeRaw = value.currency
         row.validationStatusRaw = value.ambiguities.isEmpty ? CandidateValidationState.awaitingConfirmation : CandidateValidationState.needsReview
     }
 
@@ -417,11 +442,15 @@ final class CandidateReviewStore {
         return group
     }
 
-    /// Lines a candidate may use (SGD lines not deleted until stage 5).
+    /// Rows a candidate may name: 3.0 candidates name an account by its group
+    /// ID, which is its first row's ID; pre-3.0 candidates name SGD rows,
+    /// whose group IDs are their own IDs.
     private func accounts(in context: ModelContext) throws -> [SGDAccount] {
         var descriptor = FetchDescriptor<SGDAccount>()
         descriptor.includePendingChanges = false
-        return try context.fetch(descriptor).filter { AccountStore.isAIEntryLine($0) }
+        let rows = try context.fetch(descriptor)
+        let active = Set(rows.filter { !$0.isDeleted }.map(\.groupID))
+        return rows.filter { active.contains($0.id) }
     }
 
     private static func context(_ container: ModelContainer) -> ModelContext {

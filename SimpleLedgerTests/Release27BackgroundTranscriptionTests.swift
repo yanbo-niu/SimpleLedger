@@ -54,7 +54,8 @@ struct Release27BackgroundTranscriptionTests {
             "description": "午饭", "actualAmount": "-5.80", "amountBasis": "sgd",
             "paymentMethod": NSNull(), "movements": [[String: Any]](),
             "merchantOrLocation": NSNull(), "notes": NSNull(),
-            "sourceExcerpt": source.originalText, "ambiguities": [String]()]
+            "sourceExcerpt": source.originalText, "ambiguities": [String](),
+            "currency": NSNull(), "currencyText": NSNull()]
         let text = String(decoding: try JSONSerialization.data(withJSONObject: [
             "candidates": [row], "ambiguities": [String]()]), as: UTF8.self)
         let body: [String: Any] = [

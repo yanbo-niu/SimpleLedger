@@ -21,12 +21,21 @@ enum CandidateReviewValidation {
                 throw CandidateReviewError.invalidCandidate
             }
         }
+        // 3.0: a candidate with a currency is a personal expense or income
+        // only (exchanges and transfers are recorded by hand) in any currency.
+        let hasCurrency = candidate.currency != nil
+        if hasCurrency {
+            guard CurrencyTable.currency(candidate.currency!) != nil, candidate.paymentMethod != .rmb,
+                  candidate.type == nil || candidate.type == .personalExpense || candidate.type == .personalIncome
+            else { throw CandidateReviewError.invalidCandidate }
+        }
         require(candidate.transactionDate != nil, "请明确交易日期。")
-        require(candidate.type != nil, "请明确个人收支或资金往来的性质。")
+        require(candidate.type != nil, hasCurrency ? CandidateIssueText.needsType : "请明确个人收支或资金往来的性质。")
         require(!candidate.transactionDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 "请填写交易描述。")
-        require(candidate.actualAmountCents != nil, "请补充明确的实际个人收支 SGD 金额。")
-        if candidate.amountBasis == .unknown || candidate.amountBasis == .missingSGDEquivalent {
+        require(candidate.actualAmountCents != nil,
+                hasCurrency ? CandidateIssueText.needsAmount : "请补充明确的实际个人收支 SGD 金额。")
+        if !hasCurrency, candidate.amountBasis == .unknown || candidate.amountBasis == .missingSGDEquivalent {
             guard candidate.actualAmountCents == nil else { throw CandidateReviewError.invalidCandidate }
             require(false, "请确认金额和币种；人民币消费须提供 SGD 等值。")
         }
@@ -65,8 +74,10 @@ enum CandidateReviewValidation {
             if let id = movement.accountID {
                 guard accountIDs.contains(id), seen.insert(id).inserted else { throw FinancialError.invalidMovements }
             }
-            require(movement.accountID != nil, "请确认账户变化对应的真实 SGD 账户。")
-            require(movement.deltaCents != nil, "请补充 SGD 账户变化金额。")
+            require(movement.accountID != nil,
+                    hasCurrency ? CandidateIssueText.needsAccount : "请确认账户变化对应的真实 SGD 账户。")
+            require(movement.deltaCents != nil,
+                    hasCurrency ? CandidateIssueText.needsAccountAmount : "请补充 SGD 账户变化金额。")
         }
         switch candidate.paymentMethod {
         case .rmb:
@@ -77,7 +88,8 @@ enum CandidateReviewValidation {
                 throw FinancialError.invalidPaymentMethod
             }
         case .sgdAccount:
-            require(!candidate.movements.isEmpty, "请确认 SGD 账户及其变化建议。")
+            require(!candidate.movements.isEmpty,
+                    hasCurrency ? CandidateIssueText.needsAccountChoice : "请确认 SGD 账户及其变化建议。")
         case nil:
             guard candidate.movements.allSatisfy({ $0.accountID == nil }) else { throw FinancialError.invalidPaymentMethod }
         }
@@ -104,7 +116,8 @@ enum CandidateReviewValidation {
             actualAmountCents: candidate.actualAmountCents, amountBasis: candidate.amountBasis,
             paymentMethod: candidate.paymentMethod, movements: candidate.movements,
             merchantOrLocation: candidate.merchantOrLocation, notes: candidate.notes,
-            sourceExcerpt: candidate.sourceExcerpt, ambiguities: issues.filter { distinct.insert($0).inserted })
+            sourceExcerpt: candidate.sourceExcerpt, ambiguities: issues.filter { distinct.insert($0).inserted },
+            currency: candidate.currency)
     }
 
     static func financials(_ candidate: ParsedTransactionCandidate) throws -> TransactionFinancials {
@@ -127,6 +140,19 @@ enum CandidateIssueText {
     static let checkAmount = "请核对金额和币种是否正确。"
     static let checkNature = "请确认这笔是个人收支还是资金往来。"
 
+    // 3.0: field checks for candidates with a currency (no "SGD" wording).
+    static let needsType = "请明确是支出还是收入。"
+    static let needsAmount = "请补充明确的金额。"
+    static let needsAccount = "请确认账户。"
+    static let needsAccountAmount = "请补充账户变化金额。"
+    static let needsAccountChoice = "请确认账户及其变化建议。"
+    // 3.0 doubts (stored once written; append new ones, never reword).
+    static let currencyAmbiguous = "原文的币种符号可能指不同币种（如“¥”“$”），请确认币种。"
+    static let currencyUnverified = "原文里没找到 AI 说的币种，请确认币种。"
+    static let recordTransferManually = "取现、转账、换汇或替别人付钱，请到账户页「兑换／转账」手动记；这一笔不入账，可以删掉。"
+    static let cashLacksCurrency = "所选账户里没有这个币种，请先记一笔兑换，或换一个账户。"
+    static let currencyDoubts: Set<String> = [currencyAmbiguous, currencyUnverified]
+
     static let fieldChecks: Set<String> = [
         "请明确交易日期。",
         "请明确个人收支或资金往来的性质。",
@@ -143,7 +169,8 @@ enum CandidateIssueText {
         "内部转账需要补齐两个 SGD 账户的变化。",
         "请补充余额调整的 SGD 账户及明确变化金额。",
         "转账两边金额需要一正一负且相等，请核对。",
-        checkNature
+        checkNature,
+        needsType, needsAmount, needsAccount, needsAccountAmount, needsAccountChoice
     ]
 
     static func isFieldCheck(_ text: String) -> Bool { fieldChecks.contains(text) }
@@ -152,11 +179,11 @@ enum CandidateIssueText {
     static func fieldName(_ text: String) -> String {
         switch text {
         case "请明确交易日期。": "日期"
-        case "请明确个人收支或资金往来的性质。", checkNature: "收支性质"
+        case "请明确个人收支或资金往来的性质。", checkNature, needsType: "收支性质"
         case "请填写交易描述。": "名称"
         case "请确认个人收支分类。": "分类"
-        case "请确认账户变化对应的真实 SGD 账户。", "请确认 SGD 账户及其变化建议。": "账户"
-        case "请补充 SGD 账户变化金额。": "账户变化金额"
+        case "请确认账户变化对应的真实 SGD 账户。", "请确认 SGD 账户及其变化建议。", needsAccount, needsAccountChoice: "账户"
+        case "请补充 SGD 账户变化金额。", needsAccountAmount: "账户变化金额"
         case "内部转账需要两个 SGD 账户的变化。", "内部转账需要补齐两个 SGD 账户的变化。",
              "转账两边金额需要一正一负且相等，请核对。": "转账两边账户"
         case "请补充余额调整的 SGD 账户及明确变化金额。": "调整的账户"

@@ -41,12 +41,14 @@ final class PendingCandidateGroup {
         }
         ambiguities = parsed.ambiguities
         candidateIDs = parsed.candidates.map(\.id)
+        locationCodeRaw = parsed.source.location
         self.createdAt = createdAt
         updatedAt = createdAt
     }
 
     var source: RawEntrySourceSnapshot {
-        RawEntrySourceSnapshot(id: sourceRawEntryID, originalText: originalText, createdAt: sourceCreatedAt)
+        RawEntrySourceSnapshot(id: sourceRawEntryID, originalText: originalText, createdAt: sourceCreatedAt,
+                               location: locationCodeRaw)
     }
 
     var hasNoApprovalReceipt: Bool {

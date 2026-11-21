@@ -31,12 +31,9 @@ enum LedgerCSVExportError: LocalizedError, Equatable {
 /// formal-ledger boundary as accounting, never a RawEntry or candidate status.
 enum LedgerCSVExporter {
     /// v2.5: human-readable columns only; no database IDs, UUIDs or enum codes.
+    /// 3.0: the columns come from `LedgerCSVFormat` (shared with import).
     /// Export-then-delete uses the in-memory ID snapshot, never these columns.
-    static let headers = [
-        "日期", "类型", "资金往来用途", "分类", "内容", "实际个人收支", "币种", "支付方式",
-        "账户1", "账户1变化", "账户2", "账户2变化",
-        "商家/地点", "备注", "结清状态", "记录时间", "最后修改时间"
-    ]
+    static var headers: [String] { LedgerCSVFormat.headers }
 
     static func generate(in container: ModelContainer, startDate: Date,
                          endDate: Date) throws -> LedgerCSVSnapshot {
@@ -49,6 +46,7 @@ enum LedgerCSVExporter {
         let accountIDs = Set(accounts.map(\.id))
         guard accountIDs.count == accounts.count else { throw FinancialError.duplicateIdentity }
         let names = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.name) })
+        let currencies = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.currencyCode) })
         let selected = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             .filter { FinancialSummaryCalendar.contains($0.transactionDate, in: interval) }
             .sorted {
@@ -79,34 +77,56 @@ enum LedgerCSVExporter {
             }
             // Explicit allowlist: no originalInput, full source text, candidate
             // payload, account balance, settings, keychain access or logs.
-            var cells = [
-                quoted(dayFormatter.string(from: transaction.transactionDate)),
-                quoted(kindName(transaction.type)),
-                quoted(purposeName(transaction.type)),
-                quoted(transaction.category?.displayName ?? ""),
-                try userText(transaction.transactionDescription, protectedCount: &protectedCount),
-                Money.formatted(financials.actualAmountCents),
-                quoted("SGD"),
-                try userText(paymentName(financials, names: names), protectedCount: &protectedCount)
+            let code = transaction.currencyCode
+            var cell: [LedgerCSVColumn: String] = [
+                .date: quoted(dayFormatter.string(from: transaction.transactionDate)),
+                .kind: quoted(kindName(transaction.type)),
+                .purpose: quoted(purposeName(transaction.type)),
+                .category: quoted(transaction.category?.displayName ?? ""),
+                .description: try userText(transaction.transactionDescription, protectedCount: &protectedCount),
+                .actual: Money.formatted(financials.actualAmountCents, currency: code),
+                .currency: quoted(code),
+                .location: quoted(LocationTable.name(transaction.locationCode)),
+                .payment: try userText(paymentName(financials, names: names), protectedCount: &protectedCount),
+                .merchant: try userText(transaction.merchantOrLocation ?? "", protectedCount: &protectedCount),
+                .notes: try userText(transaction.notes ?? "", protectedCount: &protectedCount),
+                .settlement: quoted(settlementName(transaction.settlementStatus)),
+                .createdAt: quoted(timestampFormatter.string(from: transaction.createdAt)),
+                .modifiedAt: quoted(timestampFormatter.string(from: transaction.modifiedAt)),
+                .awaiting: quoted(transaction.isAwaitingAmount ? "待补充"
+                                  : (transaction.crossCurrencySlot != nil ? "已补充" : ""))
             ]
-            for index in 0..<2 {
-                if financials.movements.indices.contains(index) {
-                    let movement = financials.movements[index]
-                    cells += [
-                        try userText(names[movement.accountID]!, protectedCount: &protectedCount),
-                        Money.formatted(movement.deltaCents)
-                    ]
-                } else {
-                    cells += ["", ""]
-                }
+            let movementColumns: [(LedgerCSVColumn, LedgerCSVColumn, LedgerCSVColumn)] = [
+                (.account1, .account1Currency, .account1Change), (.account2, .account2Currency, .account2Change)
+            ]
+            for (index, columns) in movementColumns.enumerated() where financials.movements.indices.contains(index) {
+                let movement = financials.movements[index]
+                let lineCurrency = currencies[movement.accountID] ?? code
+                cell[columns.0] = try userText(names[movement.accountID]!, protectedCount: &protectedCount)
+                cell[columns.1] = quoted(lineCurrency)
+                cell[columns.2] = Money.formatted(movement.deltaCents, currency: lineCurrency)
             }
-            cells += [
-                try userText(transaction.merchantOrLocation ?? "", protectedCount: &protectedCount),
-                try userText(transaction.notes ?? "", protectedCount: &protectedCount),
-                quoted(settlementName(transaction.settlementStatus)),
-                quoted(timestampFormatter.string(from: transaction.createdAt)),
-                quoted(timestampFormatter.string(from: transaction.modifiedAt))
-            ]
+            let delta: (UUID) -> Int64? = { id in financials.movements.first { $0.accountID == id }?.deltaCents }
+            if transaction.type == .internalTransfer {
+                // 3.0 兑换／转账: both ends with their own currency; an awaited
+                // end has no amount yet.
+                let ends: [(UUID?, LedgerCSVColumn, LedgerCSVColumn, LedgerCSVColumn)] = [
+                    (transaction.sourceAccountID, .fromAccount, .fromAmount, .fromCurrency),
+                    (transaction.destinationAccountID, .toAccount, .toAmount, .toCurrency)
+                ]
+                for (id, account, amount, currency) in ends {
+                    guard let id, let name = names[id] else { continue }
+                    let lineCurrency = currencies[id] ?? code
+                    cell[account] = try userText(name, protectedCount: &protectedCount)
+                    cell[amount] = delta(id).map { Money.unsignedFormatted($0, currency: lineCurrency) } ?? ""
+                    cell[currency] = quoted(lineCurrency)
+                }
+            } else if let card = financials.crossCurrencyAccountID {
+                let cardCurrency = currencies[card] ?? code
+                cell[.charge] = delta(card).map { Money.unsignedFormatted($0, currency: cardCurrency) } ?? ""
+                cell[.chargeCurrency] = quoted(cardCurrency)
+            }
+            let cells = LedgerCSVColumn.allCases.map { cell[$0] ?? "" }
             csv += cells.joined(separator: ",") + "\r\n"
             exportedIDs.append(transaction.id)
             deletionVersions[transaction.id] = try ExportedTransactionVersion(transaction)
@@ -140,7 +160,7 @@ enum LedgerCSVExporter {
         switch type {
         case .personalExpense, .personalIncome: ""
         case .nonPersonalPayment: "代付或非个人收付"
-        case .internalTransfer: "账户间转账"
+        case .internalTransfer: "兑换／转账"
         case .balanceAdjustment: "余额调整"
         }
     }
@@ -151,7 +171,7 @@ enum LedgerCSVExporter {
         case .sgdAccount:
             switch values.movements.count {
             case 1: names[values.movements[0].accountID] ?? "SGD 账户"
-            case 2: "账户间转账"
+            case 2: "兑换／转账"
             default: "SGD 账户"
             }
         case nil: values.movements.isEmpty ? "未指定账户" : "支付方式未指定"

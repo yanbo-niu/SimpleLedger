@@ -127,7 +127,7 @@ struct Release25Tests {
         #expect(try incomeTotal(.depositRefund, in: store) == 50)
         let row = try #require(try csvRows(store).first)
         #expect(row.contains("\"收入\",\"\",\"押金退款\""))
-        #expect(row.contains(",0.50,\"SGD\",\"DBS\",\"DBS\",0.50,"))
+        #expect(row.contains(",0.50,\"SGD\",\"新加坡\",\"DBS\",\"DBS\",\"SGD\",0.50,"))
     }
 
     @Test func rentalDepositRefundUsesTheSameCategory() throws {

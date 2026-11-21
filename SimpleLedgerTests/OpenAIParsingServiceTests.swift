@@ -34,12 +34,12 @@ struct OpenAIParsingServiceTests {
              "paymentMethod": "sgdAccount",
              "movements": [["accountID": bankID.uuidString, "deltaAmount": "-5.80"]],
              "merchantOrLocation": NSNull(), "notes": NSNull(),
-             "sourceExcerpt": "昨天刷卡吃饭5块8", "ambiguities": []],
+             "sourceExcerpt": "昨天刷卡吃饭5块8", "ambiguities": [], "currency": NSNull(), "currencyText": NSNull()],
             ["transactionDate": "2026-11-01", "type": "personalIncome", "category": "familyTransfer",
              "description": "妈妈给生活费", "actualAmount": "500.00", "amountBasis": "sgd",
              "paymentMethod": NSNull(), "movements": [],
              "merchantOrLocation": NSNull(), "notes": NSNull(),
-             "sourceExcerpt": "今天妈妈给我500新币", "ambiguities": []]
+             "sourceExcerpt": "今天妈妈给我500新币", "ambiguities": [], "currency": "SGD", "currencyText": "新币"]
         ]
     }
 
@@ -113,7 +113,7 @@ struct OpenAIParsingServiceTests {
         #expect(payload["createdAt"] as? String == "2026-11-01T00:03:04.000+08:00")
         let accounts = try #require(payload["accounts"] as? [[String: Any]])
         #expect(accounts.count == 1)
-        #expect(Set(try #require(accounts.first).keys) == ["id", "name", "type", "aliases"])
+        #expect(Set(try #require(accounts.first).keys) == ["id", "name", "type", "aliases", "currencies"])
         #expect(accounts.first?["id"] as? String == account.id.uuidString)
         #expect(accounts.first?["name"] as? String == account.name)
         #expect(accounts.first?["type"] as? String == "bank")

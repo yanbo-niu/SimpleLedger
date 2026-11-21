@@ -74,7 +74,9 @@ struct TranscriptionTests {
         let service = transcriber { source, accounts, model in
             calls += 1
             #expect(source == RawEntrySourceSnapshot(id: id, originalText: text, createdAt: created))
-            #expect(accounts == [ParsingAccount(id: account.id, name: "银行卡", type: .bank, aliases: ["常用卡"])])
+            // 3.0: one entry per account, with its currencies.
+            #expect(accounts == [ParsingAccount(id: account.id, name: "银行卡", type: .bank, aliases: ["常用卡"],
+                                                currencies: ["SGD"], primaryCurrency: "SGD")])
             #expect(model == AIProvider.openAI.defaultModel)
             let claimed = try raw(id, in: store)
             #expect(claimed.status == .processing)
