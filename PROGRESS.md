@@ -95,7 +95,7 @@
 - 阶段 5 测试：新增 `Release30ParsingTests` 14 项（首轮编译错误：测试数据类型写错，改后全部通过）、`LedgerCSVFormatTests` 5 项；全量单元 700 项首轮 23 项失败，均为旧测试的模拟返回缺币种字段、发给 AI 的账户字段多了 currencies、以及 3.0 不再由 AI 记的转账／人民币支付，逐个改为 3.0 写法；`Stage29IntegrationTests` 长流程改为检验“3.0 之前存下的候选”路径。之后 CSV 列变化又让 `LedgerCSVExportTests` 等 3 个套件失败，改后全量单元 706 项通过（实测 AI 1 项跳过）。编译零警告。
 - 阶段 5 测试：UI `CandidateApprovalUITests`、`TranscriptionUITests`、`CSVExportUITests`、`ExportDeletionUITests`、`ChangelogUITests`、`Stage29AccessibilityUITests` 共 17 项，首轮 16 通过；更新日志用例因 3.0 条目长、旧版本在更下面，滚动次数不够，加滚动后通过。全量 UI 未跑，留到阶段 6 后一起跑。
 - 未做（等用户）：五家服务商真实实测（需要用户的 API Key）和据此在设置里标“不推荐”。
-- 2026-11-21：用户同意，在 `PROJECT_PLAN.txt` 末尾追加“十四、3.0 多币种”、`AGENTS.md` 末尾追加“十、3.0 多币种”（只追加，不改旧文；按底稿 `ADDENDUM_3.0.md` 和之后的决定更新为 5 个币种、清空、导入、模型只摘代码来判、29 列 CSV）；红线改为“经用户在 App 内明确确认后可清空一次旧正式交易”；登记 `location.current` 和 `Application Support/MigrationSnapshots/`。提交见本条所在提交。
+- 2026-11-21：用户同意，在 `PROJECT_PLAN.txt` 末尾追加“十四、3.0 多币种”、`AGENTS.md` 末尾追加“十、3.0 多币种”（只追加，不改旧文；按底稿 `ADDENDUM_3.0.md` 和之后的决定更新为 5 个币种、清空、导入、模型只摘代码来判、29 列 CSV）；红线改为“经用户在 App 内明确确认后可清空一次旧正式交易”；登记 `location.current` 和 `Application Support/MigrationSnapshots/`。提交 `fe816b2`。
 - 未验证：真实 AI 准确率；候选编辑页币种选择的目视；真机。
 - 下一步：阶段 6（CSV 导入），开工前先和用户确认导入页“去账户页建账户”一行。
 - [ ] 用户在手机上导出一份全范围 CSV 备份（开工前提醒，未确认已做）。
