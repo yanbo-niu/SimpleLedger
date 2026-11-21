@@ -15,7 +15,7 @@ final class PaymentHabitUITests: XCTestCase {
         input.tap()
         input.typeText("Payment memory original preserved")
         app.buttons["完成"].tap()
-        app.buttons["保存记录"].tap()
+        app.buttons["rawEntrySave"].tap()
         XCTAssertTrue(app.staticTexts["原文已保存到本机，尚未入账"].waitForExistence(timeout: 5))
         openSettings(app)
         let toggle = app.switches["paymentHabitToggle"]

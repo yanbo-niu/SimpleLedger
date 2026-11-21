@@ -173,7 +173,7 @@ struct Stage29IntegrationTests {
             try assertMoney(store, bank: bankID, cash: cashID, bankBalance: 153_000,
                             cashBalance: 6_800, expense: 2_000, income: 50_000, expenseCount: 3)
             #expect(try DailySpendingReportReader.load(in: store, relativeTo: nextDay).state
-                    == .complete(expenseTransactionCount: 3, expenseCents: 2_000))
+                    == .complete(expenseTransactionCount: 3, expenseByCurrency: ["SGD": 2_000]))
             let ledger = try rows(LedgerTransaction.self, in: store)
             #expect(ledger.allSatisfy { $0.sourceRawEntryID == source.id && $0.sourceRawEntryText == text
                 && $0.sourceRawEntryCreatedAt == source.createdAt })

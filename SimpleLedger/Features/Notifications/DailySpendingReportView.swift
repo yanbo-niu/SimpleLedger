@@ -27,18 +27,21 @@ struct DailySpendingReportView: View {
                             .accessibilityIdentifier("dailyReportStatus")
                         Text("有待核对的交易，暂不显示完整支出合计，请在账本中处理。")
                             .foregroundStyle(.secondary)
-                    case .complete(let count, let cents):
+                    case .complete(let count, let totals):
                         Text(count == 0 ? "昨天没有已入账的个人支出" : "昨天已入账的个人支出")
                             .accessibilityIdentifier("dailyReportStatus")
                         valueRow("个人支出笔数", value: "\(count) 笔", id: "dailyReportExpenseCount")
-                        valueRow("个人支出合计", value: Money.display(cents),
-                                 id: "dailyReportExpenseAmount")
+                        // 3.0: one total per currency, never added up.
+                        ForEach(totals.keys.sorted { CurrencyTable.order($0) < CurrencyTable.order($1) }, id: \.self) { code in
+                            valueRow("个人支出合计", value: Money.display(totals[code] ?? 0, currency: code),
+                                     id: totals.count == 1 ? "dailyReportExpenseAmount" : "dailyReportExpenseAmount-\(code)")
+                        }
                     }
                 } header: {
                     Text("昨天的记录与支出")
                 } footer: {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("按新加坡前一自然日统计。人民币支付和未指定账户的个人支出计入；资金往来和待确认候选不计入。")
+                        Text("按新加坡前一自然日统计，各币种分开合计。未指定账户的个人支出计入；兑换／转账和待确认候选不计入。")
                         Text("本次读取：\(report.calculationTimeText)（新加坡）")
                             .accessibilityIdentifier("dailyReportCalculatedAt")
                     }

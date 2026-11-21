@@ -50,9 +50,7 @@ final class Stage29AccessibilityUITests: XCTestCase {
         app.openLedger()
         XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         LedgerUITestSupport.openSummary(in: app)
-        let expense = app.descendants(matching: .any)["summaryExpense"]
-        XCTAssertTrue(expense.waitForExistence(timeout: 5))
-        XCTAssertEqual(expense.value as? String, "SGD 0.00")
+        LedgerUITestSupport.assertSGDExpense(app, "0.00")
     }
 
     @MainActor
@@ -136,10 +134,10 @@ final class Stage29AccessibilityUITests: XCTestCase {
         app.openLedger()
         XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         LedgerUITestSupport.openSummary(in: app)
-        let expense = app.descendants(matching: .any)["summaryExpense"]
+        // 3.0: with no spending the card reads 暂无支出.
+        let expense = app.descendants(matching: .any)["summaryExpenseEmpty"]
         tapVisible(expense, in: app, performTap: false)
-        XCTAssertEqual(expense.label, "个人支出")
-        XCTAssertEqual(expense.value as? String, "SGD 0.00")
+        XCTAssertEqual(expense.label, "暂无支出")
         let custom = app.segmentedControls["summaryPeriod"].buttons["自定义"]
         tapVisible(custom, in: app)
         let start = app.datePickers["summaryStartDate"]

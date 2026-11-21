@@ -210,11 +210,8 @@ final class ExportDeletionUITests: XCTestCase {
 
     @MainActor
     private func assertSummary(_ app: XCUIApplication, expense: String, count: Int) {
-        for (id, value) in [("summaryExpense", "SGD \(expense)"), ("summaryExpenseCount", "\(count) 笔")] {
-            let element = app.descendants(matching: .any).matching(identifier: id).firstMatch
-            reveal(element, in: app)
-            XCTAssertEqual(element.value as? String, value)
-        }
+        // 3.0: the card shows the SGD total; counts are no longer on it.
+        LedgerUITestSupport.assertSGDExpense(app, expense)
     }
 
     @MainActor

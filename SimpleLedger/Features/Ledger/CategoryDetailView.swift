@@ -83,7 +83,7 @@ struct CategoryDetailView: View {
                             Text(LedgerPresentation.dayTitle(group.date))
                             Spacer()
                             if let day = try? CategoryDetailReader.magnitude(group.transactions) {
-                                Text(AmountStyle.magnitude(day)).monospacedDigit()
+                                Text(AmountStyle.magnitude(day, currency: route.currency)).monospacedDigit()
                             }
                         }
                         .textCase(nil)
@@ -139,14 +139,14 @@ struct CategoryDetailView: View {
                 .font(.largeTitle.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("categoryDetailTitle")
-            Text((route.income && totalCents > 0 ? "+" : "") + AmountStyle.magnitude(totalCents))
+            Text((route.income && totalCents > 0 ? "+" : "") + AmountStyle.magnitude(totalCents, currency: route.currency))
                 .font(.system(size: 44, weight: .bold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .foregroundStyle(totalCents == 0 ? .secondary : (route.income ? Color.green : Color.primary))
                 .accessibilityLabel("合计")
-                .accessibilityValue(Money.display(totalCents))
+                .accessibilityValue(Money.display(totalCents, currency: route.currency))
                 .accessibilityIdentifier("categoryDetailTotal")
             Text("\(records.count) 笔 · \(periodText)")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -195,6 +195,7 @@ struct CategoryDetailView: View {
     private var prefilledDraft: ManualTransactionDraft {
         var draft = ManualTransactionDraft()
         draft.type = route.income ? .personalIncome : .personalExpense
+        draft.currency = route.currency
         if let category = route.category { draft.category = category }
         return draft
     }

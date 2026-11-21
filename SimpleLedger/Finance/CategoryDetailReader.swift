@@ -8,6 +8,9 @@ struct CategoryRoute: Hashable {
     let range: LedgerRange
     let startDate: Date
     let endDate: Date
+    /// 3.0: the category lists show one currency (and optionally one location).
+    var currency: String = CurrencyTable.legacyCode
+    var location: String? = nil
 
     var name: String { category?.displayName ?? "未分类" }
 }
@@ -23,9 +26,10 @@ enum CategoryDetailReader {
 
     static func load(route: CategoryRoute, interval: DateInterval, in context: ModelContext) throws -> Result {
         let records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor).filter { record in
-            // 3.0: the same single currency (SGD) as the ledger's category totals.
+            // 3.0: the same currency and location as the tapped category row.
             guard FinancialSummaryCalendar.contains(record.transactionDate, in: interval),
-                  record.currencyCode == CurrencyTable.legacyCode,
+                  record.currencyCode == route.currency,
+                  route.location == nil || record.locationCode == route.location,
                   FinancialLedgerReader.isApproved(record),
                   let values = try? record.readFinancials(),
                   let key = FinancialSummaryEngine.categoryKey(actualAmountCents: values.actualAmountCents,

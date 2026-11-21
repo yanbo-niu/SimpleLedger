@@ -48,10 +48,10 @@ struct LedgerRangeTests {
         let interval = FinancialSummaryCalendar.previousDay(relativeTo: .now)
         let complete = HomeYesterdaySummary(DailySpendingReport(
             interval: interval, calculatedAt: .now,
-            state: .complete(expenseTransactionCount: 3, expenseCents: 1440)))
+            state: .complete(expenseTransactionCount: 3, expenseByCurrency: ["SGD": 1440])))
         #expect(complete.destination == .yesterdayLedger)
         #expect(complete.title == "昨天 3 笔支出")
-        #expect(complete.amount == "SGD 14.40")
+        // 3.0 design 01: the home row shows the count only.
         let review = HomeYesterdaySummary(DailySpendingReport(
             interval: interval, calculatedAt: .now, state: .needsReview(transactionCount: 1)))
         #expect(review.destination == .yesterdayLedger)

@@ -11,11 +11,17 @@ struct LedgerRecordRow: View {
     var showsCategory = true
 
     var body: some View {
-        let amount = Text(record.actualAmountCents.map { Self.compact($0, currency: record.currencyCode) }
-                          ?? LedgerPresentation.amountText(for: record))
-            .font(.body.weight(.medium))
-            .monospacedDigit()
-            .foregroundStyle(AmountStyle.color(record.actualAmountCents ?? -1))
+        // 3.0 designs 09/10: the code first in a smaller grey, then the amount;
+        // spending shows no minus sign, income a "+" in green.
+        let amount = Group {
+            if let actual = record.actualAmountCents {
+                MoneyText(cents: actual == .min ? .max : abs(actual), currency: record.currencyCode,
+                          font: .body.weight(.medium), signed: actual > 0)
+            } else {
+                Text(LedgerPresentation.amountText(for: record)).font(.body.weight(.medium)).monospacedDigit()
+            }
+        }
+        .foregroundStyle(record.actualAmountCents.map { $0 > 0 ? Color.green : Color.primary } ?? .primary)
 
         VStack(alignment: .leading, spacing: 5) {
             // The amount always stays on the first line at the trailing edge;
@@ -66,10 +72,10 @@ struct LedgerRecordRow: View {
         }
     }
 
-    /// SGD rows keep the pre-3.0 compact text; other currencies name their code.
+    /// Account changes under a row: "现金 −JPY 1,000.00" / "+SGD 50.00".
     private static func compact(_ cents: Int64, currency: String) -> String {
-        let text = AmountStyle.compact(cents, currency: currency)
-        return currency == CurrencyTable.legacyCode ? text : currency + " " + text
+        let sign = cents < 0 ? "−" : (cents > 0 ? "+" : "")
+        return sign + currency + " " + Money.unsignedGrouped(cents, currency: currency)
     }
 
     private var subtitleLine: String {

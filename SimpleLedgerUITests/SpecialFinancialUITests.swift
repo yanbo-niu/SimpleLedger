@@ -175,7 +175,7 @@ final class SpecialFinancialUITests: XCTestCase {
         app.openLedger()
         let saved = record(app, description: "Shared lunch")
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        XCTAssertTrue(saved.label.contains("−15.00"), saved.label)
+        XCTAssertTrue(saved.label.contains("SGD 15.00"), saved.label)
     }
 
     @MainActor

@@ -20,7 +20,7 @@ final class LedgerRangeUITests: XCTestCase {
         let row = app.descendants(matching: .any)["homeYesterdayRow"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("昨天 2 笔支出"), row.label)
-        XCTAssertTrue(row.label.contains("SGD 7.80"), row.label)
+        XCTAssertFalse(row.label.contains("SGD"), "3.0: the home row shows the count only.")
         row.tap()
 
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
@@ -29,8 +29,7 @@ final class LedgerRangeUITests: XCTestCase {
         assertSegmentsFit(period)
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, "昨天 个人支出")
         // Same numbers as the home row.
-        assertValue(app, id: "summaryExpense", value: "SGD 7.80")
-        assertValue(app, id: "summaryExpenseCount", value: "2 笔")
+        LedgerUITestSupport.assertSGDExpense(app, "7.80")
         assertValue(app, id: "summaryExpenseCategory-meal", value: "SGD 7.80")
         XCTAssertEqual(categoryRows(app).count, 1)
         XCTAssertTrue(app.descendants(matching: .any)["summaryIncomeCategoryEmpty"].exists)
@@ -48,15 +47,14 @@ final class LedgerRangeUITests: XCTestCase {
         app.navigationBars.buttons["账本"].tap()
         XCTAssertTrue(app.navigationBars["账本"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.segmentedControls["summaryPeriod"].buttons["今天"].isSelected)
-        assertValue(app, id: "summaryExpense", value: "SGD 0.00")
+        LedgerUITestSupport.assertSGDExpense(app, "0.00")
         XCTAssertTrue(app.descendants(matching: .any)["summaryExpenseCategoryEmpty"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["summaryIncomeCategoryEmpty"].exists)
         XCTAssertEqual(categoryRows(app).count, 0)
 
         // Switching to 昨天 in place shows the same totals as the home row.
         app.segmentedControls["summaryPeriod"].buttons["昨天"].tap()
-        assertValue(app, id: "summaryExpense", value: "SGD 7.80")
-        assertValue(app, id: "summaryExpenseCount", value: "2 笔")
+        LedgerUITestSupport.assertSGDExpense(app, "7.80")
         // Selection mode works on 昨天 like on 今天.
         XCTAssertTrue(app.buttons["ledgerSelect"].isEnabled)
     }

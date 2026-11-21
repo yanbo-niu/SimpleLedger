@@ -7,7 +7,8 @@ struct DailySpendingReport: Equatable {
     enum State: Equatable {
         case unfinished(UnfinishedWorkSummary)
         case needsReview(transactionCount: Int)
-        case complete(expenseTransactionCount: Int, expenseCents: Int64)
+        /// 3.0: one total per currency (only currencies spent); never added up.
+        case complete(expenseTransactionCount: Int, expenseByCurrency: [String: Int64])
     }
 
     let interval: DateInterval
@@ -38,13 +39,14 @@ enum DailySpendingReportReader {
         if work.hasUnfinishedWork {
             return DailySpendingReport(interval: work.interval, calculatedAt: date, state: .unfinished(work))
         }
-        let summary = try FinancialSummaryReader.previousDay(in: container, relativeTo: date)
+        let summary = try FinancialSummaryReader.previousDayAll(in: container, relativeTo: date)
         let state: DailySpendingReport.State
         if !summary.excludedTransactionIDs.isEmpty {
             state = .needsReview(transactionCount: summary.excludedTransactionIDs.count)
         } else {
             state = .complete(expenseTransactionCount: summary.expenseTransactionCount,
-                              expenseCents: summary.expenseCents)
+                              expenseByCurrency: Dictionary(uniqueKeysWithValues: summary.expenses.map {
+                                  ($0.currency, $0.summary.expenseCents) }))
         }
         return DailySpendingReport(interval: summary.interval, calculatedAt: date, state: state)
     }

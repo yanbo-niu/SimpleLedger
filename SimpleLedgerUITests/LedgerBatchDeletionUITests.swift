@@ -182,14 +182,14 @@ final class LedgerBatchDeletionUITests: XCTestCase {
         select.tap()
         assertSelectionCount(app, 0)
         XCTAssertFalse(app.buttons["ledgerCSVExport"].exists)
-        XCTAssertFalse(app.descendants(matching: .any)["summaryExpense"].exists, "Selection hides the summary card.")
+        XCTAssertFalse(app.staticTexts["summaryPeriodTitle"].exists, "Selection hides the summary card.")
     }
 
     @MainActor
     private func row(_ app: XCUIApplication, description: String, amount: String? = nil) -> XCUIElement {
         let matches = app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
             .matching(NSPredicate(format: "label CONTAINS %@", description))
-        if let amount { return matches.matching(NSPredicate(format: "label CONTAINS %@", "−\(amount)")).firstMatch }
+        if let amount { return matches.matching(NSPredicate(format: "label CONTAINS %@", "SGD \(amount)")).firstMatch }
         return matches.firstMatch
     }
 
@@ -232,11 +232,8 @@ final class LedgerBatchDeletionUITests: XCTestCase {
 
     @MainActor
     private func assertSummary(_ app: XCUIApplication, expense: String, count: Int) {
-        for (id, value) in [("summaryExpense", "SGD \(expense)"), ("summaryExpenseCount", "\(count) 笔")] {
-            let element = app.descendants(matching: .any).matching(identifier: id).firstMatch
-            reveal(element, in: app)
-            XCTAssertEqual(element.value as? String, value)
-        }
+        // 3.0: the card shows the SGD total; counts are no longer on it.
+        LedgerUITestSupport.assertSGDExpense(app, expense)
     }
 
     @MainActor

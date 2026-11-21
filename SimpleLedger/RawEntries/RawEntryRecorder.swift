@@ -44,6 +44,8 @@ final class RawEntryRecorder {
         isSaving = true
         defer { isSaving = false }
         let entry = RawEntry(originalText: input)
+        // 3.0: transcription later uses the location of the moment of saving.
+        entry.locationCodeRaw = LocationSettings().current
         let id = entry.id
         let context = ModelContext(container)
         context.autosaveEnabled = false

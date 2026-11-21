@@ -51,6 +51,17 @@ enum LedgerPresentation {
 
     /// Display-only day total of approved personal expenses (positive cents).
     /// Unapproved or unreadable records are skipped; nil on overflow.
+    /// Every currency's day total of approved personal expenses, in table
+    /// order, leaving out currencies with none (3.0 day headers).
+    static func dayExpenses(_ transactions: [LedgerTransaction]) -> [(currency: String, cents: Int64)] {
+        Set(transactions.map(\.currencyCode))
+            .sorted { CurrencyTable.order($0) < CurrencyTable.order($1) }
+            .compactMap { code in
+                guard let cents = dayExpenseCents(transactions, currency: code), cents > 0 else { return nil }
+                return (code, cents)
+            }
+    }
+
     /// 3.0: one currency per total (SGD by default); currencies never add up.
     static func dayExpenseCents(_ transactions: [LedgerTransaction],
                                 currency: String = CurrencyTable.legacyCode) -> Int64? {

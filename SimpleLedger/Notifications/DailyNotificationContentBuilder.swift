@@ -21,14 +21,14 @@ enum DailyNotificationContentBuilder {
         if work.hasUnfinishedWork {
             return "昨天有 \(work.displayCount) 条记录尚未转录或确认，请及时处理，以确保统计准确。"
         }
-        let summary = try FinancialSummaryReader.previousDay(in: container, relativeTo: fireDate)
+        let summary = try FinancialSummaryReader.previousDayAll(in: container, relativeTo: fireDate)
         if !summary.excludedTransactionIDs.isEmpty {
             return "昨天有 \(summary.excludedTransactionIDs.count) 笔交易待核对，请及时处理，以确保统计准确。"
         }
-        // 2.10: same wording as the home "昨天" row — approved personal
-        // expenses only; income and fund movements are not mentioned.
+        // Same wording as the home "昨天" row — approved personal expenses
+        // only. 3.0: the count only, since amounts may be in several currencies.
         let count = summary.expenseTransactionCount
         guard count > 0 else { return "昨天无支出。如有遗漏，可现在补记。" }
-        return "昨天 \(count) 笔支出，共 \(AmountStyle.magnitude(summary.expenseCents))。轻点查看明细。"
+        return "昨天 \(count) 笔支出。轻点查看明细。"
     }
 }

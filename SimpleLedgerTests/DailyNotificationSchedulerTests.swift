@@ -543,8 +543,8 @@ struct DailyNotificationSchedulerTests {
         #expect(request.content.userInfo.count == 1)
         #expect(request.content.userInfo["dailyFormat"] as? Int == 2)
         let built = NativeDailyNotificationCenter.request(reservation, content: DailyNotificationContent(
-            title: "昨日支出", body: "昨天 1 笔支出，共 SGD 5.80。轻点查看明细。"))
-        #expect(built.content.body == "昨天 1 笔支出，共 SGD 5.80。轻点查看明细。")
+            title: "昨日支出", body: "昨天 1 笔支出。轻点查看明细。"))
+        #expect(built.content.body == "昨天 1 笔支出。轻点查看明细。")
         #expect(request.content.sound != nil)
     }
 }

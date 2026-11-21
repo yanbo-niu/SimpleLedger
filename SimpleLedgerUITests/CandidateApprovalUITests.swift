@@ -77,8 +77,7 @@ final class CandidateApprovalUITests: XCTestCase {
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 2)
         LedgerUITestSupport.openSummary(in: app)
-        assertSummary("summaryExpense", equals: "SGD 7.80", in: app)
-        assertSummary("summaryExpenseCount", equals: "2 笔", in: app)
+        LedgerUITestSupport.assertSGDExpense(app, "7.80")
     }
 
     @MainActor
@@ -278,15 +277,7 @@ final class CandidateApprovalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
         LedgerUITestSupport.openSummary(in: app)
-        assertSummary("summaryExpense", equals: "SGD 0.00", in: app)
-        assertSummary("summaryExpenseCount", equals: "0 笔", in: app)
-    }
-
-    @MainActor
-    private func assertSummary(_ identifier: String, equals value: String, in app: XCUIApplication) {
-        let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        XCTAssertTrue(element.waitForExistence(timeout: 5))
-        XCTAssertEqual(element.value as? String, value)
+        LedgerUITestSupport.assertSGDExpense(app, "0.00")
     }
 
     @MainActor

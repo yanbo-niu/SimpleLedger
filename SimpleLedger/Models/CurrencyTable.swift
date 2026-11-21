@@ -37,8 +37,8 @@ nonisolated enum CurrencyTable {
         Currency(code: "CNY", name: "人民币", symbol: "¥", decimals: 2,
                  aiNames: ["人民币", "RMB", "CNY", "软妹币"]),
         // 2026-11-21 新增（用户要求）
-        Currency(code: "MYR", name: "马来西亚令吉", symbol: "RM", decimals: 2,
-                 aiNames: ["令吉", "马币", "MYR", "RM"]),
+        Currency(code: "MYR", name: "令吉", symbol: "RM", decimals: 2,
+                 aiNames: ["马来西亚令吉", "令吉", "马币", "MYR", "RM"]),
         Currency(code: "TWD", name: "新台币", symbol: "NT$", decimals: 2,
                  aiNames: ["新台币", "台币", "NTD", "NT$", "TWD"]),
     ]

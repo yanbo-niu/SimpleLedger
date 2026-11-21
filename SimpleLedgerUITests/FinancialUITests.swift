@@ -84,9 +84,9 @@ final class FinancialUITests: XCTestCase {
         app.openLedger()
         let expense = record(app, description: "RMB lunch")
         XCTAssertTrue(expense.waitForExistence(timeout: 5))
-        XCTAssertTrue(expense.label.contains("−8.00"))
+        XCTAssertTrue(expense.label.contains("SGD 8.00"))
         XCTAssertTrue(expense.label.contains("未指定账户"))
-        XCTAssertTrue(record(app, description: "Approved income").label.contains("+12.50"))
+        XCTAssertTrue(record(app, description: "Approved income").label.contains("+SGD 12.50"))
     }
 
     @MainActor

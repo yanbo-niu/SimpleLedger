@@ -301,11 +301,7 @@ final class TranscriptionUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["暂无交易"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "savedTransactionRow").count, 0)
         LedgerUITestSupport.openSummary(in: app)
-        for (id, expected) in [("summaryExpense", "SGD 0.00"), ("summaryExpenseCount", "0 笔")] {
-            let value = app.descendants(matching: .any).matching(identifier: id).firstMatch
-            XCTAssertTrue(value.waitForExistence(timeout: 5))
-            XCTAssertEqual(value.value as? String, expected)
-        }
+        LedgerUITestSupport.assertSGDExpense(app, "0.00")
         backToHome(in: app)
         app.navigationBars.buttons["账户"].tap()
         XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 5))

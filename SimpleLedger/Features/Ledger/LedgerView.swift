@@ -20,7 +20,11 @@ struct LedgerView: View {
     @State private var range: LedgerRange
     @State private var startDate = LedgerTransaction.transactionCalendar.dateInterval(of: .month, for: .now)!.start
     @State private var endDate = Date.now
-    @State private var summary: FinancialSummary?
+    @State private var summaries: CurrencySummaries?
+    /// nil: every location (所在地：全部).
+    @State private var locationFilter: String?
+    /// The currency the category lists show (one at a time, design 10).
+    @State private var categoryCurrency: String?
     @State private var summaryError: String?
     @State private var detailID: UUID?
     @State private var showsExport = false
@@ -44,7 +48,10 @@ struct LedgerView: View {
 
     private var visibleRecords: [LedgerTransaction] {
         guard let interval else { return [] }
-        return records.filter { FinancialSummaryCalendar.contains($0.transactionDate, in: interval) }
+        return records.filter {
+            FinancialSummaryCalendar.contains($0.transactionDate, in: interval)
+                && (locationFilter == nil || $0.locationCode == locationFilter)
+        }
     }
 
     var body: some View {
@@ -60,6 +67,12 @@ struct LedgerView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
+
+            Section {
+                filterRow
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
 
             if range == .custom {
                 Section {
@@ -142,9 +155,14 @@ struct LedgerView: View {
                             Text(LedgerPresentation.dayTitle(group.date))
                                 .accessibilityIdentifier("ledgerDateHeader")
                             Spacer()
-                            if let expense = LedgerPresentation.dayExpenseCents(group.transactions), expense > 0 {
-                                Text("支出 " + AmountStyle.magnitude(expense)).monospacedDigit()
+                            // 3.0: one right-aligned line per currency, never added up.
+                            VStack(alignment: .trailing, spacing: 2) {
+                                ForEach(LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
+                                    Text(Money.display(total.cents, currency: total.currency)).monospacedDigit()
+                                }
                             }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("ledgerDayTotal")
                         }
                         .textCase(nil)
                     }
@@ -236,54 +254,73 @@ struct LedgerView: View {
 
     // MARK: Summary card and categories
 
+    /// Design 10: "📍 所在地：全部 ▾" and the selected date range.
+    private var filterRow: some View {
+        HStack(spacing: 10) {
+            Menu {
+                Picker("所在地", selection: Binding(get: { locationFilter ?? "" },
+                                                 set: { locationFilter = $0.isEmpty ? nil : $0; loadSummary() })) {
+                    Text("全部").tag("")
+                    ForEach(LocationTable.all) { Text($0.name).tag($0.code) }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "mappin").font(.caption)
+                    Text("所在地：\(locationFilter.map { LocationTable.name($0) } ?? "全部")")
+                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .glassEffect(.regular, in: Capsule())
+            }
+            .disabled(selection.isSelecting)
+            .accessibilityLabel("所在地：\(locationFilter.map { LocationTable.name($0) } ?? "全部")")
+            .accessibilityIdentifier("summaryLocation")
+            Text(rangeText).font(.subheadline).foregroundStyle(.secondary)
+                .accessibilityIdentifier("summaryRangeText")
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var rangeText: String {
+        guard let interval else { return "" }
+        let last = interval.end.addingTimeInterval(-1)
+        let first = TransactionDetailReader.format(interval.start, "M月d日")
+        let end = TransactionDetailReader.format(last, "M月d日")
+        return first == end ? first : "\(first)–\(end)"
+    }
+
     @ViewBuilder
     private var summarySections: some View {
-        if let summary {
+        if let summaries {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(periodLabel + " 个人支出")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("summaryPeriodTitle")
-                        Text(AmountStyle.magnitude(summary.expenseCents))
-                            .font(.system(size: 44, weight: .bold))
-                            .monospacedDigit()
-                            .minimumScaleFactor(0.5)
-                            .lineLimit(1)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("个人支出")
-                            .accessibilityValue(money(summary.expenseCents))
-                            .accessibilityIdentifier("summaryExpense")
-                    }
+                    Text(periodLabel + " 个人支出")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("summaryPeriodTitle")
+                    totalRows(summaries.expenses.map { ($0.currency, $0.summary.expenseCents) },
+                              income: false, empty: "暂无支出")
                     Divider()
-                    HStack(alignment: .top) {
-                        metric("个人收入", text: signed(summary.incomeCents), color: summary.incomeCents > 0 ? .green : .primary,
-                               value: summary.incomeCents, id: "summaryIncome")
-                        Spacer()
-                        metric("净收支", text: signed(summary.netCents), color: .primary,
-                               value: summary.netCents, id: "summaryNet")
-                        Spacer()
-                    }
-                    HStack(spacing: 12) {
-                        countText("支出", summary.expenseTransactionCount, id: "summaryExpenseCount")
-                        countText("收入", summary.incomeTransactionCount, id: "summaryIncomeCount")
-                        countText("共", summary.personalTransactionCount, id: "summaryPersonalCount")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    Text(periodLabel + " 个人收入")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    totalRows(summaries.incomes.map { ($0.currency, $0.summary.incomeCents) },
+                              income: true, empty: "暂无收入")
                 }
                 .padding(.vertical, 6)
             } footer: {
-                if !summary.excludedTransactionIDs.isEmpty {
-                    Text("本期另有 \(summary.excludedTransactionIDs.count) 笔待核对的交易未计入。")
+                if !summaries.excludedTransactionIDs.isEmpty {
+                    Text("本期另有 \(summaries.excludedTransactionIDs.count) 笔待核对的交易未计入。")
                 }
             }
 
             Section { ForeignActivityEntryRow(pendingCount: foreignPending) }
-            categorySection("支出分类", empty: "暂无支出", totals: summary.expenseCategories,
-                            prefix: "summaryExpenseCategory", income: false)
-            categorySection("收入分类", empty: "暂无收入", totals: summary.incomeCategories,
-                            prefix: "summaryIncomeCategory", income: true)
+            let currency = shownCategoryCurrency(summaries)
+            let summary = summaries.summary(for: currency)
+            categorySection("支出分类", empty: "暂无支出", totals: summary?.expenseCategories ?? [],
+                            prefix: "summaryExpenseCategory", income: false, currency: currency,
+                            choices: summaries.currencies)
+            categorySection("收入分类", empty: "暂无收入", totals: summary?.incomeCategories ?? [],
+                            prefix: "summaryIncomeCategory", income: true, currency: currency, choices: [])
         } else if let summaryError {
             Section("汇总暂不可用") {
                 Text(summaryError).foregroundStyle(.secondary)
@@ -291,6 +328,38 @@ struct LedgerView: View {
                     .accessibilityIdentifier("summaryRetry")
             }
         }
+    }
+
+    /// One full-width line per currency: code left, large amount right; no
+    /// wrapping or shrinking (design 10). Only currencies with records.
+    @ViewBuilder
+    private func totalRows(_ totals: [(String, Int64)], income: Bool, empty: String) -> some View {
+        if totals.isEmpty {
+            Text(empty).foregroundStyle(.secondary)
+                .accessibilityIdentifier(income ? "summaryIncomeEmpty" : "summaryExpenseEmpty")
+        } else {
+            ForEach(totals, id: \.0) { code, cents in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(code).font(.body).foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Text((income && cents > 0 ? "+" : "") + Money.grouped(cents, currency: code))
+                        .font(.system(size: 30, weight: .bold)).monospacedDigit()
+                        .foregroundStyle(income && cents > 0 ? Color.green : Color.primary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(income ? "个人收入" : "个人支出")
+                .accessibilityValue(income ? Money.displaySigned(cents, currency: code) : Money.display(cents, currency: code))
+                .accessibilityIdentifier((income ? "summaryIncome-" : "summaryExpense-") + code)
+            }
+        }
+    }
+
+    /// The chosen currency if it still has records, else the first one.
+    private func shownCategoryCurrency(_ summaries: CurrencySummaries) -> String {
+        if let categoryCurrency, summaries.currencies.contains(categoryCurrency) { return categoryCurrency }
+        return summaries.currencies.first ?? CurrencyTable.legacyCode
     }
 
     /// At accessibility sizes a compact picker's full date can overflow the
@@ -322,32 +391,19 @@ struct LedgerView: View {
         }
     }
 
-    private func metric(_ title: String, text: String, color: Color, value: Int64, id: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.footnote).foregroundStyle(.secondary)
-            Text(text).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(color)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(money(value))
-        .accessibilityIdentifier(id)
-    }
-
-    private func countText(_ title: String, _ count: Int, id: String) -> some View {
-        Text("\(title) \(count) 笔")
-            .monospacedDigit()
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(title == "共" ? "个人收支总笔数" : "个人\(title)笔数")
-            .accessibilityValue("\(count) 笔")
-            .accessibilityIdentifier(id)
-    }
-
     /// `totals` holds only categories that have at least one record in the
     /// range (in the fixed category order, 未分类 last), so a category with no
     /// record is hidden while one with records is shown even if it sums to 0.
-    private func categorySection(_ title: String, empty: String,
-                                 totals: [FinancialCategoryTotal], prefix: String, income: Bool) -> some View {
-        Section(title) {
+    /// 3.0: one currency at a time; the currency buttons appear only when more
+    /// than one currency has records (design 10).
+    private func categorySection(_ title: String, empty: String, totals: [FinancialCategoryTotal],
+                                 prefix: String, income: Bool, currency: String, choices: [String]) -> some View {
+        Section {
+            if choices.count > 1 {
+                currencyButtons(choices, selected: currency)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            }
             if totals.isEmpty {
                 Text(empty)
                     .foregroundStyle(.secondary)
@@ -356,22 +412,48 @@ struct LedgerView: View {
                 ForEach(totals) { total in
                     Button {
                         categoryRoute = CategoryRoute(income: income, category: total.category, range: range,
-                                                      startDate: startDate, endDate: endDate)
+                                                      startDate: startDate, endDate: endDate,
+                                                      currency: currency, location: locationFilter)
                     } label: {
                         categoryRow(total.category?.displayName ?? "未分类", cents: total.amountCents,
-                                    income: income, id: "\(prefix)-\(total.id)")
+                                    currency: currency, income: income, id: "\(prefix)-\(total.id)")
                     }
                     .disabled(selection.isSelecting)
                 }
             }
+        } header: {
+            Text(title)
         }
     }
 
-    private func categoryRow(_ name: String, cents: Int64, income: Bool, id: String) -> some View {
+    /// Capsules in one row; it scrolls sideways instead of wrapping at large text.
+    private func currencyButtons(_ codes: [String], selected: String) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(codes, id: \.self) { code in
+                    let isSelected = code == selected
+                    Button { categoryCurrency = code } label: {
+                        Text(code)
+                            .font(.body.weight(isSelected ? .semibold : .regular))
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .foregroundStyle(isSelected ? Color.white : Color.primary)
+                            .background(isSelected ? Color.blue : Color(.secondarySystemGroupedBackground), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(selection.isSelecting)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("summaryCurrency-\(code)")
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func categoryRow(_ name: String, cents: Int64, currency: String, income: Bool, id: String) -> some View {
         HStack {
             Text(name)
             Spacer()
-            Text(Money.display(cents)).monospacedDigit()
+            MoneyText(cents: cents, currency: currency)
                 .foregroundStyle(cents == 0 ? Color.secondary : (income ? Color.green : Color.primary))
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
@@ -381,27 +463,20 @@ struct LedgerView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
-        .accessibilityValue(money(cents))
+        .accessibilityValue(Money.display(cents, currency: currency))
         .accessibilityHint("查看该分类明细")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(id)
     }
 
-    private func money(_ cents: Int64) -> String { Money.display(cents) }
-
-    private func signed(_ cents: Int64) -> String {
-        let text = AmountStyle.magnitude(cents)
-        return cents > 0 ? "+" + text : (cents < 0 ? "−" + text : text)
-    }
-
     private func loadSummary() {
         do {
             guard let interval else { throw FinancialSummaryDateError.invalidRange }
-            summary = try FinancialSummaryReader.load(in: modelContext.container, startDate: interval.start,
-                                                       endDate: interval.end.addingTimeInterval(-1))
+            summaries = try FinancialSummaryReader.loadAll(in: modelContext.container, interval: interval,
+                                                           location: locationFilter)
             summaryError = nil
         } catch {
-            summary = nil
+            summaries = nil
             summaryError = error.localizedDescription
         }
         selection.reconcile(eligibleIDs: eligibleIDs)

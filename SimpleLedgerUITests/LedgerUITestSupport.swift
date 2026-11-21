@@ -21,8 +21,33 @@ enum LedgerUITestSupport {
     @MainActor
     static func openSummary(in app: XCUIApplication) {
         app.returnToLedger()
-        let expense = app.descendants(matching: .any)["summaryExpense"]
-        for _ in 0..<4 where !(expense.exists && expense.isHittable) { app.swipeDown() }
+        let title = app.staticTexts["summaryPeriodTitle"]
+        for _ in 0..<4 where !(title.exists && title.isHittable) { app.swipeDown() }
+    }
+
+    /// 3.0: the summary card lists one row per currency with records; with no
+    /// spending it shows 暂无支出. "0.00" asserts the empty line.
+    @MainActor
+    static func assertSGDExpense(_ app: XCUIApplication, _ amount: String,
+                                 file: StaticString = #filePath, line: UInt = #line) {
+        assertSummaryRow(app, id: amount == "0.00" ? "summaryExpenseEmpty" : "summaryExpense-SGD",
+                         value: amount == "0.00" ? nil : "SGD \(amount)", file: file, line: line)
+    }
+
+    @MainActor
+    static func assertSGDIncome(_ app: XCUIApplication, _ amount: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        assertSummaryRow(app, id: amount == "0.00" ? "summaryIncomeEmpty" : "summaryIncome-SGD",
+                         value: amount == "0.00" ? nil : "+SGD \(amount)", file: file, line: line)
+    }
+
+    @MainActor
+    private static func assertSummaryRow(_ app: XCUIApplication, id: String, value: String?,
+                                         file: StaticString, line: UInt) {
+        let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        for _ in 0..<4 where !row.exists { app.swipeDown() }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(id) missing", file: file, line: line)
+        if let value { XCTAssertEqual(row.value as? String, value, id, file: file, line: line) }
     }
 }
 

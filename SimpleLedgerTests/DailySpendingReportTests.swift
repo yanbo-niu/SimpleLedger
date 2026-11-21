@@ -61,7 +61,7 @@ struct DailySpendingReportTests {
 
     @Test func zeroSpendingHasExplicitDateTimeAndZeroValues() throws {
         let result = try report(container())
-        #expect(result.state == .complete(expenseTransactionCount: 0, expenseCents: 0))
+        #expect(result.state == .complete(expenseTransactionCount: 0, expenseByCurrency: [:]))
         #expect(result.interval.start == yesterday)
         #expect(result.interval.end == date("2026-11-04T00:00:00+08:00"))
         #expect(result.calculatedAt == reference)
@@ -89,7 +89,7 @@ struct DailySpendingReportTests {
         try insert(-9999, on: reference, in: context)
         try context.save()
         let before = try FinancialLedgerReader.load(in: store)
-        #expect(try report(store).state == .complete(expenseTransactionCount: 3, expenseCents: 2000))
+        #expect(try report(store).state == .complete(expenseTransactionCount: 3, expenseByCurrency: ["SGD": 2000]))
         let after = try FinancialLedgerReader.load(in: store)
         #expect(after.balances == before.balances)
         #expect(after.incomeCents == before.incomeCents)
@@ -160,13 +160,13 @@ struct DailySpendingReportTests {
             let request = try review.prepareApproval(groupID: id, expectedRevision: 0, in: store)
             _ = try review.approve(request, in: store)
         }
-        #expect(try report(store).state == .complete(expenseTransactionCount: 2, expenseCents: 1160))
+        #expect(try report(store).state == .complete(expenseTransactionCount: 2, expenseByCurrency: ["SGD": 1160]))
         let cleanup = ModelContext(store)
         cleanup.autosaveEnabled = false
         for record in try cleanup.fetch(FetchDescriptor<LedgerTransaction>()) { cleanup.delete(record) }
         for raw in try cleanup.fetch(FetchDescriptor<RawEntry>()) { cleanup.delete(raw) }
         try cleanup.save()
-        #expect(try report(store).state == .complete(expenseTransactionCount: 0, expenseCents: 0))
+        #expect(try report(store).state == .complete(expenseTransactionCount: 0, expenseByCurrency: [:]))
         #expect(try ModelContext(store).fetchCount(FetchDescriptor<PendingCandidateGroup>()) == 2)
     }
 
@@ -209,7 +209,7 @@ struct DailySpendingReportTests {
             try context.save()
             let result = try report(store, at: date(time))
             #expect(result.interval == DateInterval(start: start, end: next))
-            #expect(result.state == .complete(expenseTransactionCount: 1, expenseCents: 100))
+            #expect(result.state == .complete(expenseTransactionCount: 1, expenseByCurrency: ["SGD": 100]))
         }
     }
 
@@ -219,10 +219,10 @@ struct DailySpendingReportTests {
         try insert(-580, on: yesterday, in: context)
         try insert(-800, on: reference, payment: .rmb, in: context)
         try context.save()
-        #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseCents: 580))
+        #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseByCurrency: ["SGD": 580]))
         let later = try report(store, at: date("2026-11-05T02:00:00Z"))
         #expect(later.interval.start == date("2026-11-04T00:00:00+08:00"))
-        #expect(later.state == .complete(expenseTransactionCount: 1, expenseCents: 800))
+        #expect(later.state == .complete(expenseTransactionCount: 1, expenseByCurrency: ["SGD": 800]))
     }
 
     @Test func freshReadsReflectHistoricalEditsDeletionAndNewUnfinishedWork() throws {
@@ -231,13 +231,13 @@ struct DailySpendingReportTests {
         context.autosaveEnabled = false
         let record = try insert(-100, in: context)
         try context.save()
-        #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseCents: 100))
+        #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseByCurrency: ["SGD": 100]))
         try record.setFinancials(.init(actualAmountCents: -850, movements: [], paymentMethod: .rmb), state: .approved)
         try context.save()
-        #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseCents: 850))
+        #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseByCurrency: ["SGD": 850]))
         context.delete(record)
         try context.save()
-        #expect(try report(store).state == .complete(expenseTransactionCount: 0, expenseCents: 0))
+        #expect(try report(store).state == .complete(expenseTransactionCount: 0, expenseByCurrency: [:]))
         context.insert(RawEntry(originalText: "刚补录的昨日原文", createdAt: yesterday))
         try context.save()
         guard case .unfinished = try report(store).state else {
@@ -258,7 +258,7 @@ struct DailySpendingReportTests {
         dirty.insert(RawEntry(originalText: "未保存原文", createdAt: yesterday))
         try insert(-9900, in: dirty)
         for _ in 0..<3 {
-            #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseCents: 580))
+            #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseByCurrency: ["SGD": 580]))
         }
         #expect(dirty.hasChanges)
         #expect(try ModelContext(store).fetchCount(FetchDescriptor<RawEntry>()) == 0)
@@ -270,7 +270,7 @@ struct DailySpendingReportTests {
             let context = ModelContext(store)
             try insert(-100, in: context)
             try context.save()
-            #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseCents: 100))
+            #expect(try report(store).state == .complete(expenseTransactionCount: 1, expenseByCurrency: ["SGD": 100]))
             if missingAccount {
                 try insert(-580, payment: .sgdAccount, movements: [.init(accountID: UUID(), deltaCents: -580)], in: context)
             } else {
@@ -298,7 +298,7 @@ struct DailySpendingReportTests {
             try autoreleasepool {
                 let store = try container(at: url)
                 #expect(try report(store).state == .complete(expenseTransactionCount: 1,
-                                                            expenseCents: 9_007_199_254_740_993))
+                                                            expenseByCurrency: ["SGD": 9_007_199_254_740_993]))
                 #expect(Money.formatted(9_007_199_254_740_993) == "90071992547409.93")
             }
         }

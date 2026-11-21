@@ -68,6 +68,31 @@ struct FinancialSummaryRecord: Equatable {
     let category: TransactionCategory?
     /// Currency of the actual amount (3.0).
     var currency: String = CurrencyTable.legacyCode
+    /// Where the user was when recording (3.0).
+    var location: String = LocationTable.legacyCode
+}
+
+/// 3.0: one summary per currency that has personal income or expense in the
+/// range, in currency-table order. Currencies never add up.
+struct CurrencySummaries: Equatable {
+    struct Entry: Equatable {
+        let currency: String
+        let summary: FinancialSummary
+    }
+
+    let interval: DateInterval
+    let entries: [Entry]
+    /// Unapproved records in the range, in any currency.
+    let excludedTransactionIDs: Set<UUID>
+
+    var currencies: [String] { entries.map(\.currency) }
+    var expenseTransactionCount: Int { entries.reduce(0) { $0 + $1.summary.expenseTransactionCount } }
+    var expenses: [Entry] { entries.filter { $0.summary.expenseTransactionCount > 0 } }
+    var incomes: [Entry] { entries.filter { $0.summary.incomeTransactionCount > 0 } }
+
+    func summary(for currency: String) -> FinancialSummary? {
+        entries.first { $0.currency == currency }?.summary
+    }
 }
 
 struct FinancialCategoryTotal: Equatable, Identifiable {
@@ -97,9 +122,11 @@ enum FinancialSummaryEngine {
     /// are left out, never added in.
     static func calculate(records: [FinancialSummaryRecord], accountIDs: Set<UUID>,
                           interval: DateInterval,
-                          currency: String = CurrencyTable.legacyCode) throws -> FinancialSummary {
+                          currency: String = CurrencyTable.legacyCode,
+                          location: String? = nil) throws -> FinancialSummary {
         let selected = records.filter {
             FinancialSummaryCalendar.contains($0.date, in: interval) && $0.currency == currency
+                && (location == nil || $0.location == location)
         }
         guard Set(selected.map { $0.record.id }).count == selected.count else {
             throw FinancialError.duplicateIdentity
@@ -140,6 +167,26 @@ enum FinancialSummaryEngine {
             incomeCategories: categoryTotals(incomes, order: TransactionCategory.incomeCategories),
             excludedTransactionIDs: excluded
         )
+    }
+
+    /// Every currency with personal income or expense in the range (and the
+    /// location, when given), each summed on its own.
+    static func calculateAll(records: [FinancialSummaryRecord], accountIDs: Set<UUID>,
+                             interval: DateInterval, location: String? = nil) throws -> CurrencySummaries {
+        let codes = Set(records.filter {
+            FinancialSummaryCalendar.contains($0.date, in: interval) && (location == nil || $0.location == location)
+        }.map(\.currency)).sorted {
+            CurrencyTable.order($0) != CurrencyTable.order($1) ? CurrencyTable.order($0) < CurrencyTable.order($1) : $0 < $1
+        }
+        var entries: [CurrencySummaries.Entry] = []
+        var excluded: Set<UUID> = []
+        for code in codes {
+            let summary = try calculate(records: records, accountIDs: accountIDs, interval: interval,
+                                        currency: code, location: location)
+            excluded.formUnion(summary.excludedTransactionIDs)
+            if summary.personalTransactionCount > 0 { entries.append(.init(currency: code, summary: summary)) }
+        }
+        return CurrencySummaries(interval: interval, entries: entries, excludedTransactionIDs: excluded)
     }
 
     /// The one rule for which category row an approved actual amount belongs

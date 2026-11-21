@@ -8,6 +8,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            LocationSettingsSection()
             Section {
                 NavigationLink {
                     AIKeySettingsView(settings: settings)
@@ -52,6 +53,7 @@ struct SettingsView: View {
             }
             PaymentHabitSettingsSection()
             DailyNotificationSummarySection()
+            DataSettingsSection()
             AboutSettingsSection()
         }
         .navigationTitle("设置")

@@ -12,20 +12,20 @@ final class SummaryUITests: XCTestCase {
         // The ledger opens on today; 昨天 is the first of five segments.
         XCTAssertTrue(app.segmentedControls["summaryPeriod"].buttons["今天"].isSelected)
         XCTAssertEqual(app.segmentedControls["summaryPeriod"].buttons.count, 5)
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        assertTotals(app, expense: "0.00", income: "0.00")
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, "今天 个人支出")
 
         selectPeriod("昨天", in: app)
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        assertTotals(app, expense: "0.00", income: "0.00")
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, "昨天 个人支出")
         selectPeriod("本月", in: app)
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        assertTotals(app, expense: "0.00", income: "0.00")
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, formattedDate(.now, format: "M月") + " 个人支出")
         selectPeriod("今年", in: app)
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        assertTotals(app, expense: "0.00", income: "0.00")
         XCTAssertEqual(app.staticTexts["summaryPeriodTitle"].label, formattedDate(.now, format: "yyyy年") + " 个人支出")
         selectPeriod("自定义", in: app)
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        assertTotals(app, expense: "0.00", income: "0.00")
         XCTAssertTrue(app.datePickers["summaryStartDate"].exists)
         XCTAssertTrue(app.datePickers["summaryEndDate"].exists)
 
@@ -51,7 +51,7 @@ final class SummaryUITests: XCTestCase {
         createTransaction(app, description: "Summary unspecified meal", amount: "2.00")
         createTransaction(app, description: "Summary income", amount: "20.00", income: true)
         openSummary(app)
-        assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
+        assertTotals(app, expense: "10.00", income: "20.00")
         assertValue(app, id: "summaryExpenseCategory-meal", value: "SGD 10.00")
         assertValue(app, id: "summaryIncomeCategory-familyTransfer", value: "SGD 20.00")
         let listed = app.descendants(matching: .any).matching(NSPredicate(
@@ -59,11 +59,11 @@ final class SummaryUITests: XCTestCase {
         XCTAssertEqual(Set(listed.allElementsBoundByIndex.map(\.identifier)),
                        ["summaryExpenseCategory-meal", "summaryIncomeCategory-familyTransfer"])
         selectPeriod("昨天", in: app)
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        assertTotals(app, expense: "0.00", income: "0.00")
         XCTAssertTrue(app.staticTexts["暂无支出"].exists)
         XCTAssertTrue(app.staticTexts["暂无收入"].exists)
         selectPeriod("本月", in: app)
-        assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
+        assertTotals(app, expense: "10.00", income: "20.00")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Stage 19 monthly summary and counts"
         screenshot.lifetime = .keepAlways
@@ -71,9 +71,7 @@ final class SummaryUITests: XCTestCase {
 
         for period in ["今天", "今年", "自定义"] {
             selectPeriod(period, in: app)
-            assertTotals(app, expense: "10.00", income: "20.00", net: "10.00", count: 2)
-            assertValue(app, id: "summaryIncomeCount", value: "1 笔")
-            assertValue(app, id: "summaryPersonalCount", value: "3 笔")
+            assertTotals(app, expense: "10.00", income: "20.00")
             let rangeScreenshot = XCTAttachment(screenshot: app.screenshot())
             rangeScreenshot.name = "Stage 19 \(period) summary"
             rangeScreenshot.lifetime = .keepAlways
@@ -88,7 +86,7 @@ final class SummaryUITests: XCTestCase {
         app.buttons["manualSave"].tap()
         app.returnToLedger()
         openSummaryFromLedger(app)
-        assertTotals(app, expense: "11.00", income: "20.00", net: "9.00", count: 2)
+        assertTotals(app, expense: "11.00", income: "20.00")
         assertValue(app, id: "summaryExpenseCategory-meal", value: "SGD 11.00")
 
         openRecord(app, description: "Summary RMB meal")
@@ -103,19 +101,17 @@ final class SummaryUITests: XCTestCase {
         confirm.tap()
         app.returnToLedger()
         openSummaryFromLedger(app)
-        assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
+        assertTotals(app, expense: "2.00", income: "20.00")
 
         app.terminate()
         app.launch()
         openSummary(app)
-        assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
+        assertTotals(app, expense: "2.00", income: "20.00")
         selectPeriod("本月", in: app)
-        assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
+        assertTotals(app, expense: "2.00", income: "20.00")
         for period in ["今天", "今年", "自定义"] {
             selectPeriod(period, in: app)
-            assertTotals(app, expense: "2.00", income: "20.00", net: "18.00", count: 1)
-            assertValue(app, id: "summaryIncomeCount", value: "1 笔")
-            assertValue(app, id: "summaryPersonalCount", value: "2 笔")
+            assertTotals(app, expense: "2.00", income: "20.00")
         }
     }
 
@@ -175,7 +171,7 @@ final class SummaryUITests: XCTestCase {
         createTransaction(app, description: "Custom endpoint expense", amount: "5.80", rmb: true)
         openSummary(app)
         selectPeriod("自定义", in: app)
-        assertTotals(app, expense: "5.80", income: "0.00", net: "-5.80", count: 1)
+        assertTotals(app, expense: "5.80", income: "0.00")
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Singapore")!
@@ -191,20 +187,18 @@ final class SummaryUITests: XCTestCase {
         if hasEarlierDay { chooseDate(today, pickerID: "summaryStartDate", in: app) }
         chooseDate(adjacent, pickerID: firstPicker, in: app)
         XCTAssertTrue(app.staticTexts["结束日期不能早于开始日期。"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "summaryExpense").firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["summaryPeriodTitle"].exists)
 
         chooseDate(adjacent, pickerID: secondPicker, in: app)
-        assertTotals(app, expense: "0.00", income: "0.00", net: "0.00", count: 0)
+        assertTotals(app, expense: "0.00", income: "0.00")
         XCTAssertFalse(app.staticTexts["结束日期不能早于开始日期。"].exists)
 
         // Today's transaction is exactly on the selected end (or start) date.
         chooseDate(today, pickerID: firstPicker, in: app)
-        assertTotals(app, expense: "5.80", income: "0.00", net: "-5.80", count: 1)
-        assertValue(app, id: "summaryIncomeCount", value: "0 笔")
-        assertValue(app, id: "summaryPersonalCount", value: "1 笔")
+        assertTotals(app, expense: "5.80", income: "0.00")
         // Both selected endpoints equal today; the full day remains included.
         chooseDate(today, pickerID: secondPicker, in: app)
-        assertTotals(app, expense: "5.80", income: "0.00", net: "-5.80", count: 1)
+        assertTotals(app, expense: "5.80", income: "0.00")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Stage 19 custom inclusive date summary"
         screenshot.lifetime = .keepAlways
@@ -290,12 +284,10 @@ final class SummaryUITests: XCTestCase {
     }
 
     @MainActor
-    private func assertTotals(_ app: XCUIApplication, expense: String, income: String, net: String, count: Int) {
-        assertValue(app, id: "summaryExpense", value: "SGD \(expense)")
-        assertValue(app, id: "summaryIncome", value: "SGD \(income)")
-        // 2.10: negative amounts read "-SGD 5.80".
-        assertValue(app, id: "summaryNet", value: net.hasPrefix("-") ? "-SGD \(net.dropFirst())" : "SGD \(net)")
-        assertValue(app, id: "summaryExpenseCount", value: "\(count) 笔")
+    /// 3.0: one row per currency; net and counts are no longer on the card.
+    private func assertTotals(_ app: XCUIApplication, expense: String, income: String) {
+        LedgerUITestSupport.assertSGDExpense(app, expense)
+        LedgerUITestSupport.assertSGDIncome(app, income)
     }
 
     @MainActor

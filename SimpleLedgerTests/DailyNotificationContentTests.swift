@@ -42,7 +42,7 @@ struct DailyNotificationContentTests {
         try insert(1000, in: context)
         try context.save()
         let content = DailyNotificationContentBuilder.make(in: store, fireDate: fire)
-        #expect(content.body == "昨天 2 笔支出，共 SGD 55.80。轻点查看明细。")
+        #expect(content.body == "昨天 2 笔支出。轻点查看明细。")
         let income = try container()
         let incomeContext = ModelContext(income)
         try insert(2000, in: incomeContext)

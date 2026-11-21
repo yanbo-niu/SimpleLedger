@@ -22,7 +22,7 @@ final class SimpleLedgerUITests: XCTestCase {
         let memo = "Stage10-\(UUID().uuidString)\n今天午饭5块8，原文保留。"
         XCTAssertTrue(input.waitForExistence(timeout: 5))
         XCTAssertEqual(input.placeholderValue, "例如：今天中午吃蛋包饭花了5块8")
-        XCTAssertEqual(save.label, "保存记录")
+        XCTAssertEqual(save.label, "保存") // 3.0 design 01
         XCTAssertFalse(save.isEnabled)
 
         // Two independent entries may contain identical text. The first double
@@ -190,8 +190,8 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertTrue(expenseRows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(expenseRows.count, 1)
         XCTAssertEqual(incomeRows.count, 1)
-        XCTAssertTrue(expenseRows.firstMatch.label.contains("−5.80"))
-        XCTAssertTrue(incomeRows.firstMatch.label.contains("+12.50"))
+        XCTAssertTrue(expenseRows.firstMatch.label.contains("SGD 5.80"))
+        XCTAssertTrue(incomeRows.firstMatch.label.contains("+SGD 12.50"))
         XCTAssertTrue(incomeRows.firstMatch.label.contains("兼职收入"))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["简记"].waitForExistence(timeout: 3))
@@ -261,7 +261,7 @@ final class SimpleLedgerUITests: XCTestCase {
         app.buttons["交通"].tap()
         app.buttons["manualSave"].tap()
         app.returnToLedger()
-        XCTAssertTrue(rows.firstMatch.label.contains("−8.50"))
+        XCTAssertTrue(rows.firstMatch.label.contains("SGD 8.50"))
         XCTAssertTrue(rows.firstMatch.label.contains("交通"))
         XCTAssertEqual(rows.count, 1)
 
@@ -278,7 +278,7 @@ final class SimpleLedgerUITests: XCTestCase {
         openSavedRecords(app)
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(rows.count, 1)
-        XCTAssertTrue(rows.firstMatch.label.contains("+8.50"))
+        XCTAssertTrue(rows.firstMatch.label.contains("+SGD 8.50"))
         XCTAssertTrue(rows.firstMatch.label.contains("兼职收入"))
 
         app.openTransactionEditor(rows.firstMatch)
