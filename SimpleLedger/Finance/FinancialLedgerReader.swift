@@ -26,8 +26,13 @@ enum FinancialLedgerReader {
     /// engine just lists it as excluded.
     static func record(_ row: LedgerTransaction) throws -> FinancialRecord {
         let approved = isApproved(row)
-        return FinancialRecord(id: row.id, financials: approved ? try row.readFinancials() : nil,
-                               isApproved: approved)
+        guard approved else { return FinancialRecord(id: row.id, financials: nil, isApproved: false) }
+        var values = try row.readFinancials()
+        // 3.0 imported history: counted in totals, never in balances.
+        if row.importBatchID != nil {
+            values = TransactionFinancials(actualAmountCents: values.actualAmountCents, movements: [])
+        }
+        return FinancialRecord(id: row.id, financials: values, isApproved: true)
     }
 
     /// Committed SGD accounts (opening balances only) as engine input.

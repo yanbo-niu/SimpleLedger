@@ -51,6 +51,10 @@ final class LedgerTransaction {
     private(set) var crossCurrencySlot: Int?
     /// When the cross-currency end's amount was last filled in (最近补充).
     private(set) var crossCurrencyFilledAt: Date?
+    /// 3.0 CSV import (stage 6): the import this record came from. Imported
+    /// records are history: they count in totals but never move a balance,
+    /// also after later edits. nil: recorded in the app.
+    private(set) var importBatchID: UUID?
 
     var currencyCode: String { currencyCodeRaw ?? CurrencyTable.legacyCode }
     /// 3.0 待补充: a cross-currency end still waits for its amount.
@@ -62,6 +66,7 @@ final class LedgerTransaction {
 
     func setCurrencyCode(_ code: String) { currencyCodeRaw = code }
     func setLocationCode(_ code: String) { locationCodeRaw = code }
+    func markImported(batch: UUID) { importBatchID = batch }
 
     var paymentMethod: PaymentMethod? { paymentMethodRawValue.flatMap(PaymentMethod.init(rawValue:)) }
     var financialState: FinancialState? { financialStateRawValue.flatMap(FinancialState.init(rawValue:)) }

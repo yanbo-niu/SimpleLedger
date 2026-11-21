@@ -25,7 +25,7 @@ struct ExportedTransactionVersion: Equatable {
             row.reviewStatus.rawValue, row.settlementStatus?.rawValue, date(row.createdAt), date(row.modifiedAt),
             // 3.0 columns: a change after export also blocks deletion.
             row.currencyCodeRaw, row.locationCodeRaw, row.crossCurrencySlot.map { String($0) },
-            date(row.crossCurrencyFilledAt)
+            date(row.crossCurrencyFilledAt), row.importBatchID?.uuidString
         ]
         data = try JSONEncoder().encode(fields)
     }

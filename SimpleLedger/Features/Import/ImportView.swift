@@ -1,0 +1,302 @@
+import SwiftData
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// 3.0 designs 19–23 (SPEC §11): CSV import. Initial → file read and
+/// confirmed (or the whole file refused with reasons) → done. Nothing is
+/// written before "确认导入".
+struct ImportView: View {
+    private enum Phase {
+        case idle
+        case ready(name: String, data: Data, preview: LedgerCSVImportPreview)
+        case failed(name: String, rows: Int, failure: LedgerCSVImportFailure)
+        case done(LedgerCSVImportResult)
+    }
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var phase: Phase = .idle
+    @State private var choosingFile = false
+    @State private var promptExpanded = false
+    @State private var copied = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        List {
+            switch phase {
+            case .idle:
+                chooseSection
+                promptSection
+            case let .ready(name, data, preview):
+                fileSection(name: name, detail: "已读取，格式没问题")
+                readySections(data: data, preview: preview)
+            case let .failed(name, rows, failure):
+                fileSection(name: name, detail: "共 \(rows) 行")
+                failedSections(failure)
+                promptSection
+            case let .done(result):
+                doneSections(result)
+            }
+        }
+        .navigationTitle("导入")
+        .navigationBarTitleDisplayMode(.large)
+        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+            if case let .success(url) = result { read(url) }
+        }
+        .alert("无法读取文件", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("好", role: .cancel) { errorMessage = nil }
+        } message: { Text(errorMessage ?? "") }
+    }
+
+    // MARK: Sections
+
+    private var chooseSection: some View {
+        Section {
+            Button(action: chooseFile) {
+                // In a List row the icon would take the row tint (blue on blue).
+                Label { Text("选择 CSV 文件") } icon: { Image(systemName: "doc").foregroundStyle(.white) }
+                    .primaryLabelFrame()
+            }
+            .primaryActionStyle()
+            .accessibilityIdentifier("importChooseFile")
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } footer: {
+            Text("只能导入本 App 导出的固定格式。导入的记录只作历史。")
+        }
+    }
+
+    private var promptSection: some View {
+        let prompt = LedgerCSVImportPrompt.text(accountNames: accountNames)
+        return Section {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top) {
+                    Text(prompt)
+                        .font(.subheadline)
+                        .lineLimit(promptExpanded ? nil : 3)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("importPrompt")
+                    Spacer(minLength: 8)
+                    Button(copied ? "已复制" : "复制") {
+                        UIPasteboard.general.string = prompt
+                        copied = true
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("importCopyPrompt")
+                }
+                Button(promptExpanded ? "收起" : "展开全部") { promptExpanded.toggle() }
+                    .font(.subheadline)
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("importExpandPrompt")
+            }
+        } header: {
+            Text("AI 转换提示词")
+        } footer: {
+            Text("旧版 2.x 的 CSV 或别处的账，可以把文件和这段提示词一起交给 Claude、ChatGPT 等 AI，转成合规格式后再导入。")
+        }
+    }
+
+    private func fileSection(name: String, detail: String) -> some View {
+        Section {
+            HStack(spacing: 12) {
+                Image(systemName: "doc").foregroundStyle(.secondary)
+                    .frame(width: 36, height: 36)
+                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).lineLimit(1)
+                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("换一个", action: chooseFile)
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("importChangeFile")
+            }
+            .accessibilityIdentifier("importFile")
+        }
+    }
+
+    @ViewBuilder
+    private func readySections(data: Data, preview: LedgerCSVImportPreview) -> some View {
+        Section("导入前确认") {
+            LabeledContent("行数", value: "\(preview.rowCount) 条")
+                .accessibilityIdentifier("importRowCount")
+            LabeledContent("日期范围", value: range(preview.firstDate, preview.lastDate))
+                .accessibilityIdentifier("importDateRange")
+        }
+        if !preview.expenses.isEmpty {
+            Section("支出合计") {
+                ForEach(preview.expenses, id: \.currency) { total in
+                    totalRow(total.currency, total.cents, income: false)
+                }
+            }
+        }
+        if !preview.incomes.isEmpty {
+            Section("收入合计") {
+                ForEach(preview.incomes, id: \.currency) { total in
+                    totalRow(total.currency, total.cents, income: true)
+                }
+            }
+        }
+        Section {
+            Button {
+                commit(data, count: preview.rowCount)
+            } label: {
+                Text("确认导入 \(preview.rowCount) 条").primaryLabelFrame()
+            }
+            .primaryActionStyle()
+            .accessibilityIdentifier("importConfirm")
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } header: {
+            Text("导入的记录只作历史，不改变账户余额。").textCase(nil)
+        }
+    }
+
+    private func totalRow(_ currency: String, _ cents: Int64, income: Bool) -> some View {
+        HStack {
+            Text(currency).foregroundStyle(.secondary)
+            Spacer()
+            Text((income ? "+" : "") + Money.unsignedGrouped(cents, currency: currency))
+                .font(.body.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(income ? Color.green : Color.primary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(income ? "收入" : "支出") \(currency)")
+        .accessibilityValue(Money.display(cents, currency: currency))
+        .accessibilityIdentifier("import\(income ? "Income" : "Expense")-\(currency)")
+    }
+
+    @ViewBuilder
+    private func failedSections(_ failure: LedgerCSVImportFailure) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("整个文件没有导入").font(.headline).foregroundStyle(.red)
+                Text(failureDetail(failure)).font(.subheadline)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("importFailed")
+            .listRowBackground(Color.red.opacity(0.14))
+        }
+        switch failure {
+        case let .format(issues):
+            Section {
+                ForEach(Array(issues.prefix(10).enumerated()), id: \.offset) { _, issue in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text("第 \(issue.line) 行").font(.subheadline.weight(.semibold))
+                        Text(issue.reason).font(.subheadline)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("importIssue")
+                }
+            } header: {
+                Text("出错的行")
+            } footer: {
+                if issues.count > 10 { Text("只列出前 10 处，还有 \(issues.count - 10) 处没有列出。") }
+            }
+        case let .accounts(names):
+            Section("对不上的账户名（共 \(names.count) 个）") {
+                ForEach(names, id: \.self) { name in
+                    Text(name).accessibilityIdentifier("importUnknownAccount")
+                }
+            }
+        }
+        Section {
+            Button("重新选择文件", action: chooseFile)
+                .frame(maxWidth: .infinity)
+                .fontWeight(.semibold)
+                .accessibilityIdentifier("importChooseAgain")
+        }
+    }
+
+    @ViewBuilder
+    private func doneSections(_ result: LedgerCSVImportResult) -> some View {
+        Section {
+            VStack(spacing: 14) {
+                Image(systemName: "checkmark")
+                    .font(.title.weight(.bold)).foregroundStyle(.green)
+                    .frame(width: 64, height: 64)
+                    .background(Color.green.opacity(0.15), in: Circle())
+                Text("已导入 \(result.count) 条记录").font(.title3.weight(.bold))
+                    .accessibilityIdentifier("importDone")
+            }
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+        }
+        Section {
+            LabeledContent("导入条数", value: "\(result.count) 条")
+            LabeledContent("日期范围", value: range(result.firstDate, result.lastDate))
+        } footer: {
+            Text("这些记录只作历史，账户余额没有变化。")
+        }
+        Section {
+            Button { dismiss() } label: { Text("完成").primaryLabelFrame() }
+                .primaryActionStyle()
+                .accessibilityIdentifier("importFinish")
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
+    }
+
+    // MARK: Actions
+
+    private var accountNames: [String] {
+        ((try? AccountStore.groups(in: modelContext.container)) ?? []).map(\.name)
+    }
+
+    private func chooseFile() {
+        #if DEBUG
+        if let file = Stage30ImportTestSupport.injectedFile {
+            load(name: file.name, data: file.data)
+            return
+        }
+        #endif
+        choosingFile = true
+    }
+
+    private func read(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            load(name: url.lastPathComponent, data: try Data(contentsOf: url))
+        } catch {
+            errorMessage = "文件读不出来，请换一个文件再试。"
+        }
+    }
+
+    private func load(name: String, data: Data) {
+        let rows = max(0, ((try? LedgerCSVFormat.rows(data)) ?? []).count - 1)
+        do {
+            phase = .ready(name: name, data: data,
+                           preview: try LedgerCSVImporter.preview(data, in: modelContext.container))
+        } catch let failure as LedgerCSVImportFailure {
+            phase = .failed(name: name, rows: rows, failure: failure)
+        } catch {
+            errorMessage = "文件读不出来，请换一个文件再试。"
+        }
+    }
+
+    private func commit(_ data: Data, count: Int) {
+        do {
+            phase = .done(try LedgerCSVImporter.commit(data, expectedCount: count, in: modelContext.container))
+        } catch let failure as LedgerCSVImportFailure {
+            phase = .failed(name: "", rows: count, failure: failure)
+        } catch {
+            errorMessage = "导入没有完成，没有写入任何记录。请重试。"
+        }
+    }
+
+    private func failureDetail(_ failure: LedgerCSVImportFailure) -> String {
+        switch failure {
+        case .format: "下面这些行有问题，改好后重新选择文件。"
+        case .accounts: "文件里有账户名在 App 里找不到。请先去账户页建好这些账户，名字要和文件里写的完全一样，再重新导入。"
+        }
+    }
+
+    private func range(_ first: Date, _ last: Date) -> String {
+        let a = TransactionDetailReader.format(first, "yyyy年M月d日")
+        let b = TransactionDetailReader.format(last, "yyyy年M月d日")
+        return a == b ? a : "\(a)–\(b)"
+    }
+}
