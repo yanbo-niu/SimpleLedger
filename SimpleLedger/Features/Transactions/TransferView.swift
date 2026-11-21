@@ -53,7 +53,9 @@ struct TransferView: View {
                             .accessibilityIdentifier("transferNotes")
                     }
                 } footer: {
-                    Text("不算收入，也不算支出。两边金额都手填，不换算。")
+                    Text(draft.hasAnyAmount && (draft.from.amountText.isEmpty || draft.to.amountText.isEmpty)
+                         ? "不算收入，也不算支出。两边金额都手填，不换算。空着的一边保存后进「待补充」，等银行扣款出来再填。"
+                         : "不算收入，也不算支出。两边金额都手填，不换算。")
                 }
 
                 if transactionID != nil {

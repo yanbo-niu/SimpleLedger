@@ -18,8 +18,24 @@ nonisolated struct AccountMovement: Codable, Equatable {
 
 nonisolated struct TransactionFinancials: Codable, Equatable {
     let actualAmountCents: Int64
+    /// Every movement with a known amount; these are the balance input.
     let movements: [AccountMovement]
     var paymentMethod: PaymentMethod? = nil
+    /// 3.0: the cross-currency end (a bank card's actual charge in its primary
+    /// currency, or one end of an exchange). When `movements` has no entry for
+    /// this account the amount is still awaited (待补充) and moves no balance.
+    var crossCurrencyAccountID: UUID? = nil
+
+    /// The cross-currency end still has no amount.
+    var isAwaitingAmount: Bool {
+        guard let crossCurrencyAccountID else { return false }
+        return !movements.contains { $0.accountID == crossCurrencyAccountID }
+    }
+
+    /// Accounts referenced, including an end still awaiting its amount.
+    var referencedAccountIDs: [UUID] {
+        movements.map(\.accountID) + (isAwaitingAmount ? [crossCurrencyAccountID!] : [])
+    }
 }
 
 struct FinancialAccount: Equatable {
@@ -66,8 +82,8 @@ enum FinancialError: LocalizedError, Equatable {
 /// Pure, deterministic integer calculations. No SwiftData writes or SwiftUI.
 enum FinancialEngine {
     static func validateStructure(_ values: TransactionFinancials) throws {
-        guard values.movements.count <= 2,
-              Set(values.movements.map(\.accountID)).count == values.movements.count else {
+        let referenced = values.referencedAccountIDs
+        guard referenced.count <= 2, Set(referenced).count == referenced.count else {
             throw FinancialError.invalidMovements
         }
         if values.paymentMethod == .rmb {
@@ -75,14 +91,14 @@ enum FinancialEngine {
                 throw FinancialError.invalidPaymentMethod
             }
         }
-        if values.paymentMethod == .sgdAccount && values.movements.isEmpty {
+        if values.paymentMethod == .sgdAccount && referenced.isEmpty {
             throw FinancialError.invalidPaymentMethod
         }
     }
 
     static func validate(_ values: TransactionFinancials, accountIDs: Set<UUID>) throws {
         try validateStructure(values)
-        guard values.movements.allSatisfy({ accountIDs.contains($0.accountID) }) else {
+        guard values.referencedAccountIDs.allSatisfy({ accountIDs.contains($0) }) else {
             throw FinancialError.accountNotFound
         }
     }

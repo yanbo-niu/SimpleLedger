@@ -10,6 +10,7 @@ struct LedgerView: View {
     @State private var loadFailed = false
     @State private var accountNames: [UUID: String] = [:]
     @State private var accountCurrencies: [UUID: String] = [:]
+    @State private var foreignPending = 0
     @State private var selection = LedgerBatchSelection()
     @State private var deletionSession: LedgerBatchDeletionSession?
     @State private var pendingDeletion: LedgerBatchDeletionConfirmation?
@@ -278,6 +279,7 @@ struct LedgerView: View {
                 }
             }
 
+            Section { ForeignActivityEntryRow(pendingCount: foreignPending) }
             categorySection("支出分类", empty: "暂无支出", totals: summary.expenseCategories,
                             prefix: "summaryExpenseCategory", income: false)
             categorySection("收入分类", empty: "暂无收入", totals: summary.incomeCategories,
@@ -484,6 +486,7 @@ struct LedgerView: View {
             records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
             accountCurrencies = (try? AccountStore.currencies(in: modelContext.container)) ?? [:]
+            foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container)
             readContext = context
             loadFailed = false
             selection.reconcile(eligibleIDs: eligibleIDs)

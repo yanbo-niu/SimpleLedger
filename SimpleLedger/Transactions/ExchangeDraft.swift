@@ -28,18 +28,25 @@ struct ExchangeDraft: Equatable {
         to = ExchangeEnd(currency: currency)
     }
 
-    /// Opens a stored transfer: the negative movement is "from".
+    /// Opens a stored transfer. "From" is the source account (the decreasing
+    /// side); an end still awaiting its amount (待补充) opens empty.
     init?(transaction: LedgerTransaction, rows: [SGDAccount]) {
         guard transaction.type == .internalTransfer,
-              let values = try? transaction.readFinancials(), values.movements.count == 2,
-              let out = values.movements.first(where: { $0.deltaCents < 0 }),
-              let into = values.movements.first(where: { $0.deltaCents > 0 }),
-              let outRow = rows.first(where: { $0.id == out.accountID }),
-              let intoRow = rows.first(where: { $0.id == into.accountID }) else { return nil }
-        from = ExchangeEnd(groupID: outRow.groupID, currency: outRow.currencyCode,
-                           amountText: Money.unsignedFormatted(out.deltaCents, currency: outRow.currencyCode))
-        to = ExchangeEnd(groupID: intoRow.groupID, currency: intoRow.currencyCode,
-                         amountText: Money.formatted(into.deltaCents, currency: intoRow.currencyCode))
+              let values = try? transaction.readFinancials(),
+              values.referencedAccountIDs.count == 2 else { return nil }
+        let ids = values.referencedAccountIDs
+        let fromID = transaction.sourceAccountID.flatMap { ids.contains($0) ? $0 : nil }
+            ?? values.movements.first(where: { $0.deltaCents < 0 })?.accountID
+            ?? ids.first { id in !values.movements.contains { $0.accountID == id && $0.deltaCents > 0 } }
+        guard let fromID, let toID = ids.first(where: { $0 != fromID }),
+              let fromRow = rows.first(where: { $0.id == fromID }),
+              let toRow = rows.first(where: { $0.id == toID }) else { return nil }
+        let sent = values.movements.first { $0.accountID == fromID }
+        let received = values.movements.first { $0.accountID == toID }
+        from = ExchangeEnd(groupID: fromRow.groupID, currency: fromRow.currencyCode,
+                           amountText: sent.map { Money.unsignedFormatted($0.deltaCents, currency: fromRow.currencyCode) } ?? "")
+        to = ExchangeEnd(groupID: toRow.groupID, currency: toRow.currencyCode,
+                         amountText: received.map { Money.unsignedFormatted($0.deltaCents, currency: toRow.currencyCode) } ?? "")
         date = transaction.transactionDate
         notes = transaction.notes ?? ""
         toFollowsFrom = false
@@ -74,6 +81,7 @@ struct ExchangeDraft: Equatable {
 enum ExchangeError: LocalizedError, Equatable {
     case missingAccount
     case missingAmount
+    case invalidAmount
     case fromLacksCurrency(account: String, currency: String)
     case toCannotHoldCurrency(account: String, currency: String)
     case sameLine
@@ -81,7 +89,8 @@ enum ExchangeError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .missingAccount: "请为“从”和“到”各选一个账户。"
-        case .missingAmount: "请填写转出和转入的金额。"
+        case .missingAmount: "请至少填写一边的金额；空着的一边会放进「待补充」，之后再填。"
+        case .invalidAmount: "请输入有效的金额，最多保留两位小数。"
         case let .fromLacksCurrency(account, currency): "\(account)里没有 \(currency)，不能从这里转出。"
         case let .toCannotHoldCurrency(account, currency): "\(account)里没有 \(currency)，银行卡不能自动添加币种，请先在账户里添加。"
         case .sameLine: "“从”和“到”是同一个账户的同一个币种，请换一个。"
@@ -90,6 +99,7 @@ enum ExchangeError: LocalizedError, Equatable {
 }
 
 /// One save session per sheet; isolated write, balance check, explicit save.
+/// An end left empty is stored as the awaited cross-currency end (待补充).
 @MainActor
 @Observable
 final class ExchangeSaver {
@@ -100,6 +110,14 @@ final class ExchangeSaver {
 
     init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) {
         self.persist = persist
+    }
+
+    /// Empty text is nil (awaited); anything else must be a valid amount.
+    private static func amount(_ end: ExchangeEnd) throws -> Int64? {
+        let text = end.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        guard let value = try? Money.parse(text, currency: end.currency) else { throw ExchangeError.invalidAmount }
+        return value
     }
 
     /// Creates (id nil) or updates a transfer; returns its ID.
@@ -117,10 +135,10 @@ final class ExchangeSaver {
                   let toGroup = draft.to.groupID.flatMap({ AccountStore.group($0, rows: rows) }) else {
                 throw ExchangeError.missingAccount
             }
-            guard let sent = try? Money.parse(draft.from.amountText, currency: draft.from.currency),
-                  let received = try? Money.parse(draft.to.amountText, currency: draft.to.currency) else {
-                throw ExchangeError.missingAmount
-            }
+            // One end may stay empty (待补充) but not both; a typed amount must be valid.
+            let sent = try Self.amount(draft.from)
+            let received = try Self.amount(draft.to)
+            guard sent != nil || received != nil else { throw ExchangeError.missingAmount }
             guard case let .line(fromLine) = AccountLineResolver.resolve(fromGroup, currency: draft.from.currency,
                                                                          incoming: false) else {
                 throw ExchangeError.fromLacksCurrency(account: fromGroup.name, currency: draft.from.currency)
@@ -137,11 +155,22 @@ final class ExchangeSaver {
             }
             guard fromLine != toLine else { throw ExchangeError.sameLine }
 
+            var movements: [AccountMovement] = []
+            if let sent { movements.append(AccountMovement(accountID: fromLine, deltaCents: -sent)) }
+            if let received { movements.append(AccountMovement(accountID: toLine, deltaCents: received)) }
+            // The awaited end stays marked after it is filled, so the record
+            // moves from 待补充 to 最近补充 instead of leaving 外币往来.
+            var previousCross: UUID?
+            if let id {
+                var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
+                query.fetchLimit = 1
+                query.includePendingChanges = false
+                previousCross = try context.fetch(query).first.flatMap { try? $0.readFinancials().crossCurrencyAccountID }
+            }
+            let kept = previousCross.flatMap { $0 == fromLine || $0 == toLine ? $0 : nil }
             let financials = TransactionFinancials(
-                actualAmountCents: 0,
-                movements: [AccountMovement(accountID: fromLine, deltaCents: -sent),
-                            AccountMovement(accountID: toLine, deltaCents: received)],
-                paymentMethod: .sgdAccount)
+                actualAmountCents: 0, movements: movements, paymentMethod: .sgdAccount,
+                crossCurrencyAccountID: sent == nil ? fromLine : (received == nil ? toLine : kept))
             try SpecialFinancialValidation.validate(financials, type: .internalTransfer)
             let description = "\(fromGroup.name) → \(toGroup.name)"
             let notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -155,13 +184,13 @@ final class ExchangeSaver {
                 transaction = existing
                 transaction.transactionDate = draft.date
                 transaction.transactionDescription = description
-                transaction.amountCents = sent
+                transaction.amountCents = sent ?? received ?? 0
                 transaction.notes = notes.isEmpty ? nil : notes
                 transaction.modifiedAt = .now
             } else {
                 transaction = LedgerTransaction(
                     id: newID, transactionDate: draft.date, type: .internalTransfer,
-                    transactionDescription: description, amountCents: sent,
+                    transactionDescription: description, amountCents: sent ?? received ?? 0,
                     notes: notes.isEmpty ? nil : notes, originalInput: description)
                 transaction.setLocationCode(LocationSettings().current)
                 context.insert(transaction)

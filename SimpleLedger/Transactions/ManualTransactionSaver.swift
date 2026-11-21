@@ -17,6 +17,7 @@ enum ManualTransactionError: LocalizedError {
     case unresolvedFinancials
     case currencyNotInAccount
     case currencyMismatch
+    case invalidCharge
 
     var errorDescription: String? {
         switch self {
@@ -34,6 +35,7 @@ enum ManualTransactionError: LocalizedError {
         case .unresolvedFinancials: "该旧交易的收支性质尚未确定，暂不支持在此修改金额或账户，请保留原交易。"
         case .currencyNotInAccount: "所选账户里没有这个币种，不能这样记。请先记一笔兑换，或换一个账户。"
         case .currencyMismatch: "账户变化的币种与这笔交易的币种不同，请重新选择账户。"
+        case .invalidCharge: "请输入有效的实际扣款，最多两位小数；也可以先空着，之后再补。"
         }
     }
 }

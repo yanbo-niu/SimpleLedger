@@ -17,6 +17,8 @@ struct AccountsView: View {
     @State private var syncedCalculation: FinancialCalculation?
     @State private var confirmingSync = false
     @State private var transferring = false
+    @State private var foreignPending = 0
+    @State private var cardPending: [UUID: Int] = [:]
 
     var body: some View {
         Group {
@@ -34,11 +36,20 @@ struct AccountsView: View {
             } else {
                 List {
                     summaryCard
+                    Section { ForeignActivityEntryRow(pendingCount: foreignPending) }
                     ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                         Section {
                             accountHeader(group)
                             ForEach(visibleLines(group)) { line in
                                 lineRow(line, in: group)
+                            }
+                            if let count = cardPending[group.id], count > 0 {
+                                // Design 04: "N 笔待补充 ›" under the card; no badge or colour.
+                                NavigationLink { ForeignActivityView() } label: {
+                                    Text("\(count) 笔待补充").font(.subheadline).foregroundStyle(.secondary)
+                                        .padding(.leading, 44)
+                                }
+                                .accessibilityIdentifier("accountPending-\(group.id)")
                             }
                             if visibleLines(group).isEmpty {
                                 Button { editing = group } label: {
@@ -268,6 +279,8 @@ struct AccountsView: View {
     private func load() {
         do {
             groups = try AccountStore.groups(in: modelContext.container)
+            foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container)
+            cardPending = ForeignActivityReader.pendingCardSpends(in: modelContext.container)
             loadFailed = false
             let syncTime = BalanceSyncStore().refresh()
             lastSync = syncTime

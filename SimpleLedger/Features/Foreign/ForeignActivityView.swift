@@ -1,0 +1,178 @@
+import SwiftData
+import SwiftUI
+
+/// 3.0 designs 07 and 12: 外币往来 with "最近补充 ｜ 待补充". Opens on 待补充
+/// when anything awaits its amount, otherwise on 最近补充. Grouped by bank
+/// card, exchanges in their own group. 最近补充 shows 20 at a time and loads
+/// 20 more when scrolled to the end (用户确认). No badges, no overdue hints.
+struct ForeignActivityView: View {
+    enum Segment: Hashable { case recent, pending }
+
+    @Environment(\.modelContext) private var modelContext
+    @State private var items: [ForeignActivityItem] = []
+    @State private var segment: Segment?
+    @State private var recentLimit = Self.pageSize
+    @State private var editingSpend: SpendItem?
+    @State private var editingExchange: ExchangeItem?
+    @State private var errorMessage: String?
+
+    static let pageSize = 20
+
+    private struct SpendItem: Identifiable { let id: UUID; let draft: ManualTransactionDraft }
+    private struct ExchangeItem: Identifiable { let id: UUID; let draft: ExchangeDraft }
+
+    private var pending: [ForeignActivityItem] { items.filter(\.isAwaiting) }
+    private var recent: [ForeignActivityItem] {
+        items.filter { !$0.isAwaiting }
+            .sorted { ($0.filledAt ?? .distantPast) > ($1.filledAt ?? .distantPast) }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Picker("显示", selection: Binding(get: { segment ?? .recent }, set: { segment = $0 })) {
+                    Text("最近补充").tag(Segment.recent)
+                    Text("待补充").tag(Segment.pending)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("foreignSegment")
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
+            if segment == .pending {
+                groupedSections(pending, footer: "点一条打开编辑交易，补上实际扣款，也可以顺便改日期、内容、付款方式。填好后这笔自动离开这里。")
+            } else {
+                let shown = Array(recent.prefix(recentLimit))
+                groupedSections(shown, footer: "补上实际扣款的交易会出现在这里。没有待补充的时候，点进「外币往来」先看到的就是这一页。")
+                if recent.count > recentLimit {
+                    Section {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .onAppear { recentLimit += Self.pageSize }
+                            .accessibilityIdentifier("foreignLoadMore")
+                    }
+                    .listRowBackground(Color.clear)
+                }
+            }
+        }
+        .navigationTitle("外币往来")
+        .navigationBarTitleDisplayMode(.large)
+        .onAppear(perform: load)
+        .sheet(item: $editingSpend, onDismiss: load) { item in
+            ManualTransactionView(transactionID: item.id, draft: item.draft) { }
+        }
+        .sheet(item: $editingExchange, onDismiss: load) { item in
+            TransferView(transactionID: item.id, draft: item.draft)
+        }
+        .alert("无法打开", isPresented: Binding(get: { errorMessage != nil },
+                                             set: { if !$0 { errorMessage = nil } })) {
+            Button("好", role: .cancel) { errorMessage = nil }
+        } message: { Text(errorMessage ?? "") }
+    }
+
+    @ViewBuilder
+    private func groupedSections(_ list: [ForeignActivityItem], footer: String) -> some View {
+        let keys = list.map(\.groupKey).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            .sorted { a, b in
+                // Card groups first, exchanges last (designs 07/12).
+                (a == ForeignActivityReader.exchangeGroupKey ? 1 : 0) < (b == ForeignActivityReader.exchangeGroupKey ? 1 : 0)
+            }
+        ForEach(Array(keys.enumerated()), id: \.element) { index, key in
+            let rows = list.filter { $0.groupKey == key }
+            Section {
+                ForEach(rows) { item in row(item) }
+            } header: {
+                Text(rows.first?.groupTitle ?? "")
+            } footer: {
+                if index == keys.count - 1 { Text(footer) }
+            }
+        }
+    }
+
+    private func row(_ item: ForeignActivityItem) -> some View {
+        Button { open(item) } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(verbatim: item.title).foregroundStyle(.primary).lineLimit(1)
+                        Spacer(minLength: 8)
+                        MoneyText(cents: item.amountCents, currency: item.currency, font: .body.weight(.semibold))
+                    }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(subtitle(item)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(chargeText(item)).lineLimit(1)
+                    }
+                    .font(.footnote).foregroundStyle(.secondary)
+                }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("foreignRow-\(item.id)")
+    }
+
+    private func subtitle(_ item: ForeignActivityItem) -> String {
+        let day = TransactionDetailReader.format(item.date, "M月d日")
+        switch item.kind {
+        case .cardSpend: return [day, item.categoryName].compactMap { $0 }.joined(separator: " · ")
+        case .exchange:
+            let other = item.otherAccountName ?? ""
+            return item.chargeIsFrom ? "\(day) · 到 \(other)" : "\(day) · 从 \(other)"
+        }
+    }
+
+    private func chargeText(_ item: ForeignActivityItem) -> String {
+        let amount = item.chargeCents.map { Money.display($0, currency: item.chargeCurrency) } ?? "未补充"
+        switch item.kind {
+        case .cardSpend: return "实际扣款 \(amount)"
+        case .exchange:
+            return item.chargeIsFrom ? "从 \(item.chargeAccountName)扣款 \(amount)" : "到 \(item.chargeAccountName)入账 \(amount)"
+        }
+    }
+
+    private func open(_ item: ForeignActivityItem) {
+        do {
+            switch item.kind {
+            case .cardSpend:
+                editingSpend = SpendItem(id: item.id, draft: try LedgerReader.loadDraft(id: item.id, in: modelContext.container))
+            case .exchange:
+                guard let draft = try TransactionDetailReader.exchangeDraft(id: item.id, in: modelContext.container) else {
+                    throw TransactionEditError.notFound
+                }
+                editingExchange = ExchangeItem(id: item.id, draft: draft)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func load() {
+        items = (try? ForeignActivityReader.load(in: modelContext.container)) ?? []
+        if segment == nil { segment = pending.isEmpty ? .recent : .pending }
+    }
+}
+
+/// The 外币往来 entry row used on the ledger, account and home pages: light
+/// grey "N 条待补充" on the right, nothing when none (no badge).
+struct ForeignActivityEntryRow: View {
+    let pendingCount: Int
+
+    var body: some View {
+        NavigationLink {
+            ForeignActivityView()
+        } label: {
+            HStack {
+                Text("外币往来")
+                Spacer()
+                if pendingCount > 0 {
+                    Text("\(pendingCount) 条待补充").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("foreignEntry")
+    }
+}

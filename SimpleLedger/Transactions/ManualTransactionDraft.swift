@@ -11,6 +11,9 @@ enum ManualAccountSelection: Codable, Hashable {
     /// 3.0: money coming in to a cash, transport or other account that does
     /// not hold the currency yet; the save adds that currency line first.
     case newCurrencyLine(UUID)
+    /// 3.0 待补充: a bank card without the record's currency. The line is the
+    /// card's primary-currency line; its actual charge may be filled later.
+    case cardCharge(UUID)
 }
 
 struct ManualTransactionDraft: Codable {
@@ -22,6 +25,11 @@ struct ManualTransactionDraft: Codable {
     var currency = LocationSettings().defaultCurrency
     /// 3.0: location stored with a new record (nil: the current setting).
     var location: String?
+    /// 3.0 实际扣款 for `.cardCharge`, in the card's primary currency; empty
+    /// while awaited (待补充). Always typed as a positive amount.
+    var actualChargeText = ""
+    /// The card's primary currency, for parsing and showing the charge.
+    var chargeCurrency: String?
     var description = ""
     var merchantOrLocation = ""
     var notes = ""
@@ -43,6 +51,8 @@ struct ManualTransactionDraft: Codable {
             setCustomMovements(true)
             return
         }
+        // A charge belongs to one card in its currency; another choice clears it.
+        if selection != accountSelection { actualChargeText = "" }
         accountSelection = selection
         usesCustomMovements = false
         movementDrafts = []
@@ -274,7 +284,11 @@ struct ManualTransactionDraft: Codable {
         var currencies = Dictionary(try context.fetch(descriptor).map { ($0.id, $0.currencyCode) },
                                     uniquingKeysWith: { first, _ in first })
         currencies.merge(pending) { _, new in new }
-        guard values.movements.allSatisfy({ currencies[$0.accountID] == currency }) else {
+        // 3.0: a card's actual charge is in its primary currency, which by
+        // definition differs from the record's currency.
+        let cross = values.crossCurrencyAccountID
+        guard values.movements.filter({ $0.accountID != cross }).allSatisfy({ currencies[$0.accountID] == currency }),
+              cross.map({ currencies[$0] != nil && currencies[$0] != currency }) ?? true else {
             throw ManualTransactionError.currencyMismatch
         }
     }
@@ -289,6 +303,7 @@ struct ManualTransactionDraft: Codable {
                 && transaction.sourceAccountID == nil && transaction.destinationAccountID != nil)
         if case .account = accountSelection { return try Self.accountIDs(in: context) }
         if case .newCurrencyLine = accountSelection { return try Self.accountIDs(in: context) }
+        if case .cardCharge = accountSelection { return try Self.accountIDs(in: context) }
         if accountSelection == .customAccounts {
             return movementDrafts.isEmpty ? [] : try Self.accountIDs(in: context)
         }
@@ -344,6 +359,18 @@ struct ManualTransactionDraft: Codable {
         case .newCurrencyLine:
             // The saver replaces this with the added line before resolving.
             throw ManualTransactionError.accountNotFound
+        case let .cardCharge(id):
+            guard isPersonal else { throw ManualTransactionError.invalidSpecialMovement }
+            let text = actualChargeText.trimmingCharacters(in: .whitespacesAndNewlines)
+            var movements: [AccountMovement] = []
+            if !text.isEmpty {
+                guard let charge = try? Money.parse(text, currency: chargeCurrency ?? CurrencyTable.legacyCode) else {
+                    throw ManualTransactionError.invalidCharge
+                }
+                movements = [AccountMovement(accountID: id, deltaCents: type == .personalExpense ? -charge : charge)]
+            }
+            values = TransactionFinancials(actualAmountCents: actual, movements: movements,
+                                           paymentMethod: .sgdAccount, crossCurrencyAccountID: id)
         case .customAccounts:
             guard usesCustomMovements else { throw ManualTransactionError.invalidSpecialMovement }
             let movements = try movementDrafts.map { try $0.movement() }
@@ -468,6 +495,15 @@ extension ManualTransactionDraft {
                 accountSelection = .keepExisting
             } else if originalFinancials.paymentMethod == .rmb {
                 accountSelection = .rmb
+            }
+            // 3.0: a card spend in a foreign currency reopens with its charge.
+            if isPersonal, let cross = originalFinancials.crossCurrencyAccountID {
+                accountSelection = .cardCharge(cross)
+                preservesIndependentMovements = false
+                usesCustomMovements = false
+                movementDrafts = []
+                actualChargeText = originalFinancials.movements.first { $0.accountID == cross }
+                    .map { Money.unsignedFormatted($0.deltaCents) } ?? ""
             }
         }
     }

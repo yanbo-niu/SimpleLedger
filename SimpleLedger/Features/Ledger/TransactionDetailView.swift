@@ -144,6 +144,12 @@ struct TransactionDetailView: View {
                     }
                     .accessibilityIdentifier("transactionDetailMovement\(index)")
                 }
+                if values.isAwaitingAmount, let cross = values.crossCurrencyAccountID {
+                    LabeledContent(accountNames[cross] ?? "账户不可用") {
+                        Text("未补充").foregroundStyle(.red)
+                    }
+                    .accessibilityIdentifier("transactionDetailAwaiting")
+                }
             } header: {
                 Text("资金变动")
             } footer: {

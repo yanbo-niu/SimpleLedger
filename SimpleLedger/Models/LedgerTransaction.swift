@@ -53,6 +53,11 @@ final class LedgerTransaction {
     private(set) var crossCurrencyFilledAt: Date?
 
     var currencyCode: String { currencyCodeRaw ?? CurrencyTable.legacyCode }
+    /// 3.0 待补充: a cross-currency end still waits for its amount.
+    var isAwaitingAmount: Bool {
+        guard let slot = crossCurrencySlot else { return false }
+        return slot == 1 ? movement1DeltaCents == nil : movement2DeltaCents == nil
+    }
     var locationCode: String { locationCodeRaw ?? LocationTable.legacyCode }
 
     func setCurrencyCode(_ code: String) { currencyCodeRaw = code }
@@ -67,7 +72,19 @@ final class LedgerTransaction {
             throw FinancialError.incompleteRecord
         }
         var movements: [AccountMovement] = []
-        for (id, delta) in [(movement1AccountID, movement1DeltaCents), (movement2AccountID, movement2DeltaCents)] {
+        var crossAccountID: UUID?
+        guard crossCurrencySlot == nil || crossCurrencySlot == 1 || crossCurrencySlot == 2 else {
+            throw FinancialError.incompleteRecord
+        }
+        for (slot, (id, delta)) in [(1, (movement1AccountID, movement1DeltaCents)),
+                                    (2, (movement2AccountID, movement2DeltaCents))] {
+            if slot == crossCurrencySlot {
+                // 3.0: the cross-currency end; a nil amount is still awaited.
+                guard let id else { throw FinancialError.incompleteRecord }
+                crossAccountID = id
+                if let delta { movements.append(AccountMovement(accountID: id, deltaCents: delta)) }
+                continue
+            }
             switch (id, delta) {
             case let (.some(id), .some(delta)):
                 movements.append(AccountMovement(accountID: id, deltaCents: delta))
@@ -79,7 +96,8 @@ final class LedgerTransaction {
             throw FinancialError.incompleteRecord
         }
         let values = TransactionFinancials(actualAmountCents: actualAmountCents,
-                                           movements: movements, paymentMethod: paymentMethod)
+                                           movements: movements, paymentMethod: paymentMethod,
+                                           crossCurrencyAccountID: crossAccountID)
         try FinancialEngine.validateStructure(values)
         return values
     }
@@ -87,13 +105,33 @@ final class LedgerTransaction {
     /// Call within an isolated, explicitly saved write. Approval must be supplied
     /// by the manual-save or conservative legacy-migration boundary, never inferred
     /// from a successful AI status or a RawEntry relationship.
-    func setFinancials(_ values: TransactionFinancials, state: FinancialState) throws {
+    func setFinancials(_ values: TransactionFinancials, state: FinancialState, now: Date = .now) throws {
         try FinancialEngine.validateStructure(values)
+        // 3.0: note when the cross-currency end's amount is first filled or
+        // changed (最近补充); clear it while the amount is awaited.
+        let previous = try? readFinancials()
+        let previousCross = previous?.crossCurrencyAccountID.flatMap { id in
+            previous?.movements.first { $0.accountID == id }
+        }
+        var slots: [(UUID, Int64?)] = values.movements.map { ($0.accountID, $0.deltaCents) }
+        if values.isAwaitingAmount { slots.append((values.crossCurrencyAccountID!, nil)) }
         actualAmountCents = values.actualAmountCents
-        movement1AccountID = values.movements.first?.accountID
-        movement1DeltaCents = values.movements.first?.deltaCents
-        movement2AccountID = values.movements.count == 2 ? values.movements[1].accountID : nil
-        movement2DeltaCents = values.movements.count == 2 ? values.movements[1].deltaCents : nil
+        movement1AccountID = slots.first?.0
+        movement1DeltaCents = slots.first?.1
+        movement2AccountID = slots.count == 2 ? slots[1].0 : nil
+        movement2DeltaCents = slots.count == 2 ? slots[1].1 : nil
+        if let cross = values.crossCurrencyAccountID, let index = slots.firstIndex(where: { $0.0 == cross }) {
+            crossCurrencySlot = index + 1
+            let filled = values.movements.first { $0.accountID == cross }
+            if filled == nil {
+                crossCurrencyFilledAt = nil
+            } else if filled != previousCross || crossCurrencyFilledAt == nil {
+                crossCurrencyFilledAt = now
+            }
+        } else {
+            crossCurrencySlot = nil
+            crossCurrencyFilledAt = nil
+        }
         paymentMethodRawValue = values.paymentMethod?.rawValue
         financialStateRawValue = state.rawValue
         financialVersion = 1

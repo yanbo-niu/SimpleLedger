@@ -83,6 +83,9 @@ struct ManualTransactionView: View {
                     }
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
+                    if transactionID != nil, let card = chargeCard {
+                        chargeRow(card)
+                    }
                 }
 
                 Section {
@@ -244,8 +247,8 @@ struct ManualTransactionView: View {
 
     private var amountTitle: String {
         switch draft.type {
-        case .personalExpense: "实际个人支出"
-        case .personalIncome: "实际个人收入"
+        case .personalExpense: chargeCard == nil ? "实际个人支出" : "实际个人支出（原金额）"
+        case .personalIncome: chargeCard == nil ? "实际个人收入" : "实际个人收入（原金额）"
         default: "实际个人收支"
         }
     }
@@ -274,21 +277,52 @@ struct ManualTransactionView: View {
         return groups.first { $0.id == groupID }
     }
 
-    /// Spending from a cash/transport/other account without the currency, or
-    /// a bank card without it (its actual charge arrives in a later stage).
+    /// Spending from a cash/transport/other account without the currency.
     private var isBlockedByCurrency: Bool {
-        guard let group = accountLackingCurrency else { return false }
-        return group.type.hasPrimaryCurrency || draft.type != .personalIncome
+        accountLackingCurrency != nil && draft.type != .personalIncome
+    }
+
+    /// The bank card (and its charge line's currency) when this record waits
+    /// for, or holds, the card's actual charge.
+    private var chargeCard: (group: AccountGroupSnapshot, currency: String)? {
+        guard case let .cardCharge(line) = draft.accountSelection,
+              let group = groups.first(where: { $0.lines.contains { $0.id == line } }),
+              let currency = group.lines.first(where: { $0.id == line })?.currency else { return nil }
+        return (group, currency)
+    }
+
+    /// Design 08: "实际扣款" under the amount, in the card's primary currency.
+    /// Empty shows a red "未补充"; saving empty keeps the record 待补充.
+    private func chargeRow(_ card: (group: AccountGroupSnapshot, currency: String)) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("实际扣款")
+                Text("\(card.group.name) · 主币种 \(card.currency)")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Text(card.currency).foregroundStyle(.secondary)
+            TextField("", text: $draft.actualChargeText,
+                      prompt: Text("未补充").foregroundStyle(.red))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .font(.title3.weight(.semibold)).monospacedDigit()
+                .frame(maxWidth: 130)
+                .focused($isEditing)
+                .accessibilityLabel("实际扣款（\(card.currency)）")
+                .accessibilityIdentifier("manualActualCharge")
+        }
     }
 
     @ViewBuilder
     private var currencyNotice: some View {
+        if transactionID == nil, let card = chargeCard {
+            Text("\(card.group.name)里没有 \(draft.currency)。照常保存，这笔会放进「待补充」，之后再填实际扣了多少\(CurrencyTable.name(card.currency))。")
+                .font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("manualCurrencyNotice")
+        }
         if let group = accountLackingCurrency {
-            if group.type.hasPrimaryCurrency {
-                Text("\(group.name)里没有 \(draft.currency)，暂时不能用它记这笔。")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("manualCurrencyNotice")
-            } else if draft.type == .personalIncome {
+            if draft.type == .personalIncome {
                 Text("保存后会给\(group.name)加上 \(draft.currency)。")
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("manualCurrencyNotice")
@@ -315,7 +349,9 @@ struct ManualTransactionView: View {
     private func selection(for group: AccountGroupSnapshot) -> ManualAccountSelection {
         switch AccountLineResolver.resolve(group, currency: draft.currency, incoming: draft.type == .personalIncome) {
         case let .line(id): .account(id)
-        case .newLine, .blockedNoCurrency, .bankWithoutCurrency: .newCurrencyLine(group.id)
+        case .bankWithoutCurrency:
+            AccountLineResolver.primaryLine(of: group).map { .cardCharge($0) } ?? .newCurrencyLine(group.id)
+        case .newLine, .blockedNoCurrency: .newCurrencyLine(group.id)
         }
     }
 
@@ -323,7 +359,7 @@ struct ManualTransactionView: View {
     private func remapAccountForCurrency() {
         let groupID: UUID?
         switch draft.accountSelection {
-        case let .account(id): groupID = accounts.first { $0.id == id }?.groupID
+        case let .account(id), let .cardCharge(id): groupID = accounts.first { $0.id == id }?.groupID
         case let .newCurrencyLine(id): groupID = id
         default: groupID = nil
         }
@@ -448,6 +484,7 @@ struct ManualTransactionView: View {
 
     private func save() {
         isEditing = false
+        draft.chargeCurrency = chargeCard?.currency
         do {
             if let transactionID {
                 guard try editor.update(id: transactionID, draft: draft, in: modelContext.container) else { return }

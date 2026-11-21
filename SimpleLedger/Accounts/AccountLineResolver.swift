@@ -6,8 +6,8 @@ import SwiftData
 /// - the account holds the currency → that line;
 /// - money coming in to a cash, transport or other account → a new line;
 /// - money going out of such an account → refused (record an exchange first);
-/// - a bank card without the currency → its actual charge is filled in later
-///   (待补充, stage 3); refused until then.
+/// - a bank card without the currency → its actual charge, in the card's
+///   primary currency, is filled in later (待补充).
 enum AccountLineResolution: Equatable {
     case line(UUID)
     case newLine
@@ -16,6 +16,12 @@ enum AccountLineResolution: Equatable {
 }
 
 enum AccountLineResolver {
+    /// A bank card's primary-currency line (where its actual charge lands).
+    static func primaryLine(of group: AccountGroupSnapshot) -> UUID? {
+        guard let primary = group.primaryCurrency else { return nil }
+        return group.lines.first { $0.currency == primary }?.id
+    }
+
     static func resolve(_ group: AccountGroupSnapshot, currency: String, incoming: Bool) -> AccountLineResolution {
         if let line = group.lines.first(where: { $0.currency == currency }) { return .line(line.id) }
         if group.type.hasPrimaryCurrency { return .bankWithoutCurrency }

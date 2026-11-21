@@ -30,9 +30,13 @@ enum SpecialFinancialValidation {
             // 3.0 兑换／转账: both ends are typed by hand. Across currencies the
             // amounts differ; within one currency the gap is the fee. So the
             // two ends no longer need to add up to zero.
-            guard values.actualAmountCents == 0, values.movements.count == 2,
-                  values.movements.contains(where: { $0.deltaCents < 0 }),
-                  values.movements.contains(where: { $0.deltaCents > 0 }) else {
+            // One end may still await its amount (待补充) but never both.
+            let complete = values.movements.count == 2
+                && values.movements.contains(where: { $0.deltaCents < 0 })
+                && values.movements.contains(where: { $0.deltaCents > 0 })
+            let oneAwaited = values.isAwaitingAmount && values.movements.count == 1
+                && values.movements[0].deltaCents != 0
+            guard values.actualAmountCents == 0, complete || oneAwaited else {
                 throw ManualTransactionError.invalidTransfer
             }
         }

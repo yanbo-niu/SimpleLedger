@@ -35,6 +35,8 @@ final class SummaryUITests: XCTestCase {
             format: "identifier BEGINSWITH 'summaryExpenseCategory-' OR identifier BEGINSWITH 'summaryIncomeCategory-'"))
         XCTAssertEqual(categoryRows.count, 0)
         XCTAssertTrue(app.staticTexts["暂无支出"].exists)
+        // 3.0: the 外币往来 row above the categories can push this below the fold.
+        for _ in 0..<3 where !app.staticTexts["暂无收入"].exists { app.swipeUp() }
         XCTAssertTrue(app.staticTexts["暂无收入"].exists)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Ledger empty month summary"

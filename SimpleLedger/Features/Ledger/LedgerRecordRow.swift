@@ -50,6 +50,20 @@ struct LedgerRecordRow: View {
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        .overlay(alignment: .leading) {
+            // Design 09: a 3pt grey bar on the row's leading edge marks 待补充.
+            // It sits in the empty inset, so the name and amount never move.
+            if record.isAwaitingAmount {
+                UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0,
+                                       bottomTrailingRadius: 1.5, topTrailingRadius: 1.5)
+                    .fill(.secondary)
+                    .frame(width: 3)
+                    .padding(.vertical, 4)
+                    .offset(x: -20)
+                    .accessibilityLabel("待补充")
+                    .accessibilityIdentifier("awaitingMarker")
+            }
+        }
     }
 
     /// SGD rows keep the pre-3.0 compact text; other currencies name their code.

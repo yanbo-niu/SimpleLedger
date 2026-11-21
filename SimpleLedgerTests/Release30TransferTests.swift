@@ -102,6 +102,7 @@ struct Release30TransferTests {
         draft.to.groupID = dbs.id
         #expect(throws: ExchangeError.sameLine) { try ExchangeSaver().save(draft, in: store) }
         draft.to.groupID = cash.id
+        draft.setFromAmount("")
         draft.setToAmount("")
         #expect(throws: ExchangeError.missingAmount) { try ExchangeSaver().save(draft, in: store) }
         var yen = ExchangeDraft(currency: "JPY")
