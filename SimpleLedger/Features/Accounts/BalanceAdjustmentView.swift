@@ -39,8 +39,7 @@ struct BalanceAdjustmentView: View {
                     }
                     .accessibilityIdentifier("adjustCurrentBalance")
                     LabeledContent("实际余额（\(account.currency)）") {
-                        TextField("0.00", text: $actualText)
-                            .keyboardType(.decimalPad)
+                        AmountTextField("0.00", text: $actualText, currency: account.currency)
                             .multilineTextAlignment(.trailing)
                             .focused($focused)
                             .accessibilityIdentifier("adjustActualBalance")

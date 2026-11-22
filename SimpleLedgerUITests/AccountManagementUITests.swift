@@ -16,12 +16,14 @@ final class AccountManagementUITests: XCTestCase {
         app.alerts.buttons["好"].tap()
 
         replace(app.textFields["accountName"], with: "Invalid account")
-        replace(app.textFields["accountInitialBalance"], with: "1.001")
+        // 3.0: a third decimal can no longer be typed; a trailing point still
+        // reaches the save check and is refused.
+        replace(app.textFields["accountInitialBalance"], with: "1.")
         app.buttons["accountSave"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 3))
         app.alerts.buttons["好"].tap()
         XCTAssertEqual(app.textFields["accountName"].value as? String, "Invalid account")
-        XCTAssertEqual(app.textFields["accountInitialBalance"].value as? String, "1.001")
+        XCTAssertEqual(app.textFields["accountInitialBalance"].value as? String, "1.")
         app.buttons["accountCancel"].tap()
         XCTAssertTrue(app.staticTexts["暂无账户"].waitForExistence(timeout: 3))
 

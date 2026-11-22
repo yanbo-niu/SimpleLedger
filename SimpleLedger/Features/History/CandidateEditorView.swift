@@ -334,7 +334,7 @@ private struct CandidateSignedAmountField: View {
 
     var body: some View {
         LabeledContent(title) {
-            TextField("待补充", text: Binding(
+            AmountTextField("待补充", text: Binding(
                 get: { magnitude(text) },
                 set: { value in
                     let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -345,8 +345,8 @@ private struct CandidateSignedAmountField: View {
                         text = trimmed.isEmpty ? "" : (negative ? "-" : "") + trimmed
                     }
                 }
-            ))
-            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+            ), allowsSign: true)
+            .multilineTextAlignment(.trailing)
             .focused(isEditing).accessibilityIdentifier(identifier)
         }
         Picker("金额方向", selection: Binding(get: { negative }, set: { value in

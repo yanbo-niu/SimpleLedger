@@ -128,14 +128,25 @@ final class AccountSaver {
         self.persist = persist
     }
 
+    /// 3.0: a cash account saved without a name is called "现金"; when another
+    /// account (not deleted) already has that name, "现金 2", "现金 3", … so
+    /// AI transcription and history can still tell accounts apart by name.
+    static func defaultCashName(taken: Set<String>) -> String {
+        let base = SGDAccountType.cash.displayName
+        guard taken.contains(base) else { return base }
+        var number = 2
+        while taken.contains("\(base) \(number)") { number += 1 }
+        return "\(base) \(number)"
+    }
+
     /// Creates (groupID nil) or updates an account and returns its group ID.
     func save(_ draft: AccountDraft, groupID: UUID? = nil, in container: ModelContainer,
               now: Date = .now) throws -> UUID? {
         guard !isSaving, savedID == nil else { return nil }
         isSaving = true
         defer { isSaving = false }
-        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw AccountError.missingName }
+        let typedName = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typedName.isEmpty || draft.type == .cash else { throw AccountError.missingName }
         let balances = try draft.validatedBalances()
         let primary = draft.type.hasPrimaryCurrency ? draft.primaryCurrency : nil
         let context = ModelContext(container)
@@ -146,6 +157,9 @@ final class AccountSaver {
             let all = try context.fetch(descriptor)
             let target = groupID ?? draft.lines[0].id
             let existing = all.filter { $0.groupID == target }
+            let name = typedName.isEmpty
+                ? Self.defaultCashName(taken: Set(all.filter { !$0.isDeleted && $0.groupID != target }.map(\.name)))
+                : typedName
             if groupID != nil, !existing.contains(where: { !$0.isDeleted }) { throw AccountError.notFound }
             let keep = Set(draft.lines.map(\.id))
             for row in existing where !row.isDeleted && !keep.contains(row.id) {

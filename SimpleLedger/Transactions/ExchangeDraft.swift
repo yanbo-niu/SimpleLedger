@@ -52,9 +52,14 @@ struct ExchangeDraft: Equatable {
         toFollowsFrom = false
     }
 
+    /// The received side copies only the cleaned text: a character the
+    /// amount field drops must not reach it, or cleaning it there would count
+    /// as the user typing their own received amount.
     mutating func setFromAmount(_ text: String) {
         from.amountText = text
-        if toFollowsFrom && from.currency == to.currency { to.amountText = text }
+        if toFollowsFrom && from.currency == to.currency {
+            to.amountText = AmountInputFilter.sanitize(text, decimals: CurrencyTable.decimals(to.currency))
+        }
     }
 
     mutating func setToAmount(_ text: String) {

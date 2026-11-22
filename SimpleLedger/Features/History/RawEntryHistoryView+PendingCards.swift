@@ -227,10 +227,9 @@ extension RawEntryHistoryView {
             switch item {
             case .amount(let candidateID, _):
                 HStack(spacing: 10) {
-                    TextField("0.00", text: Binding(
+                    AmountTextField("0.00", text: Binding(
                         get: { amountInputs[candidateID] ?? "" },
                         set: { amountInputs[candidateID] = $0 }))
-                        .keyboardType(.decimalPad)
                         .monospacedDigit()
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)

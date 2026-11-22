@@ -67,8 +67,7 @@ struct ManualTransactionView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         HStack(spacing: 12) {
-                            TextField("0.00", text: $draft.amountText)
-                                .keyboardType(.decimalPad)
+                            AmountTextField("0.00", text: $draft.amountText, currency: draft.currency)
                                 .multilineTextAlignment(.center)
                                 .font(.system(size: 48, weight: .bold))
                                 .monospacedDigit()
@@ -302,9 +301,8 @@ struct ManualTransactionView: View {
             }
             Spacer(minLength: 8)
             Text(card.currency).foregroundStyle(.secondary)
-            TextField("", text: $draft.actualChargeText,
-                      prompt: Text("未补充").foregroundStyle(.red))
-                .keyboardType(.decimalPad)
+            AmountTextField("", text: $draft.actualChargeText,
+                            prompt: Text("未补充").foregroundStyle(.red), currency: card.currency)
                 .multilineTextAlignment(.trailing)
                 .font(.title3.weight(.semibold)).monospacedDigit()
                 .frame(maxWidth: 130)
@@ -533,8 +531,7 @@ private struct ManualMovementFields: View {
         }
         .accessibilityIdentifier("movementAccount\(index)")
         LabeledContent("变化金额（\(currency)）") {
-            TextField("例如 20.00", text: $movement.amountText)
-                .keyboardType(.decimalPad)
+            AmountTextField("例如 20.00", text: $movement.amountText, currency: currency, allowsSign: true)
                 .multilineTextAlignment(.trailing)
                 .focused($isEditing)
                 .accessibilityIdentifier("movementAmount\(index)")

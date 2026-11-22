@@ -103,6 +103,11 @@ struct TransferView: View {
         .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
     }
 
+    private func amountBinding(isFrom: Bool) -> Binding<String> {
+        Binding(get: { isFrom ? draft.from.amountText : draft.to.amountText },
+                set: { isFrom ? draft.setFromAmount($0) : draft.setToAmount($0) })
+    }
+
     private func endCard(title: String, end: ExchangeEnd, isFrom: Bool) -> some View {
         let key = isFrom ? "From" : "To"
         return VStack(alignment: .leading, spacing: 10) {
@@ -124,10 +129,7 @@ struct TransferView: View {
                 .accessibilityIdentifier("transfer\(key)Account")
             }
             HStack {
-                TextField("可先留空", text: Binding(
-                    get: { end.amountText },
-                    set: { isFrom ? draft.setFromAmount($0) : draft.setToAmount($0) }))
-                    .keyboardType(.decimalPad)
+                AmountTextField("可先留空", text: amountBinding(isFrom: isFrom), currency: end.currency)
                     .font(.system(size: 40, weight: .bold)).monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .focused($focused)

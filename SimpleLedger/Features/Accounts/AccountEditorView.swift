@@ -23,19 +23,22 @@ struct AccountEditorView: View {
 
     private var busy: Bool { saver.isSaving || saver.savedID != nil }
 
+    /// 3.0: cash accounts may leave the name empty; it saves as "现金".
+    private var namePrompt: String { draft.type == .cash ? SGDAccountType.cash.displayName : "账户名称（必填）" }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     VStack(spacing: 14) {
                         AccountIcon(type: draft.type, size: 64)
-                        TextField("账户名称（必填）", text: $draft.name)
+                        TextField(namePrompt, text: $draft.name)
                             .font(.title2.weight(.semibold))
                             .multilineTextAlignment(.center)
                             .padding(.vertical, 12)
                             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .focused($focused)
-                            .accessibilityLabel("账户名称（必填）")
+                            .accessibilityLabel(draft.type == .cash ? "账户名称（选填）" : "账户名称（必填）")
                             .accessibilityIdentifier("accountName")
                     }
                     .frame(maxWidth: .infinity)
@@ -156,7 +159,7 @@ struct AccountEditorView: View {
             } message: {
                 Text(balanceChangeText + "这会替换起始金额，不是当前余额调整，也不会新增交易。")
             }
-            .confirmationDialog("删除“\(draft.name)”？", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            .confirmationDialog("删除“\(group?.name ?? draft.name)”？", isPresented: $confirmsDelete, titleVisibility: .visible) {
                 Button("删除账户", role: .destructive, action: deleteAccount)
                     .accessibilityIdentifier("accountConfirmDelete")
             } message: {
@@ -202,6 +205,11 @@ struct AccountEditorView: View {
         }
     }
 
+    private func balanceBinding(_ line: AccountLineDraft) -> Binding<String> {
+        Binding(get: { draft.lines.first { $0.id == line.id }?.initialBalanceText ?? "" },
+                set: { draft.setBalanceText($0, for: line.id) })
+    }
+
     private func lineRow(_ line: AccountLineDraft) -> some View {
         HStack(spacing: 6) {
             Text("\(CurrencyTable.name(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
@@ -211,9 +219,8 @@ struct AccountEditorView: View {
                     .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 5))
             }
             Spacer(minLength: 8)
-            TextField("0.00", text: Binding(get: { line.initialBalanceText },
-                                            set: { draft.setBalanceText($0, for: line.id) }))
-                .keyboardType(.decimalPad)
+            // Existing negative opening amounts (2.x) keep their sign.
+            AmountTextField("0.00", text: balanceBinding(line), currency: line.currency, allowsSign: true)
                 .multilineTextAlignment(.trailing)
                 .font(.body.weight(.semibold)).monospacedDigit()
                 .focused($focused)
