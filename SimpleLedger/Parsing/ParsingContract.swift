@@ -245,6 +245,7 @@ enum ParsingContract {
         }
     }
 
+    // ★ 修改 AI 规则时，同步更新 AI 记账说明（`Parsing/AIBookkeepingGuide.swift`，主页 ⓘ）。★
     // Full-context semantic extraction belongs to the model. There is no local
     // keyword matcher, inferred FX rate, balance calculation or publishing path.
     static let instructions = """

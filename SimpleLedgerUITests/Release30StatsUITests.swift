@@ -1,6 +1,7 @@
 import XCTest
 
-/// 3.0 stage 4: settings location, home location line, per-currency ledger.
+/// 3.0 stage 4: settings location, home location line, per-currency ledger
+/// (no 所在地 filter since the 2026-11-22 adjustment).
 final class Release30StatsUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
@@ -29,7 +30,8 @@ final class Release30StatsUITests: XCTestCase {
         XCTAssertTrue(locationItem(app, "马来西亚").waitForExistence(timeout: 3))
         japan.tap()
         XCTAssertTrue(app.navigationBars["设置"].exists, "The page stays after choosing.")
-        XCTAssertEqual(location.value as? String, "日本")
+        // Native menu picker: the chosen place is part of the label or the value.
+        XCTAssertTrue((location.label + ((location.value as? String) ?? "")).contains("日本"), location.label)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.descendants(matching: .any)["homeDateLocation"].label.contains("日本"))
         addSpend(app, amount: "1480", description: "Ramen", currencyItem: nil, expectedCurrency: "JPY")
@@ -49,21 +51,13 @@ final class Release30StatsUITests: XCTestCase {
         XCTAssertTrue(meal.waitForExistence(timeout: 3))
         XCTAssertEqual(meal.value as? String, "JPY 1,480.00")
 
-        // 所在地 filter: only the Japan record remains.
-        for _ in 0..<3 where !app.buttons["summaryLocation"].isHittable { app.swipeDown() }
-        let japanFilter = locationItem(app, "日本")
-        for _ in 0..<3 where !japanFilter.exists {
-            app.buttons["summaryLocation"].tap()
-            _ = japanFilter.waitForExistence(timeout: 3)
-        }
-        japanFilter.tap()
-        XCTAssertTrue(jpy.waitForExistence(timeout: 3))
-        XCTAssertFalse(sgd.exists)
-        XCTAssertFalse(app.buttons["summaryCurrency-JPY"].exists, "One currency needs no buttons.")
+        // 3.0 内部调整：账本不再按所在地筛选，两个所在地的记录都在。
+        XCTAssertFalse(app.buttons["summaryLocation"].exists)
+        XCTAssertTrue(sgd.exists)
+        XCTAssertTrue(app.staticTexts["summaryRangeText"].exists)
     }
 
-    /// Settings menu items read "日本" or "日本, 默认 JPY" (the subtitle may
-    /// join the label); the ledger filter items read just the name.
+    /// Settings menu items read the place name.
     @MainActor
     private func locationItem(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch

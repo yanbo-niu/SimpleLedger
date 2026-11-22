@@ -1,0 +1,93 @@
+import Foundation
+
+// =====================================================================
+// MARK: - AI 记账说明（3.0，主页 ⓘ 弹出的说明页文字，唯一集中处）
+//
+// ★ 修改 AI 规则时，同步更新 AI 记账说明。★
+// 这里的每一条都照着当前实际规则写：`ParsingContract.instructions`（发给 AI
+// 的提示词）、`CandidateCurrencyDecision`（币种由代码判断）、
+// `ParsingCandidateValidator`（取现／转账等不由 AI 记）、
+// `CandidateTransactionBuilder`（外币刷卡进待补充）、
+// `AITransactionParser.retriesInvalidContent`（自动重发一次）。
+// 币种、所在地、分类名从各自的表读取，不在这里写死。
+// =====================================================================
+
+struct AIBookkeepingGuideSection: Identifiable {
+    let title: String
+    let points: [String]
+
+    var id: String { title }
+}
+
+enum AIBookkeepingGuide {
+    static let title = "AI 记账说明"
+
+    static var sections: [AIBookkeepingGuideSection] {
+        [
+            AIBookkeepingGuideSection(title: "什么时候会用 AI", points: [
+                "在主页点“保存”，只把原文、保存时间和当时的所在地存在本机，不联网，也不调用 AI。",
+                "在「历史记录」里点“AI 转录”，才会把选中的原文发给你在设置里选的 AI 服务。一起发送的只有：这条原文和保存时间、所在地、账户名称与类型（及账户里有哪些币种）、分类列表；开启“记住我的支付习惯”时，再附一段简短的习惯摘要。不会发送账户余额、其他原文或历史账目。",
+                "AI 给出的只是待确认的候选，你确认后才入账。余额、统计和 CSV 都由 App 在本机计算。"
+            ]),
+            AIBookkeepingGuideSection(title: "金额", points: [
+                "你写的金额就是实际付出或收到的钱，已经扣除了优惠。提到用了券、打折、会员价，也不会再加减或推算原价。",
+                "金额照抄原文的数字，不查汇率、不换算。",
+                "“五六块”这类说不准的数字不会被编成确定金额，会留空请你补上。"
+            ]),
+            AIBookkeepingGuideSection(title: "“X 减 Y”和“X 加 Y”", points: [
+                "“现金减 5.8”“银行卡减 12”的意思是账户 X 的余额减少 Y，也就是从这个账户付了 Y；不是减价、满减，也不是余额调整。“扣了”“付了”“花了”“刷了”同理。",
+                "“现金加 50”“银行卡收到 50”表示这个账户多了这笔钱。工资、家里给的钱这类算收入。",
+                "只有原文明确说“调整”“校正”“对账”“余额改为”时，才会被看作余额调整（这类由你手动记，见下文）。"
+            ]),
+            AIBookkeepingGuideSection(title: "币种", points: [
+                "AI 只负责照抄原文里写出的币种词（如\(currencyWordExamples)），用哪个币种由 App 判断，每一笔分开判断。",
+                "原文写了币种，就按写的记。",
+                "没写币种时：如果这笔用的是只有一个币种的现金账户，就用那个币种；否则按这条原文保存时的所在地的默认币种记（\(locationDefaults)）。在设置里改所在地，只影响之后保存的原文。",
+                "“块”“元”不算币种。“¥”“$”可能指不同币种，会请你确认。"
+            ]),
+            AIBookkeepingGuideSection(title: "账户怎么推断", points: [
+                "原文写明的账户或支付方式最优先，包括“不用交通卡”这类排除。",
+                "没写时，按整句的意思和账户类型推断：刷卡、Apple Pay、PayNow、自动扣款等通常是银行卡（只有一张时直接用它）；坐公交地铁且有交通卡时，可能建议交通卡；现金收付对应现金账户。",
+                "开启“记住我的支付习惯”后，App 会从你确认过的记录里记下“哪类交易常用哪个账户”（只记账户和类别，不记原文和金额），转录时交给 AI 参考；你手动改过的选择分量更重。习惯只是参考，原文写明的账户永远优先。关闭后不再收集，也不再使用。",
+                "依据不够时账户留空，显示为未指定。这不算问题，确认前你可以自己选。"
+            ]),
+            AIBookkeepingGuideSection(title: "外币刷卡与待补充", points: [
+                "用银行卡付了一笔卡里没有的币种：先按原币金额记下，实际扣款标为“待补充”，卡的余额暂时不变。银行实际扣款后，你在“外币往来”里按账单填上，填了才从卡里扣。",
+                "卡里本来就有这个币种，就直接从这个币种扣。",
+                "现金等账户里没有这个币种却要花钱时，确认会被拦下，请先到账户页「兑换／转账」记一笔兑换。",
+                "App 不做汇率换算，也不会自动填实际扣款。"
+            ]),
+            AIBookkeepingGuideSection(title: "收入、退款、押金和返现", points: [
+                "工资、兼职、奖学金、家里给的钱、红包等算收入，从收入分类里选最贴切的一项（\(incomeCategoryNames)）。",
+                "只有原文明确说了退款、退押金或返现，才会归到下面三类，都按收入计，不冲减原来的支出：押金退回（包括 BCRS 瓶罐押金、租房押金等）→“\(TransactionCategory.depositRefund.displayName)”；银行卡或信用卡返现 →“\(TransactionCategory.cardCashback.displayName)”；退货、取消订单等其他退款 →“\(TransactionCategory.otherRefund.displayName)”。",
+                "买饮料含 BCRS 押金时，押金算进这次支出，不单独记一笔。"
+            ]),
+            AIBookkeepingGuideSection(title: "不由 AI 记的", points: [
+                "取现、转账、换汇、替别人付钱、朋友还钱和余额调整都不算个人收支。AI 遇到这类内容，会在候选上提示你到账户页「兑换／转账」手动记，这一笔本身不入账，可以删掉。"
+            ]),
+            AIBookkeepingGuideSection(title: "AI 不确定时", points: [
+                "金额或者是支出还是收入判断不了时，会留空，并在卡片上用一句话问你缺的那一项；补齐之前不能确认。",
+                "分类、标题、商家等次要信息，AI 直接给出最合适的一项（拿不准时记为“\(TransactionCategory.otherExpense.displayName)”或“\(TransactionCategory.otherIncome.displayName)”），不会为此追问，你可以自己改。",
+                "币种符号有歧义、或原文里找不到 AI 说的币种时，会请你确认币种。",
+                "OpenAI 以外的服务商返回的格式对不上时，会自动重发一次；仍不行，这条原文标为转录失败，原文保留，可以稍后重试。",
+                "每组结果附一句“AI 理解”，方便你核对。不管多确定，都要你确认后才入账。"
+            ])
+        ]
+    }
+
+    /// e.g. “新币”“日元”… plus the ambiguous symbols, from the currency table.
+    private static var currencyWordExamples: String {
+        CurrencyTable.all.map { "“\($0.name)”" }.joined(separator: "") + "“\(CurrencyTable.all[0].code)”"
+    }
+
+    /// e.g. 新加坡 → SGD、日本 → JPY, from the location table.
+    private static var locationDefaults: String {
+        LocationTable.all.map { "\($0.name) → \($0.defaultCurrency)" }.joined(separator: "、")
+    }
+
+    private static var incomeCategoryNames: String {
+        TransactionCategory.incomeCategories
+            .filter { ![.depositRefund, .cardCashback, .otherRefund].contains($0) }
+            .map(\.displayName).joined(separator: "、")
+    }
+}

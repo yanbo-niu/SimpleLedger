@@ -10,6 +10,7 @@ import Foundation
 /// 3. the memo location's default currency.
 /// An ambiguous symbol ("¥", "$") or a currency the model claims without any
 /// matching word keeps the fallback but asks the user to confirm.
+/// 修改这里的币种规则时，同步更新 AI 记账说明（`AIBookkeepingGuide`）。
 enum CandidateCurrencyDecision {
     struct Result: Equatable {
         let currency: String

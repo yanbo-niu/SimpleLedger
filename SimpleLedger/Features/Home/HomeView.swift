@@ -9,6 +9,7 @@ struct HomeView: View {
     @State private var showsSaveError = false
     @State private var saveErrorMessage = ""
     @State private var showsManualEntry = false
+    @State private var showsAIGuide = false
     @State private var hasSavedTransaction = false
     /// Read-only counts matching the history page's "未转录"/"待确认" sections; nil when unavailable.
     @State private var untranscribedCount: Int?
@@ -103,6 +104,9 @@ struct HomeView: View {
         } message: {
             Text(saveErrorMessage)
         }
+        .sheet(isPresented: $showsAIGuide) {
+            AIBookkeepingGuideView()
+        }
         .sheet(isPresented: $showsManualEntry, onDismiss: refreshUntranscribedCount) {
             ManualTransactionView {
                 hasSavedTransaction = true
@@ -137,6 +141,18 @@ struct HomeView: View {
                 Text("只保存在本机 · 不调用 AI")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                // 3.0: opens the AI 记账说明 sheet; fixed size so neither the
+                // text nor the save button moves.
+                Button { showsAIGuide = true } label: {
+                    Image(systemName: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(Color.blue)
+                        .frame(width: 28, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("AI 记账说明")
+                .accessibilityIdentifier("homeAIGuide")
                 Spacer(minLength: 8)
                 Button(action: saveRawEntry) {
                     Text("保存")

@@ -21,8 +21,6 @@ struct LedgerView: View {
     @State private var startDate = LedgerTransaction.transactionCalendar.dateInterval(of: .month, for: .now)!.start
     @State private var endDate = Date.now
     @State private var summaries: CurrencySummaries?
-    /// nil: every location (所在地：全部).
-    @State private var locationFilter: String?
     /// The currency the category lists show (one at a time, design 10).
     @State private var categoryCurrency: String?
     @State private var summaryError: String?
@@ -50,7 +48,6 @@ struct LedgerView: View {
         guard let interval else { return [] }
         return records.filter {
             FinancialSummaryCalendar.contains($0.transactionDate, in: interval)
-                && (locationFilter == nil || $0.locationCode == locationFilter)
         }
     }
 
@@ -69,7 +66,9 @@ struct LedgerView: View {
             }
 
             Section {
-                filterRow
+                Text(rangeText).font(.subheadline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("summaryRangeText")
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
@@ -254,42 +253,8 @@ struct LedgerView: View {
 
     // MARK: Summary card and categories
 
-    /// Design 10: "📍 所在地：全部 ▾" and the selected date range.
-    private var filterRow: some View {
-        // Accessibility sizes: the range goes under the menu so neither wraps
-        // into a narrow column.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            Menu {
-                Picker("所在地", selection: Binding(get: { locationFilter ?? "" },
-                                                 set: { locationFilter = $0.isEmpty ? nil : $0; loadSummary() })) {
-                    Text("全部").tag("")
-                    ForEach(LocationTable.all) { Text($0.name).tag($0.code) }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "mappin").font(.caption)
-                    Text("所在地：\(locationFilter.map { LocationTable.name($0) } ?? "全部")")
-                        .fixedSize(horizontal: false, vertical: true)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-                }
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                .font(.subheadline)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .glassEffect(.regular, in: Capsule())
-            }
-            .disabled(selection.isSelecting)
-            .accessibilityLabel("所在地：\(locationFilter.map { LocationTable.name($0) } ?? "全部")")
-            .accessibilityIdentifier("summaryLocation")
-            Text(rangeText).font(.subheadline).foregroundStyle(.secondary)
-                .accessibilityIdentifier("summaryRangeText")
-            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
+    /// 3.0 内部调整（2026-11-22，用户要求）：账本不再按所在地筛选，
+    /// 一律显示该时间段的全部交易；日期范围单独一行。
     private var rangeText: String {
         guard let interval else { return "" }
         let last = interval.end.addingTimeInterval(-1)
@@ -421,7 +386,7 @@ struct LedgerView: View {
                     Button {
                         categoryRoute = CategoryRoute(income: income, category: total.category, range: range,
                                                       startDate: startDate, endDate: endDate,
-                                                      currency: currency, location: locationFilter)
+                                                      currency: currency)
                     } label: {
                         categoryRow(total.category?.displayName ?? "未分类", cents: total.amountCents,
                                     currency: currency, income: income, id: "\(prefix)-\(total.id)")
@@ -480,8 +445,7 @@ struct LedgerView: View {
     private func loadSummary() {
         do {
             guard let interval else { throw FinancialSummaryDateError.invalidRange }
-            summaries = try FinancialSummaryReader.loadAll(in: modelContext.container, interval: interval,
-                                                           location: locationFilter)
+            summaries = try FinancialSummaryReader.loadAll(in: modelContext.container, interval: interval)
             summaryError = nil
         } catch {
             summaries = nil
