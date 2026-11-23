@@ -228,9 +228,15 @@ struct AccountEditorView: View {
                 .accessibilityIdentifier(line.id == draft.lines.first?.id
                                          ? "accountInitialBalance" : "accountInitialBalance-\(line.currency)")
         }
+        // An explicit row background keeps the swiped row the same colour as
+        // the other rows instead of the system's grey highlight.
+        .listRowBackground(Color(.secondarySystemGroupedBackground))
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             if !draft.isPrimaryLine(line) && draft.lines.count > 1 {
+                // The app-wide `.tint(.blue)` would otherwise paint the
+                // destructive role blue; restore the system red.
                 Button(role: .destructive) { draft.removeLine(line.id) } label: { Label("删除", systemImage: "trash") }
+                    .tint(.red)
                     .accessibilityIdentifier("accountRemoveCurrency-\(line.currency)")
             }
         }
