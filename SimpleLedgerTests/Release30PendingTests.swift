@@ -15,7 +15,7 @@ struct Release30PendingTests {
                          primary: String = "SGD", in store: ModelContainer) throws -> AccountGroupSnapshot {
         var draft = AccountDraft()
         draft.name = name
-        draft.setType(type)
+        try draft.setType(type)
         if type == .bank { draft.setPrimary(primary) }
         for code in lines.keys where !draft.lines.contains(where: { $0.currency == code }) { draft.addLine(code) }
         if type != .bank, lines["SGD"] == nil { draft.removeLine(draft.lines[0].id) }

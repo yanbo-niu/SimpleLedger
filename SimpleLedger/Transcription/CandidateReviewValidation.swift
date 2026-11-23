@@ -151,6 +151,7 @@ enum CandidateIssueText {
     static let currencyUnverified = "原文里没找到 AI 说的币种，请确认币种。"
     static let recordTransferManually = "取现、转账、换汇或替别人付钱，请到账户页「兑换／转账」手动记；这一笔不入账，可以删掉。"
     static let cashLacksCurrency = "所选账户里没有这个币种，请先记一笔兑换，或换一个账户。"
+    static let singleCurrencyAccount = "交通卡和“其他”账户只有一个币种，请换一个账户，或改币种。"
     static let currencyDoubts: Set<String> = [currencyAmbiguous, currencyUnverified]
 
     static let fieldChecks: Set<String> = [

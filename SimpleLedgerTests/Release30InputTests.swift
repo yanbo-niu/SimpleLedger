@@ -13,9 +13,9 @@ struct Release30InputTests {
         return try StoreUpgrader.openContainer(configuration)
     }
 
-    private func draft(_ type: SGDAccountType, name: String = "") -> AccountDraft {
+    private func draft(_ type: SGDAccountType, name: String = "") throws -> AccountDraft {
         var draft = AccountDraft()
-        draft.setType(type)
+        try draft.setType(type)
         draft.name = name
         return draft
     }

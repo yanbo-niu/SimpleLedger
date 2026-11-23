@@ -138,6 +138,18 @@ struct Release30ParsingTests {
         #expect(candidate.ambiguities.contains(CandidateIssueText.cashLacksCurrency))
     }
 
+    /// 2026-11-23: a transport card holds one currency, in either direction.
+    @Test func anotherCurrencyOnATransportCardIsFlagged() throws {
+        let card = ParsingAccount(id: UUID(), name: "交通卡", type: .transportCard, currencies: ["SGD"])
+        let text = "交通卡退回500日元"
+        let candidate = try #require(try decode([
+            row("500", type: "personalIncome", category: "otherIncome", account: card.id,
+                currency: "JPY", currencyText: "日元", excerpt: text)
+        ], source(text), accounts: [card]).first)
+        #expect(candidate.ambiguities.contains(CandidateIssueText.singleCurrencyAccount))
+        #expect(!candidate.ambiguities.contains(CandidateIssueText.cashLacksCurrency))
+    }
+
     @Test func liveResponsesMustCarryTableCurrencies() throws {
         let text = "午饭 12"
         var missing = row("-12", excerpt: text)
@@ -207,7 +219,7 @@ struct Release30ParsingTests {
                          in store: ModelContainer) throws -> AccountGroupSnapshot {
         var draft = AccountDraft()
         draft.name = name
-        draft.setType(type)
+        try draft.setType(type)
         for code in lines.keys.sorted() where code != "SGD" { draft.addLine(code) }
         if lines["SGD"] == nil, type != .bank { draft.removeLine(draft.lines[0].id) }
         for line in draft.lines { draft.setBalanceText(lines[line.currency] ?? "0", for: line.id) }

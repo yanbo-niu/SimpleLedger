@@ -249,12 +249,14 @@ struct AccountsView: View {
         }
     }
 
-    /// Lines with a non-zero balance. A bank card whose lines are all zero
-    /// still shows its primary line, so the card never looks unfinished.
+    /// Lines with a non-zero balance. A bank card or a single-currency
+    /// account whose lines are all zero still shows its first line, so the
+    /// card never looks unfinished.
     private func visibleLines(_ group: AccountGroupSnapshot) -> [AccountLineSnapshot] {
         guard let calculation else { return group.lines }
         let nonZero = group.lines.filter { (calculation.balances[$0.id] ?? 0) != 0 }
-        if nonZero.isEmpty, group.type.hasPrimaryCurrency, let primary = group.lines.first { return [primary] }
+        if nonZero.isEmpty, group.type.hasPrimaryCurrency || group.type.isSingleCurrency,
+           let primary = group.lines.first { return [primary] }
         return nonZero
     }
 

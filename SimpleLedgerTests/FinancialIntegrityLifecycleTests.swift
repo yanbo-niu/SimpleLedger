@@ -29,7 +29,7 @@ struct FinancialIntegrityLifecycleTests {
         try openings.enumerated().map { index, amount in
             var draft = AccountDraft()
             draft.name = "同名 SGD 账户"
-            draft.setType(index == 2 ? .transportCard : .bank)
+            try draft.setType(index == 2 ? .transportCard : .bank)
             draft.initialBalanceText = amount
             return try #require(try AccountSaver().save(draft, in: store))
         }

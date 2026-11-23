@@ -20,6 +20,12 @@ enum SGDAccountType: String, Codable, CaseIterable {
 
     /// 3.0: only bank cards have a fixed primary currency (用户确认).
     var hasPrimaryCurrency: Bool { self == .bank }
+
+    /// 3.0 (2026-11-23, 用户确认): a transport card or an "other" account holds
+    /// exactly one currency, shown as its primary currency in the editor. It
+    /// is not stored as a primary currency and never waits for an actual
+    /// charge (待补充); money in any other currency is refused.
+    var isSingleCurrency: Bool { self == .transportCard || self == .other }
 }
 
 /// One currency line of a user account. The entity keeps its pre-3.0 name

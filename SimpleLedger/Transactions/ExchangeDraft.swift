@@ -89,6 +89,7 @@ enum ExchangeError: LocalizedError, Equatable {
     case invalidAmount
     case fromLacksCurrency(account: String, currency: String)
     case toCannotHoldCurrency(account: String, currency: String)
+    case toSingleCurrency(account: String, currency: String)
     case sameLine
 
     var errorDescription: String? {
@@ -98,6 +99,7 @@ enum ExchangeError: LocalizedError, Equatable {
         case .invalidAmount: "请输入有效的金额，最多保留两位小数。"
         case let .fromLacksCurrency(account, currency): "\(account)里没有 \(currency)，不能从这里转出。"
         case let .toCannotHoldCurrency(account, currency): "\(account)里没有 \(currency)，银行卡不能自动添加币种，请先在账户里添加。"
+        case let .toSingleCurrency(account, currency): "\(account)只能有一个币种，不能转入 \(currency)。"
         case .sameLine: "“从”和“到”是同一个账户的同一个币种，请换一个。"
         }
     }
@@ -155,7 +157,9 @@ final class ExchangeSaver {
             case .newLine:
                 toLine = try AccountLineResolver.addLine(currency: draft.to.currency, toGroup: toGroup.id, in: context)
                 newLines[toLine] = (name: toGroup.name, currency: draft.to.currency)
-            case .blockedNoCurrency, .bankWithoutCurrency:
+            case .blockedNoCurrency:
+                throw ExchangeError.toSingleCurrency(account: toGroup.name, currency: draft.to.currency)
+            case .bankWithoutCurrency:
                 throw ExchangeError.toCannotHoldCurrency(account: toGroup.name, currency: draft.to.currency)
             }
             guard fromLine != toLine else { throw ExchangeError.sameLine }

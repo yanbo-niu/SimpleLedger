@@ -12,10 +12,10 @@ struct Release30AccountTests {
         return try StoreUpgrader.openContainer(configuration)
     }
 
-    private func cashDraft(_ lines: [(String, String)]) -> AccountDraft {
+    private func cashDraft(_ lines: [(String, String)]) throws -> AccountDraft {
         var draft = AccountDraft()
         draft.name = "现金"
-        draft.setType(.cash)
+        try draft.setType(.cash)
         for (code, _) in lines where code != "SGD" { draft.addLine(code) }
         if !lines.contains(where: { $0.0 == "SGD" }) { draft.removeLine(draft.lines[0].id) }
         for (code, text) in lines {
@@ -68,7 +68,7 @@ struct Release30AccountTests {
         let store = try container()
         _ = try #require(try AccountSaver().save(cashDraft([("JPY", "0")]), in: store))
         #expect(try AccountStore.groups(in: store).first?.lines.map(\.currency) == ["JPY"])
-        var empty = cashDraft([("JPY", "0")])
+        var empty = try cashDraft([("JPY", "0")])
         empty.removeLine(empty.lines[0].id)
         #expect(empty.lines.isEmpty)
         #expect(throws: AccountError.missingCurrency) { try empty.validatedBalances() }

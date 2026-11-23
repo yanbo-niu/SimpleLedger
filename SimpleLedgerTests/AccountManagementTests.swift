@@ -169,7 +169,7 @@ struct AccountManagementTests {
             #expect(try accountDraft(snapshot.groupID, in: store)?.initialBalanceText == "92233720368547758.07")
             var edited = try #require(try accountDraft(snapshot.groupID, in: store))
             edited.name = "更正后的账户"
-            edited.setType(.other)
+            try edited.setType(.other)
             edited.initialBalanceText = "0.01" // 3.0: a new negative opening is refused
             #expect(try AccountSaver().save(edited, id: snapshot.id, in: store) == accountID)
         }

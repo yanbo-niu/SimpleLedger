@@ -298,11 +298,15 @@ enum ParsingCandidateValidator {
             statedCurrency: fields.stated, currencyText: fields.text, originalText: source.originalText,
             account: account, location: source.locationCode)
         if let doubt = decision.doubt { issues.append(doubt) }
-        // Money going out of a cash, transport or other account that does
-        // not hold the currency cannot be recorded (3.0 PROPOSAL 3.3).
-        if let account, type == .personalExpense, !account.type.hasPrimaryCurrency,
-           !account.currencies.contains(decision.currency) {
-            issues.append(CandidateIssueText.cashLacksCurrency)
+        // Money going out of a cash account that does not hold the currency
+        // cannot be recorded (3.0 PROPOSAL 3.3); a transport card or "other"
+        // account takes no other currency in either direction (2026-11-23).
+        if let account, !account.currencies.contains(decision.currency) {
+            if account.type.isSingleCurrency {
+                issues.append(CandidateIssueText.singleCurrencyAccount)
+            } else if type == .personalExpense, !account.type.hasPrimaryCurrency {
+                issues.append(CandidateIssueText.cashLacksCurrency)
+            }
         }
 
         if method == .sgdAccount && movements.isEmpty { issues.append(CandidateIssueText.needsAccountChoice) }

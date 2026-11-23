@@ -276,9 +276,11 @@ struct ManualTransactionView: View {
         return groups.first { $0.id == groupID }
     }
 
-    /// Spending from a cash/transport/other account without the currency.
+    /// Spending from a cash account without the currency, or any record in
+    /// another currency on a single-currency account (2026-11-23).
     private var isBlockedByCurrency: Bool {
-        accountLackingCurrency != nil && draft.type != .personalIncome
+        guard let group = accountLackingCurrency else { return false }
+        return group.type.isSingleCurrency || draft.type != .personalIncome
     }
 
     /// The bank card (and its charge line's currency) when this record waits
@@ -320,7 +322,15 @@ struct ManualTransactionView: View {
                 .accessibilityIdentifier("manualCurrencyNotice")
         }
         if let group = accountLackingCurrency {
-            if draft.type == .personalIncome {
+            if group.type.isSingleCurrency {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Text("\(group.name)只有 \(group.lines.first?.currency ?? "") 一个币种，不能记 \(draft.currency)。请换一个账户，或改币种。")
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("manualCurrencyNotice")
+            } else if draft.type == .personalIncome {
                 Text("保存后会给\(group.name)加上 \(draft.currency)。")
                     .font(.footnote).foregroundStyle(.secondary)
                     .accessibilityIdentifier("manualCurrencyNotice")

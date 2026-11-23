@@ -5,6 +5,8 @@ import SwiftUI
 /// only, one opening balance per currency, add/remove currency lines, and
 /// deleting the account. Removing a line or the account asks no confirmation
 /// for a line (用户确认) and a destructive confirmation for the account.
+/// A transport card or "other" account has exactly one currency, chosen like
+/// a bank card's primary currency (2026-11-23).
 struct AccountEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -13,6 +15,7 @@ struct AccountEditorView: View {
     @State private var errorMessage: String?
     @State private var confirmsBalance = false
     @State private var confirmsDelete = false
+    @State private var typeMessage: String?
     @FocusState private var focused: Bool
     private let group: AccountGroupSnapshot?
 
@@ -50,13 +53,15 @@ struct AccountEditorView: View {
                 }
                 .listRowBackground(Color.clear)
 
-                if draft.type.hasPrimaryCurrency {
+                if draft.showsPrimary {
                     Section {
                         primaryRow
                     } header: {
                         Text("主币种")
                     } footer: {
-                        Text("建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。")
+                        Text(draft.type.hasPrimaryCurrency
+                             ? "建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。"
+                             : "\(draft.type.displayName)只有这一个币种。建好后不能改，选错了请删除账户重建。")
                     }
                 }
 
@@ -84,9 +89,11 @@ struct AccountEditorView: View {
                         Text("初始余额")
                     }
                 } footer: {
-                    Text(draft.type.hasPrimaryCurrency
-                         ? "主币种那一行一直在、不能删。新加的币种默认 0，左滑一行直接删除，不弹确认。"
-                         : "至少要有一个币种，余额可以是 0。新加的币种默认 0，左滑一行直接删除，不弹确认。")
+                    if !draft.type.isSingleCurrency {
+                        Text(draft.type.hasPrimaryCurrency
+                             ? "主币种那一行一直在、不能删。新加的币种默认 0，左滑一行直接删除，不弹确认。"
+                             : "至少要有一个币种，余额可以是 0。新加的币种默认 0，左滑一行直接删除，不弹确认。")
+                    }
                 }
 
                 Section {
@@ -152,6 +159,12 @@ struct AccountEditorView: View {
             )) {
                 Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "请检查输入后重试。") }
+            .alert("无法切换类型", isPresented: Binding(
+                get: { typeMessage != nil },
+                set: { if !$0 { typeMessage = nil } }
+            )) {
+                Button("好", role: .cancel) { typeMessage = nil }
+            } message: { Text(typeMessage ?? "") }
             .alert("更正初始余额？", isPresented: $confirmsBalance) {
                 Button("继续编辑", role: .cancel) { }
                 Button("确认更正", action: save)
@@ -167,13 +180,21 @@ struct AccountEditorView: View {
             }
         }
         .interactiveDismissDisabled(busy)
+        // Current balances decide whether extra lines may go when switching
+        // to a single-currency type; unknown balances refuse the switch.
+        .task {
+            guard group != nil else { return }
+            draft.setLedgerBalances(try? FinancialLedgerReader.load(in: modelContext.container).balances)
+        }
     }
 
     private var typeChips: some View {
         HStack(spacing: 8) {
             ForEach(SGDAccountType.allCases, id: \.self) { type in
                 let selected = draft.type == type
-                Button { draft.setType(type) } label: {
+                Button {
+                    do { try draft.setType(type) } catch { typeMessage = error.localizedDescription }
+                } label: {
                     Text(type.displayName)
                         .font(.body.weight(selected ? .semibold : .regular))
                         .padding(.horizontal, 14).padding(.vertical, 8)
@@ -191,7 +212,7 @@ struct AccountEditorView: View {
     @ViewBuilder
     private var primaryRow: some View {
         let label = "\(CurrencyTable.name(draft.primaryCurrency)) \(draft.primaryCurrency)"
-        if draft.canChoosePrimary {
+        if draft.canPickPrimary {
             Picker("主币种", selection: Binding(get: { draft.primaryCurrency }, set: { draft.setPrimary($0) })) {
                 ForEach(CurrencyTable.all) { currency in
                     Text("\(currency.name) \(currency.code)").tag(currency.code)
@@ -232,7 +253,7 @@ struct AccountEditorView: View {
         // the other rows instead of the system's grey highlight.
         .listRowBackground(Color(.secondarySystemGroupedBackground))
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if !draft.isPrimaryLine(line) && draft.lines.count > 1 {
+            if !draft.type.isSingleCurrency && !draft.isPrimaryLine(line) && draft.lines.count > 1 {
                 // The app-wide `.tint(.blue)` would otherwise paint the
                 // destructive role blue; restore the system red.
                 Button(role: .destructive) { draft.removeLine(line.id) } label: { Label("删除", systemImage: "trash") }

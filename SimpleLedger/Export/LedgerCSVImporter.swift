@@ -93,7 +93,8 @@ enum LedgerCSVImporter {
             let key = "\(group.id.uuidString)|\(movement.currency)"
             if let id = added[key] { return id }
             // 用户 2026-11-21: add the missing currency with a 0 opening
-            // balance (bank cards too), saved with the records.
+            // balance (bank cards too), saved with the records. Transport
+            // cards and "other" accounts were refused while parsing.
             let row = SGDAccount(name: group.name, type: group.type, aliases: group.aliases,
                                  currencyCode: movement.currency, groupID: group.id,
                                  primaryCurrencyCode: group.primaryCurrency)
@@ -158,7 +159,13 @@ enum LedgerCSVImporter {
                 for movement in row.movements {
                     switch names[movement.account]?.count ?? 0 {
                     case 0: if !unknown.contains(movement.account) { unknown.append(movement.account) }
-                    case 1: break
+                    case 1:
+                        // 2026-11-23: a transport card or "other" account
+                        // never gets a second currency.
+                        if let group = names[movement.account]?.first, group.type.isSingleCurrency,
+                           !group.lines.contains(where: { $0.currency == movement.currency }) {
+                            throw issue("“\(movement.account)”是\(group.type.displayName)，只能有一个币种，不能导入 \(movement.currency) 的记录。")
+                        }
                     default: throw issue("账户名“\(movement.account)”有同名的两个账户，请先改名。")
                     }
                 }

@@ -15,7 +15,7 @@ struct Release30EntryTests {
     private func cash(_ lines: [String: String], in store: ModelContainer, type: SGDAccountType = .cash) throws -> AccountGroupSnapshot {
         var draft = AccountDraft()
         draft.name = type == .bank ? "OCBC 卡" : "现金"
-        draft.setType(type)
+        try draft.setType(type)
         for code in lines.keys where code != "SGD" { draft.addLine(code) }
         if lines["SGD"] == nil, type != .bank { draft.removeLine(draft.lines[0].id) }
         for line in draft.lines { draft.setBalanceText(lines[line.currency] ?? "0", for: line.id) }

@@ -31,7 +31,7 @@ struct AccountGroupSnapshot: Identifiable, Equatable {
     let lines: [AccountLineSnapshot]
 }
 
-enum AccountError: LocalizedError {
+enum AccountError: LocalizedError, Equatable {
     case missingName
     case invalidBalance
     case balanceOutOfRange
@@ -40,6 +40,9 @@ enum AccountError: LocalizedError {
     case missingCurrency
     case duplicateCurrency
     case missingPrimaryLine
+    case singleCurrencyOnly
+    /// Switching to a single-currency type while another line holds money.
+    case otherCurrencyHasBalance(type: String, currency: String)
 
     var errorDescription: String? {
         switch self {
@@ -51,6 +54,8 @@ enum AccountError: LocalizedError {
         case .missingCurrency: "至少要有一个币种。"
         case .duplicateCurrency: "同一个账户里每个币种只能有一行。"
         case .missingPrimaryLine: "主币种那一行不能删除。"
+        case .singleCurrencyOnly: "交通卡和“其他”账户只能有一个币种。"
+        case let .otherCurrencyHasBalance(type, currency): "\(type)只能有一个币种，\(currency) 还有余额，不能切换。"
         }
     }
 }

@@ -84,7 +84,7 @@ final class ManualTransactionSaver {
 }
 
 /// 3.0: before resolving a draft, add the currency line it needs (money coming
-/// in to a cash, transport or other account) inside the caller's write.
+/// in to a cash account) inside the caller's write.
 enum ManualLinePreparation {
     static func prepare(_ draft: ManualTransactionDraft, in context: ModelContext) throws
         -> (ManualTransactionDraft, [UUID: (name: String, currency: String)]) {
