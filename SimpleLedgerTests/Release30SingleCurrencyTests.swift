@@ -113,6 +113,30 @@ struct Release30SingleCurrencyTests {
         #expect(reopened.lines.map(\.currency) == ["JPY"])
     }
 
+    @Test func anExistingAccountBecomingABankCardGetsANewLineForAMissingPrimary() throws {
+        let store = try container()
+        var cash = AccountDraft(defaultCurrency: "SGD")
+        try cash.setType(.cash)
+        cash.setBalanceText("20", for: cash.lines[0].id)
+        let wallet = try save(cash, in: store)
+        let sgd = wallet.lines[0].id
+
+        var editing = try #require(try accountDraft(wallet.id, in: store))
+        editing.name = "DBS"
+        try editing.setType(.bank)
+        editing.setPrimary("JPY")
+        #expect(editing.lines.map(\.currency) == ["JPY", "SGD"] && editing.lines[1].id == sgd)
+        editing.setPrimary("CNY") // the unsaved line follows the choice
+        #expect(editing.lines.map(\.currency) == ["CNY", "SGD"])
+        _ = try #require(try AccountSaver().save(editing, groupID: wallet.id, in: store))
+
+        let card = try #require(try AccountStore.groups(in: store).first { $0.id == wallet.id })
+        #expect(card.type == .bank && card.primaryCurrency == "CNY")
+        #expect(Set(card.lines.map(\.currency)) == ["CNY", "SGD"])
+        #expect(card.lines.first { $0.id == sgd }?.currency == "SGD")
+        #expect(try FinancialLedgerReader.load(in: store).balances[sgd] == 2_000)
+    }
+
     // MARK: Nothing adds a second currency
 
     @Test func recordsInAnotherCurrencyAreRefused() throws {

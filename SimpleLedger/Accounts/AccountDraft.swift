@@ -116,10 +116,12 @@ struct AccountDraft: Equatable {
 
     /// New bank card: the primary line follows the choice; an existing line of
     /// that currency becomes the primary line instead of being duplicated.
+    /// 3.0: only an unsaved line is renamed. A saved line keeps its currency
+    /// (saving never changes it), so a new primary gets a line of its own.
     mutating func setPrimary(_ code: String) {
         guard canPickPrimary, showsPrimary else { return }
         if !lines.contains(where: { $0.currency == code }) {
-            if let index = lines.firstIndex(where: { $0.currency == primaryCurrency }) {
+            if let index = lines.firstIndex(where: { $0.currency == primaryCurrency && savedOpenings[$0.id] == nil }) {
                 lines[index].currency = code
             } else {
                 addLine(code)
