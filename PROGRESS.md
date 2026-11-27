@@ -149,6 +149,7 @@
 - 2026-11-27 3.0 改为 Beta 版（用户要求手机上和 2.12 同时装）：本分支 App 的 Bundle ID 改为 `com.personal.SimpleLedger.beta`、桌面名称“简记 Beta”（`project.xcproj`），Debug／Release 都是；测试 target 的 ID 不变；版本号仍 3.0。与 `AGENTS.md` 第四节“不改 Bundle Identifier”冲突，按用户本次要求执行，正式版 ID 未动；提交见本条所在提交。
 - Beta 的效果：Beta 是另一个 App，数据库、偏好设置、Keychain 里的 API Key、通知、后台转录会话全都独立，装它碰不到 2.12 的数据；Beta 从空账本开始，Key 要重新填，旧账只能用 3.0 导入（2.x 的 CSV 要先借 AI 转格式）；Beta 里不会触发 2.x→3.0 的升级和清空。
 - Beta 测试：模拟器上两个 ID 同时装着、各自独立数据目录；`SplashUITests` 1 项、`FinancialIntegrationTests` 14 项一次通过；零警告。手机当时未连接，未装到真机，签名未验证（第一次装时 Xcode 会自动注册新的 App ID）。
+- 2026-11-27 用户要求把 3.0 Beta 装到手机：Release 版（提交 `fb4d5fc` 的代码）签名为 `com.personal.SimpleLedger.beta`，安装前后核对手机 App 列表：2.12（`com.personal.SimpleLedger`）仍在、版本不变，新增“简记 Beta” 3.0。Beta 在手机上的功能、开屏和启动图目视由用户自己检查。
 - [ ] 3.0 正式发布、合并主分支之前，把 Bundle ID 改回 `com.personal.SimpleLedger`、名称改回“简记”，否则装上去不会覆盖 2.x、真实数据不会迁移。
 - [ ] 用户在手机上导出一份全范围 CSV 备份（开工前提醒，未确认已做）。
 - [ ] 发布前用 Xcode 下载手机 App 容器，在模拟器上用真实数据副本演练迁移（推荐，未授权）。
