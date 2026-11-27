@@ -16,7 +16,6 @@ struct AccountsView: View {
     @State private var lastSync: Date?
     @State private var syncedCalculation: FinancialCalculation?
     @State private var confirmingSync = false
-    @State private var transferring = false
     @State private var foreignPending = 0
     @State private var cardPending: [UUID: Int] = [:]
 
@@ -71,11 +70,6 @@ struct AccountsView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { transferring = true } label: { Label("兑换／转账", systemImage: "arrow.left.arrow.right") }
-                    .tint(.primary)
-                    .accessibilityIdentifier("accountTransfer")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
                 Button { adding = true } label: { Label("添加账户", systemImage: "plus") }
                     .tint(.primary)
                     .accessibilityIdentifier("accountAdd")
@@ -93,7 +87,6 @@ struct AccountsView: View {
             Text("将以当前时间作为所有账户的同步时间，同步后“比上次同步”归零，不会修改或删除任何交易。")
         }
         .sheet(isPresented: $adding, onDismiss: load) { AccountEditorView() }
-        .sheet(isPresented: $transferring, onDismiss: load) { TransferView() }
         .sheet(item: $editing, onDismiss: load) { group in AccountEditorView(group: group) }
         .sheet(item: $adjusting, onDismiss: load) { line in BalanceAdjustmentView(account: line) }
     }

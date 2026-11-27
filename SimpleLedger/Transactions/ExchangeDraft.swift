@@ -88,7 +88,6 @@ enum ExchangeError: LocalizedError, Equatable {
     case missingAmount
     case invalidAmount
     case fromLacksCurrency(account: String, currency: String)
-    case toCannotHoldCurrency(account: String, currency: String)
     case toSingleCurrency(account: String, currency: String)
     case sameLine
 
@@ -98,20 +97,32 @@ enum ExchangeError: LocalizedError, Equatable {
         case .missingAmount: "请至少填写一边的金额；空着的一边会放进「待补充」，之后再填。"
         case .invalidAmount: "请输入有效的金额，最多保留两位小数。"
         case let .fromLacksCurrency(account, currency): "\(account)里没有 \(currency)，不能从这里转出。"
-        case let .toCannotHoldCurrency(account, currency): "\(account)里没有 \(currency)，银行卡不能自动添加币种，请先在账户里添加。"
         case let .toSingleCurrency(account, currency): "\(account)只能有一个币种，不能转入 \(currency)。"
         case .sameLine: "“从”和“到”是同一个账户的同一个币种，请换一个。"
         }
     }
 }
 
+/// A currency line the save added to the receiving account.
+struct AddedCurrencyLine: Equatable {
+    let account: String
+    let currency: String
+}
+
 /// One save session per sheet; isolated write, balance check, explicit save.
 /// An end left empty is stored as the awaited cross-currency end (待补充).
+/// 3.0 内部修正（2026-11-27，用户要求）：转入方（现金或银行卡）没有所选币种时，
+/// 保存时给它加上这一行（初始余额 0）；删除这笔记录时这一行保留。
 @MainActor
 @Observable
 final class ExchangeSaver {
     private(set) var isSaving = false
     private(set) var isCompleted = false
+    /// Set by a successful save that added a line; nil otherwise.
+    private(set) var addedLine: AddedCurrencyLine?
+
+    /// The short notice shown after such a save.
+    static func notice(_ line: AddedCurrencyLine) -> String { "已为 \(line.account) 添加 \(line.currency)" }
     private let newID = UUID()
     private let persist: (ModelContext) throws -> Void
 
@@ -154,13 +165,12 @@ final class ExchangeSaver {
             let toLine: UUID
             switch AccountLineResolver.resolve(toGroup, currency: draft.to.currency, incoming: true) {
             case let .line(line): toLine = line
-            case .newLine:
-                toLine = try AccountLineResolver.addLine(currency: draft.to.currency, toGroup: toGroup.id, in: context)
+            case .newLine, .bankWithoutCurrency:
+                toLine = try AccountLineResolver.addLine(currency: draft.to.currency, toGroup: toGroup.id,
+                                                         allowsBankCard: true, in: context)
                 newLines[toLine] = (name: toGroup.name, currency: draft.to.currency)
             case .blockedNoCurrency:
                 throw ExchangeError.toSingleCurrency(account: toGroup.name, currency: draft.to.currency)
-            case .bankWithoutCurrency:
-                throw ExchangeError.toCannotHoldCurrency(account: toGroup.name, currency: draft.to.currency)
             }
             guard fromLine != toLine else { throw ExchangeError.sameLine }
 
@@ -214,6 +224,7 @@ final class ExchangeSaver {
                                    openings: newLines.mapValues { _ in 0 }, newLines: newLines)
             try persist(context)
             isCompleted = true
+            addedLine = newLines.isEmpty ? nil : AddedCurrencyLine(account: toGroup.name, currency: draft.to.currency)
             return transaction.id
         } catch {
             context.rollback()

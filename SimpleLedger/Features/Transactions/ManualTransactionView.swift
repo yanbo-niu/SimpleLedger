@@ -16,37 +16,64 @@ struct ManualTransactionView: View {
     @State private var accountLoadFailed = false
     @State private var exchangeItem: IdentifiedExchange?
     @State private var showsMovements: Bool
+    /// 3.0 内部修正（2026-11-27）：新记账的第三个类型「兑换／转账」，页面原地换成从／到表单。
+    @State private var isExchange = false
+    @State private var exchangeDraft = ExchangeDraft()
+    @State private var exchangeSaver = ExchangeSaver()
+    @State private var notice: String?
     @FocusState private var isEditing: Bool
 
     let transactionID: UUID?
     let onSaved: () -> Void
+    /// Receives "已为 X 添加 JPY" when an exchange saved here added a currency line.
+    let onNotice: (String) -> Void
 
     init(
         transactionID: UUID? = nil,
         draft: ManualTransactionDraft = ManualTransactionDraft(),
-        onSaved: @escaping () -> Void
+        onSaved: @escaping () -> Void,
+        onNotice: @escaping (String) -> Void = { _ in }
     ) {
         self.transactionID = transactionID
         self._draft = State(initialValue: draft)
         self._showsMovements = State(initialValue: !draft.isPersonal || draft.usesCustomMovements)
         self.onSaved = onSaved
+        self.onNotice = onNotice
     }
 
     private var operationFinishedOrRunning: Bool {
         saver.isSaving || saver.savedID != nil || editor.isSaving || editor.isCompleted
+            || exchangeSaver.isSaving || exchangeSaver.isCompleted
+    }
+
+    private enum EntryKind: Hashable { case expense, income, exchange }
+
+    private var entryKind: Binding<EntryKind> {
+        Binding(
+            get: { isExchange ? .exchange : (draft.type == .personalIncome ? .income : .expense) },
+            set: { kind in
+                isEditing = false
+                isExchange = kind == .exchange
+                if kind == .expense { draft.type = .personalExpense }
+                if kind == .income { draft.type = .personalIncome }
+            })
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                // 3.0 (PROPOSAL 3.4A, 用户确认): new entries are expense or
-                // income only; transfers use 兑换／转账. A stored special record
-                // (such as a balance adjustment) keeps its own type when edited.
+                // 3.0 (PROPOSAL 3.4A, 用户确认): new entries are expense, income
+                // or 兑换／转账 (2026-11-27; editing keeps expense／income). A
+                // stored special record (such as a balance adjustment) keeps
+                // its own type when edited.
                 if draft.isPersonal {
                     Section {
-                        Picker("类型", selection: $draft.type) {
-                            Text("支出").accessibilityLabel("个人支出").tag(TransactionType.personalExpense)
-                            Text("收入").accessibilityLabel("个人收入").tag(TransactionType.personalIncome)
+                        Picker("类型", selection: entryKind) {
+                            Text("支出").accessibilityLabel("个人支出").tag(EntryKind.expense)
+                            Text("收入").accessibilityLabel("个人收入").tag(EntryKind.income)
+                            if transactionID == nil {
+                                Text("兑换／转账").tag(EntryKind.exchange)
+                            }
                         }
                         .pickerStyle(.segmented)
                         .controlSize(.large)
@@ -61,6 +88,9 @@ struct ManualTransactionView: View {
                     }
                 }
 
+                if isExchange {
+                    TransferFormSections(draft: $exchangeDraft, groups: groups, focused: $isEditing)
+                } else {
                 Section {
                     VStack(spacing: 6) {
                         Text(amountTitle)
@@ -175,6 +205,7 @@ struct ManualTransactionView: View {
                 } footer: {
                     Text(financialHelp)
                 }
+                }
 
                 if transactionID != nil {
                     Section {
@@ -199,10 +230,11 @@ struct ManualTransactionView: View {
                         .disabled(operationFinishedOrRunning)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(transactionID == nil ? "保存" : "保存修改", action: save)
+                    Button(transactionID == nil ? "保存" : "保存修改", action: isExchange ? saveExchange : save)
                         .fontWeight(.semibold)
                         .buttonStyle(.glassProminent)
-                        .disabled(operationFinishedOrRunning || isBlockedByCurrency)
+                        .disabled(operationFinishedOrRunning
+                                  || (isExchange ? !exchangeDraft.hasAnyAmount : isBlockedByCurrency))
                         .accessibilityIdentifier("manualSave")
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -219,8 +251,9 @@ struct ManualTransactionView: View {
             }
             .onChange(of: draft.currency) { _, _ in remapAccountForCurrency() }
             .sheet(item: $exchangeItem) { item in
-                TransferView(draft: item.draft) { loadAccounts() }
+                TransferView(draft: item.draft, onSaved: { loadAccounts() }, onNotice: { notice = $0 })
             }
+            .noticeToast($notice)
             .alert(errorTitle, isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -421,9 +454,9 @@ struct ManualTransactionView: View {
         case .personalExpense, .personalIncome:
             return "金额为实际个人收支，币种在金额右边选。选定账户默认同额增减，可展开单独修改。不做任何换算。"
         case .nonPersonalPayment:
-            return "实际个人收支为 0，只动你的一个账户：代他人付款时选择账户减少；收到别人的钱或朋友归还代付款时，选择账户增加。钱的两头都是你自己的账户时，请用账户页的“兑换／转账”。"
+            return "实际个人收支为 0，只动你的一个账户：代他人付款时选择账户减少；收到别人的钱或朋友归还代付款时，选择账户增加。钱的两头都是你自己的账户时，请在记账页选“兑换／转账”。"
         case .internalTransfer:
-            return "这是一笔兑换／转账，请在账户页的“兑换／转账”里修改。"
+            return "这是一笔兑换／转账，请在“兑换／转账”页里修改。"
         case .balanceAdjustment:
             return "只记录指定账户增加或减少的差额，实际个人收支为 0。保存后可在账本查看、修改或删除，不会更改初始余额。"
         }
@@ -499,6 +532,19 @@ struct ManualTransactionView: View {
             } else {
                 guard try saver.save(draft, in: modelContext.container) != nil else { return }
             }
+            onSaved()
+            dismiss()
+        } catch {
+            errorTitle = "无法保存"
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func saveExchange() {
+        isEditing = false
+        do {
+            guard try exchangeSaver.save(exchangeDraft, in: modelContext.container) != nil else { return }
+            if let line = exchangeSaver.addedLine { onNotice(ExchangeSaver.notice(line)) }
             onSaved()
             dismiss()
         } catch {

@@ -33,18 +33,25 @@ enum AccountLineResolver {
 
     /// Adds the currency line to a cash account inside the caller's write;
     /// the caller saves or rolls back. Returns the new row's ID.
-    static func addLine(currency: String, toGroup groupID: UUID, in context: ModelContext) throws -> UUID {
+    /// 3.0 内部修正（2026-11-27，用户要求）：兑换／转账的转入方是银行卡时也自动加
+    /// 这一行（`allowsBankCard`）；交通卡／其他仍只能有一个币种。
+    static func addLine(currency: String, toGroup groupID: UUID, allowsBankCard: Bool = false,
+                        in context: ModelContext) throws -> UUID {
         var descriptor = FetchDescriptor<SGDAccount>()
         descriptor.includePendingChanges = false
         let rows = try context.fetch(descriptor).filter { $0.groupID == groupID && !$0.isDeleted }
         guard let first = rows.first, CurrencyTable.currency(currency) != nil else {
             throw ManualTransactionError.accountNotFound
         }
-        guard !first.type.hasPrimaryCurrency, !first.type.isSingleCurrency, !rows.contains(where: { $0.currencyCode == currency }) else {
+        guard allowsBankCard || !first.type.hasPrimaryCurrency, !first.type.isSingleCurrency,
+              !rows.contains(where: { $0.currencyCode == currency }) else {
             throw ManualTransactionError.currencyNotInAccount
         }
+        // A bank card's new line carries the card's primary currency, so the
+        // group reads the same whichever row comes first.
         let row = SGDAccount(name: first.name, type: first.type, aliases: first.aliases,
-                             currencyCode: currency, groupID: groupID)
+                             currencyCode: currency, groupID: groupID,
+                             primaryCurrencyCode: first.primaryCurrencyCode)
         context.insert(row)
         return row.id
     }

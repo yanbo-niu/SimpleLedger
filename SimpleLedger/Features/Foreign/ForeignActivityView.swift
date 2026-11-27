@@ -15,6 +15,7 @@ struct ForeignActivityView: View {
     @State private var editingSpend: SpendItem?
     @State private var editingExchange: ExchangeItem?
     @State private var errorMessage: String?
+    @State private var notice: String?
 
     static let pageSize = 20
 
@@ -63,8 +64,9 @@ struct ForeignActivityView: View {
             ManualTransactionView(transactionID: item.id, draft: item.draft) { }
         }
         .sheet(item: $editingExchange, onDismiss: load) { item in
-            TransferView(transactionID: item.id, draft: item.draft)
+            TransferView(transactionID: item.id, draft: item.draft, onNotice: { notice = $0 })
         }
+        .noticeToast($notice)
         .alert("无法打开", isPresented: Binding(get: { errorMessage != nil },
                                              set: { if !$0 { errorMessage = nil } })) {
             Button("好", role: .cancel) { errorMessage = nil }

@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var showsManualEntry = false
     @State private var showsAIGuide = false
     @State private var hasSavedTransaction = false
+    @State private var notice: String?
     /// Read-only counts matching the history page's "未转录"/"待确认" sections; nil when unavailable.
     @State private var untranscribedCount: Int?
     @State private var pendingCount: Int?
@@ -108,10 +109,9 @@ struct HomeView: View {
             AIBookkeepingGuideView()
         }
         .sheet(isPresented: $showsManualEntry, onDismiss: refreshUntranscribedCount) {
-            ManualTransactionView {
-                hasSavedTransaction = true
-            }
+            ManualTransactionView(onSaved: { hasSavedTransaction = true }, onNotice: { notice = $0 })
         }
+        .noticeToast($notice)
         .onAppear(perform: refreshUntranscribedCount)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshUntranscribedCount() }

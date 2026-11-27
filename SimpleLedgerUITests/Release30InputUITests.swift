@@ -53,14 +53,8 @@ final class Release30InputUITests: XCTestCase {
         checkAmount(app, app.textFields["adjustActualBalance"], typing: "7,5x9.1", expected: "7.59")
         app.buttons["adjustCancel"].tap()
 
-        // Exchange/transfer: both ends.
-        app.buttons["accountTransfer"].tap()
-        checkAmount(app, app.textFields["transferFromAmount"], typing: "20.5.5", expected: "20.55")
-        // Same currency: "to" still follows "from" after a dropped character.
-        XCTAssertEqual(app.textFields["transferToAmount"].value as? String, "20.55")
-        checkAmount(app, app.textFields["transferToAmount"], typing: "b3.999", expected: "3.99",
-                    replacing: true) // it has followed "from" until now
-        app.buttons["transferCancel"].tap()
+        // The accounts page keeps only "+"; 兑换／转账 moved to the entry page.
+        XCTAssertFalse(app.buttons["accountTransfer"].exists)
 
         // Manual entry amount.
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -68,6 +62,17 @@ final class Release30InputUITests: XCTestCase {
         XCTAssertTrue(manual.waitForExistence(timeout: 3))
         manual.tap()
         checkAmount(app, app.textFields["manualAmount"], typing: "8-.123", expected: "8.12")
+        dismissKeyboard(app)
+
+        // Exchange/transfer (third type on the entry page): both ends.
+        app.segmentedControls["manualType"].buttons["兑换／转账"].tap()
+        let from = app.textFields["transferFromAmount"]
+        XCTAssertTrue(from.waitForExistence(timeout: 3))
+        checkAmount(app, from, typing: "20.5.5", expected: "20.55")
+        // Same currency: "to" still follows "from" after a dropped character.
+        XCTAssertEqual(app.textFields["transferToAmount"].value as? String, "20.55")
+        checkAmount(app, app.textFields["transferToAmount"], typing: "b3.999", expected: "3.99",
+                    replacing: true) // it has followed "from" until now
     }
 
     @MainActor

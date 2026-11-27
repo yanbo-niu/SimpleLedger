@@ -14,6 +14,7 @@ struct TransactionDetailView: View {
     @State private var confirmsDelete = false
     @State private var editor = TransactionEditor()
     @State private var errorMessage: String?
+    @State private var notice: String?
 
     private struct EditingDraft: Identifiable {
         let id = UUID()
@@ -82,8 +83,9 @@ struct TransactionDetailView: View {
             ManualTransactionView(transactionID: transactionID, draft: item.draft) { }
         }
         .sheet(item: $transferEditing, onDismiss: load) { item in
-            TransferView(transactionID: transactionID, draft: item.draft)
+            TransferView(transactionID: transactionID, draft: item.draft, onNotice: { notice = $0 })
         }
+        .noticeToast($notice)
         .confirmationDialog("删除这笔交易？", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("删除交易", role: .destructive, action: delete)
                 .accessibilityIdentifier("transactionDetailConfirmDelete")

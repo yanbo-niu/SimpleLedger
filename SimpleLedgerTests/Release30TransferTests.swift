@@ -140,4 +140,90 @@ struct Release30TransferTests {
             #expect(error.errorDescription == "删除这笔兑换／转账会让“现金”的 JPY 余额变成 -JPY 1,000.00。余额不能为负，请先记一笔兑换或转账。")
         }
     }
+
+    // 3.0 内部修正（2026-11-27）：转入方没有所选币种时自动加这一行。
+
+    @Test func bankReceivingANewCurrencyGetsTheLineAutomatically() throws {
+        let store = try container()
+        let dbs = try account("DBS 卡", .bank, ["SGD": "500"], in: store)
+        let youtrip = try account("Youtrip", .bank, ["SGD": "0"], in: store)
+        var draft = ExchangeDraft(currency: "SGD")
+        draft.from.groupID = dbs.id
+        draft.to.groupID = youtrip.id
+        draft.setToCurrency("JPY")
+        draft.setFromAmount("100")
+        draft.setToAmount("11000")
+        let saver = ExchangeSaver()
+        _ = try #require(try saver.save(draft, in: store))
+        #expect(saver.addedLine == AddedCurrencyLine(account: "Youtrip", currency: "JPY"))
+        #expect(ExchangeSaver.notice(try #require(saver.addedLine)) == "已为 Youtrip 添加 JPY")
+        let group = try #require(try AccountStore.groups(in: store).first { $0.id == youtrip.id })
+        #expect(group.name == "Youtrip" && group.type == .bank && group.primaryCurrency == "SGD")
+        let jpy = try #require(group.lines.first { $0.currency == "JPY" })
+        #expect(jpy.initialBalanceCents == 0)
+        let balances = try balances(store)
+        #expect(balances[jpy.id] == 1_100_000)
+        #expect(balances[try line(dbs, "SGD", in: store)] == 40_000)
+    }
+
+    @Test func existingLineAddsNothingAndSingleCurrencyAccountsStillRefuse() throws {
+        let store = try container()
+        let dbs = try account("DBS 卡", .bank, ["SGD": "500"], in: store)
+        let cash = try account("现金", .cash, ["SGD": "0"], in: store)
+        let ezlink = try account("EZ-Link", .transportCard, ["SGD": "0"], in: store)
+        var draft = ExchangeDraft(currency: "SGD")
+        draft.from.groupID = dbs.id
+        draft.to.groupID = cash.id
+        draft.setFromAmount("10")
+        let saver = ExchangeSaver()
+        _ = try #require(try saver.save(draft, in: store))
+        #expect(saver.addedLine == nil)
+        var yen = ExchangeDraft(currency: "SGD")
+        yen.from.groupID = dbs.id
+        yen.to.groupID = ezlink.id
+        yen.setToCurrency("JPY")
+        yen.setFromAmount("10")
+        yen.setToAmount("1000")
+        #expect(throws: ExchangeError.toSingleCurrency(account: "EZ-Link", currency: "JPY")) {
+            try ExchangeSaver().save(yen, in: store)
+        }
+        #expect(try AccountStore.groups(in: store).first { $0.id == ezlink.id }?.lines.map(\.currency) == ["SGD"])
+    }
+
+    @Test func sendingSideWithoutTheCurrencyIsStillRefusedAndAddsNoLine() throws {
+        let store = try container()
+        let dbs = try account("DBS 卡", .bank, ["SGD": "500"], in: store)
+        let youtrip = try account("Youtrip", .bank, ["SGD": "0"], in: store)
+        var draft = ExchangeDraft(currency: "JPY")
+        draft.from.groupID = dbs.id
+        draft.to.groupID = youtrip.id
+        draft.setFromAmount("1000")
+        #expect(throws: ExchangeError.fromLacksCurrency(account: "DBS 卡", currency: "JPY")) {
+            try ExchangeSaver().save(draft, in: store)
+        }
+        let groups = try AccountStore.groups(in: store)
+        #expect(groups.first { $0.id == dbs.id }?.lines.map(\.currency) == ["SGD"])
+        #expect(groups.first { $0.id == youtrip.id }?.lines.map(\.currency) == ["SGD"])
+        #expect(try ModelContext(store).fetchCount(FetchDescriptor<LedgerTransaction>()) == 0)
+    }
+
+    @Test func deletingTheExchangeKeepsTheAutoAddedLine() throws {
+        let store = try container()
+        let dbs = try account("DBS 卡", .bank, ["SGD": "500"], in: store)
+        let youtrip = try account("Youtrip", .bank, ["SGD": "0"], in: store)
+        var draft = ExchangeDraft(currency: "SGD")
+        draft.from.groupID = dbs.id
+        draft.to.groupID = youtrip.id
+        draft.setToCurrency("JPY")
+        draft.setFromAmount("100")
+        draft.setToAmount("11000")
+        let id = try #require(try ExchangeSaver().save(draft, in: store))
+        let jpy = try line(youtrip, "JPY", in: store)
+        #expect(try TransactionEditor().delete(id: id, in: store))
+        #expect(try ModelContext(store).fetchCount(FetchDescriptor<LedgerTransaction>()) == 0)
+        #expect(try line(youtrip, "JPY", in: store) == jpy)
+        let balances = try balances(store)
+        #expect(balances[jpy] == 0)
+        #expect(balances[try line(dbs, "SGD", in: store)] == 50_000)
+    }
 }

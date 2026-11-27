@@ -68,19 +68,22 @@ final class SpecialFinancialUITests: XCTestCase {
         addAccount(app, name: "Bank A", balance: "100.00")
         addAccount(app, name: "Bank B", balance: "20.00")
 
-        // 3.0: transfers between the user's own accounts use the 兑换／转账 page.
-        app.buttons["accountTransfer"].tap()
-        XCTAssertTrue(app.buttons["transferSave"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["transferSave"].isEnabled, "Both ends empty cannot be saved.")
+        // 3.0: transfers between the user's own accounts use the entry
+        // page's third type, 兑换／转账 (the accounts page keeps only "+").
+        XCTAssertFalse(app.buttons["accountTransfer"].exists)
+        goHome(app)
+        app.buttons["手动记账"].tap()
+        app.segmentedControls["manualType"].buttons["兑换／转账"].tap()
+        XCTAssertTrue(app.textFields["transferFromAmount"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["manualSave"].isEnabled, "Both ends empty cannot be saved.")
         chooseMenu(app, "transferFromAccount", "Bank A")
         chooseMenu(app, "transferToAccount", "Bank B")
         replace(app, field: app.textFields["transferFromAmount"], with: "50")
         XCTAssertEqual(app.textFields["transferToAmount"].value as? String, "50")
         replace(app, field: app.textFields["transferToAmount"], with: "49.50")
         dismissKeyboard(app)
-        app.buttons["transferSave"].tap()
-        XCTAssertTrue(app.buttons["accountAdd"].waitForExistence(timeout: 5))
-        goHome(app)
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.buttons["手动记账"].waitForExistence(timeout: 5))
         assertBalances(app, values: ["Bank A": "50.00", "Bank B": "69.50"])
 
         openTransfer(app, description: "Bank A → Bank B")
@@ -176,6 +179,29 @@ final class SpecialFinancialUITests: XCTestCase {
         let saved = record(app, description: "Shared lunch")
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         XCTAssertTrue(saved.label.contains("SGD 15.00"), saved.label)
+    }
+
+    /// 3.0 内部修正（2026-11-27）：转入的银行卡没有该币种时保存时自动添加，并显示简短提示。
+    @MainActor
+    func testTransferIntoACardWithoutTheCurrencyAddsItAndShowsANotice() {
+        let app = launchIsolatedApp()
+        openAccounts(app)
+        addAccount(app, name: "Bank A", balance: "100.00")
+        addAccount(app, name: "Youtrip", balance: "0.00")
+        goHome(app)
+        app.buttons["手动记账"].tap()
+        app.segmentedControls["manualType"].buttons["兑换／转账"].tap()
+        XCTAssertTrue(app.textFields["transferFromAmount"].waitForExistence(timeout: 3))
+        chooseMenu(app, "transferFromAccount", "Bank A")
+        chooseMenu(app, "transferToAccount", "Youtrip")
+        chooseMenu(app, "transferToCurrency", "日元 JPY")
+        replace(app, field: app.textFields["transferFromAmount"], with: "10")
+        replace(app, field: app.textFields["transferToAmount"], with: "1000")
+        dismissKeyboard(app)
+        app.buttons["manualSave"].tap()
+        let notice = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "已为 Youtrip 添加 JPY")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        assertBalances(app, values: ["Bank A": "90.00"])
     }
 
     @MainActor
