@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// 2.8: launch screen. The strokes follow real loading progress; once loading is
@@ -29,34 +30,39 @@ struct SplashView: View {
     }
 }
 
+/// 3.0: the 2.8 gradient, rendered once into `SplashBackground` so the system
+/// launch screen (LaunchScreen.storyboard) shows exactly the same picture.
 private struct SplashBackground: View {
     var body: some View {
-        GeometryReader { proxy in
-            let radius = max(proxy.size.width, proxy.size.height) * 0.6
-            ZStack {
-                Color.black
-                RadialGradient(
-                    colors: [Color(red: 0.16, green: 0.40, blue: 1).opacity(0.42), .clear],
-                    center: UnitPoint(x: 0.18, y: 0.22), startRadius: 0, endRadius: radius
-                )
-                RadialGradient(
-                    colors: [Color(red: 0.52, green: 0.30, blue: 1).opacity(0.36), .clear],
-                    center: UnitPoint(x: 0.85, y: 0.80), startRadius: 0, endRadius: radius
-                )
+        Color.black
+            .overlay {
+                Image("SplashBackground")
+                    .resizable()
+                    .scaledToFill()
             }
-        }
+            .clipped()
     }
 }
 
-/// Root of the window: the app loads underneath while the splash covers it.
-struct AppRootView: View {
+/// Root of the window: the splash is the first thing drawn; the store opens
+/// (3.0) after its first frame is on screen and the app loads underneath.
+struct AppRootView<Content: View>: View {
+    let open: @MainActor () throws -> ModelContainer
+    @ViewBuilder let content: (ModelContainer) -> Content
+
     @State private var startup = StartupProgress.shared
+    @State private var store = StoreLoader.shared
     @State private var showsSplash = !SplashLaunchOption.skipsSplash
     @State private var enterTick = 0
 
     var body: some View {
         ZStack {
-            FinancialStartupView()
+            switch store.state {
+            case .ready(let container): content(container)
+            case .failed(let error):
+                StoreUnavailableView(upgradeFailed: (error as? StoreUpgradeError) == .verificationFailed)
+            case .loading: Color(uiColor: .systemBackground).ignoresSafeArea()
+            }
             if showsSplash {
                 SplashView(progress: startup.value, isLoaded: startup.isComplete, onEnter: enter)
                     .transition(.identity)
@@ -68,8 +74,22 @@ struct AppRootView: View {
             startup.mark(.appeared)
             if !showsSplash { startup.enter() }
         }
+        .task {
+            if showsSplash {
+                // The splash frame is drawn and handed to the screen first, then
+                // the first stroke gets a moment to start before the main thread
+                // gets busy (strokes still never pass the real progress).
+                await FrameClock.nextFrames(2)
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            store.load(open)
+            if case .ready = store.state { startup.mark(.storeOpened) }
+        }
         .onChange(of: startup.failed) { _, failed in
             // A failed data check never completes loading; show the retry screen instead.
+            if failed { leaveSplash() }
+        }
+        .onChange(of: store.isFailed) { _, failed in
             if failed { leaveSplash() }
         }
     }

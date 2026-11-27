@@ -3,7 +3,7 @@ import Testing
 @testable import SimpleLedger
 
 /// 2.8 splash: strokes follow real loading, never ahead of it, never backwards,
-/// and a full write never takes less than three seconds.
+/// and a full write never takes less than 2.8 seconds (3.0: blank lead-in skipped).
 struct SplashPacingTests {
     private let frame: TimeInterval = 1.0 / 120
 
@@ -19,11 +19,11 @@ struct SplashPacingTests {
         return time
     }
 
-    @Test func instantLoadingStillWritesInAboutThreeSeconds() {
+    @Test func instantLoadingStillWritesInAboutTwoPointEightSeconds() {
         var pacer = SplashPacer()
         let seconds = run(&pacer, target: 1, maxSeconds: 10) { $0.isFinished }
         #expect(pacer.isFinished)
-        #expect(seconds >= 2.95 && seconds <= 3.1, "took \(seconds)s")
+        #expect(seconds >= 2.75 && seconds <= 2.9, "took \(seconds)s")
     }
 
     @Test func neverGetsAheadOfLoadingAndHoldsStill() {
@@ -53,7 +53,7 @@ struct SplashPacingTests {
         #expect(pacer.isFinished)
     }
 
-    @Test func speedNeverExceedsTheThreeSecondPace() {
+    @Test func speedNeverExceedsTheMinimumDurationPace() {
         var pacer = SplashPacer()
         var previous = 0.0
         var largestStep = 0.0
@@ -63,7 +63,9 @@ struct SplashPacingTests {
             return p.isFinished
         }
         #expect(largestStep <= SplashPacer.maxSpeed * frame + 1e-12)
-        #expect(SplashPacer.maxSpeed < 1 / 2.7)
+        // 3.0: strokes per second stay at the 2.8 pace (frames 12–180 in 2.8 s ≈ 0–180 in 3 s).
+        let framesPerSecond = SplashPacer.maxSpeed * (WritingGlowView.finalFrame - WritingGlowView.firstStrokeFrame)
+        #expect(framesPerSecond < 180 / 2.7)
     }
 
     @Test func startupProgressReachesOneOnlyAfterEveryStep() {

@@ -16,6 +16,9 @@ struct WritingAnimationView: UIViewRepresentable {
 }
 
 final class WritingGlowView: UIView {
+    /// 3.0: frames before the first stroke starts are blank; writing begins
+    /// here so the first stroke starts as soon as the background appears.
+    static let firstStrokeFrame: AnimationFrameTime = 12
     /// Frame where the last stroke is complete; frames after it are a still hold.
     static let finalFrame: AnimationFrameTime = 180
     static let canvasAspectRatio: CGFloat = 1030.0 / 520.0
@@ -41,7 +44,7 @@ final class WritingGlowView: UIView {
 
         lottie.contentMode = .scaleAspectFit
         lottie.backgroundBehavior = .pauseAndRestore
-        lottie.currentFrame = 0
+        lottie.currentFrame = Self.firstStrokeFrame
 
         let gradient = gradientView.layer as! CAGradientLayer
         gradient.colors = [
@@ -101,7 +104,7 @@ final class WritingGlowView: UIView {
         let before = pacer.shown
         pacer.advance(toward: target, by: dt)
         if pacer.shown != before {
-            lottie.currentFrame = pacer.shown * Self.finalFrame
+            lottie.currentFrame = Self.firstStrokeFrame + pacer.shown * (Self.finalFrame - Self.firstStrokeFrame)
         }
         // A slow, faint breathing of the outer glow, so a pause never looks frozen.
         // The strokes themselves stay exactly as they are.

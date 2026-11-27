@@ -8,12 +8,14 @@ final class StartupProgress {
     static let shared = StartupProgress()
 
     enum Step: CaseIterable {
-        case appeared, dataChecked, balanceSynced, notificationsRefreshed, transcriptionChecked
+        case appeared, storeOpened, dataChecked, balanceSynced, notificationsRefreshed, transcriptionChecked
 
         var weight: Double {
             switch self {
-            case .appeared: 0.15
-            case .dataChecked: 0.45
+            case .appeared: 0.10
+            // 3.0: the store opens under the splash (includes the one-time 2.x upgrade).
+            case .storeOpened: 0.15
+            case .dataChecked: 0.35
             case .balanceSynced: 0.10
             case .notificationsRefreshed: 0.20
             case .transcriptionChecked: 0.10
@@ -46,9 +48,11 @@ final class StartupProgress {
 
 /// Paces the written strokes: never ahead of the real loading progress, never
 /// backwards, and never faster than a full write in `minimumDuration`.
+/// 3.0: 2.8 s over frames 12–180 keeps the 2.8 stroke speed (3 s over 0–180)
+/// now that the blank lead-in is skipped.
 /// Speed eases in and brakes at a constant rate, so a pause lands smoothly.
 struct SplashPacer {
-    static let minimumDuration: TimeInterval = 3
+    static let minimumDuration: TimeInterval = 2.8
     /// Time spent speeding up from rest and, separately, braking to rest.
     static let rampDuration: TimeInterval = 0.25
     /// Cruise speed chosen so rest → full write → rest takes exactly `minimumDuration`.

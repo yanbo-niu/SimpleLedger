@@ -31,7 +31,12 @@ struct FinancialStartupView: View {
                 ProgressView("正在检查本机数据…")
             }
         }
-        .task { prepare() }
+        .task {
+            // 3.0: one screen refresh after the store opens, so the splash strokes
+            // move before the data check and home screen are built.
+            await FrameClock.nextFrames()
+            prepare()
+        }
     }
 
     private func prepare() {

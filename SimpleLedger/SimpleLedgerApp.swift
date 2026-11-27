@@ -20,25 +20,29 @@ struct SimpleLedgerApp: App {
     init() {
         // 2.7: recreate the system background session before any of its events
         // can arrive, so results finished while the app was away are saved.
+        // 3.0: a result that arrives before the store is open waits for it.
         #if DEBUG
-        guard !Stage15TestIsolation.isUnitTestHost else { return }
+        guard !Stage15TestIsolation.isUnitTestHost else {
+            // Unit tests never show the splash; open the in-memory store at once.
+            StoreLoader.shared.load { try Self.openStore() }
+            return
+        }
         #endif
-        // Without a database there is nowhere to save a delivered result.
-        guard let container = sharedModelContainer else { return }
         BackgroundTranscriptionSession.shared.activate { tag, result in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    RawEntryTranscriber.completeDelivered(tag, result: result, in: container)
+                    StoreLoader.shared.whenReady { container in
+                        RawEntryTranscriber.completeDelivered(tag, result: result, in: container)
+                    }
                 }
             }
         }
     }
 
-    /// nil when the on-disk store cannot be opened (2.10): the app shows
-    /// StoreUnavailableView instead of crashing. Nothing is deleted or reset.
-    var sharedModelContainer: ModelContainer? { containerResult.success }
-
-    private let containerResult: Result<ModelContainer, Error> = Result {
+    /// 3.0: called by AppRootView after the splash's first frame is on screen.
+    /// A failure (2.10) shows StoreUnavailableView instead of crashing; nothing
+    /// is deleted or reset.
+    private static func openStore() throws -> ModelContainer {
         // 3.0: versioned schema; a 2.x store is upgraded by StoreUpgrader.
         let schema = SchemaV2.schema
         // Empty-state UI verification uses the same schema without touching the
@@ -80,16 +84,13 @@ struct SimpleLedgerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            switch containerResult {
-            case .success(let container): app(container)
-            case .failure(let error):
-                StoreUnavailableView(upgradeFailed: (error as? StoreUpgradeError) == .verificationFailed)
-            }
+            AppRootView(open: { try Self.openStore() }) { container in app(container) }
         }
     }
 
+    /// Everything under the splash once the store is open.
     private func app(_ container: ModelContainer) -> some View {
-        AppRootView()
+        FinancialStartupView()
             .tint(.blue)
             .environment(notifications)
             .task {
@@ -98,8 +99,11 @@ struct SimpleLedgerApp: App {
                 notifications.contentProvider = { fireDate in
                     DailyNotificationContentBuilder.make(in: container, fireDate: fireDate)
                 }
+                // 3.0: one screen refresh between launch steps keeps the strokes moving.
+                await FrameClock.nextFrames()
                 await notifications.refresh()
                 startup.mark(.notificationsRefreshed)
+                await FrameClock.nextFrames()
                 await resumePrompt.check(in: container)
                 startup.mark(.transcriptionChecked)
             }
@@ -155,10 +159,6 @@ private final class BackgroundGrace {
         UIApplication.shared.endBackgroundTask(task)
         task = .invalid
     }
-}
-
-private extension Result {
-    var success: Success? { try? get() }
 }
 
 /// Shown when SwiftData cannot open the on-disk store. The store file is left
