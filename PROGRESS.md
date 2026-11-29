@@ -175,6 +175,7 @@
 - 做了：`SimpleLedgerApp.swift` 提示框要等启动步骤全部完成才弹；只有“继续转录”“稍后”两个按钮算用户的回答，被系统收掉不算。临时日志已删。
 - 测试：`TranscriptionUITests` 4 项、`SplashUITests` 1 项、`Release30LaunchTests` 与 `SplashPacingTests` 12 项一次通过；修复前该用例在 `ad99b4a` 和 `a778a31` 上都失败。全量未跑。
 - 未验证：真机上上划关闭再打开的实际效果；升级时“开始使用 3.0”页之后紧接着弹提示的情况（少见）未单独测。
+- 2026-11-30 用户要求在手机上重装 Beta：Release 版（提交 `98d3f87` 的代码，含按原文自己填和未完成转录提示修复）签名为 `com.personal.SimpleLedger.beta`，覆盖安装、未先删除；安装前后核对手机 App 列表：2.12（`com.personal.SimpleLedger`）仍在、版本不变，简记 Beta 仍为 3.0。手机上的功能和 Beta 原有数据是否保留，由用户自己打开检查。
 - [ ] 3.0 正式发布、合并主分支之前，把 Bundle ID 改回 `com.personal.SimpleLedger`、名称改回“简记”，否则装上去不会覆盖 2.x、真实数据不会迁移。
 - [ ] 用户在手机上导出一份全范围 CSV 备份（开工前提醒，未确认已做）。
 - [ ] 发布前用 Xcode 下载手机 App 容器，在模拟器上用真实数据副本演练迁移（推荐，未授权）。
