@@ -9,7 +9,7 @@ extension RawEntryHistoryView {
             return usesGroupSelection ? "信息不完整的记录无法批量确认，请补充后再选择。" : nil
         }
         switch currentFilter {
-        case .untranscribed: return "向左轻扫可转录或删除；如需批量处理，请轻点右上角的“选择”。"
+        case .untranscribed: return "轻点一条看完整原文 · 左滑可自己填、转录或删除\n点「选择」可批量处理"
         case .pending: return review.groups.isEmpty ? nil : "轻点任意一行可修改 · 向右轻扫确认 · 向左轻扫编辑或删除"
         case .approved: return "原文可单独删除，不影响账本中已入账的交易。"
         }

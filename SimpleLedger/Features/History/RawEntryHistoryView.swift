@@ -22,6 +22,11 @@ struct RawEntryHistoryView: View {
     @State var deleteError: String?
     @State var transcriptionTask: Task<Void, Never>?
     @State var candidateSource: RawEntryHistoryRecord?
+    /// 3.0（2026-11-29）：轻点未转录记录弹出的原文卡片，及卡片关闭后要做的事。
+    @State var recordSheet: RawEntryHistoryRecord?
+    @State var recordSheetAction: (record: RawEntryHistoryRecord, action: RawEntryRecordSheet.Action)?
+    /// 3.0（2026-11-29）：「按原文自己填」打开的记账页。
+    @State var manualFillRecord: RawEntryHistoryRecord?
     @State var review = PendingReviewController()
     @State var movementToggles: [UUID: Bool] = [:]
     @State var amountInputs: [UUID: String] = [:]
@@ -231,6 +236,18 @@ struct RawEntryHistoryView: View {
         .sheet(item: $candidateSource, onDismiss: loadRecords) { source in
             NavigationStack { PendingCandidateDetailView(sourceID: source.id) }
         }
+        .sheet(item: $recordSheet, onDismiss: runRecordSheetAction) { record in
+            RawEntryRecordSheet(record: record,
+                                actionsEnabled: record.canTranscribe && !isTranscribing && !deleter.isDeleting) {
+                recordSheetAction = (record, $0)
+            }
+        }
+        .sheet(item: $manualFillRecord, onDismiss: loadRecords) { record in
+            ManualTransactionView(
+                source: RawEntrySourceSnapshot(id: record.id, originalText: record.originalText,
+                                               createdAt: record.createdAt),
+                onSaved: loadRecords)
+        }
         .task(id: review.lastApproval?.id) {
             guard let id = review.lastApproval?.id else { return }
             try? await Task.sleep(for: .seconds(CandidateReviewStore.undoWindow))
@@ -286,6 +303,18 @@ struct RawEntryHistoryView: View {
             await transcriber.transcribe(ids: ids, in: container)
             transcriptionTask = nil
             loadRecords()
+        }
+    }
+
+    /// Runs the record card's choice after the card has closed, so the next
+    /// sheet or confirmation can appear.
+    func runRecordSheetAction() {
+        guard let pending = recordSheetAction else { return }
+        recordSheetAction = nil
+        switch pending.action {
+        case .transcribe: startTranscription([pending.record.id])
+        case .fillManually: manualFillRecord = pending.record
+        case .delete: prepareDeletion(of: pending.record.id)
         }
     }
 

@@ -18,12 +18,14 @@ struct ManualTransactionView: View {
     @State private var showsMovements: Bool
     /// 3.0 内部修正（2026-11-27）：新记账的第三个类型「兑换／转账」，页面原地换成从／到表单。
     @State private var isExchange = false
-    @State private var exchangeDraft = ExchangeDraft()
+    @State private var exchangeDraft: ExchangeDraft
     @State private var exchangeSaver = ExchangeSaver()
     @State private var notice: String?
     @FocusState private var isEditing: Bool
 
     let transactionID: UUID?
+    /// 3.0「按原文记账」（2026-11-29）：照着这条未转录原文自己填；保存后原文移到「已入账」。
+    let source: RawEntrySourceSnapshot?
     let onSaved: () -> Void
     /// Receives "已为 X 添加 JPY" when an exchange saved here added a currency line.
     let onNotice: (String) -> Void
@@ -31,11 +33,21 @@ struct ManualTransactionView: View {
     init(
         transactionID: UUID? = nil,
         draft: ManualTransactionDraft = ManualTransactionDraft(),
+        source: RawEntrySourceSnapshot? = nil,
         onSaved: @escaping () -> Void,
         onNotice: @escaping (String) -> Void = { _ in }
     ) {
         self.transactionID = transactionID
+        self.source = source
+        var draft = draft
+        var exchange = ExchangeDraft()
+        if let source, transactionID == nil {
+            // The date defaults to the day the memo was saved, as AI transcription does.
+            draft.date = LedgerTransaction.transactionCalendar.startOfDay(for: source.createdAt)
+            exchange.date = draft.date
+        }
         self._draft = State(initialValue: draft)
+        self._exchangeDraft = State(initialValue: exchange)
         self._showsMovements = State(initialValue: !draft.isPersonal || draft.usesCustomMovements)
         self.onSaved = onSaved
         self.onNotice = onNotice
@@ -62,6 +74,21 @@ struct ManualTransactionView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let source {
+                    Section {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("原文 · " + RawEntryHistoryPresentation.friendlyTimeText(source.createdAt))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            Text(verbatim: source.originalText)
+                                .font(.body)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                        }
+                        .padding(.vertical, 4)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("manualSourceText")
+                    }
+                }
                 // 3.0 (PROPOSAL 3.4A, 用户确认): new entries are expense, income
                 // or 兑换／转账 (2026-11-27; editing keeps expense／income). A
                 // stored special record (such as a balance adjustment) keeps
@@ -207,6 +234,14 @@ struct ManualTransactionView: View {
                 }
                 }
 
+                if source != nil {
+                    Section {
+                    } footer: {
+                        Text("日期默认是这条记录保存的那一天，币种跟所在地。保存后这条记录移到「已入账」，不再出现在未转录里，也不会再被「全部转录」处理。")
+                            .accessibilityIdentifier("manualSourceFooter")
+                    }
+                }
+
                 if transactionID != nil {
                     Section {
                         Button(role: .destructive) {
@@ -222,7 +257,7 @@ struct ManualTransactionView: View {
             .disabled(operationFinishedOrRunning)
             .scrollDismissesKeyboard(.interactively)
             .onAppear(perform: loadAccounts)
-            .navigationTitle(transactionID == nil ? "手动记账" : "编辑交易")
+            .navigationTitle(transactionID != nil ? "编辑交易" : (source == nil ? "手动记账" : "按原文记账"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -530,7 +565,7 @@ struct ManualTransactionView: View {
             if let transactionID {
                 guard try editor.update(id: transactionID, draft: draft, in: modelContext.container) else { return }
             } else {
-                guard try saver.save(draft, in: modelContext.container) != nil else { return }
+                guard try saver.save(draft, source: source, in: modelContext.container) != nil else { return }
             }
             onSaved()
             dismiss()
@@ -543,7 +578,7 @@ struct ManualTransactionView: View {
     private func saveExchange() {
         isEditing = false
         do {
-            guard try exchangeSaver.save(exchangeDraft, in: modelContext.container) != nil else { return }
+            guard try exchangeSaver.save(exchangeDraft, source: source, in: modelContext.container) != nil else { return }
             if let line = exchangeSaver.addedLine { onNotice(ExchangeSaver.notice(line)) }
             onSaved()
             dismiss()

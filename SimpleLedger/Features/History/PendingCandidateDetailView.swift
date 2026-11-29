@@ -10,6 +10,8 @@ struct PendingCandidateDetailView: View {
     @State private var group: PendingCandidateSnapshot?
     @State private var aiSummary: String?
     @State private var accountNames: [UUID: String] = [:]
+    /// Each account line's currency; a transfer's two ends may differ (按原文自己填的兑换).
+    @State private var lineCurrencies: [UUID: String] = [:]
     @State private var failed = false
     @State private var store = CandidateReviewStore()
     @State private var editingSession: CandidateEditingSession?
@@ -190,7 +192,8 @@ struct PendingCandidateDetailView: View {
         }
         ForEach(Array(candidate.movements.enumerated()), id: \.offset) { _, movement in
             LabeledContent(movement.accountID.flatMap { accountNames[$0] } ?? "账户待补充或已不可用",
-                           value: amount(movement.deltaCents, code))
+                           value: amount(movement.deltaCents, candidate.type == .internalTransfer
+                                         ? movement.accountID.flatMap { lineCurrencies[$0] } ?? code : code))
         }
         if let merchant = candidate.merchantOrLocation { LabeledContent("商家／地点", value: merchant) }
         if let notes = candidate.notes { LabeledContent("备注", value: notes) }
@@ -218,6 +221,7 @@ struct PendingCandidateDetailView: View {
             group = try PendingCandidateReader.load(sourceID: sourceID, in: modelContext.container)
             aiSummary = group.flatMap { store.summary(for: $0) }
             accountNames = try AccountStore.names(in: modelContext.container)
+            lineCurrencies = try AccountStore.currencies(in: modelContext.container)
             failed = group == nil
         } catch {
             group = nil

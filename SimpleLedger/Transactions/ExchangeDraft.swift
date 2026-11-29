@@ -139,7 +139,9 @@ final class ExchangeSaver {
     }
 
     /// Creates (id nil) or updates a transfer; returns its ID.
-    func save(_ draft: ExchangeDraft, id: UUID? = nil, in container: ModelContainer) throws -> UUID? {
+    /// `source`: 3.0「按原文自己填」(new transfers only); the memo moves to 已入账 in the same save.
+    func save(_ draft: ExchangeDraft, id: UUID? = nil, source: RawEntrySourceSnapshot? = nil,
+              in container: ModelContainer) throws -> UUID? {
         guard !isSaving, !isCompleted else { return nil }
         isSaving = true
         defer { isSaving = false }
@@ -222,6 +224,7 @@ final class ExchangeSaver {
                                    removing: id.map { [$0] } ?? [],
                                    adding: [FinancialLedgerReader.record(transaction)],
                                    openings: newLines.mapValues { _ in 0 }, newLines: newLines)
+            if let source, id == nil { try RawEntryManualPosting.attach(transaction, source: source, in: context) }
             try persist(context)
             isCompleted = true
             addedLine = newLines.isEmpty ? nil : AddedCurrencyLine(account: toGroup.name, currency: draft.to.currency)
@@ -229,7 +232,8 @@ final class ExchangeSaver {
         } catch {
             context.rollback()
             if error is ExchangeError || error is BalanceGuardError || error is ManualTransactionError
-                || error is FinancialError || error is TransactionEditError { throw error }
+                || error is FinancialError || error is TransactionEditError
+                || error is RawEntryManualPostingError { throw error }
             throw ManualTransactionError.persistenceFailed
         }
     }

@@ -54,7 +54,10 @@ final class ManualTransactionSaver {
         self.persist = persist
     }
 
-    func save(_ draft: ManualTransactionDraft, in container: ModelContainer) throws -> UUID? {
+    /// `source`: 3.0「按原文自己填」—— the untranscribed memo this record is
+    /// filled from; it moves to 已入账 in the same save.
+    func save(_ draft: ManualTransactionDraft, source: RawEntrySourceSnapshot? = nil,
+              in container: ModelContainer) throws -> UUID? {
         guard !isSaving, savedID == nil else { return nil }
         isSaving = true
         defer { isSaving = false }
@@ -64,12 +67,13 @@ final class ManualTransactionSaver {
         context.autosaveEnabled = false
         do {
             let (draft, newLines) = try ManualLinePreparation.prepare(draft, in: context)
-            let transaction = try draft.makeTransaction(id: transactionID)
+            let transaction = try draft.makeTransaction(id: transactionID, originalInput: source?.originalText)
             try draft.validateAccountSelection(in: context, pendingAccountIDs: Set(newLines.keys))
             try draft.validateLineCurrencies(in: context, pending: newLines.mapValues { $0.currency })
             try BalanceGuard.check(container, action: "保存这笔记录", adding: [FinancialLedgerReader.record(transaction)],
                                    openings: newLines.mapValues { _ in 0 }, newLines: newLines)
             context.insert(transaction)
+            if let source { try RawEntryManualPosting.attach(transaction, source: source, in: context) }
             try persist(context)
             savedID = transactionID
             return transactionID
@@ -78,6 +82,7 @@ final class ManualTransactionSaver {
             if let validation = error as? ManualTransactionError { throw validation }
             if let financialError = error as? FinancialError { throw financialError }
             if let balance = error as? BalanceGuardError { throw balance }
+            if let posting = error as? RawEntryManualPostingError { throw posting }
             throw ManualTransactionError.persistenceFailed
         }
     }

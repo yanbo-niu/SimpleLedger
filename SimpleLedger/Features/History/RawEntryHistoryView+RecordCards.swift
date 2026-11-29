@@ -38,6 +38,11 @@ extension RawEntryHistoryView {
                                 .fontWeight(.semibold)
                                 .disabled(isTranscribing)
                                 .accessibilityIdentifier("rawEntryRetry")
+                            Button("自己填") { manualFillRecord = record }
+                                .buttonStyle(.borderless)
+                                .fontWeight(.semibold)
+                                .disabled(isTranscribing)
+                                .accessibilityIdentifier("rawEntryRetryManualFill")
                         }
                     }
                     .font(.subheadline)
@@ -50,12 +55,16 @@ extension RawEntryHistoryView {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(record))
         .accessibilityValue("创建于 " + RawEntryHistoryPresentation.timestampText(record.createdAt))
-        .accessibilityAddTraits(selection.isSelecting || record.candidateGroupID != nil ? .isButton : [])
+        .accessibilityAddTraits(selection.isSelecting || record.candidateGroupID != nil
+                                || record.filter == .untranscribed ? .isButton : [])
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("rawEntryHistoryRow")
         .accessibilityActions {
             if record.canTranscribe && problemText(record) != nil && !selection.isSelecting {
                 Button("重试") { startTranscription([record.id]) }
+            }
+            if record.canTranscribe && !selection.isSelecting && !isTranscribing {
+                Button("自己填") { manualFillRecord = record }
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -73,6 +82,12 @@ extension RawEntryHistoryView {
                     }
                     .tint(.blue)
                     .accessibilityIdentifier("rawEntryTranscribeSingle")
+                    // 3.0（2026-11-29）：按原文自己填，不经过 AI；排在最左。
+                    Button { manualFillRecord = record } label: {
+                        Label("自己填", systemImage: "pencil")
+                    }
+                    .tint(Color(red: 0x63 / 255, green: 0x63 / 255, blue: 0x66 / 255))
+                    .accessibilityIdentifier("rawEntrySwipeManualFill")
                 }
             }
         }
@@ -121,6 +136,8 @@ extension RawEntryHistoryView {
             else { selection.selectedIDs.insert(record.id) }
         } else if record.candidateGroupID != nil, record.filter == .approved {
             candidateSource = record
+        } else if record.filter == .untranscribed {
+            recordSheet = record
         }
     }
 }
