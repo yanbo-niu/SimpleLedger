@@ -108,9 +108,12 @@ struct SimpleLedgerApp: App {
                 startup.mark(.transcriptionChecked)
             }
             // 2.8: the prompt waits until the user has left the splash screen.
+            // 3.0 (2026-11-30): it also waits for every launch step, so it is not
+            // shown over "正在检查本机数据…" and torn down when the home screen
+            // replaces it; only the two buttons count as the user's answer.
             .alert("有 \(resumePrompt.pendingIDs.count) 条记录未完成转录", isPresented: Binding(
-                get: { startup.hasEntered && !resumePrompt.pendingIDs.isEmpty },
-                set: { if !$0 { resumePrompt.dismiss() } })) {
+                get: { startup.hasEntered && startup.isComplete && !resumePrompt.pendingIDs.isEmpty },
+                set: { _ in })) {
                 Button("继续转录") { resumePrompt.resume(in: container) }
                 Button("稍后", role: .cancel) { resumePrompt.dismiss() }
             } message: {

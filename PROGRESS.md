@@ -170,13 +170,17 @@
 - 测试：新增 `Release30ManualFillTests` 5 项，与 `Release30EntryTests`、`Release30TransferTests`、`Release30PendingTests` 共 30 项一次通过；`ChangelogTests` 2 项通过。App 编译零新增警告。
 - 测试：新增 UI `Release30ManualFillUITests` 2 项，首轮 1 项失败（卡片外层的标识盖住了按钮标识，去掉后补跑通过）；`Release30EntryUITests` 1 项、`TranscriptionUITests` 4 项中 3 项通过，`testInterruptedProcessingRecoversLocallyAndWaitsForExplicitRetry` 失败，在未改动的上一提交上同样失败，见 ④。全量未跑。
 - 未验证：弹出卡片和按原文记账页的目视（深浅色、大字号）；真机。
+- 2026-11-30 修复「未完成转录」提示不弹出（用户要求先查失败测试，不升版本）：提交见本条所在提交。
+- 查明：用 `ad99b4a`（开屏修正）前后两个版本对比，前一版通过、这一版起失败；加临时日志看到，重开 App 时“回到前台”那次检查先跑完，提示框弹在“正在检查本机数据…”上，首页换上来时提示框被系统收掉，代码把这当成点了“稍后”，本次运行不再提示。真机上上划关闭后重开，同样会漏掉这个提示（原文不丢，仍可在历史记录里手动重试）。
+- 做了：`SimpleLedgerApp.swift` 提示框要等启动步骤全部完成才弹；只有“继续转录”“稍后”两个按钮算用户的回答，被系统收掉不算。临时日志已删。
+- 测试：`TranscriptionUITests` 4 项、`SplashUITests` 1 项、`Release30LaunchTests` 与 `SplashPacingTests` 12 项一次通过；修复前该用例在 `ad99b4a` 和 `a778a31` 上都失败。全量未跑。
+- 未验证：真机上上划关闭再打开的实际效果；升级时“开始使用 3.0”页之后紧接着弹提示的情况（少见）未单独测。
 - [ ] 3.0 正式发布、合并主分支之前，把 Bundle ID 改回 `com.personal.SimpleLedger`、名称改回“简记”，否则装上去不会覆盖 2.x、真实数据不会迁移。
 - [ ] 用户在手机上导出一份全范围 CSV 备份（开工前提醒，未确认已做）。
 - [ ] 发布前用 Xcode 下载手机 App 容器，在模拟器上用真实数据副本演练迁移（推荐，未授权）。
 - [ ] 五家 AI 服务商用 `ai-eval-3.0.json` 真实实测，通过率不够的在设置里标“不推荐”（阶段 5 计划，等用户提供 Key；目前设置里没有“不推荐”标记）。
 - [ ] 3.0 验收前跑一次全量单元测试和 UI 测试（阶段 5 计划要求；阶段 6 之后的内部调整只跑了相关测试）。
 - [ ] 3.0 界面目视核对：记账页三种类型、兑换表单、提示条、原文卡片、按原文记账页、账户页 04 有数据时（深浅色、大字号）；真机（需用户配合）。
-- [ ] 查明 `TranscriptionUITests` 中断恢复用例失败原因（见 ④，未授权）。
 - [ ] 换掉已存进候选的过时提示“请到账户页「兑换／转账」手动记”：追加一句新提示给新候选用，旧句不改（见 ④，未授权）。
 
 ### 2.10 整理进度（已完成，保留备查）
@@ -474,7 +478,6 @@
 
 ## ④ 已知问题 / 遗留 bug
 
-- 3.0 UI 测试 `TranscriptionUITests.testInterruptedProcessingRecoversLocallyAndWaitsForExplicitRetry` 失败：重开 App 后等不到“有 1 条记录未完成转录”提示（第 132 行）；在 `1e1f428`（本次改动之前）上同样失败，原因未查，影响只在测试，App 实际行为未核对。
 
 - 3.0 AI 候选提示过时：候选上“请到账户页「兑换／转账」手动记”（`CandidateIssueText.recordTransferManually`，已存进候选，不能改句）指向的按钮已移到记账页；要改需追加一句新提示给新候选用，未授权。
 - 3.0 启动图缓存：覆盖安装后 iOS 可能继续显示旧的纯黑启动图，直到系统刷新缓存（一般重启手机后正常；不要为此删除 App，会丢数据）；只影响启动那一瞬间的画面，不影响数据。
