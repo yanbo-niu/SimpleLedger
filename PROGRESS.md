@@ -188,7 +188,7 @@
 - 文档：用户 2026-12-06 同意后把 `PROJECT_PLAN.txt` 十四.8 里“替人付钱、朋友还钱按一端为空的兑换／转账记”改为“按「资金往来」记”，与实际做法一致。
 - 改动文件：`Parsing/`（ParsingContract、LenientCandidateJSON、ParsingCandidateValidator、CandidateCurrencyDecision、AITransactionParser、AIBookkeepingGuide）、`Transcription/`（CandidateReviewValidation、CandidateReviewStore、CandidateTransactionBuilder、CandidateEditDraft、PendingCandidateSafety）、`Models/`（PendingTransactionCandidate、SchemaV2、新 SchemaV3）、`Finance/`（StoreUpgrader、StoreInventory）、`Features/History/` 四个界面文件、`SimpleLedgerApp.swift`、`ChangelogData.swift`。
 - 测试：新增 `Release30PromptV1Tests` 17 项（Beta 真实库升级与换回、金额日期整理、单项出错不影响整条、表外币种失败、“$”“¥”按所在地、方向推测、分类兜底、兑换同币种／跨币种加行／待补充、资金往来、提示词与格式字段）。
-- 测试：相关 17 组首轮：`Release212Tests` 1 项、`Release30ParsingTests` 2 项按新规则失败（OpenAI 也重发、“$”“¥”按所在地），`Release29ParsingTests` 因提示词句子改动崩溃中断；改测试、把仍有效的旧规则句子留在提示词里后第二轮 `AccountInferenceTests` 2 项按新规则失败（代付改为资金往来、AI 给的不可用账户改为未指定不提示），改后第三轮 182 项全部通过。App 编译零新增警告；全量未跑。
+- 测试：相关 17 组首轮：`Release212Tests` 1 项、`Release30ParsingTests` 2 项按新规则失败（OpenAI 也重发、“$”“¥”按所在地），`Release29ParsingTests` 因提示词句子改动崩溃中断；改测试、把仍有效的旧规则句子留在提示词里后第二轮 `AccountInferenceTests` 2 项按新规则失败（代付改为资金往来、AI 给的不可用账户改为未指定不提示），改后第三轮 182 项全部通过。UI `CandidateApprovalUITests`、`ChangelogUITests` 共 5 项和 `ChangelogTests` 2 项一次通过（跑的是 `3ad5f1e` 的代码）。App 编译零新增警告；全量未跑。
 - 未验证：真实 AI 服务商用提示词 1.0 的实际效果（只有模拟响应）；候选编辑页兑换／资金往来的目视；真机上 Beta 库的 V2→V3 升级（装之前请先在 App 里导出一份 CSV）。
 - [ ] 3.0 正式发布、合并主分支之前，把 Bundle ID 改回 `com.personal.SimpleLedger`、名称改回“简记”，否则装上去不会覆盖 2.x、真实数据不会迁移。
 - [ ] 用户在手机上导出一份全范围 CSV 备份（开工前提醒，未确认已做）。
