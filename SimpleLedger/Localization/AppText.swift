@@ -38,6 +38,20 @@ nonisolated enum AppText {
         stored.map { display($0) }
     }
 
+    /// True when the app is showing its Chinese strings (阶段 4: dates, CSV).
+    static var isChinese: Bool {
+        Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true
+    }
+
+    /// The English text of a catalog key, whatever the app language; the key
+    /// itself when it has none. Used where a file must read the same for every
+    /// English user (CSV export and import).
+    static func english(_ key: String) -> String {
+        guard let path = Bundle.main.path(forResource: "en", ofType: "lproj"),
+              let bundle = Bundle(path: path) else { return key }
+        return bundle.localizedString(forKey: key, value: key, table: nil)
+    }
+
     private static let missing = "\u{0}AppText.missing"
 
     private static let droppedRows: LocalizedStringResource = "有 \(0) 笔候选内容不完整，已略过，请对照原文补充。"

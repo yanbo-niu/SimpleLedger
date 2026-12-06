@@ -90,4 +90,18 @@ struct Release30LocalizationTests {
         #expect(CandidatePresentation.ordinal(1) == "一")
         #expect(CandidatePresentation.ordinal(12) == "12")
     }
+
+    /// 阶段 4: Chinese screens keep their exact patterns; other languages get
+    /// a template the system lays out.
+    @Test func datesKeepChinesePatternsAndBuildTemplates() throws {
+        var parts = DateComponents()
+        (parts.year, parts.month, parts.day, parts.hour, parts.minute) = (2026, 3, 2, 9, 5)
+        let date = try #require(LedgerTransaction.transactionCalendar.date(from: parts))
+        #expect(AppDateFormat.string(date, "yyyy年M月d日") == "2026年3月2日")
+        #expect(AppDateFormat.string(date, "M月d日 HH:mm") == "3月2日 09:05")
+        #expect(AppDateFormat.template(for: "M月d日 EEEE") == "MMMMdEEEE")
+        #expect(AppDateFormat.template(for: "M月d日") == "MMMd")
+        #expect(AppDateFormat.template(for: "yyyy年M月d日") == "yMMMd")
+        #expect(AppDateFormat.template(for: "HH:mm") == "jmm")
+    }
 }

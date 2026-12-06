@@ -589,16 +589,6 @@
         }
       }
     },
-    "%lld月%lld日" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld/%2$lld"
-          }
-        }
-      }
-    },
     "3.0 支持多种币种，账本从空白开始。" : {
       "localizations" : {
         "en" : {
@@ -1141,6 +1131,56 @@
         }
       }
     },
+    "“%@”不是数字：“%@”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” is not a number: “%2$@”."
+          }
+        }
+      }
+    },
+    "“%@”不能是 0。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” can’t be 0."
+          }
+        }
+      }
+    },
+    "“%@”应该是正数。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” should be positive."
+          }
+        }
+      }
+    },
+    "“%@”是%@，只能有一个币种，不能导入 %@ 的记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” is a %2$@ and holds one currency, so a %3$@ record can’t be imported."
+          }
+        }
+      }
+    },
+    "“%@”是空的。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is empty."
+          }
+        }
+      }
+    },
     "“X 减 Y”和“X 加 Y”" : {
       "localizations" : {
         "en" : {
@@ -1491,6 +1531,26 @@
         }
       }
     },
+    "交易内容（标题）。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the transaction was (its title)."
+          }
+        }
+      }
+    },
+    "交易日期，yyyy-MM-dd，新加坡时间。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaction date, yyyy-MM-dd, Singapore time."
+          }
+        }
+      }
+    },
     "交通" : {
       "localizations" : {
         "en" : {
@@ -1651,6 +1711,16 @@
         }
       }
     },
+    "今天 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today %@"
+          }
+        }
+      }
+    },
     "今年" : {
       "localizations" : {
         "en" : {
@@ -1691,6 +1761,16 @@
         }
       }
     },
+    "代付或非个人收付" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid for Others / Non-Personal"
+          }
+        }
+      }
+    },
     "令吉" : {
       "localizations" : {
         "en" : {
@@ -1707,6 +1787,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All earlier income, expenses and transfers will be deleted and can't be restored. Account balances stay the same."
+          }
+        }
+      }
+    },
+    "以前的结清状态：未结清、部分结清、已结清，多数留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settlement status from older versions: Unsettled, Partly Settled or Settled; usually blank."
           }
         }
       }
@@ -2131,12 +2221,72 @@
         }
       }
     },
+    "兑换／转账两端金额都要填（导入的记录不进待补充）。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill in both amounts of an exchange / transfer (imported records can’t be pending)."
+          }
+        }
+      }
+    },
     "兑换／转账和资金往来" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exchange / Transfer and Non-Personal"
+          }
+        }
+      }
+    },
+    "兑换／转账的转出、转入账户名；其他记录留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts money leaves and enters in an exchange / transfer; blank for other records."
+          }
+        }
+      }
+    },
+    "兑换／转账要一端转出（负）、一端转入（正）。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An exchange / transfer needs one side out (negative) and one side in (positive)."
+          }
+        }
+      }
+    },
+    "兑换／转账要有“从账户”和“到账户”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An exchange / transfer needs a “From Account” and a “To Account”."
+          }
+        }
+      }
+    },
+    "兑换／转账转出、转入的金额（正数）；待补充的一端留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount out and amount in (positive); leave the pending side blank."
+          }
+        }
+      }
+    },
+    "兑换／转账转出、转入那一端的币种代码。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency code of the outgoing / incoming side."
           }
         }
       }
@@ -2433,6 +2583,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Category"
+          }
+        }
+      }
+    },
+    "分类“%@”不是支出分类。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is not an expense category."
+          }
+        }
+      }
+    },
+    "分类“%@”不是收入分类。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is not an income category."
           }
         }
       }
@@ -3499,6 +3669,16 @@
         }
       }
     },
+    "同一个账户的同一币种不能出现两次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same account and currency can’t appear twice."
+          }
+        }
+      }
+    },
     "同一个账户里每个币种只能有一行。" : {
       "localizations" : {
         "en" : {
@@ -3545,6 +3725,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name"
+          }
+        }
+      }
+    },
+    "商家或地点。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merchant or place."
           }
         }
       }
@@ -3659,6 +3849,16 @@
         }
       }
     },
+    "备注。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note."
+          }
+        }
+      }
+    },
     "复制" : {
       "localizations" : {
         "en" : {
@@ -3679,12 +3879,32 @@
         }
       }
     },
+    "外币刷卡或兑换还差一端金额时写“待补充”，补齐后写“已补充”，其他留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Pending” when a foreign card payment or exchange still lacks one amount, “Completed” once filled in; otherwise blank."
+          }
+        }
+      }
+    },
     "外币刷银行卡先记原币金额，进“待补充”，银行扣款后再补实际扣款；“外币往来”页集中查看和补填。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foreign-currency card payments are recorded in the original currency and go to Pending; add the amount charged once the bank posts it. See and complete them on the Foreign Currency page."
+          }
+        }
+      }
+    },
+    "外币刷银行卡时的实际扣款（按卡的主币种，正数）；还没补填时留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount actually charged for a foreign card payment (in the card’s primary currency, positive); blank until filled in."
           }
         }
       }
@@ -3839,6 +4059,16 @@
         }
       }
     },
+    "实际个人收支，按“币种”列的币种：支出为负、收入为正、资金往来为 0。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal amount in the “Currency” column’s currency: negative for expenses, positive for income, 0 for non-personal."
+          }
+        }
+      }
+    },
     "实际余额为负数" : {
       "localizations" : {
         "en" : {
@@ -3875,6 +4105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charged %@"
+          }
+        }
+      }
+    },
+    "实际扣款的币种代码（卡的主币种）。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency code of the amount charged (the card’s primary currency)."
           }
         }
       }
@@ -4517,6 +4757,26 @@
         }
       }
     },
+    "已结清" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settled"
+          }
+        }
+      }
+    },
+    "已补充" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed"
+          }
+        }
+      }
+    },
     "已读取，格式没问题" : {
       "localizations" : {
         "en" : {
@@ -4593,6 +4853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Currency %@"
+          }
+        }
+      }
+    },
+    "币种 %@ 不在支持的 %lld 种里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency %@ is not one of the %lld supported currencies."
           }
         }
       }
@@ -4929,6 +5199,16 @@
         }
       }
     },
+    "所在地“%@”不在支持的地点里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Region “%@” is not a supported region."
+          }
+        }
+      }
+    },
     "所有支持选择模式的列表（历史记录、账本）新增全选 / 取消全选功能，并显示“已选 X / 共 N 条”。" : {
       "localizations" : {
         "en" : {
@@ -4955,6 +5235,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The selected transactions changed, are missing or aren't approved, so nothing was deleted. Refresh and select again."
+          }
+        }
+      }
+    },
+    "所选交易的文本含表格不支持的控制字符，未生成文件。请检查内容、账户名称、商家和备注后重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected transactions contain control characters a spreadsheet can’t hold, so no file was made. Check descriptions, account names, merchants and notes, then try again."
+          }
+        }
+      }
+    },
+    "所选交易的日期信息无效，未生成文件。请先核对交易。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected transactions have invalid dates, so no file was made. Check the transactions first."
           }
         }
       }
@@ -5319,6 +5619,16 @@
         }
       }
     },
+    "支出、收入或资金往来。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expense, Income or Non-Personal."
+          }
+        }
+      }
+    },
     "支出为负数、收入为正数。未知金额请留空。" : {
       "localizations" : {
         "en" : {
@@ -5355,6 +5665,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total expenses"
+          }
+        }
+      }
+    },
+    "支出或收入的分类名，资金往来留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expense or income category; blank for non-personal."
+          }
+        }
+      }
+    },
+    "支出的金额应该是负数。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An expense amount should be negative."
           }
         }
       }
@@ -5425,6 +5755,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Three new income categories: Deposit Refund (BCRS bottles and cans, rentals, items, bike sharing and other deposits), Card Cashback and Other Refund. Available in Add Entry, editing and AI conversion; counted as normal income and added to the receiving account."
+          }
+        }
+      }
+    },
+    "收入的金额应该是正数。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An income amount should be positive."
           }
         }
       }
@@ -5529,6 +5869,26 @@
         }
       }
     },
+    "文件不是完整的 CSV（有没关上的引号）。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is not a complete CSV (a quote is never closed)."
+          }
+        }
+      }
+    },
+    "文件和确认时不一样，请重新选择文件。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file changed since you confirmed it. Choose it again."
+          }
+        }
+      }
+    },
     "文件导出未完成，请重试并检查保存位置。账本和原文均保留。" : {
       "localizations" : {
         "en" : {
@@ -5565,6 +5925,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Some account names in the file aren't in the app. Create these accounts on the Accounts page with exactly the same names, then import again."
+          }
+        }
+      }
+    },
+    "文件里没有记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file has no records."
           }
         }
       }
@@ -6099,6 +6469,16 @@
         }
       }
     },
+    "日期格式不对，应写成 2026-11-20。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong date format; write it like 2026-11-20."
+          }
+        }
+      }
+    },
     "日期没写或拿不准时，用这条原文的保存日。" : {
       "localizations" : {
         "en" : {
@@ -6215,6 +6595,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday"
+          }
+        }
+      }
+    },
+    "昨天 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday %@"
           }
         }
       }
@@ -6611,6 +7001,16 @@
         }
       }
     },
+    "最后修改时间，yyyy-MM-dd HH:mm。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last modified, yyyy-MM-dd HH:mm."
+          }
+        }
+      }
+    },
     "最近补充" : {
       "localizations" : {
         "en" : {
@@ -6885,6 +7285,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not allowed"
+          }
+        }
+      }
+    },
+    "未结清" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsettled"
           }
         }
       }
@@ -8257,6 +8667,16 @@
         }
       }
     },
+    "第一行的列名不是简记 3.0 的导出格式。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first row is not a SimpleLedger 3.0 header row."
+          }
+        }
+      }
+    },
     "简记" : {
       "localizations" : {
         "en" : {
@@ -8283,6 +8703,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type"
+          }
+        }
+      }
+    },
+    "类型只能写“支出”“收入”或“资金往来”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type must be “Expense”, “Income” or “Non-Personal”."
           }
         }
       }
@@ -8433,6 +8863,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit the account name, type, currencies or starting balance"
+          }
+        }
+      }
+    },
+    "缺少“%@”这一列的值。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing a value for “%@”."
+          }
+        }
+      }
+    },
+    "缺少“内容”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing “Description”."
           }
         }
       }
@@ -8657,6 +9107,26 @@
         }
       }
     },
+    "记录创建时间，yyyy-MM-dd HH:mm。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the record was created, yyyy-MM-dd HH:mm."
+          }
+        }
+      }
+    },
+    "记录时的所在地：%@。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Region when recorded: %@."
+          }
+        }
+      }
+    },
     "记录状态或来源已变化，本次结果未保存，请重新查看历史记录。" : {
       "localizations" : {
         "en" : {
@@ -8797,12 +9267,32 @@
         }
       }
     },
+    "该账户余额的变化，按该账户币种，增加为正、减少为负。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change in that account’s balance, in its currency: positive for up, negative for down."
+          }
+        }
+      }
+    },
     "该账户已不存在，请返回后刷新列表。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This account no longer exists. Go back and refresh the list."
+          }
+        }
+      }
+    },
+    "该账户这一行的币种代码。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency code for that account on this row."
           }
         }
       }
@@ -9539,6 +10029,16 @@
         }
       }
     },
+    "账户变化和类型对不上，请核对账户和金额。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account changes don’t fit the type. Check the accounts and amounts."
+          }
+        }
+      }
+    },
     "账户变化的币种与这笔交易的币种不同，请重新选择账户。" : {
       "localizations" : {
         "en" : {
@@ -9555,6 +10055,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Balance change"
+          }
+        }
+      }
+    },
+    "账户名“%@”有同名的两个账户，请先改名。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two accounts are named “%@”. Rename one first."
+          }
+        }
+      }
+    },
+    "账户名、未指定账户，或以前的人民币支付。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account name, No account, or Paid in RMB (older versions)."
           }
         }
       }
@@ -9825,6 +10345,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non-Personal · %@"
+          }
+        }
+      }
+    },
+    "资金往来时写用途：兑换／转账、代付或非个人收付、余额调整；收支留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purpose of a non-personal record: Exchange / Transfer, Paid for Others / Non-Personal, or Balance Adjustment; blank for expenses and income."
+          }
+        }
+      }
+    },
+    "资金往来的实际个人收支应该是 0。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A non-personal record’s personal amount should be 0."
+          }
+        }
+      }
+    },
+    "资金往来的用途只能写“兑换／转账”“代付或非个人收付”或“余额调整”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purpose must be “Exchange / Transfer”, “Paid for Others / Non-Personal” or “Balance Adjustment”."
           }
         }
       }
@@ -10109,6 +10659,16 @@
         }
       }
     },
+    "这一行有 %lld 列，应该是 %lld 列。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This row has %1$lld columns; it should have %2$lld."
+          }
+        }
+      }
+    },
     "这些记录只作历史，账户余额没有变化。" : {
       "localizations" : {
         "en" : {
@@ -10149,12 +10709,32 @@
         }
       }
     },
+    "这笔记录动到的账户名，没有留空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account this record changes; blank if none."
+          }
+        }
+      }
+    },
     "这笔记录尚需复核，未计入核算。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This entry still needs review and isn't counted."
+          }
+        }
+      }
+    },
+    "这笔记录的币种代码：%@。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency code of this record: %@."
           }
         }
       }
@@ -10349,6 +10929,16 @@
         }
       }
     },
+    "部分结清" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partly Settled"
+          }
+        }
+      }
+    },
     "重新核对通知" : {
       "localizations" : {
         "en" : {
@@ -10445,6 +11035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Messy amounts (with “元”, “S$” or thousands separators) are cleaned up on this iPhone first; an amount that still can't be read is left blank without affecting the rest of the note."
+          }
+        }
+      }
+    },
+    "金额合计超出可保存的范围。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The total is too large to save."
           }
         }
       }

@@ -15,7 +15,7 @@ struct DailySpendingReport: Equatable {
     let calculatedAt: Date
     let state: State
 
-    var dateText: String { Self.format(interval.start, pattern: "yyyy年M月d日") }
+    var dateText: String { AppDateFormat.string(interval.start, "yyyy年M月d日") }
     var calculationTimeText: String { Self.format(calculatedAt, pattern: "yyyy-MM-dd HH:mm:ss") }
 
     private static func format(_ date: Date, pattern: String) -> String {

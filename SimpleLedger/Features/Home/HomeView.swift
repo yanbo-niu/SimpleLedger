@@ -242,12 +242,7 @@ struct HomeView: View {
     }
 
     private static func todayText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = LedgerTransaction.transactionCalendar
-        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
-        formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.dateFormat = "M月d日 EEEE"
-        return formatter.string(from: date)
+        AppDateFormat.string(date, "M月d日 EEEE")
     }
 
     /// Untranscribed plus pending-confirmation entries ("N 条待处理").

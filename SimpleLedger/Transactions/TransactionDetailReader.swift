@@ -68,12 +68,8 @@ enum TransactionDetailReader {
         return ExchangeDraft(transaction: transaction, rows: try context.fetch(FetchDescriptor<SGDAccount>()))
     }
 
+    /// The pattern is the Chinese layout; other languages get the system's layout.
     static func format(_ date: Date, _ pattern: String) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = LedgerTransaction.transactionCalendar
-        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
-        formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.dateFormat = pattern
-        return formatter.string(from: date)
+        AppDateFormat.string(date, pattern)
     }
 }

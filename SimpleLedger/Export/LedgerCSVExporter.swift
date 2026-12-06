@@ -20,9 +20,9 @@ enum LedgerCSVExportError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedControlCharacter:
-            "所选交易的文本含表格不支持的控制字符，未生成文件。请检查内容、账户名称、商家和备注后重试。"
+            String(localized: "所选交易的文本含表格不支持的控制字符，未生成文件。请检查内容、账户名称、商家和备注后重试。")
         case .invalidRecordDate:
-            "所选交易的日期信息无效，未生成文件。请先核对交易。"
+            String(localized: "所选交易的日期信息无效，未生成文件。请先核对交易。")
         }
     }
 }
@@ -35,8 +35,10 @@ enum LedgerCSVExporter {
     /// Export-then-delete uses the in-memory ID snapshot, never these columns.
     static var headers: [String] { LedgerCSVFormat.headers }
 
-    static func generate(in container: ModelContainer, startDate: Date,
-                         endDate: Date) throws -> LedgerCSVSnapshot {
+    /// 阶段 4: `language` (default: the app's) sets the headers, fixed words,
+    /// text prefix and file name; dates and amounts are written the same way.
+    static func generate(in container: ModelContainer, startDate: Date, endDate: Date,
+                         language: LedgerCSVLanguage = .current) throws -> LedgerCSVSnapshot {
         let interval = try FinancialSummaryCalendar.customInterval(startDate: startDate, endDate: endDate)
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -58,7 +60,9 @@ enum LedgerCSVExporter {
 
         let dayFormatter = formatter("yyyy-MM-dd")
         let timestampFormatter = formatter("yyyy-MM-dd HH:mm")
-        var csv = "\u{FEFF}" + headers.map { quoted($0) }.joined(separator: ",") + "\r\n"
+        var csv = "\u{FEFF}" + LedgerCSVFormat.headers(language).map { quoted($0) }.joined(separator: ",") + "\r\n"
+        let word = language.word
+        let prefix = language.textPrefix
         var exportedIDs: [UUID] = []
         var deletionVersions: [UUID: ExportedTransactionVersion] = [:]
         var excludedIDs: Set<UUID> = []
@@ -80,21 +84,22 @@ enum LedgerCSVExporter {
             let code = transaction.currencyCode
             var cell: [LedgerCSVColumn: String] = [
                 .date: quoted(dayFormatter.string(from: transaction.transactionDate)),
-                .kind: quoted(kindName(transaction.type)),
-                .purpose: quoted(purposeName(transaction.type)),
-                .category: quoted(transaction.category?.displayName ?? ""),
-                .description: try userText(transaction.transactionDescription, protectedCount: &protectedCount),
+                .kind: quoted(word(kindName(transaction.type))),
+                .purpose: quoted(word(purposeName(transaction.type))),
+                .category: quoted(transaction.category.map { word($0.displayName) } ?? ""),
+                .description: try userText(transaction.transactionDescription, protectedCount: &protectedCount, prefix: prefix),
                 .actual: Money.formatted(financials.actualAmountCents, currency: code),
                 .currency: quoted(code),
-                .location: quoted(LocationTable.name(transaction.locationCode)),
-                .payment: try userText(paymentName(financials, names: names), protectedCount: &protectedCount),
-                .merchant: try userText(transaction.merchantOrLocation ?? "", protectedCount: &protectedCount),
-                .notes: try userText(transaction.notes ?? "", protectedCount: &protectedCount),
-                .settlement: quoted(settlementName(transaction.settlementStatus)),
+                .location: quoted(word(LocationTable.name(transaction.locationCode))),
+                .payment: try userText(paymentName(financials, names: names, language: language),
+                                       protectedCount: &protectedCount, prefix: prefix),
+                .merchant: try userText(transaction.merchantOrLocation ?? "", protectedCount: &protectedCount, prefix: prefix),
+                .notes: try userText(transaction.notes ?? "", protectedCount: &protectedCount, prefix: prefix),
+                .settlement: quoted(word(settlementName(transaction.settlementStatus))),
                 .createdAt: quoted(timestampFormatter.string(from: transaction.createdAt)),
                 .modifiedAt: quoted(timestampFormatter.string(from: transaction.modifiedAt)),
-                .awaiting: quoted(transaction.isAwaitingAmount ? "待补充"
-                                  : (transaction.crossCurrencySlot != nil ? "已补充" : ""))
+                .awaiting: quoted(transaction.isAwaitingAmount ? word("待补充")
+                                  : (transaction.crossCurrencySlot != nil ? word("已补充") : ""))
             ]
             let movementColumns: [(LedgerCSVColumn, LedgerCSVColumn, LedgerCSVColumn)] = [
                 (.account1, .account1Currency, .account1Change), (.account2, .account2Currency, .account2Change)
@@ -102,7 +107,7 @@ enum LedgerCSVExporter {
             for (index, columns) in movementColumns.enumerated() where financials.movements.indices.contains(index) {
                 let movement = financials.movements[index]
                 let lineCurrency = currencies[movement.accountID] ?? code
-                cell[columns.0] = try userText(names[movement.accountID]!, protectedCount: &protectedCount)
+                cell[columns.0] = try userText(names[movement.accountID]!, protectedCount: &protectedCount, prefix: prefix)
                 cell[columns.1] = quoted(lineCurrency)
                 cell[columns.2] = Money.formatted(movement.deltaCents, currency: lineCurrency)
             }
@@ -117,7 +122,7 @@ enum LedgerCSVExporter {
                 for (id, account, amount, currency) in ends {
                     guard let id, let name = names[id] else { continue }
                     let lineCurrency = currencies[id] ?? code
-                    cell[account] = try userText(name, protectedCount: &protectedCount)
+                    cell[account] = try userText(name, protectedCount: &protectedCount, prefix: prefix)
                     cell[amount] = delta(id).map { Money.unsignedFormatted($0, currency: lineCurrency) } ?? ""
                     cell[currency] = quoted(lineCurrency)
                 }
@@ -132,7 +137,8 @@ enum LedgerCSVExporter {
             deletionVersions[transaction.id] = try ExportedTransactionVersion(transaction)
         }
         let lastDay = LedgerTransaction.transactionCalendar.date(byAdding: .day, value: -1, to: interval.end)!
-        let filename = "简记_\(dayFormatter.string(from: interval.start))_至_\(dayFormatter.string(from: lastDay)).csv"
+        let first = dayFormatter.string(from: interval.start), last = dayFormatter.string(from: lastDay)
+        let filename = language == .chinese ? "简记_\(first)_至_\(last).csv" : "SimpleLedger_\(first)_to_\(last).csv"
         return LedgerCSVSnapshot(data: Data(csv.utf8), transactionIDs: exportedIDs,
             deletionVersions: deletionVersions,
             excludedTransactionIDs: excludedIDs, protectedTextCellCount: protectedCount,
@@ -165,16 +171,18 @@ enum LedgerCSVExporter {
         }
     }
 
-    private static func paymentName(_ values: TransactionFinancials, names: [UUID: String]) -> String {
+    /// An account name stays as the user wrote it; fixed words follow `language`.
+    private static func paymentName(_ values: TransactionFinancials, names: [UUID: String],
+                                    language: LedgerCSVLanguage) -> String {
         switch values.paymentMethod {
-        case .rmb: "人民币支付"
+        case .rmb: language.word("人民币支付")
         case .sgdAccount:
             switch values.movements.count {
-            case 1: names[values.movements[0].accountID] ?? "账户"
-            case 2: "兑换／转账"
-            default: "账户"
+            case 1: names[values.movements[0].accountID] ?? language.word("账户")
+            case 2: language.word("兑换／转账")
+            default: language.word("账户")
             }
-        case nil: values.movements.isEmpty ? "未指定账户" : "支付方式未指定"
+        case nil: language.word(values.movements.isEmpty ? "未指定账户" : "支付方式未指定")
         }
     }
 
@@ -193,7 +201,7 @@ enum LedgerCSVExporter {
 
     // Kept as a pure internal boundary so control characters that a persistence
     // provider may normalize can also be verified before that normalization.
-    static func userText(_ value: String, protectedCount: inout Int) throws -> String {
+    static func userText(_ value: String, protectedCount: inout Int, prefix: String = "文本：") throws -> String {
         let scalars = value.unicodeScalars
         // Preserve tabs and all newline styles verbatim inside a quoted field.
         // Other control characters are not portable spreadsheet text: fail the
@@ -219,7 +227,7 @@ enum LedgerCSVExporter {
             // A visible literal prefix survives CSV re-saving; unlike quoting
             // alone or a spreadsheet's removable apostrophe, it is not syntax.
             // The complete original text remains after this documented marker.
-            return quoted("文本：" + value)
+            return quoted(prefix + value)
         }
         return quoted(value)
     }

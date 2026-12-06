@@ -429,12 +429,7 @@ enum CandidatePresentation {
     }
 
     static func dayText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = LedgerTransaction.transactionCalendar
-        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
-        formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.dateFormat = "M月d日"
-        return formatter.string(from: date)
+        AppDateFormat.string(date, "M月d日")
     }
 
     /// The movement lines of one candidate ("银行卡1 −2.60"); nil when none.

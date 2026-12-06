@@ -27,9 +27,9 @@ struct Release30ImportTests {
 
     /// A 3.0 file built from the shared columns; `rows` give only the cells
     /// that are not empty.
-    private func file(_ rows: [[LedgerCSVColumn: String]], header: [String] = LedgerCSVFormat.headers) -> Data {
+    private func file(_ rows: [[LedgerCSVColumn: String]], header: [String]? = nil) -> Data {
         func cell(_ value: String) -> String { "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
-        var text = "\u{FEFF}" + header.map(cell).joined(separator: ",") + "\r\n"
+        var text = "\u{FEFF}" + (header ?? LedgerCSVFormat.headers).map(cell).joined(separator: ",") + "\r\n"
         for row in rows {
             text += LedgerCSVColumn.allCases.map { cell(row[$0] ?? "") }.joined(separator: ",") + "\r\n"
         }
@@ -174,6 +174,43 @@ struct Release30ImportTests {
         let row = try #require(try ModelContext(store).fetch(FetchDescriptor<LedgerTransaction>()).first)
         let movements = try row.readFinancials().movements
         #expect(row.type == .internalTransfer && movements.count == 2)
+    }
+
+    /// 英文本地化 阶段 4: an English file (headers and words) comes back the
+    /// same as a Chinese one, and a hand-written English row is read too.
+    @Test func anEnglishFileImportsLikeAChineseOne() throws {
+        let source = try container()
+        let card = try account("DBS", .bank, ["SGD": "500"], in: source)
+        var lunch = ManualTransactionDraft()
+        lunch.amountText = "12.50"
+        lunch.description = "Lunch"
+        lunch.accountSelection = .account(card.lines[0].id)
+        _ = try #require(try ManualTransactionSaver().save(lunch, in: source))
+        let english = try LedgerCSVExporter.generate(in: source, startDate: .now, endDate: .now,
+                                                     language: .english).data
+        let text = String(decoding: english, as: UTF8.self)
+        #expect(text.contains(LedgerCSVFormat.headers(.english).map { "\"\($0)\"" }.joined(separator: ",")))
+        #expect(text.contains("Expense") && text.contains("Singapore"))
+        #expect(!text.contains("支出") && !text.contains("新加坡"))
+
+        let target = try container()
+        try account("DBS", .bank, ["SGD": "100"], in: target)
+        #expect(try LedgerCSVImporter.preview(english, in: target).expenses.map(\.cents) == [1_250])
+
+        var row = spend("-3.00", account: "DBS")
+        row[.kind] = "expense"
+        row[.category] = "meals"
+        row[.location] = "Singapore"
+        let handWritten = file([row], header: LedgerCSVFormat.headers(.english))
+        #expect(try LedgerCSVImporter.preview(handWritten, in: target).expenses.map(\.cents) == [300])
+        #expect(try LedgerCSVImporter.preview(file([spend("-3.00")], header: LedgerCSVFormat.headers(.chinese)),
+                                              in: target).rowCount == 1)
+    }
+
+    @Test func theEnglishPromptUsesEnglishHeadersAndWords() {
+        let prompt = LedgerCSVImportPrompt.text(accountNames: ["DBS"], language: .english)
+        #expect(prompt.contains(LedgerCSVFormat.headers(.english).joined(separator: ",")))
+        #expect(prompt.contains("Meals") && prompt.contains("Singapore") && prompt.contains("Unclear rows"))
     }
 
     @Test func thePromptIsBuiltFromTheTablesAndAccounts() {

@@ -130,22 +130,15 @@ enum RawEntryHistoryPresentation {
     /// The exact millisecond timestamp stays available as the accessibility value.
     static func friendlyTimeText(_ date: Date, now: Date = .now) -> String {
         let calendar = LedgerTransaction.transactionCalendar
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
         if calendar.isDate(date, inSameDayAs: now) {
-            formatter.dateFormat = "HH:mm"
-            return "今天 " + formatter.string(from: date)
+            return String(localized: "今天 \(AppDateFormat.string(date, "HH:mm"))")
         }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
            calendar.isDate(date, inSameDayAs: yesterday) {
-            formatter.dateFormat = "HH:mm"
-            return "昨天 " + formatter.string(from: date)
+            return String(localized: "昨天 \(AppDateFormat.string(date, "HH:mm"))")
         }
-        formatter.dateFormat = calendar.isDate(date, equalTo: now, toGranularity: .year)
-            ? "M月d日 HH:mm" : "yyyy年M月d日 HH:mm"
-        return formatter.string(from: date)
+        return AppDateFormat.string(date, calendar.isDate(date, equalTo: now, toGranularity: .year)
+            ? "M月d日 HH:mm" : "yyyy年M月d日 HH:mm")
     }
 
     static func statusText(_ status: RawEntryStatus) -> String {

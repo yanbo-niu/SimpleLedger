@@ -22,31 +22,13 @@ enum LedgerPresentation {
         }
     }
 
-    private static let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.calendar = LedgerTransaction.transactionCalendar
-        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
-        formatter.dateFormat = "yyyy年M月d日"
-        return formatter
-    }()
-
     static func dateTitle(_ date: Date) -> String {
-        dateFormatter.string(from: date)
+        AppDateFormat.string(date, "yyyy年M月d日")
     }
 
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_SG")
-        formatter.calendar = LedgerTransaction.transactionCalendar
-        formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
-        formatter.dateFormat = "M月d日 EEEE"
-        return formatter
-    }()
-
-    /// Ledger section title, e.g. "11月12日 星期四".
+    /// Ledger section title, e.g. "11月12日 星期四" (English: "Thursday, 12 November").
     static func dayTitle(_ date: Date) -> String {
-        dayFormatter.string(from: date)
+        AppDateFormat.string(date, "M月d日 EEEE")
     }
 
     /// Display-only day total of approved personal expenses (positive cents).

@@ -29,8 +29,7 @@ enum BalanceSyncSchedule {
 
     /// "11月8日" in Asia/Singapore.
     static func dayText(_ date: Date) -> String {
-        let parts = calendar.dateComponents([.month, .day], from: date)
-        return String(localized: "\(parts.month ?? 0)月\(parts.day ?? 0)日")
+        AppDateFormat.string(date, "M月d日")
     }
 }
 
