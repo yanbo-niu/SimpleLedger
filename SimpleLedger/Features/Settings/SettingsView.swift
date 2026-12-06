@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings home: grouped rows for AI transcription, payment habits, daily
-/// notifications and about. Provider/key/model editing lives on its own page.
+/// Settings home: grouped rows for location, language, AI transcription, payment
+/// habits, daily notifications and about. Provider/key/model editing lives on its own page.
 struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var settings = AISettings.live()
@@ -9,6 +9,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             LocationSettingsSection()
+            LanguageSettingsSection()
             Section {
                 NavigationLink {
                     AIKeySettingsView(settings: settings)
@@ -117,7 +118,7 @@ struct AIKeySettingsView: View {
                 if !settings.modelChoices.isEmpty {
                     Picker("模型", selection: $settings.modelPickerSelection) {
                         ForEach(settings.modelChoices, id: \.self) { model in
-                            Text(verbatim: model == settings.selectedProvider.defaultModel ? "\(model)（默认）" : model)
+                            Text(verbatim: model == settings.selectedProvider.defaultModel ? String(localized: "\(model)（默认）") : model)
                                 .tag(model)
                         }
                         Text("自定义模型名").tag(AISettings.customModelTag)
@@ -209,6 +210,7 @@ struct AIKeySettingsView: View {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("完成") { focus = nil }
+                    .accessibilityIdentifier("keyboardDone")
             }
         }
         .confirmationDialog("移除本机保存的 API Key？", isPresented: $confirmsRemoval, titleVisibility: .visible) {

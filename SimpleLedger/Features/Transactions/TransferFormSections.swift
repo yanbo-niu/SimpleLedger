@@ -56,7 +56,7 @@ struct TransferFormSections: View {
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(groups.first { $0.id == end.groupID }?.name ?? "选择账户")
+                        Text(groups.first { $0.id == end.groupID }?.name ?? String(localized: "选择账户"))
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 6)
@@ -73,7 +73,7 @@ struct TransferFormSections: View {
                     .accessibilityIdentifier("transfer\(key)Amount")
                 Menu {
                     ForEach(currencyChoices(isFrom: isFrom), id: \.self) { code in
-                        Button("\(CurrencyTable.name(code)) \(code)") {
+                        Button("\(CurrencyTable.localizedName(code)) \(code)") {
                             isFrom ? draft.setFromCurrency(code) : draft.setToCurrency(code)
                         }
                     }

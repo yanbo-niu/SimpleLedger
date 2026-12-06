@@ -24,6 +24,7 @@ struct ContentView: View {
                             }
                             .tint(.primary)
                             .accessibilityLabel(destination.title)
+                            .accessibilityIdentifier("toolbar-\(destination)")
                         }
                     }
                 }

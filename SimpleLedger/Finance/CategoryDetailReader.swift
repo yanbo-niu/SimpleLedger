@@ -12,7 +12,7 @@ struct CategoryRoute: Hashable {
     var currency: String = CurrencyTable.legacyCode
     var location: String? = nil
 
-    var name: String { category?.displayName ?? String(localized: "未分类") }
+    var name: String { category?.localizedName ?? String(localized: "未分类") }
 }
 
 /// Approved formal transactions of one personal category within a range.

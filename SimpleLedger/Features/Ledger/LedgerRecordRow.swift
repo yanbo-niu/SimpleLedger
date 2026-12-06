@@ -82,7 +82,7 @@ struct LedgerRecordRow: View {
         var parts: [String] = []
         if showsCategory {
             parts.append(record.actualAmountCents == 0 || !(record.type == .personalExpense || record.type == .personalIncome)
-                         ? String(localized: "资金往来") : record.category?.displayName ?? String(localized: "未分类"))
+                         ? String(localized: "资金往来") : record.category?.localizedName ?? String(localized: "未分类"))
         }
         if let merchant = record.merchantOrLocation?.trimmingCharacters(in: .whitespacesAndNewlines),
            !merchant.isEmpty {

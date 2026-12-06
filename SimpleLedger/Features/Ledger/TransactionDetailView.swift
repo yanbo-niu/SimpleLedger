@@ -163,7 +163,7 @@ struct TransactionDetailView: View {
     private func kindText(_ detail: TransactionDetailSnapshot) -> String {
         switch detail.type {
         case .personalExpense, .personalIncome:
-            return detail.category?.displayName ?? LedgerPresentation.typeName(detail.type)
+            return detail.category?.localizedName ?? LedgerPresentation.typeName(detail.type)
         default:
             return String(localized: "资金往来 · \(LedgerPresentation.typeName(detail.type))")
         }

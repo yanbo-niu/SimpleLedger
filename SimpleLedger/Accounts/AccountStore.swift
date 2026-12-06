@@ -137,7 +137,7 @@ final class AccountSaver {
     /// account (not deleted) already has that name, "现金 2", "现金 3", … so
     /// AI transcription and history can still tell accounts apart by name.
     static func defaultCashName(taken: Set<String>) -> String {
-        let base = SGDAccountType.cash.displayName
+        let base = SGDAccountType.cash.localizedName
         guard taken.contains(base) else { return base }
         var number = 2
         while taken.contains("\(base) \(number)") { number += 1 }

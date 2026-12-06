@@ -388,7 +388,7 @@ struct LedgerView: View {
                                                       startDate: startDate, endDate: endDate,
                                                       currency: currency)
                     } label: {
-                        categoryRow(total.category?.displayName ?? String(localized: "未分类"), cents: total.amountCents,
+                        categoryRow(total.category?.localizedName ?? String(localized: "未分类"), cents: total.amountCents,
                                     currency: currency, income: income, id: "\(prefix)-\(total.id)")
                     }
                     .disabled(selection.isSelecting)

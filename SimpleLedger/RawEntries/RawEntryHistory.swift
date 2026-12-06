@@ -10,10 +10,16 @@ enum RawEntryHistoryFilter: String, CaseIterable, Identifiable {
     var id: Self { self }
 
     /// Display text (2.6: "待批准" shown as "待确认"); rawValue is unchanged.
-    var title: String { self == .pending ? "待确认" : rawValue }
+    var title: String {
+        switch self {
+        case .untranscribed: String(localized: "未转录")
+        case .pending: String(localized: "待确认")
+        case .approved: String(localized: "已入账")
+        }
+    }
 
     var explanation: String? {
-        self == .approved ? "也包含已明确处理为无需入账的原文；此类记录不会生成交易。" : nil
+        self == .approved ? String(localized: "也包含已明确处理为无需入账的原文；此类记录不会生成交易。") : nil
     }
 }
 
@@ -52,9 +58,9 @@ struct RawEntryHistoryRecord: Identifiable {
         }
         if hasIncompleteCandidateReferences { return String(localized: "候选来源不完整，已保留待核对") }
         if candidateGroupID != nil { return String(localized: "待确认，尚未入账") }
-        if filter == .pending { return "待核对（旧转录或来源记录）" }
+        if filter == .pending { return String(localized: "待核对（旧转录或来源记录）") }
         // 2.7: a run stopped by closing the app is unfinished, not a failure.
-        if status == .failed, errorMessage == WorkflowRecovery.interruptedMessage { return "转录未完成" }
+        if status == .failed, errorMessage == WorkflowRecovery.interruptedMessage { return String(localized: "转录未完成") }
         return RawEntryHistoryPresentation.statusText(status)
     }
 }

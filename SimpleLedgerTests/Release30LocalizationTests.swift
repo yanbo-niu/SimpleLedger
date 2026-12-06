@@ -1,0 +1,93 @@
+import Foundation
+import Testing
+@testable import SimpleLedger
+
+/// 英文本地化 阶段 2 (2026-12-06, 用户确认): app-written sentences that are
+/// stored on the phone keep their exact Chinese value whatever the language,
+/// are translated only when shown, and every one of them is a key in the
+/// string catalog. Run with `-testLanguage zh-Hans` (the simulator is English).
+@MainActor
+struct Release30LocalizationTests {
+    private static let sourceRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    private static func catalogKeys(_ name: String) throws -> [String: Any] {
+        let url = sourceRoot.appendingPathComponent("SimpleLedger").appendingPathComponent(name)
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        return try #require(json?["strings"] as? [String: Any])
+    }
+
+    /// Every stored sentence the app writes, by its exact Chinese value.
+    private static var storedSentences: [String] {
+        var all = Array(CandidateIssueText.fieldChecks) + [
+            CandidateIssueText.checkAmount, CandidateIssueText.currencyAmbiguous,
+            CandidateIssueText.currencyUnverified, CandidateIssueText.recordTransferManually,
+            CandidateIssueText.cashLacksCurrency, CandidateIssueText.singleCurrencyAccount,
+            CandidateIssueText.directionGuessed, CandidateIssueText.recordAdjustmentManually,
+            "支付方式与收支方向或账户变化不一致，请核对。",
+            "这笔记录尚需复核，未计入核算。",
+            "旧记录的金额、账户方向或确认状态无法可靠迁移，请核对后再计入。",
+            "旧账户或财务含义尚未确认，保留原关联，未计入核算。",
+            "原记录尚未通过财务复核，本次修改未将其批准入账。",
+        ]
+        all += [ParsingError.invalidInput, .inputTooLong, .missingCredentials, .authenticationFailed,
+                .rateLimited, .networkUnavailable, .timedOut, .cancelled, .requestFailed,
+                .unsupportedCurrency].map(\.storedMessage)
+        all += [TranscriptionError.persistenceFailed, .sourceChanged, .invalidStoredCandidate].map(\.storedMessage)
+        return all
+    }
+
+    @Test func storedValuesAreTheOriginalChineseText() {
+        #expect(CandidateIssueText.needsAccount == "请确认账户。")
+        #expect(CandidateIssueText.currencyAmbiguous == "原文的币种符号可能指不同币种（如“¥”“$”），请确认币种。")
+        #expect(CandidateIssueText.fieldChecks.contains("请明确交易日期。"))
+        #expect(CandidateIssueText.fieldChecks.count == 23)
+        #expect(WorkflowRecovery.interruptedMessage == "上次转录已中断，原文已保留。请主动选择记录后重新转录。")
+        #expect(ParsingError.cancelled.storedMessage == "解析已取消，原文未改动。")
+        #expect(TranscriptionError.sourceChanged.storedMessage == "记录状态或来源已变化，本次结果未保存，请重新查看历史记录。")
+    }
+
+    @Test func csvAndPromptNamesStayChinese() {
+        #expect(TransactionCategory.meal.displayName == "正餐")
+        #expect(TransactionCategory.scholarshipOrGrant.displayName == "奖学金/补助")
+        #expect(SGDAccountType.transportCard.displayName == "交通卡")
+        #expect(CurrencyTable.name("SGD") == "新币")
+        #expect(LocationTable.name("TW") == "台湾")
+        #expect(CurrencyTable.localizedName("XYZ") == "XYZ")
+    }
+
+    @Test func displayTranslatesKnownTextAndKeepsOtherText() {
+        // With the Chinese test language a known sentence shows as itself.
+        #expect(AppText.display(CandidateIssueText.needsAccount) == "请确认账户。")
+        // User or AI text that is not in the catalog is never changed.
+        #expect(AppText.display("午饭 12.5 现金") == "午饭 12.5 现金")
+        #expect(AppText.display(nil as String?) == nil)
+        // A stored sentence with a number goes through its template.
+        #expect(AppText.display("有 3 笔候选内容不完整，已略过，请对照原文补充。")
+                == "有 3 笔候选内容不完整，已略过，请对照原文补充。")
+        #expect(AppText.display("有 笔候选内容不完整，已略过，请对照原文补充。")
+                == "有 笔候选内容不完整，已略过，请对照原文补充。")
+    }
+
+    @Test func everyStoredSentenceAndTableNameIsInTheCatalog() throws {
+        let keys = try Self.catalogKeys("Localizable.xcstrings")
+        var names = CurrencyTable.all.map(\.name) + LocationTable.all.map(\.name)
+        names += TransactionCategory.allCases.map(\.displayName) + SGDAccountType.allCases.map(\.displayName)
+        names += [WorkflowRecovery.interruptedMessage, WorkflowRecovery.reviewMessage, "有 %lld 笔候选内容不完整，已略过，请对照原文补充。"]
+        let missing = (Self.storedSentences + names).filter { keys[$0] == nil }
+        #expect(missing.isEmpty, "Not in Localizable.xcstrings: \(missing)")
+    }
+
+    @Test func englishBundleNameIsSimpleLedger() throws {
+        let keys = try Self.catalogKeys("InfoPlist.xcstrings")
+        let entry = try #require(keys["CFBundleDisplayName"] as? [String: Any])
+        let localizations = try #require(entry["localizations"] as? [String: [String: [String: String]]])
+        #expect(localizations["en"]?["stringUnit"]?["value"] == "SimpleLedger")
+        #expect(localizations["zh-Hans"]?["stringUnit"]?["value"] == "简记")
+    }
+
+    @Test func chineseOrdinalStaysInChinese() {
+        #expect(CandidatePresentation.ordinal(1) == "一")
+        #expect(CandidatePresentation.ordinal(12) == "12")
+    }
+}

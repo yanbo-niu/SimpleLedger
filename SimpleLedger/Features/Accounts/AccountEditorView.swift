@@ -27,7 +27,7 @@ struct AccountEditorView: View {
     private var busy: Bool { saver.isSaving || saver.savedID != nil }
 
     /// 3.0: cash accounts may leave the name empty; it saves as "现金".
-    private var namePrompt: String { draft.type == .cash ? SGDAccountType.cash.displayName : "账户名称（必填）" }
+    private var namePrompt: String { draft.type == .cash ? SGDAccountType.cash.localizedName : String(localized: "账户名称（必填）") }
 
     var body: some View {
         NavigationStack {
@@ -61,7 +61,7 @@ struct AccountEditorView: View {
                     } footer: {
                         Text(draft.type.hasPrimaryCurrency
                              ? "建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。"
-                             : "\(draft.type.displayName)只有这一个币种。建好后不能改，选错了请删除账户重建。")
+                             : "\(draft.type.localizedName)只有这一个币种。建好后不能改，选错了请删除账户重建。")
                     }
                 }
 
@@ -72,7 +72,7 @@ struct AccountEditorView: View {
                     if !draft.availableCurrencies.isEmpty {
                         Menu {
                             ForEach(draft.availableCurrencies) { currency in
-                                Button("\(currency.name) \(currency.code)") { draft.addLine(currency.code) }
+                                Button("\(currency.localizedName) \(currency.code)") { draft.addLine(currency.code) }
                             }
                         } label: {
                             // The whole row opens the menu, not just the text.
@@ -195,7 +195,7 @@ struct AccountEditorView: View {
                 Button {
                     do { try draft.setType(type) } catch { typeMessage = error.localizedDescription }
                 } label: {
-                    Text(type.displayName)
+                    Text(type.localizedName)
                         .font(.body.weight(selected ? .semibold : .regular))
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .foregroundStyle(selected ? Color.white : Color.primary)
@@ -211,11 +211,11 @@ struct AccountEditorView: View {
 
     @ViewBuilder
     private var primaryRow: some View {
-        let label = "\(CurrencyTable.name(draft.primaryCurrency)) \(draft.primaryCurrency)"
+        let label = "\(CurrencyTable.localizedName(draft.primaryCurrency)) \(draft.primaryCurrency)"
         if draft.canPickPrimary {
             Picker("主币种", selection: Binding(get: { draft.primaryCurrency }, set: { draft.setPrimary($0) })) {
                 ForEach(CurrencyTable.all) { currency in
-                    Text("\(currency.name) \(currency.code)").tag(currency.code)
+                    Text("\(currency.localizedName) \(currency.code)").tag(currency.code)
                 }
             }
             .pickerStyle(.menu)
@@ -233,7 +233,7 @@ struct AccountEditorView: View {
 
     private func lineRow(_ line: AccountLineDraft) -> some View {
         HStack(spacing: 6) {
-            Text("\(CurrencyTable.name(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
+            Text("\(CurrencyTable.localizedName(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
             if draft.isPrimaryLine(line) {
                 Text("主币种").font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 6).padding(.vertical, 2)
@@ -245,7 +245,7 @@ struct AccountEditorView: View {
                 .multilineTextAlignment(.trailing)
                 .font(.body.weight(.semibold)).monospacedDigit()
                 .focused($focused)
-                .accessibilityLabel("\(CurrencyTable.name(line.currency))初始余额")
+                .accessibilityLabel("\(CurrencyTable.localizedName(line.currency))初始余额")
                 .accessibilityIdentifier(line.id == draft.lines.first?.id
                                          ? "accountInitialBalance" : "accountInitialBalance-\(line.currency)")
         }

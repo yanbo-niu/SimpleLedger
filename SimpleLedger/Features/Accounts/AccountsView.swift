@@ -208,7 +208,7 @@ struct AccountsView: View {
 
     private func lineRow(_ line: AccountLineSnapshot, in group: AccountGroupSnapshot) -> some View {
         HStack {
-            Text("\(CurrencyTable.name(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
+            Text("\(CurrencyTable.localizedName(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
             Spacer(minLength: 8)
             Text(calculation?.balances[line.id].map { Money.grouped($0, currency: line.currency) } ?? String(localized: "暂不可用"))
                 .font(.body.weight(.semibold)).monospacedDigit()
@@ -261,11 +261,11 @@ struct AccountsView: View {
 
     /// VoiceOver reads every currency's balance in full.
     private func groupAccessibilityText(_ group: AccountGroupSnapshot) -> String {
-        var parts = [group.name, group.type.displayName]
+        var parts = [group.name, group.type.localizedName]
         if let primary = group.primaryCurrency { parts.append(String(localized: "主币种 \(primary)")) }
         for line in group.lines {
             if let balance = calculation?.balances[line.id] {
-                parts.append(String(localized: "\(CurrencyTable.name(line.currency))余额 \(Money.display(balance, currency: line.currency))"))
+                parts.append(String(localized: "\(CurrencyTable.localizedName(line.currency))余额 \(Money.display(balance, currency: line.currency))"))
             }
         }
         return parts.joined(separator: "，")

@@ -148,7 +148,7 @@ struct ManualTransactionView: View {
                     if draft.isPersonal {
                         Picker("分类", selection: $draft.category) {
                             ForEach(draft.categories, id: \.self) { category in
-                                Text(category.displayName).tag(category)
+                                Text(category.localizedName).tag(category)
                             }
                         }
                         .accessibilityIdentifier("manualCategory")
@@ -275,6 +275,7 @@ struct ManualTransactionView: View {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("完成") { isEditing = false }
+                        .accessibilityIdentifier("keyboardDone")
                 }
             }
             .onChange(of: draft.type) { previousType, _ in
@@ -314,8 +315,8 @@ struct ManualTransactionView: View {
 
     private var amountTitle: String {
         switch draft.type {
-        case .personalExpense: chargeCard == nil ? "实际个人支出" : "实际个人支出（原金额）"
-        case .personalIncome: chargeCard == nil ? "实际个人收入" : "实际个人收入（原金额）"
+        case .personalExpense: chargeCard == nil ? String(localized: "实际个人支出") : String(localized: "实际个人支出（原金额）")
+        case .personalIncome: chargeCard == nil ? String(localized: "实际个人收入") : String(localized: "实际个人收入（原金额）")
         default: String(localized: "实际个人收支")
         }
     }
@@ -324,7 +325,7 @@ struct ManualTransactionView: View {
     private var currencyMenu: some View {
         Menu {
             ForEach(CurrencyTable.all) { currency in
-                Button("\(currency.name) \(currency.code)") { draft.currency = currency.code }
+                Button("\(currency.localizedName) \(currency.code)") { draft.currency = currency.code }
             }
         } label: {
             HStack(spacing: 4) {
@@ -385,7 +386,7 @@ struct ManualTransactionView: View {
     @ViewBuilder
     private var currencyNotice: some View {
         if transactionID == nil, let card = chargeCard {
-            Text("\(card.group.name)里没有 \(draft.currency)。照常保存，这笔会放进「待补充」，之后再填实际扣了多少\(CurrencyTable.name(card.currency))。")
+            Text("\(card.group.name)里没有 \(draft.currency)。照常保存，这笔会放进「待补充」，之后再填实际扣了多少\(CurrencyTable.localizedName(card.currency))。")
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("manualCurrencyNotice")
         }
@@ -454,7 +455,7 @@ struct ManualTransactionView: View {
         }
         options += groups.map {
             .init(selection: selection(for: $0), title: $0.name,
-                  label: "\($0.name) · \($0.type.displayName)")
+                  label: "\($0.name) · \($0.type.localizedName)")
         }
         // 3.0: CNY is a real currency now; only an old RMB-payment record
         // keeps this choice (用户确认).
@@ -616,7 +617,7 @@ private struct ManualMovementFields: View {
                 Text("原账户不可用，请重新选择").tag(Optional(id))
             }
             ForEach(accounts) { account in
-                Text("\(account.name) · \(account.type.displayName)")
+                Text("\(account.name) · \(account.type.localizedName)")
                     .tag(Optional(account.id))
             }
         }

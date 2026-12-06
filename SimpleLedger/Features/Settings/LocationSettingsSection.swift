@@ -11,7 +11,7 @@ struct LocationSettingsSection: View {
         Section {
             Picker("所在地", selection: Binding(get: { current }, set: { choose($0) })) {
                 ForEach(LocationTable.all) { location in
-                    Text(location.name).tag(location.code)
+                    Text(location.localizedName).tag(location.code)
                 }
             }
             .pickerStyle(.menu)

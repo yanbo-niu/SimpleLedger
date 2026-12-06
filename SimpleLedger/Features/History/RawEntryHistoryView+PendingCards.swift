@@ -43,7 +43,7 @@ extension RawEntryHistoryView {
 
                 let missing = items.reduce(0) { $0 + $1.count }
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    fixBox(item, prefix: index == 0 ? "待补充 \(missing) 项：" : nil, group: group)
+                    fixBox(item, prefix: index == 0 ? String(localized: "待补充 \(missing) 项：") : nil, group: group)
                 }
 
                 HStack(spacing: 12) {

@@ -15,7 +15,7 @@ struct HomeYesterdaySummary: Equatable {
             destination = .yesterdayLedger
         case .complete(let count, _):
             // 3.0 design 01: the count only; amounts in several currencies do not fit.
-            title = count == 0 ? "昨天无支出" : "昨天 \(count) 笔支出"
+            title = count == 0 ? String(localized: "昨天无支出") : String(localized: "昨天 \(count) 笔支出")
             destination = .yesterdayLedger
         }
     }

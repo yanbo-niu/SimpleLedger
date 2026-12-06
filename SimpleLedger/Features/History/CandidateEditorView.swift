@@ -170,7 +170,7 @@ struct CandidateEditorView: View {
             if hasCurrency {
                 Picker("币种", selection: Binding(get: { code }, set: { draft.setCurrency($0) })) {
                     ForEach(CurrencyTable.all) { currency in
-                        Text("\(currency.name) \(currency.code)").tag(currency.code)
+                        Text("\(currency.localizedName) \(currency.code)").tag(currency.code)
                     }
                 }
                 .accessibilityIdentifier("candidateCurrency")
@@ -179,7 +179,7 @@ struct CandidateEditorView: View {
                 Picker("分类", selection: $draft.category) {
                     Text("待补充").tag(Optional<TransactionCategory>.none)
                     ForEach(categories, id: \.self) { category in
-                        Text(category.displayName).tag(Optional(category))
+                        Text(category.localizedName).tag(Optional(category))
                     }
                 }
                 .accessibilityIdentifier("candidateCategory")
@@ -275,14 +275,14 @@ struct CandidateEditorView: View {
     @ViewBuilder
     private var movementFields: some View {
         ForEach(Array(draft.movementDrafts.enumerated()), id: \.element.id) { index, movement in
-            let endName = isTransfer ? (index == 0 ? "转出账户" : "转入账户") : "账户 \(index + 1)"
+            let endName = isTransfer ? (index == 0 ? String(localized: "转出账户") : String(localized: "转入账户")) : String(localized: "账户 \(index + 1)")
             Picker(endName, selection: movementBinding(movement).accountID) {
                 Text("待选择").tag(Optional<UUID>.none)
                 if let id = movement.accountID, !accountChoices.contains(where: { $0.id == id }) {
                     Text("原账户不可用").tag(Optional(id))
                 }
                 ForEach(accountChoices, id: \.id) { account in
-                    Text("\(account.name) · \(account.type.displayName)").tag(Optional(account.id))
+                    Text("\(account.name) · \(account.type.localizedName)").tag(Optional(account.id))
                 }
             }
             .accessibilityIdentifier("candidateMovementAccount\(index)")
@@ -290,14 +290,13 @@ struct CandidateEditorView: View {
                 Picker("转入币种", selection: Binding(get: { draft.currency(ofMovement: 1) },
                                                    set: { draft.setSecondCurrency($0) })) {
                     ForEach(CurrencyTable.all) { currency in
-                        Text("\(currency.name) \(currency.code)").tag(currency.code)
+                        Text("\(currency.localizedName) \(currency.code)").tag(currency.code)
                     }
                 }
                 .accessibilityIdentifier("candidateSecondCurrency")
             }
             CandidateSignedAmountField(
-                title: (isTransfer ? (index == 0 ? "转出金额" : "转入金额") : "账户 \(index + 1) 变化")
-                    + "（\(draft.currency(ofMovement: index))）", text: movementBinding(movement).amountText,
+                title: movementAmountTitle(index: index, isTransfer: isTransfer, currency: draft.currency(ofMovement: index)), text: movementBinding(movement).amountText,
                 defaultNegative: index == 0, identifier: "candidateMovementAmount\(index)", isEditing: $isEditing)
                 .disabled(sameAsActual && isPersonal && draft.movementDrafts.count == 1)
             if !isTransfer {
@@ -319,6 +318,11 @@ struct CandidateEditorView: View {
 
     private var accountChoices: [(id: UUID, name: String, type: SGDAccountType)] {
         hasCurrency ? groups.map { ($0.id, $0.name, $0.type) } : accounts.map { ($0.id, $0.name, $0.type) }
+    }
+
+    private func movementAmountTitle(index: Int, isTransfer: Bool, currency: String) -> String {
+        guard isTransfer else { return String(localized: "账户 \(index + 1) 变化（\(currency)）") }
+        return index == 0 ? String(localized: "转出金额（\(currency)）") : String(localized: "转入金额（\(currency)）")
     }
 
     private func movementBinding(_ row: ManualMovementDraft) -> Binding<ManualMovementDraft> {

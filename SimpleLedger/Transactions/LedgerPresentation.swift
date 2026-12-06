@@ -114,7 +114,7 @@ enum LedgerPresentation {
         guard transaction.financialVersion == 1, transaction.actualAmountCents != nil else { return nil }
         switch transaction.paymentMethod {
         case .rmb: return String(localized: "人民币支付")
-        case .sgdAccount: return transaction.actualAmountCents == 0 ? "账户变动" : "账户支付"
+        case .sgdAccount: return transaction.actualAmountCents == 0 ? String(localized: "账户变动") : String(localized: "账户支付")
         case nil:
             return (try? transaction.readFinancials().movements.isEmpty) == false
                 ? String(localized: "支付方式未指定") : String(localized: "未指定账户")

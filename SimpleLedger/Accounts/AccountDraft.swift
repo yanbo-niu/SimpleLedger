@@ -99,7 +99,7 @@ struct AccountDraft: Equatable {
             let keep = type.hasPrimaryCurrency && lines.contains(where: { $0.currency == primaryCurrency })
                 ? primaryCurrency : (lines.first?.currency ?? primaryCurrency)
             if let blocking = lines.first(where: { $0.currency != keep && balanceAfterSave($0) != 0 }) {
-                throw AccountError.otherCurrencyHasBalance(type: newType.displayName, currency: blocking.currency)
+                throw AccountError.otherCurrencyHasBalance(type: newType.localizedName, currency: blocking.currency)
             }
             lines.removeAll { $0.currency != keep }
             if lines.isEmpty { addLine(keep) }

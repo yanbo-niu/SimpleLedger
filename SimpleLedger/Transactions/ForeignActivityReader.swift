@@ -63,7 +63,7 @@ enum ForeignActivityReader {
             }
             return ForeignActivityItem(
                 id: record.id, kind: .cardSpend, title: record.transactionDescription,
-                date: record.transactionDate, categoryName: record.category?.displayName,
+                date: record.transactionDate, categoryName: record.category?.localizedName,
                 amountCents: magnitude(values.actualAmountCents), currency: record.currencyCode,
                 chargeCents: charge.map { magnitude($0) }, chargeCurrency: crossRow.currencyCode,
                 chargeAccountName: crossRow.name, otherAccountName: nil, chargeIsFrom: true,

@@ -37,11 +37,11 @@ struct HomeView: View {
                         .accessibilityIdentifier("homeTitle")
                     // 3.0 design 01: the location is read-only here (changed in 设置).
                     // One Text so large type wraps like a sentence, not in columns.
-                    Text("\(Self.todayText(.now)) · \(Image(systemName: "mappin")) \(LocationTable.name(location))")
+                    Text("\(Self.todayText(.now)) · \(Image(systemName: "mappin")) \(LocationTable.localizedName(location))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(Self.todayText(.now))，所在地 \(LocationTable.name(location))")
+                    .accessibilityLabel("\(Self.todayText(.now))，所在地 \(LocationTable.localizedName(location))")
                     .accessibilityIdentifier("homeDateLocation")
                 }
                 .padding(.horizontal, 4)
@@ -98,6 +98,7 @@ struct HomeView: View {
                 Button("完成") {
                     isInputFocused = false
                 }
+                .accessibilityIdentifier("keyboardDone")
             }
         }
         .alert("无法保存", isPresented: $showsSaveError) {

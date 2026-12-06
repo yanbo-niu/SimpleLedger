@@ -214,12 +214,17 @@
 - 阶段 2 已做：逻辑文件夹和界面文件里约 370 处没被 Xcode 自动提取的中文改为 `String(localized:)`；用 `+` 拼的句子改成整句插值（批量转录通知、批量确认结果、撤销失败、余额变化、资金往来、原文·时间、创建于、AI 理解等）。
 - 阶段 2 有意留到阶段 4：所有日期格式（“M月d日”等）和“今天 ／昨天 HH:mm”、CSV（`LedgerCSV*`）、AI 提示词（`ParsingContract`、`CandidateTitleNormalizer`、`LenientCandidateJSON`、分类 `aiHint`、币种 `aiNames`）。
 - 工具：`Design/Localization/sync_catalog.py <DerivedData>`：命令行编译后把提取到的键写进 `Localizable.xcstrings`；`Design/Localization/coverage.py <DerivedData> [summary|all|文件名]`：列出还没被提取的中文。编译用 `-derivedDataPath`，模拟器 iPhone 17；**模拟器系统语言是英文**，单元测试要加 `-testLanguage zh-Hans -testRegion SG`（UI 测试启动参数里已固定中文）。
-- [ ] 阶段 2 剩余①：手动改 `coverage.py` 跳过的几行：`AccountEditorView` 30、`CandidateEditorView` 278／299、`PendingReviewController` 420 和“第一笔”的中文序数（约 381 行，英文改用数字）、`RawEntryHistoryView+PendingCards` 46、`HomeYesterdaySummary` 18、`SettingsView` 120、`ManualTransactionView` 317／318、`TransferFormSections` 59、`LedgerPresentation` 117、`RawEntryHistory` 13／16／55／57（筛选标题和状态文字）。
-- [ ] 阶段 2 剩余②：界面里用到 `.displayName`／币种和所在地 `.name`／`CurrencyTable.name`、`LocationTable.name` 的地方改成 `localizedName`（CSV、AI、导入提示照旧用中文名）；`SGDAccountType` 新建现金账户默认名改用 `localizedName`（英文下叫 Cash）。
-- [ ] 阶段 2 剩余③：`ChangelogData`（84 条）和 `AIBookkeepingGuide`（AI 记账说明）改为可本地化。
-- [ ] 阶段 2 剩余④：设置页新增“语言 / Language”一行，点了打开系统里本 App 的设置页（`UIApplication.openSettingsURLString`）。
-- [ ] 阶段 2 剩余⑤：关键流程（首页保存、历史记录、转录、确认、账本、账户、设置）补 accessibilityIdentifier。
-- [ ] 阶段 2 剩余⑥：编译后运行 `sync_catalog.py` 生成目录，再用 `coverage.py` 复查；新增 `Release30LocalizationTests`（`AppText.stored` 值不变、`display` 翻译与原样返回、模板句、目录里有全部存库句和表名）；跑相关单元测试（加 `-testLanguage zh-Hans`）和少量 UI 测试；更新本节并提交，然后向用户汇报阶段 2。
+- 2026-12-06：用户口令“继续”，阶段 2 完成，提交见本条所在提交。
+- 阶段 2 续做：脚本跳过的十几行手动改好；“第一笔”中文序数在中文下照旧，其他语言用数字；历史记录分段、状态文字改为跟随语言（rawValue 不变）。
+- 阶段 2 续做：界面里的分类、账户类型、币种、所在地名称都改用 `localizedName`；CSV、AI 提示词、导入提示仍用中文名；英文下新建不填名字的现金账户叫 Cash（已有的“现金”账户名是用户数据，不改）。
+- 阶段 2 续做：更新日志 84 条、AI 记账说明全部改为可本地化（英文翻译在阶段 3 填）。
+- 阶段 2 续做：设置页“所在地”下面新增一行“语言 / Language”（右侧显示当前语言名），轻点打开系统设置里本 App 的页面，不做 App 内切换（`Features/Settings/LanguageSettingsSection.swift`）。
+- 阶段 2 续做：补标识：工具栏三个图标 `toolbar-ledger`／`toolbar-accounts`／`toolbar-settings`、首页／记账页／设置页键盘“完成” `keyboardDone`、语言行 `settingsLanguage`；其他关键流程原来就有标识。
+- 阶段 2 续做：`sync_catalog.py` 生成 `Localizable.xcstrings`，共 994 个键（英文暂未填）；`coverage.py` 复查，剩下没进目录的中文只有日期格式、CSV、AI 提示词（留到阶段 4）、库里的原始值和 switch 比对用的原句、只在预览里用的标题。
+- 测试：新增 `Release30LocalizationTests` 6 项（存库句逐字不变、CSV／AI 用的中文名不变、显示翻译与原样返回、带数字模板、目录里有全部存库句和表名、英文桌面名），一次通过。
+- 测试：相关单元测试 29 组共 280 项（加 `-testLanguage zh-Hans`）一次通过；UI `ChangelogUITests`、`OpenAISettingsUITests`、`Release30GuideUITests`、`TranscriptionUITests`、`Release30PendingUITests`、`CandidateApprovalUITests`、`Release30AccountEditorUITests`、`Release30EntryUITests`、`LedgerRangeUITests` 共 18 项一次通过。App 编译零新增警告。全量未跑。
+- 未验证：英文下的实际显示（英文翻译阶段 3 才填，目前英文环境下显示中文原句）；语言行的目视（深浅色）；真机。
+- [ ] 等用户确认阶段 2，再开始阶段 3（英文翻译；翻译前先列出术语表没覆盖的核心词请用户定）。
 
 ### 2.10 整理进度（已完成，保留备查）
 

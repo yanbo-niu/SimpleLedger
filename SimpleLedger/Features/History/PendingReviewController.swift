@@ -379,8 +379,10 @@ final class PendingReviewController {
 
 /// Read-only text for candidate cards.
 enum CandidatePresentation {
+    /// "第一笔" in Chinese; other languages use the plain number.
     static func ordinal(_ number: Int) -> String {
-        let digits = [String(localized: "零"), String(localized: "一"), String(localized: "二"), String(localized: "三"), String(localized: "四"), String(localized: "五"), String(localized: "六"), String(localized: "七"), String(localized: "八"), String(localized: "九"), String(localized: "十")]
+        guard Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true else { return "\(number)" }
+        let digits = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
         return number <= 10 ? digits[number] : "\(number)"
     }
 
@@ -394,7 +396,7 @@ enum CandidatePresentation {
         var parts: [String] = []
         switch candidate.type {
         case .personalExpense?, .personalIncome?:
-            parts.append(candidate.category?.displayName ?? String(localized: "分类待补充"))
+            parts.append(candidate.category?.localizedName ?? String(localized: "分类待补充"))
         case .internalTransfer? where candidate.currency != nil:
             // 提示词 1.0: "兑换／转账 · DBS 卡 → 现金".
             let names = candidate.movements.map { $0.accountID.map { names[$0] ?? String(localized: "账户不可用") } ?? String(localized: "待选择") }
@@ -419,7 +421,7 @@ enum CandidatePresentation {
     }
 
     static func paymentText(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> String {
-        if candidate.paymentMethod == .rmb { return "人民币支付" }
+        if candidate.paymentMethod == .rmb { return String(localized: "人民币支付") }
         let ids = candidate.movements.compactMap(\.accountID)
         if ids.isEmpty { return candidate.paymentMethod == .sgdAccount || candidate.movements.contains { $0.accountID == nil }
             ? String(localized: "账户未知") : String(localized: "未指定账户") }
