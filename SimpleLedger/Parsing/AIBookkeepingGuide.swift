@@ -28,7 +28,8 @@ enum AIBookkeepingGuide {
             AIBookkeepingGuideSection(title: String(localized: "什么时候会用 AI"), points: [
                 String(localized: "在主页点“保存”，只把原文、保存时间和当时的所在地存在本机，不联网，也不调用 AI。"),
                 String(localized: "在「历史记录」里点“AI 转录”，才会把选中的原文发给你在设置里选的 AI 服务。一起发送的只有：这条原文和保存时间、所在地、账户名称与类型（及账户里有哪些币种）、分类列表；开启“记住我的支付习惯”时，再附一段简短的习惯摘要。不会发送账户余额、其他原文或历史账目。"),
-                String(localized: "AI 给出的只是待确认的候选，你确认后才入账。余额、统计和 CSV 都由 App 在本机计算。")
+                String(localized: "AI 给出的只是待确认的候选，你确认后才入账。余额、统计和 CSV 都由 App 在本机计算。"),
+                String(localized: "原文可以用中文、英文或中英混写，规则一样；“AI 理解”按 App 当前的语言写，标题、商家和备注保留原文的写法。")
             ]),
             AIBookkeepingGuideSection(title: String(localized: "金额"), points: [
                 String(localized: "你写的金额就是实际付出或收到的钱，已经扣除了优惠。提到用了券、打折、会员价，也不会再加减或推算原价。"),

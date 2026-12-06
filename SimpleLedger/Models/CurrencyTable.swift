@@ -35,18 +35,21 @@ nonisolated struct Currency: Hashable, Identifiable, Sendable {
 }
 
 nonisolated enum CurrencyTable {
+    // aiNames 2026-12-07 加英文叫法（英文本地化阶段 4，用户确认）。
     static let all: [Currency] = [
         Currency(code: "SGD", name: "新币", symbol: "S$", decimals: 2,
-                 aiNames: ["新币", "新加坡元", "坡币", "SGD", "S$"]),
+                 aiNames: ["新币", "新加坡元", "坡币", "SGD", "S$",
+                          "Singapore dollar", "Singapore dollars"]),
         Currency(code: "JPY", name: "日元", symbol: "¥", decimals: 2,
-                 aiNames: ["日元", "日币", "円", "JPY"]),
+                 aiNames: ["日元", "日币", "円", "JPY", "yen"]),
         Currency(code: "CNY", name: "人民币", symbol: "¥", decimals: 2,
-                 aiNames: ["人民币", "RMB", "CNY", "软妹币"]),
+                 aiNames: ["人民币", "RMB", "CNY", "软妹币", "yuan", "renminbi"]),
         // 2026-11-21 新增（用户要求）
         Currency(code: "MYR", name: "令吉", symbol: "RM", decimals: 2,
-                 aiNames: ["马来西亚令吉", "令吉", "马币", "MYR", "RM"]),
+                 aiNames: ["马来西亚令吉", "令吉", "马币", "MYR", "RM", "ringgit"]),
         Currency(code: "TWD", name: "新台币", symbol: "NT$", decimals: 2,
-                 aiNames: ["新台币", "台币", "NTD", "NT$", "TWD"]),
+                 aiNames: ["新台币", "台币", "NTD", "NT$", "TWD",
+                          "NT dollar", "NT dollars", "Taiwan dollar", "Taiwan dollars"]),
     ]
 
     /// Records saved before 3.0 have no currency and are SGD.

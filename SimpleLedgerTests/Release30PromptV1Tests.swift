@@ -345,8 +345,9 @@ struct Release30PromptV1Tests {
 
     @Test func promptV1AndSchemaCarryTheNewFields() throws {
         let instructions = ParsingContract.instructions
-        #expect(ParsingContract.promptVersion == "1.0")
-        #expect(instructions.contains("提示词 1.0"))
+        // 英文本地化阶段 4（2026-12-07，用户确认）：提示词升到 1.1。
+        #expect(ParsingContract.promptVersion == "1.1")
+        #expect(instructions.contains("提示词 1.1"))
         #expect(instructions.contains("internalTransfer（兑换／转账）") && instructions.contains("nonPersonalPayment（资金往来）"))
         #expect(instructions.contains("unsupportedCurrencyText"))
         #expect(!instructions.contains("手动记"))

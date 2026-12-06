@@ -104,4 +104,28 @@ struct Release30LocalizationTests {
         #expect(AppDateFormat.template(for: "yyyy年M月d日") == "yMMMd")
         #expect(AppDateFormat.template(for: "HH:mm") == "jmm")
     }
+
+    /// 阶段 4 提示词 1.1 (2026-12-07, 用户确认): mixed Chinese/English input
+    /// for everyone; the English summary rule only when the app is not Chinese.
+    @Test func promptTakesMixedInputAndAddsEnglishRuleOnlyInEnglish() {
+        #expect(ParsingContract.instructions == ParsingContract.baseInstructions)
+        #expect(ParsingContract.instructions.contains("中文、英文或中英混写"))
+        #expect(!ParsingContract.instructions.contains("中文记账候选提取器"))
+        #expect(ParsingContract.englishSummaryRule.contains("summary 用简洁英文写"))
+        #expect(!ParsingContract.baseInstructions.contains("【语言】"))
+    }
+
+    /// English currency names name one currency; plain "dollars" stays with
+    /// the memo location as before.
+    @Test func englishCurrencyNamesAreRecognized() {
+        #expect(CurrencyMentions.classify("1200 yen") == .currency("JPY"))
+        #expect(CurrencyMentions.classify("50 ringgit") == .currency("MYR"))
+        #expect(CurrencyMentions.classify("30 yuan") == .currency("CNY"))
+        #expect(CurrencyMentions.classify("200 NT dollars") == .currency("TWD"))
+        #expect(CurrencyMentions.classify("10 Singapore dollars") == .currency("SGD"))
+        #expect(CurrencyMentions.classify("10 dollars") == nil)
+        let decided = CandidateCurrencyDecision.decide(statedCurrency: "JPY", currencyText: "yen",
+                                                       originalText: "ramen 1200 yen", account: nil, location: "SG")
+        #expect(decided == .init(currency: "JPY", doubt: nil))
+    }
 }

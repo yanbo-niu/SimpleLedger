@@ -3233,6 +3233,16 @@
         }
       }
     },
+    "原文可以用中文、英文或中英混写，规则一样；“AI 理解”按 App 当前的语言写，标题、商家和备注保留原文的写法。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes can be in Chinese, English or a mix; the rules are the same. “AI Summary” is written in the app’s current language; titles, merchants and notes keep the wording of the original."
+          }
+        }
+      }
+    },
     "原文可单独删除，不影响账本中已入账的交易。" : {
       "localizations" : {
         "en" : {
