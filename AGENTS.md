@@ -157,4 +157,4 @@
 8. 版本：3.0 期间主线可继续发 2.x，每次发完并入 3.0 分支，需要改数据结构时先问；3.0 内部阶段不升版本号，全部验收后发 3.0；用户确认前不合并主分支。
 9. 测试：覆盖币种、迁移、清空、待补充、兑换／转账、AI 含糊句子（PROPOSAL 第 10 节）；真实 AI 实测用 `SimpleLedgerTests/Fixtures/ai-eval-3.0.json` 和 `Release30LiveAIEvalTests`，只在用户提供 Key 时运行，Key 不进仓库。
 10. 新增登记（补第四节）：UserDefaults 键 `location.current`（所在地，只能追加取值）；`Application Support/MigrationSnapshots/`（升级前的库快照，以及待清空标记 `clear-old-records-pending`）。币种代码、所在地代码已存进手机，只能追加、不能改名。
-11. Beta 版（2026-11-27 用户要求，可与 2.x 同时装在手机上）：`multi-currency-3.0` 分支的 App 用 Bundle ID `com.personal.SimpleLedger.beta`、桌面名称“简记 Beta”，数据、偏好、Keychain 与正式版完全独立，这是第四节“不改 Bundle Identifier”的唯一例外，正式版 ID `com.personal.SimpleLedger` 不变。3.0 发布、合并主分支前必须改回正式版 ID 和名称“简记”，否则不会覆盖 2.x、真实数据不会迁移。
+11. Bundle ID（2026-12-06 用户要求）：`multi-currency-3.0` 分支已改回正式版 ID `com.personal.SimpleLedger`、桌面名称“简记”，Xcode 里运行会装成正式版。手机上原来的 2.12 和“简记 Beta”（`com.personal.SimpleLedger.beta`）已按用户确认连同数据删除，手机上只有 3.0；Beta ID 不再使用。2026-11-27～12-06 期间的 Beta 安排是第四节“不改 Bundle Identifier”的唯一例外。
