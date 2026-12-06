@@ -205,7 +205,7 @@
 - 2026-12-06：阶段 1 盘点完成（只读，未改代码），清单见 `Design/Localization/STAGE1_INVENTORY.md`；提交见本条所在提交。
 - 盘点结论：约 1,650 处中文字符串；分类、类型、账户类型、币种、所在地在库里都存英文代号，换语言不用改库；候选提示句、转录失败原因等 App 写的中文句子已存进库，建议显示时查对照表翻译；约 354 处 UI 测试按中文文字找元素。
 - 2026-12-06：用户对阶段 1 的 6 个问题全选 A（在 3.0 分支做、不升版本；旧 UI 测试固定中文、关键流程和英文测试用标识；金额固定“SGD 1,226.00”；存库提示句照旧存中文、显示时翻译；CSV 列名和取值都跟随语言、导入中英都认；更新日志全部翻译），开始阶段 2。
-- 2026-12-06：**阶段 2 中途暂停（用户要求，等口令再继续）**，断点提交见本条所在提交；暂停时 App 能编译、零新增警告，未跑测试，字符串目录还没生成。
+- 2026-12-06：**阶段 2 中途暂停（用户要求，等口令再继续）**，断点提交 `9446e5c`；暂停时 App 能编译、零新增警告，未跑测试，字符串目录还没生成。
 - 阶段 2 已做：工程语言加 en、zh-Hans；新建空的 `Localizable.xcstrings` 和 `InfoPlist.xcstrings`（英文桌面名 SimpleLedger，中文仍是简记）。
 - 阶段 2 已做：新增 `Localization/AppText.swift`：`AppText.stored("…")` 存库永远得到中文原句（并进字符串目录），`AppText.display(存的文字)` 显示时换成当前语言、不认识的原样显示；带一个数字的存库句子（“有 N 笔候选内容不完整…”）按模板翻译。
 - 阶段 2 已做：分类、账户类型保留 `displayName`（中文，给 CSV／AI 用），新增 `localizedName`（界面用）；币种、所在地表保留中文 `name`，新增 `localizedName`／`CurrencyTable.localizedName(code)`／`LocationTable.localizedName(code)`，表名用 `catalogNames` 进目录；`AppDestination`、`LedgerRange` 加 `title`（rawValue 不变）。
