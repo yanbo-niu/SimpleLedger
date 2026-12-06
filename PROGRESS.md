@@ -176,7 +176,7 @@
 - 测试：`TranscriptionUITests` 4 项、`SplashUITests` 1 项、`Release30LaunchTests` 与 `SplashPacingTests` 12 项一次通过；修复前该用例在 `ad99b4a` 和 `a778a31` 上都失败。全量未跑。
 - 未验证：真机上上划关闭再打开的实际效果；升级时“开始使用 3.0”页之后紧接着弹提示的情况（少见）未单独测。
 - 2026-11-30 用户要求在手机上重装 Beta：Release 版（提交 `98d3f87` 的代码，含按原文自己填和未完成转录提示修复）签名为 `com.personal.SimpleLedger.beta`，覆盖安装、未先删除；安装前后核对手机 App 列表：2.12（`com.personal.SimpleLedger`）仍在、版本不变，简记 Beta 仍为 3.0。手机上的功能和 Beta 原有数据是否保留，由用户自己打开检查。
-- 2026-12-06 3.0 内部更新「AI 转录提示词 1.0」（用户要求排查转录的所有失败情况、一起完善提示词，13 个问题逐一选择后确认“对，开始”；不升版本）：提交见本条所在提交。回退点标签 `v3.0-before-transcription-prompt-1.0`（`85b916a`）。
+- 2026-12-06 3.0 内部更新「AI 转录提示词 1.0」（用户要求排查转录的所有失败情况、一起完善提示词，13 个问题逐一选择后确认“对，开始”；不升版本）：提交 `3ad5f1e`。回退点标签 `v3.0-before-transcription-prompt-1.0`（`85b916a`）。
 - 目标：点了转录就尽量给出一条能确认的记录，不卡住、不失败、不追问；拿不准的字段填最合理的答案并标出来。
 - 做了：重写发给 AI 的提示词（`ParsingContract.instructions`，新增 `promptVersion = "1.0"`）：ambiguities 几乎不写；取现／互转／充值／换汇填成兑换／转账（两条账户变化，转入端可写另一币种），替人付钱／朋友还钱／借还填成资金往来；看不出方向时 type 留空；日期总要给；金额说不准留空；表外币种照抄到新字段 `unsupportedCurrencyText`。响应格式加 `toCurrency`、`toCurrencyText`、`unsupportedCurrencyText`。
 - 做了：本机整理 AI 返回（`LenientCandidateJSON.cleanRow`）：“5.8元”“S$12”“1,200”这类金额、“2026/11/5”这类日期先整理，读不出的那一项留空，不再让整条转录失败；所有服务商（含 OpenAI）格式不对都重发一次；网络、超时、服务器出错仍不自动重试（用户选）。
@@ -185,6 +185,7 @@
 - 数据模型（用户 2026-12-06 选“办法二”）：`PendingTransactionCandidate` 加可选栏 `secondCurrencyCodeRaw`（兑换候选的转入币种）；新增 `SchemaV3`，原 `SchemaV2` 冻结成 3.0 Beta 的原样副本，V2→V3 为苹果轻量迁移；`StoreUpgrader` 升级 Beta 库时先快照、前后核对条数、旧值和各账户余额，不一致就换回快照，不触发清空。用 3.0 Beta 原代码（`85b916a`）生成的真实库 `SimpleLedgerTests/Fixtures/v3.0-beta-real.store` 验证。
 - 新增候选提示（只追加）：收支方向是推测的、余额调整请到账户页手动记、请补齐转出和转入两个账户、请至少填写转出或转入一边的金额。
 - 文档：用户同意后改了 `PROJECT_PLAN.txt` 十四.8（“$”“¥”按所在地、表外币种转录失败、兑换／转账和资金往来由 AI 填、跨币种兑换存两种币种）和十四.14（删去“AI 识别兑换／取现／转账”）；“AI 记账说明”和 3.0 更新日志按新规则改写并加一句提示词 1.0 的说明。
+- 文档：用户 2026-12-06 同意后把 `PROJECT_PLAN.txt` 十四.8 里“替人付钱、朋友还钱按一端为空的兑换／转账记”改为“按「资金往来」记”，与实际做法一致。
 - 改动文件：`Parsing/`（ParsingContract、LenientCandidateJSON、ParsingCandidateValidator、CandidateCurrencyDecision、AITransactionParser、AIBookkeepingGuide）、`Transcription/`（CandidateReviewValidation、CandidateReviewStore、CandidateTransactionBuilder、CandidateEditDraft、PendingCandidateSafety）、`Models/`（PendingTransactionCandidate、SchemaV2、新 SchemaV3）、`Finance/`（StoreUpgrader、StoreInventory）、`Features/History/` 四个界面文件、`SimpleLedgerApp.swift`、`ChangelogData.swift`。
 - 测试：新增 `Release30PromptV1Tests` 17 项（Beta 真实库升级与换回、金额日期整理、单项出错不影响整条、表外币种失败、“$”“¥”按所在地、方向推测、分类兜底、兑换同币种／跨币种加行／待补充、资金往来、提示词与格式字段）。
 - 测试：相关 17 组首轮：`Release212Tests` 1 项、`Release30ParsingTests` 2 项按新规则失败（OpenAI 也重发、“$”“¥”按所在地），`Release29ParsingTests` 因提示词句子改动崩溃中断；改测试、把仍有效的旧规则句子留在提示词里后第二轮 `AccountInferenceTests` 2 项按新规则失败（代付改为资金往来、AI 给的不可用账户改为未指定不提示），改后第三轮 182 项全部通过。App 编译零新增警告；全量未跑。
