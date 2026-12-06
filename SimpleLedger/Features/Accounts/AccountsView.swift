@@ -268,7 +268,7 @@ struct AccountsView: View {
                 parts.append(String(localized: "\(CurrencyTable.localizedName(line.currency))余额 \(Money.display(balance, currency: line.currency))"))
             }
         }
-        return parts.joined(separator: "，")
+        return parts.joined(separator: AppText.comma)
     }
 
     private func load() {

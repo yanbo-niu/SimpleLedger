@@ -91,12 +91,12 @@ enum AIBookkeepingGuide {
 
     /// e.g. 新加坡 → SGD、日本 → JPY, from the location table.
     private static var locationDefaults: String {
-        LocationTable.all.map { "\($0.localizedName) → \($0.defaultCurrency)" }.joined(separator: "、")
+        LocationTable.all.map { "\($0.localizedName) → \($0.defaultCurrency)" }.joined(separator: AppText.listComma)
     }
 
     private static var incomeCategoryNames: String {
         TransactionCategory.incomeCategories
             .filter { ![.depositRefund, .cardCashback, .otherRefund].contains($0) }
-            .map(\.localizedName).joined(separator: "、")
+            .map(\.localizedName).joined(separator: AppText.listComma)
     }
 }

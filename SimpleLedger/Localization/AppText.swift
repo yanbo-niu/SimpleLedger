@@ -43,6 +43,12 @@ nonisolated enum AppText {
         Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true
     }
 
+    /// Punctuation for joining shown pieces of text (阶段 5): Chinese marks in
+    /// Chinese, English ones otherwise. Not for stored text.
+    static var comma: String { isChinese ? "，" : ", " }
+    static var listComma: String { isChinese ? "、" : ", " }
+    static var period: String { isChinese ? "。" : "." }
+
     /// The English text of a catalog key, whatever the app language; the key
     /// itself when it has none. Used where a file must read the same for every
     /// English user (CSV export and import).

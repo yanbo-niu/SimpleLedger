@@ -124,7 +124,7 @@ extension RawEntryHistoryView {
     func accessibilityText(_ record: RawEntryHistoryRecord) -> String {
         var parts = [record.originalText, RawEntryHistoryPresentation.friendlyTimeText(record.createdAt), record.displayStatus]
         if let error = AppText.display(record.errorMessage) { parts.append(error) }
-        return parts.joined(separator: "，")
+        return parts.joined(separator: AppText.comma)
     }
 
     /// 待批准 switches to group selection only when it holds reviewable groups;

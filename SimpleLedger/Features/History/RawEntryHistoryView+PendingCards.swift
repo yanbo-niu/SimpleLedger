@@ -164,7 +164,7 @@ extension RawEntryHistoryView {
         let expanded = movementsExpanded(group)
         let candidates = group.snapshot.candidates
         let summary = candidates.count == 1 && !expanded
-            ? CandidatePresentation.movementLines(candidates[0], names: review.accountNames).joined(separator: "，")
+            ? CandidatePresentation.movementLines(candidates[0], names: review.accountNames).joined(separator: AppText.comma)
             : ""
         return Button {
             withAnimation { movementToggles[group.id] = !expanded }
@@ -346,7 +346,7 @@ extension RawEntryHistoryView {
             else { selection.selectedIDs.insert(group.sourceID) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(CandidatePresentation.groupTitle(snapshot) + "，"
+        .accessibilityLabel(CandidatePresentation.groupTitle(snapshot) + AppText.comma
                             + (group.blockReason.map { String(localized: "\($0)，不能批量确认") } ?? meta))
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])

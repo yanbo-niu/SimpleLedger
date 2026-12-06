@@ -255,7 +255,7 @@ struct HomeView: View {
         if let count = untranscribedCount, count > 0 { parts.append(String(localized: "\(count) 条待转录")) }
         if let count = pendingCount, count > 0 { parts.append(String(localized: "\(count) 条待确认")) }
         if parts.isEmpty, untranscribedCount != nil { return String(localized: "暂无待处理记录") }
-        return parts.joined(separator: "，")
+        return parts.joined(separator: AppText.comma)
     }
 
     private var manualEntryButton: some View {

@@ -251,7 +251,14 @@
 - 测试（阶段 4 AI）：新增 2 项（中文下提示词不带【语言】段、英文币种叫法识别）；`Release30PromptV1Tests` 版本号断言改为 1.1；单元提示词／解析／说明相关 12 组 139 项、UI `Release30GuideUITests` 1 项一次通过；零新增警告。全量未跑。
 - 2026-12-07：阶段 4 完成，提交见本条所在提交。
 - 未验证：真实 AI 对英文和中英混写原文的效果（需用户提供 Key）；英文界面下的日期目视；真机。
-- [ ] 等用户确认阶段 4，再开始阶段 5（全部测试、双倍长度伪语言检查、截图、全量测试一次、版本号和中英文更新日志建议、覆盖安装）。
+- 2026-12-07：阶段 4 提交 `81f0a0a`；用户口令“开始阶段 5”。
+- 2026-12-07：**阶段 5 中途暂停（用户要求，等口令再继续）**，断点提交见本条所在提交；暂停时 App 能编译。
+- 阶段 5 已做：新增只给测试用的示例数据 `DebugSupport/Stage31LocalizationTestSupport.swift`（启动参数 `-stage31-l10n-sample`，只写进独立的 Stage14 测试库：DBS 银行卡 SGD＋JPY、Wallet 现金、5 笔交易含 1 笔外币刷卡待补充、3 条原文含 1 条“超时”失败），在 `SimpleLedgerApp.swift` 开库时调用。
+- 阶段 5 已做：新增英文 UI 测试 `SimpleLedgerUITests/Release30LocalizationUITests.swift`：英文浅色、英文深色、中文深色各走一遍首页、账本、交易详情、账户、外币往来、Notes（转录前后）、记账页、设置（上下），每页存截图附件；英文下检查画面上没有中文（测试转录器写的“Stage22 午饭候选／饮料候选”和设置里“语言 / Language”这一行除外）。
+- 阶段 5 已修（测试发现）：几处用中文标点拼接显示文字（交易详情“余额减少 …。”、首页／账户／历史记录的读屏文字、待确认卡片、AI 记账说明里的地点和分类列表），英文下会冒出“，、。”；`AppText` 新增 `comma`／`listComma`／`period`，中文下不变、英文用“, ”“.”。存进库的 AI 备注拼接（`CandidateTransactionBuilder` 的“；”）不动。
+- 阶段 5 目前测试：英文浅色那一项前几轮依次发现上面的标点问题和测试本身的导航问题（账本按钮、记账页取消），已改；最后一轮（加了“语言 / Language”例外后）三项一起跑到一半被暂停，**还没有一次完整通过**。旧库失败原因（中文存库句）在英文 Notes 页显示为英文，已目视确认。
+- 继续时从这里做：① 跑 `Release30LocalizationUITests` 三项直到通过；② 用 `xcrun xcresulttool export attachments --path <结果包> --output-path <目录>` 导出截图，按 manifest.json 里的名字（如 en-light-01-home）改名存到 `Design/Screenshots/Localization/`；③ 单元测试补“目录里全部键都有英文”“存库中文句在英文包里有翻译”；④ 双倍长度伪语言检查（`-AppleLanguages (en)` 加 `-NSDoubleLocalizedStrings YES` 启动看主要页面）；⑤ 全量单元＋UI 测试跑一次；⑥ 给出版本号和中英文更新日志建议；⑦ 覆盖安装（不删除 App）；⑧ 更新本文件并提交。
+- [ ] 阶段 5 继续（见上一条的①～⑧）。
 
 ### 2.10 整理进度（已完成，保留备查）
 

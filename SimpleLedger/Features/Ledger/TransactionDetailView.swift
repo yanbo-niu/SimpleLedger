@@ -179,11 +179,11 @@ struct TransactionDetailView: View {
             return movement.deltaCents < 0
                 ? String(localized: "\(name) 余额减少 \(magnitude)")
                 : String(localized: "\(name) 余额增加 \(magnitude)")
-        }.joined(separator: "，")
+        }.joined(separator: AppText.comma)
         if values.actualAmountCents == 0 {
             return String(localized: "不计入个人收支，但\(changes)。")
         }
-        return changes + "。"
+        return changes + AppText.period
     }
 
     private func currency(of movement: AccountMovement) -> String {

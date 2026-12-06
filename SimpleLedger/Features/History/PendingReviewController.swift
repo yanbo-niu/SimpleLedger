@@ -49,7 +49,7 @@ enum PendingFixItem: Identifiable {
         case .amount(_, let prompt): prompt
         case .account: String(localized: "请选择付款账户")
         case .doubts(_, let texts): texts.map { AppText.display($0) }.joined(separator: " ")
-        case .other(_, let fields): fields.joined(separator: "、")
+        case .other(_, let fields): fields.joined(separator: AppText.listComma)
         case .groupDoubts(let texts): texts.map { AppText.display($0) }.joined(separator: " ")
         }
     }
@@ -425,7 +425,7 @@ enum CandidatePresentation {
         let ids = candidate.movements.compactMap(\.accountID)
         if ids.isEmpty { return candidate.paymentMethod == .sgdAccount || candidate.movements.contains { $0.accountID == nil }
             ? String(localized: "账户未知") : String(localized: "未指定账户") }
-        return ids.map { names[$0] ?? String(localized: "账户不可用") }.joined(separator: "、")
+        return ids.map { names[$0] ?? String(localized: "账户不可用") }.joined(separator: AppText.listComma)
     }
 
     static func dayText(_ date: Date) -> String {
@@ -474,7 +474,7 @@ enum CandidatePresentation {
     /// Group card title: candidate descriptions joined, or the original excerpt.
     static func groupTitle(_ snapshot: PendingCandidateSnapshot) -> String {
         let names = snapshot.candidates.map(\.transactionDescription).filter { !$0.isEmpty }
-        return names.isEmpty ? PendingReviewController.excerpt(snapshot.source.originalText) : names.joined(separator: "、")
+        return names.isEmpty ? PendingReviewController.excerpt(snapshot.source.originalText) : names.joined(separator: AppText.listComma)
     }
 
     /// 3.0: the one currency of a group's candidates (pre-3.0: SGD); nil when
