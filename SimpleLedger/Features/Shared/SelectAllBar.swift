@@ -5,8 +5,8 @@ import SwiftUI
 struct SelectAllBar: View {
     @Binding var selectedIDs: Set<UUID>
     let selectableIDs: Set<UUID>
-    var unit = String(localized: "条")
-    var totalSuffix = ""
+    /// What is being counted; each style is one whole sentence for translation.
+    var style: SelectAllCountStyle = .records
     var isDisabled = false
     var countIdentifier = "selectAllCount"
 
@@ -18,7 +18,7 @@ struct SelectAllBar: View {
 
     var body: some View {
         HStack {
-            Text("已选 \(selectedIDs.count) / 共 \(selectableIDs.count) \(unit)\(totalSuffix)")
+            Text(style.text(selected: selectedIDs.count, total: selectableIDs.count))
                 .monospacedDigit()
                 .accessibilityIdentifier(countIdentifier)
             Spacer()
@@ -30,6 +30,19 @@ struct SelectAllBar: View {
             .foregroundStyle(canToggle ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
             .disabled(!canToggle)
             .accessibilityIdentifier("selectAllToggle")
+        }
+    }
+}
+
+/// "已选 X / 共 N 条", "… 笔", "… 笔可选".
+enum SelectAllCountStyle {
+    case records, transactions, selectableTransactions
+
+    func text(selected: Int, total: Int) -> String {
+        switch self {
+        case .records: String(localized: "已选 \(selected) / 共 \(total) 条")
+        case .transactions: String(localized: "已选 \(selected) / 共 \(total) 笔")
+        case .selectableTransactions: String(localized: "已选 \(selected) / 共 \(total) 笔可选")
         }
     }
 }

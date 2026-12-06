@@ -120,7 +120,7 @@ struct ImportView: View {
     @ViewBuilder
     private func readySections(data: Data, preview: LedgerCSVImportPreview) -> some View {
         Section("导入前确认") {
-            LabeledContent("行数", value: "\(preview.rowCount) 条")
+            LabeledContent("行数", value: String(localized: "\(preview.rowCount) 条"))
                 .accessibilityIdentifier("importRowCount")
             LabeledContent("日期范围", value: range(preview.firstDate, preview.lastDate))
                 .accessibilityIdentifier("importDateRange")
@@ -225,7 +225,7 @@ struct ImportView: View {
             .listRowBackground(Color.clear)
         }
         Section {
-            LabeledContent("导入条数", value: "\(result.count) 条")
+            LabeledContent("导入条数", value: String(localized: "\(result.count) 条"))
             LabeledContent("日期范围", value: range(result.firstDate, result.lastDate))
         } footer: {
             Text("这些记录只作历史，账户余额没有变化。")

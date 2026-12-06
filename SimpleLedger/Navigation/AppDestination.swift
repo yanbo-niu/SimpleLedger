@@ -16,7 +16,7 @@ enum AppDestination: String, CaseIterable, Identifiable {
         case .history: String(localized: "历史记录")
         case .ledger: String(localized: "账本")
         case .yesterdayLedger: String(localized: "昨天账本")
-        case .accounts: String(localized: "账户")
+        case .accounts: String(localized: "page.accounts", defaultValue: "账户")
         case .settings: String(localized: "设置")
         }
     }

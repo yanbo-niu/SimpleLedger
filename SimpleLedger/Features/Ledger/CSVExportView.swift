@@ -35,7 +35,7 @@ struct CSVExportView: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("将导出").font(.subheadline).foregroundStyle(.secondary)
-                    Text(previewCount.map { "\($0) 笔交易" } ?? "—")
+                    Text(previewCount.map { String(localized: "\($0) 笔交易") } ?? "—")
                         .font(.system(size: 40, weight: .bold)).monospacedDigit()
                         .accessibilityIdentifier("csvPreviewCount")
                     Text("只包含已入账的交易。未转录的原文和待确认的候选不会导出。")
@@ -144,7 +144,6 @@ struct CSVExportView: View {
         .onAppear(perform: refreshPreview)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
-        .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
         .onChange(of: startDate) { _, _ in clearResult(); refreshPreview() }
         .onChange(of: endDate) { _, _ in clearResult(); refreshPreview() }
         .onChange(of: scenePhase) { _, phase in

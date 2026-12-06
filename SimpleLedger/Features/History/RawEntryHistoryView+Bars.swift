@@ -41,7 +41,7 @@ extension RawEntryHistoryView {
                     SelectAllBar(
                         selectedIDs: $selection.selectedIDs,
                         selectableIDs: Set(review.groups.map(\.sourceID)),
-                        unit: String(localized: "条"),
+                        style: .records,
                         isDisabled: isTranscribing,
                         countIdentifier: "rawEntrySelectionCount"
                     )

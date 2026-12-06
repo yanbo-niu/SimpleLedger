@@ -224,7 +224,18 @@
 - 测试：新增 `Release30LocalizationTests` 6 项（存库句逐字不变、CSV／AI 用的中文名不变、显示翻译与原样返回、带数字模板、目录里有全部存库句和表名、英文桌面名），一次通过。
 - 测试：相关单元测试 29 组共 280 项（加 `-testLanguage zh-Hans`）一次通过；UI `ChangelogUITests`、`OpenAISettingsUITests`、`Release30GuideUITests`、`TranscriptionUITests`、`Release30PendingUITests`、`CandidateApprovalUITests`、`Release30AccountEditorUITests`、`Release30EntryUITests`、`LedgerRangeUITests` 共 18 项一次通过。App 编译零新增警告。全量未跑。
 - 未验证：英文下的实际显示（英文翻译阶段 3 才填，目前英文环境下显示中文原句）；语言行的目视（深浅色）；真机。
-- [ ] 等用户确认阶段 2，再开始阶段 3（英文翻译；翻译前先列出术语表没覆盖的核心词请用户定）。
+- 2026-12-06：用户口令“开始阶段 3”；术语表没覆盖的 4 个问题用户全选推荐（页面 Notes，三段 Not Converted／To Review／Recorded；资金往来 Non-Personal；当前余额合计 Total Balance；转录按钮用短版），记在 `Design/Localization/GLOSSARY.md`。
+- 阶段 3 已做：`Localizable.xcstrings` 1,007 个键全部填好英文（Apple 风格：标题 Title Case、按钮和正文 Sentence case），只有一个数字的句子按单复数分开写，词序变了的用 `%1$@` 这类编号占位。
+- 阶段 3 已做：一词多义拆开：页面标题“账户”用单独的键（Accounts），字段名“账户”是 Account；“备注”译 Note，不和页面名 Notes 撞。
+- 阶段 3 已做：英文放不下的地方改用短词（只改英文，中文不变）：账本顶部 Month／Year、记账页顶部 Transfer（读屏仍念 Exchange / Transfer）、账户编辑页小标签 Primary、“默认与金额相同”→ Same as amount；账户类型选项加了“放不下时字号略缩”（minimumScaleFactor），选中变粗不再挤成两行。
+- 阶段 3 已做：修了 6 处没接上翻译的文字（设置页“已保存／未配置”、交易详情“未填写”、候选详情“未指定／不适用”、删除确认里的“这一笔”、待发提醒“N 次”、导出页和导入页的“N 笔交易／N 条”）。
+- 阶段 3 已做：去掉 6 个页面写死的中文地区设置（`.environment(\.locale, zh_Hans_SG)`，账本、分类明细、导出、兑换／转账、记账、候选编辑），否则这些页面在英文下也显示中文；现在日期选择器跟随系统，中文下不变。
+- 阶段 3 目视（英文、模拟器）：首页、账本、记账页、设置、账户（空）、新建账户、历史记录（空）都看过，截断已修；有数据的页面（待确认卡片、交易详情、外币往来等）留到阶段 5 用英文 UI 测试截图检查。
+- 仍是中文、按计划阶段 4 处理：所有日期格式（如首页“12月6日 星期日”、账本日期分组）、“今天／昨天 HH:mm”、CSV、AI 提示词。
+- 测试（阶段 3）：单元 `Release30LocalizationTests`、`LedgerRangeTests` 共 11 项；UI `LedgerRangeUITests`、`Release30InputUITests`、`Release30AccountEditorUITests`、`Release30EntryUITests`、`OpenAISettingsUITests` 共 8 项；都是中文环境，一次通过。App 编译零新增警告。全量未跑。
+- 2026-12-06～07：阶段 3 完成，提交见本条所在提交。
+- 未验证：有数据页面的英文显示、深色模式、真机。
+- [ ] 等用户确认阶段 3，再开始阶段 4（日期跟随系统、AI 中英混合输入、CSV 中英列名；改系统提示词前先给改前改后对比）。
 
 ### 2.10 整理进度（已完成，保留备查）
 

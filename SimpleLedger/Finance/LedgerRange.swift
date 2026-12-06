@@ -10,8 +10,8 @@ enum LedgerRange: String, CaseIterable, Identifiable {
         switch self {
         case .yesterday: String(localized: "昨天")
         case .today: String(localized: "今天")
-        case .month: String(localized: "本月")
-        case .year: String(localized: "今年")
+        case .month: String(localized: "range.month", defaultValue: "本月")
+        case .year: String(localized: "range.year", defaultValue: "今年")
         case .custom: String(localized: "自定义")
         }
     }

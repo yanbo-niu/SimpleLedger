@@ -99,7 +99,7 @@ struct ManualTransactionView: View {
                             Text("支出").accessibilityLabel("个人支出").tag(EntryKind.expense)
                             Text("收入").accessibilityLabel("个人收入").tag(EntryKind.income)
                             if transactionID == nil {
-                                Text("兑换／转账").tag(EntryKind.exchange)
+                                Text(String(localized: "segment.exchange", defaultValue: "兑换／转账")).accessibilityLabel("兑换／转账").tag(EntryKind.exchange)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -310,7 +310,6 @@ struct ManualTransactionView: View {
         .interactiveDismissDisabled(operationFinishedOrRunning)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
-        .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
     }
 
     private var amountTitle: String {

@@ -121,7 +121,6 @@ struct CategoryDetailView: View {
         }
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
-        .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
         .onAppear { load(rangeChanged: false) }
         .onChange(of: range) { _, _ in load(rangeChanged: true) }
         .onChange(of: startDate) { _, _ in load(rangeChanged: true) }
@@ -158,13 +157,13 @@ struct CategoryDetailView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Label("\(periodWord)暂无“\(route.name)”\(route.income ? "收入" : "支出")",
+            Label(route.income ? "\(periodWord)暂无“\(route.name)”收入" : "\(periodWord)暂无“\(route.name)”支出",
                   systemImage: route.income ? "tray" : "fork.knife")
         } description: {
             Text("此范围仅统计已入账的交易。")
         } actions: {
             if route.category != nil {
-                Button("新增\(route.name)\(route.income ? "收入" : "支出")") { showsManualEntry = true }
+                Button(route.income ? "新增\(route.name)收入" : "新增\(route.name)支出") { showsManualEntry = true }
                     .primaryActionStyle()
                     .accessibilityIdentifier("categoryAddTransaction")
             }

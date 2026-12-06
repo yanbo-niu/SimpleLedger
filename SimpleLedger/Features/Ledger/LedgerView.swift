@@ -99,8 +99,7 @@ struct LedgerView: View {
                     SelectAllBar(
                         selectedIDs: $selection.selectedIDs,
                         selectableIDs: eligibleIDs,
-                        unit: String(localized: "笔"),
-                        totalSuffix: String(localized: "可选"),
+                        style: .selectableTransactions,
                         isDisabled: loadFailed || pendingDeletion != nil,
                         countIdentifier: "ledgerSelectionCount"
                     )
@@ -218,7 +217,6 @@ struct LedgerView: View {
         }
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
-        .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
         .onAppear(perform: loadRecords)
         .onDisappear(perform: cancelSelection)
         .onChange(of: scenePhase) { _, phase in

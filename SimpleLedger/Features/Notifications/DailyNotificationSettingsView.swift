@@ -59,7 +59,7 @@ struct DailyNotificationSettingsView: View {
                 } else {
                     Text("暂无待发提醒，请重试核对。")
                 }
-                LabeledContent("待发提醒", value: "\(scheduler.scheduledCount) 次")
+                LabeledContent("待发提醒", value: String(localized: "\(scheduler.scheduledCount) 次"))
                     .accessibilityIdentifier("dailyNotificationPendingCount")
                 Button("重新核对通知") { Task { await scheduler.refresh() } }
                     .disabled(scheduler.isBusy)

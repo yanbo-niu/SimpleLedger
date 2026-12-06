@@ -77,7 +77,6 @@ struct TransferView: View {
         .interactiveDismissDisabled(busy)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
-        .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
     }
 
     private func load() {

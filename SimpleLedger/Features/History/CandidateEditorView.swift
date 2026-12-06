@@ -134,7 +134,7 @@ struct CandidateEditorView: View {
                 Button("删除", role: .destructive, action: removeCandidate)
                     .accessibilityIdentifier("candidateConfirmDelete")
             } message: {
-                Text("将删除“\(draft.description.isEmpty ? "这一笔" : draft.description)”。原文和其他笔会保留，不影响账本。")
+                Text("将删除“\(draft.description.isEmpty ? String(localized: "这一笔") : draft.description)”。原文和其他笔会保留，不影响账本。")
             }
             .alert("无法保存候选", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
@@ -144,7 +144,6 @@ struct CandidateEditorView: View {
         }
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
-        .environment(\.locale, Locale(identifier: "zh_Hans_SG"))
     }
 
     private var transactionFields: some View {

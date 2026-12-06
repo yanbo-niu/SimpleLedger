@@ -20,13 +20,13 @@ struct SettingsView: View {
                 NavigationLink {
                     AIKeySettingsView(settings: settings)
                 } label: {
-                    LabeledContent("API Key", value: settings.hasSavedKey ? "已保存" : "未配置")
+                    LabeledContent("API Key", value: settings.hasSavedKey ? String(localized: "已保存") : String(localized: "未配置"))
                 }
                 .accessibilityIdentifier("openAIKeyLink")
                 NavigationLink {
                     AIKeySettingsView(settings: settings)
                 } label: {
-                    LabeledContent("模型", value: settings.savedModel ?? "未配置")
+                    LabeledContent("模型", value: settings.savedModel ?? String(localized: "未配置"))
                 }
                 .accessibilityIdentifier("openAIModelLink")
                 if settings.isTesting {
@@ -147,7 +147,7 @@ struct AIKeySettingsView: View {
                     .accessibilityIdentifier("openAIModelReset")
                     .disabled(settings.isTesting)
                 }
-                LabeledContent("API Key", value: settings.hasSavedKey ? "已保存" : "未配置")
+                LabeledContent("API Key", value: settings.hasSavedKey ? String(localized: "已保存") : String(localized: "未配置"))
                     .accessibilityIdentifier("openAIKeyStatus")
                 SecureField(settings.hasSavedKey ? "输入新的 API Key 以替换" : "输入 \(settings.selectedProvider.displayName) API Key",
                             text: $settings.keyInput)

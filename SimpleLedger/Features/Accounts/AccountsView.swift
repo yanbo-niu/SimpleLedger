@@ -57,7 +57,7 @@ struct AccountsView: View {
                                 .accessibilityIdentifier("accountAddCurrencyEntry-\(group.id)")
                             }
                         } header: {
-                            if index == 0 { Text("账户") }
+                            if index == 0 { Text(String(localized: "page.accounts", defaultValue: "账户")) }
                         } footer: {
                             if index == groups.count - 1 { footer }
                         }
@@ -66,7 +66,7 @@ struct AccountsView: View {
                 .accessibilityIdentifier("accountList")
             }
         }
-        .navigationTitle("账户")
+        .navigationTitle(String(localized: "page.accounts", defaultValue: "账户"))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

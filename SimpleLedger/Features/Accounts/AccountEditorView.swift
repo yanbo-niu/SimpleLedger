@@ -197,6 +197,7 @@ struct AccountEditorView: View {
                 } label: {
                     Text(type.localizedName)
                         .font(.body.weight(selected ? .semibold : .regular))
+                        .lineLimit(1).minimumScaleFactor(0.7)
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .foregroundStyle(selected ? Color.white : Color.primary)
                         .background(selected ? Color.blue : Color(.secondarySystemFill), in: Capsule())
@@ -235,7 +236,7 @@ struct AccountEditorView: View {
         HStack(spacing: 6) {
             Text("\(CurrencyTable.localizedName(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
             if draft.isPrimaryLine(line) {
-                Text("主币种").font(.caption).foregroundStyle(.secondary)
+                Text(String(localized: "badge.primary", defaultValue: "主币种")).font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 5))
             }

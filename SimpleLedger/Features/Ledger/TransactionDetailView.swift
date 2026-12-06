@@ -33,8 +33,8 @@ struct TransactionDetailView: View {
                 moneySection(detail)
                 Section("详情") {
                     LabeledContent("支付方式", value: detail.paymentText)
-                    LabeledContent("商家／地点", value: nonEmpty(detail.merchant) ?? "未填写")
-                    LabeledContent("备注", value: nonEmpty(detail.notes) ?? "未填写")
+                    LabeledContent("商家／地点", value: nonEmpty(detail.merchant) ?? String(localized: "未填写"))
+                    LabeledContent("备注", value: nonEmpty(detail.notes) ?? String(localized: "未填写"))
                 }
                 Section("来源") {
                     VStack(alignment: .leading, spacing: 6) {
