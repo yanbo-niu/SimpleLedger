@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct Release30InputTests {
     private func container() throws -> ModelContainer {
-        let configuration = ModelConfiguration(schema: SchemaV2.schema, isStoredInMemoryOnly: true,
+        let configuration = ModelConfiguration(schema: SchemaV3.schema, isStoredInMemoryOnly: true,
                                                cloudKitDatabase: .none)
         return try StoreUpgrader.openContainer(configuration)
     }

@@ -28,6 +28,8 @@ enum PendingCandidateSafety {
             if candidate.currency != nil {
                 row["currency"] = candidate.statedCurrency ?? NSNull() as Any
                 row["currencyText"] = candidate.currencyText ?? NSNull() as Any
+                row["toCurrency"] = candidate.statedSecondCurrency ?? NSNull() as Any
+                row["toCurrencyText"] = candidate.secondCurrencyText ?? NSNull() as Any
             }
             return row
         }
@@ -66,7 +68,7 @@ enum PendingCandidateSafety {
                 merchantOrLocation: checked.merchantOrLocation, notes: checked.notes,
                 sourceExcerpt: checked.sourceExcerpt,
                 ambiguities: unique(original.ambiguities + checked.ambiguities),
-                currency: checked.currency)
+                currency: checked.currency, secondCurrency: checked.secondCurrency)
         }
         let summary = group.summary?.trimmingCharacters(in: .whitespacesAndNewlines)
         return ParsedCandidateGroup(id: group.id, source: source, candidates: candidates, ambiguities: verified.ambiguities,

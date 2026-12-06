@@ -7,9 +7,9 @@ import Testing
 @MainActor
 struct Release30LaunchTests {
     private func memoryContainer() throws -> ModelContainer {
-        let configuration = ModelConfiguration(schema: SchemaV2.schema, isStoredInMemoryOnly: true,
+        let configuration = ModelConfiguration(schema: SchemaV3.schema, isStoredInMemoryOnly: true,
                                                cloudKitDatabase: .none)
-        return try ModelContainer(for: SchemaV2.schema, configurations: [configuration])
+        return try ModelContainer(for: SchemaV3.schema, configurations: [configuration])
     }
 
     @Test func workWaitingForTheStoreRunsOnceItOpens() throws {

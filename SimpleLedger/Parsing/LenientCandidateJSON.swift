@@ -13,7 +13,7 @@ enum LenientCandidateJSON {
               let rows = root["candidates"] as? [Any] else {
             throw ParsingError.invalidResponse
         }
-        var ambiguities = strings(root["ambiguities"])
+        var ambiguities = cleanTexts(root["ambiguities"])
         var candidates: [[String: Any]] = []
         var dropped = 0
         for row in rows {
@@ -29,6 +29,113 @@ enum LenientCandidateJSON {
         var result: [String: Any] = ["candidates": candidates, "ambiguities": ambiguities]
         if let summary = root["summary"] as? String { result["summary"] = summary }
         return try JSONSerialization.data(withJSONObject: result)
+    }
+
+    // MARK: - Field cleaning (提示词 1.0, 2026-12-06, 用户确认)
+
+    /// Tidies one candidate row of a live 3.0 response before the strict
+    /// schema check, so an oddly written field empties only that field instead
+    /// of failing the whole memo: amounts like "5.8元"／"S$5.8"／"1,200" become
+    /// plain decimal strings (text only, never floating point) and an amount
+    /// that still cannot be read becomes null; dates like "2026/11/5" become
+    /// yyyy-MM-dd; unknown type/category/payment values become null; a currency
+    /// code outside the currency table moves to `unsupportedCurrencyText`;
+    /// over-long texts are cut to the schema limits. Only keys already present
+    /// are touched; nothing is invented.
+    static func cleanRow(_ input: [String: Any]) -> [String: Any] {
+        var row = input
+        if row.keys.contains("actualAmount") { row["actualAmount"] = cleanMoney(row["actualAmount"]) ?? NSNull() }
+        if let rows = row["movements"] as? [Any] {
+            row["movements"] = rows.prefix(2).compactMap { $0 as? [String: Any] }.map { movement -> [String: Any] in
+                var value = movement
+                value["deltaAmount"] = cleanMoney(movement["deltaAmount"]) ?? NSNull()
+                if !(movement["accountID"] is String) || (movement["accountID"] as? String).map({ $0.count > 36 }) == true {
+                    value["accountID"] = NSNull()
+                }
+                return value
+            }
+        }
+        if row.keys.contains("transactionDate") { row["transactionDate"] = cleanDate(row["transactionDate"]) ?? NSNull() }
+        for (key, allowed) in [("type", TransactionType.allCases.map(\.rawValue)),
+                               ("category", TransactionCategory.allCases.map(\.rawValue)),
+                               ("paymentMethod", PaymentMethod.allCases.map(\.rawValue))] where row.keys.contains(key) {
+            row[key] = text(row[key]).flatMap { allowed.contains($0) ? $0 : nil } ?? NSNull()
+        }
+        if row.keys.contains("amountBasis"),
+           text(row["amountBasis"]).flatMap(CandidateAmountBasis.init(rawValue:)) == nil {
+            row["amountBasis"] = row["actualAmount"] is String ? "sgd" : "unknown"
+        }
+        for key in ["currency", "toCurrency"] where row.keys.contains(key) {
+            guard let code = text(row[key])?.uppercased() else { row[key] = NSNull(); continue }
+            if CurrencyTable.currency(code) != nil {
+                row[key] = code
+            } else {
+                // Not a table currency: never guess one; the validator fails this memo.
+                if text(row["unsupportedCurrencyText"]) == nil { row["unsupportedCurrencyText"] = code }
+                row[key] = NSNull()
+            }
+        }
+        for key in ["currencyText", "toCurrencyText", "unsupportedCurrencyText"] where row.keys.contains(key) {
+            row[key] = text(row[key]).flatMap { $0.unicodeScalars.count <= 32 ? $0 : nil } ?? NSNull()
+        }
+        for (key, limit) in [("merchantOrLocation", 512), ("notes", 2048)] where row.keys.contains(key) {
+            row[key] = text(row[key]).map { cut($0, limit) } ?? NSNull()
+        }
+        if row.keys.contains("sourceExcerpt") || row.keys.contains("description") {
+            let excerpt = text(row["sourceExcerpt"]).map { cut($0, 4000) }
+            let title = text(row["description"]).map { cut($0, 1024) } ?? excerpt.map { cut($0, 1024) }
+            row["sourceExcerpt"] = excerpt ?? title ?? "记录"
+            row["description"] = title ?? "记录"
+        }
+        if row.keys.contains("ambiguities") { row["ambiguities"] = cleanTexts(row["ambiguities"]) }
+        return row
+    }
+
+    /// Doubts: blanks dropped, at most 16 of at most 512 characters.
+    static func cleanTexts(_ value: Any?) -> [String] {
+        Array(strings(value).prefix(16)).map { cut($0, 512) }
+    }
+
+    static func cut(_ text: String, _ limit: Int) -> String {
+        guard text.unicodeScalars.count > limit else { return text }
+        var view = String.UnicodeScalarView()
+        view.append(contentsOf: text.unicodeScalars.prefix(limit))
+        return String(view)
+    }
+
+    /// Decimal text only: drops currency words, symbols, units, spaces and
+    /// thousands separators around the number, keeps one sign, the digits and
+    /// one point. More than two decimals, or words between digits ("1块2"),
+    /// are not guessed or rounded: the amount becomes unknown (nil).
+    static func cleanMoney(_ value: Any?) -> String? {
+        guard let raw = money(value) else { return nil }
+        let characters = Array(raw)
+        guard let first = characters.firstIndex(where: \.isASCIIDigit),
+              let last = characters.lastIndex(where: \.isASCIIDigit) else { return nil }
+        var sign = ""
+        for character in characters[..<first] {
+            if "-−－".contains(character) { sign = "-" }
+            else if "+＋".contains(character), sign.isEmpty { sign = "+" }
+        }
+        var digits = ""
+        for character in characters[first...last] {
+            if character.isASCIIDigit { digits.append(character) }
+            else if ".。．".contains(character) { digits.append(".") }
+            else if !",，_ \u{00A0}".contains(character) { return nil }
+        }
+        let result = sign + digits
+        guard result.range(of: "^[+-]?[0-9]+(\\.[0-9]{1,2})?$", options: .regularExpression) != nil,
+              digits.count <= 22 else { return nil }
+        return result
+    }
+
+    /// yyyy-MM-dd from "2026-11-05", "2026/11/5", "2026.11.05" or "2026年11月5日".
+    static func cleanDate(_ value: Any?) -> String? {
+        guard let raw = text(value) else { return nil }
+        let parts = raw.split(whereSeparator: { !$0.isASCIIDigit }).map(String.init)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count <= 2, parts[2].count <= 2,
+              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return nil }
+        return String(format: "%04d-%02d-%02d", year, month, day)
     }
 
     /// The first balanced `{…}` in the text, respecting JSON string escapes.
@@ -81,6 +188,10 @@ enum LenientCandidateJSON {
             let code = text(row["currency"])?.uppercased()
             value["currency"] = code ?? NSNull()
             value["currencyText"] = text(row["currencyText"]) ?? NSNull()
+            // 提示词 1.0: optional exchange and unsupported-currency fields.
+            for key in ["toCurrency", "toCurrencyText", "unsupportedCurrencyText"] where row.keys.contains(key) {
+                value[key] = text(row[key]) ?? NSNull()
+            }
         }
         let movements = (row["movements"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
         value["movements"] = movements.map { movement -> [String: Any] in
@@ -108,4 +219,8 @@ enum LenientCandidateJSON {
     private static func strings(_ value: Any?) -> [String] {
         (value as? [Any] ?? []).compactMap { text($0) }
     }
+}
+
+private extension Character {
+    var isASCIIDigit: Bool { isASCII && isNumber }
 }

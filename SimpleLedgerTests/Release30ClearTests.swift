@@ -18,7 +18,7 @@ struct Release30ClearTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent("default.store")
         try FileManager.default.copyItem(at: source, to: url)
-        let configuration = ModelConfiguration(schema: SchemaV2.schema, url: url, cloudKitDatabase: .none)
+        let configuration = ModelConfiguration(schema: SchemaV3.schema, url: url, cloudKitDatabase: .none)
         return (try StoreUpgrader.openContainer(configuration), url)
     }
 

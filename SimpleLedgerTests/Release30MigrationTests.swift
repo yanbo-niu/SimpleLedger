@@ -23,7 +23,7 @@ struct Release30MigrationTests {
     }
 
     private func configuration(_ url: URL) -> ModelConfiguration {
-        ModelConfiguration(schema: SchemaV2.schema, url: url, cloudKitDatabase: .none)
+        ModelConfiguration(schema: SchemaV3.schema, url: url, cloudKitDatabase: .none)
     }
 
     private func snapshotFolders(next url: URL) throws -> [URL] {
@@ -76,7 +76,7 @@ struct Release30MigrationTests {
         #expect(candidates.contains { $0.ambiguities == ["请补充明确的实际个人收支 SGD 金额。"] })
         #expect(groups.first { $0.id == Self.id(302) }?.hasValidCompletionReceipt == true)
 
-        #expect(try StoreUpgrader.version(of: url) == .v2)
+        #expect(try StoreUpgrader.version(of: url) == .v3)
         let snapshots = try snapshotFolders(next: url)
         #expect(snapshots.count == 1)
         #expect(FileManager.default.fileExists(atPath: snapshots[0].appendingPathComponent("default.store").path))
@@ -121,7 +121,7 @@ struct Release30MigrationTests {
         let before = try StoreInventory.read(v1: ModelContainer(
             for: v1Schema, configurations: [ModelConfiguration(schema: v1Schema, url: url, allowsSave: false,
                                                                cloudKitDatabase: .none)]))
-        let after = try StoreInventory.read(v2: StoreUpgrader.openContainer(configuration(url)))
+        let after = try StoreInventory.read(current: StoreUpgrader.openContainer(configuration(url)))
         #expect(before == after)
         #expect(before.counts["LedgerTransaction"] == 10)
         #expect(before.balances[Self.id(1)] == 163_820)
@@ -164,7 +164,7 @@ struct Release30MigrationTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent("default.store")
         _ = try StoreUpgrader.openContainer(configuration(url))
-        #expect(try StoreUpgrader.version(of: url) == .v2)
+        #expect(try StoreUpgrader.version(of: url) == .v3)
         #expect(try snapshotFolders(next: url).isEmpty)
     }
 }

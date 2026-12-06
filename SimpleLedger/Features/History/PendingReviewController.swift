@@ -393,6 +393,17 @@ enum CandidatePresentation {
         switch candidate.type {
         case .personalExpense?, .personalIncome?:
             parts.append(candidate.category?.displayName ?? "分类待补充")
+        case .internalTransfer? where candidate.currency != nil:
+            // 提示词 1.0: "兑换／转账 · DBS 卡 → 现金".
+            let names = candidate.movements.map { $0.accountID.map { names[$0] ?? "账户不可用" } ?? "待选择" }
+            parts.append("兑换／转账")
+            if !names.isEmpty { parts.append(names.joined(separator: " → ")) }
+            return parts.joined(separator: " · ")
+        case .nonPersonalPayment? where candidate.currency != nil:
+            parts.append("资金往来")
+            if let merchant = candidate.merchantOrLocation, !merchant.isEmpty { parts.append(merchant) }
+            parts.append(paymentText(candidate, names: names))
+            return parts.joined(separator: " · ")
         case let type?:
             parts.append("资金往来 · " + LedgerPresentation.typeName(type))
         case nil:
@@ -424,12 +435,32 @@ enum CandidatePresentation {
 
     /// The movement lines of one candidate ("银行卡1 −2.60"); nil when none.
     static func movementLines(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> [String] {
-        candidate.movements.map { movement in
+        candidate.movements.enumerated().map { index, movement in
             let name = movement.accountID.map { names[$0] ?? "账户不可用" } ?? "账户待选择"
             return movement.deltaCents.map {
-                "\(name) \(AmountStyle.compact($0, currency: candidate.currency ?? CurrencyTable.legacyCode))"
+                "\(name) \(AmountStyle.compact($0, currency: currency(of: candidate, movement: index)))"
             } ?? "\(name) 金额待补充"
         }
+    }
+
+    /// The currency of one account change (提示词 1.0: a 兑换／转账's receiving
+    /// end may be in another currency).
+    static func currency(of candidate: ParsedTransactionCandidate, movement index: Int) -> String {
+        let main = candidate.currency ?? CurrencyTable.legacyCode
+        return index == 1 && candidate.type == .internalTransfer ? (candidate.secondCurrency ?? main) : main
+    }
+
+    /// The figure on a candidate row: the personal amount, or (提示词 1.0) for a
+    /// 3.0 兑换／转账 or 资金往来 the amount that moves; nil when unknown.
+    static func rowAmount(_ candidate: ParsedTransactionCandidate) -> (text: String, cents: Int64)? {
+        let code = candidate.currency ?? CurrencyTable.legacyCode
+        if candidate.currency != nil, candidate.type == .internalTransfer || candidate.type == .nonPersonalPayment {
+            guard let index = candidate.movements.firstIndex(where: { $0.deltaCents != nil }),
+                  let delta = candidate.movements[index].deltaCents else { return nil }
+            let shown = candidate.type == .internalTransfer ? Int64(clamping: delta.magnitude) : delta
+            return (cardAmount(shown, currency: currency(of: candidate, movement: index)), 0)
+        }
+        return candidate.actualAmountCents.map { (cardAmount($0, currency: code), $0) }
     }
 
     /// Whether the actual amount and account changes differ (代付、转账、部分承担),

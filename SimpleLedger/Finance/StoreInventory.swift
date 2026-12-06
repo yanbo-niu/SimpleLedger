@@ -71,7 +71,74 @@ struct StoreInventory: Equatable {
         return builder.finish()
     }
 
-    static func read(v2 container: ModelContainer) throws -> StoreInventory {
+    /// A 3.0 Beta store, read with the frozen V2 models: every stored value.
+    static func read(v2 container: ModelContainer, includes30Columns: Bool = true) throws -> StoreInventory {
+        let context = ModelContext(container)
+        var builder = Builder()
+        for row in try context.fetch(FetchDescriptor<SchemaV2.Item>()) {
+            builder.add("Item", key: Self.field(row.timestamp), [Self.field(row.timestamp)])
+        }
+        for row in try context.fetch(FetchDescriptor<SchemaV2.SGDAccount>()) {
+            builder.add("SGDAccount", key: row.id.uuidString,
+                        Self.account(id: row.id, name: row.name, type: row.type, aliases: row.aliases,
+                                     initial: row.initialBalanceCents)
+                        + (includes30Columns ? [Self.field(row.currencyCodeRaw), Self.field(row.accountGroupID),
+                                   Self.field(row.primaryCurrencyCodeRaw), Self.field(row.deletedAt)] : []))
+            builder.opening(row.id, row.initialBalanceCents)
+        }
+        for row in try context.fetch(FetchDescriptor<SchemaV2.LedgerTransaction>()) {
+            let values = TransactionValues(
+                id: row.id, date: row.storedTransactionDate, type: row.type, category: row.category,
+                description: row.transactionDescription, merchant: row.merchantOrLocation,
+                amount: row.amountCents, actual: row.actualAmountCents,
+                m1: row.movement1AccountID, d1: row.movement1DeltaCents,
+                m2: row.movement2AccountID, d2: row.movement2DeltaCents,
+                payment: row.paymentMethodRawValue, state: row.financialStateRawValue,
+                version: row.financialVersion, reason: row.financialReviewReason,
+                source: row.sourceAccountID, destination: row.destinationAccountID, notes: row.notes,
+                input: row.originalInput, rawID: row.sourceRawEntryID, rawText: row.sourceRawEntryText,
+                rawCreated: row.sourceRawEntryCreatedAt, ai: row.aiProcessingStatus,
+                review: row.reviewStatus, settlement: row.settlementStatus,
+                created: row.createdAt, modified: row.modifiedAt)
+            builder.transaction(values, extra: includes30Columns ? [
+                Self.field(row.currencyCodeRaw), Self.field(row.locationCodeRaw), Self.field(row.crossCurrencySlot),
+                Self.field(row.crossCurrencyFilledAt), Self.field(row.importBatchID)] : [])
+        }
+        for row in try context.fetch(FetchDescriptor<SchemaV2.RawEntry>()) {
+            builder.add("RawEntry", key: row.id.uuidString, [
+                Self.field(row.id), row.originalText, Self.field(row.createdAt), row.status.rawValue,
+                Self.field(row.linkedTransactionIDs), Self.field(row.errorMessage), Self.field(row.updatedAt),
+                Self.field(row.transcriptionAttemptID)] + (includes30Columns ? [Self.field(row.locationCodeRaw)] : []))
+        }
+        for row in try context.fetch(FetchDescriptor<SchemaV2.PendingCandidateGroup>()) {
+            builder.add("PendingCandidateGroup", key: row.id.uuidString, [
+                Self.field(row.id), Self.field(row.sourceRawEntryID), row.originalText,
+                Self.field(row.sourceCreatedAt), String(row.formatVersion), row.stateRaw,
+                row.validationStatusRaw, Self.field(row.ambiguities), Self.field(row.candidateIDs),
+                Self.field(row.createdAt), Self.field(row.updatedAt), Self.field(row.revision),
+                Self.field(row.approvalID), Self.field(row.approvedAt), Self.field(row.approvedCandidateIDs),
+                Self.field(row.postedTransactionIDs), Self.field(row.resolvedAmbiguities)]
+                + (includes30Columns ? [Self.field(row.locationCodeRaw)] : []))
+        }
+        for row in try context.fetch(FetchDescriptor<SchemaV2.PendingTransactionCandidate>()) {
+            builder.add("PendingTransactionCandidate", key: row.id.uuidString, [
+                Self.field(row.id), Self.field(row.groupID), Self.field(row.sourceRawEntryID),
+                String(row.position), String(row.formatVersion), Self.field(row.transactionDate),
+                Self.field(row.typeRaw), Self.field(row.categoryRaw), row.transactionDescription,
+                Self.field(row.actualAmountCents), row.amountBasisRaw, Self.field(row.paymentMethodRaw),
+                String(row.movementCount), Self.field(row.firstAccountID), Self.field(row.firstDeltaCents),
+                Self.field(row.secondAccountID), Self.field(row.secondDeltaCents),
+                Self.field(row.merchantOrLocation), Self.field(row.notes), row.sourceExcerpt,
+                Self.field(row.ambiguities), row.validationStatusRaw, Self.field(row.resolvedAmbiguities),
+                Self.field(row.originalPaymentSelection), Self.field(row.paymentPreferenceData)]
+                + (includes30Columns ? [Self.field(row.currencyCodeRaw)] : []))
+        }
+        return builder.finish()
+    }
+
+    /// The current models (V3). `includes30Columns` adds every 3.0 column, for
+    /// the 3.0 Beta (V2) → V3 check; the 2.x check compares pre-3.0 fields only.
+    static func read(current container: ModelContainer, includes30Columns: Bool = false) throws -> StoreInventory {
         let context = ModelContext(container)
         var builder = Builder()
         for row in try context.fetch(FetchDescriptor<Item>()) {
@@ -80,7 +147,9 @@ struct StoreInventory: Equatable {
         for row in try context.fetch(FetchDescriptor<SGDAccount>()) {
             builder.add("SGDAccount", key: row.id.uuidString,
                         Self.account(id: row.id, name: row.name, type: row.type, aliases: row.aliases,
-                                     initial: row.initialBalanceCents))
+                                     initial: row.initialBalanceCents)
+                        + (includes30Columns ? [Self.field(row.currencyCodeRaw), Self.field(row.accountGroupID),
+                                   Self.field(row.primaryCurrencyCodeRaw), Self.field(row.deletedAt)] : []))
             builder.opening(row.id, row.initialBalanceCents)
         }
         for row in try context.fetch(FetchDescriptor<LedgerTransaction>()) {
@@ -97,13 +166,15 @@ struct StoreInventory: Equatable {
                 rawCreated: row.sourceRawEntryCreatedAt, ai: row.aiProcessingStatus,
                 review: row.reviewStatus, settlement: row.settlementStatus,
                 created: row.createdAt, modified: row.modifiedAt)
-            builder.transaction(values)
+            builder.transaction(values, extra: includes30Columns ? [
+                Self.field(row.currencyCodeRaw), Self.field(row.locationCodeRaw), Self.field(row.crossCurrencySlot),
+                Self.field(row.crossCurrencyFilledAt), Self.field(row.importBatchID)] : [])
         }
         for row in try context.fetch(FetchDescriptor<RawEntry>()) {
             builder.add("RawEntry", key: row.id.uuidString, [
                 Self.field(row.id), row.originalText, Self.field(row.createdAt), row.status.rawValue,
                 Self.field(row.linkedTransactionIDs), Self.field(row.errorMessage), Self.field(row.updatedAt),
-                Self.field(row.transcriptionAttemptID)])
+                Self.field(row.transcriptionAttemptID)] + (includes30Columns ? [Self.field(row.locationCodeRaw)] : []))
         }
         for row in try context.fetch(FetchDescriptor<PendingCandidateGroup>()) {
             builder.add("PendingCandidateGroup", key: row.id.uuidString, [
@@ -112,7 +183,8 @@ struct StoreInventory: Equatable {
                 row.validationStatusRaw, Self.field(row.ambiguities), Self.field(row.candidateIDs),
                 Self.field(row.createdAt), Self.field(row.updatedAt), Self.field(row.revision),
                 Self.field(row.approvalID), Self.field(row.approvedAt), Self.field(row.approvedCandidateIDs),
-                Self.field(row.postedTransactionIDs), Self.field(row.resolvedAmbiguities)])
+                Self.field(row.postedTransactionIDs), Self.field(row.resolvedAmbiguities)]
+                + (includes30Columns ? [Self.field(row.locationCodeRaw)] : []))
         }
         for row in try context.fetch(FetchDescriptor<PendingTransactionCandidate>()) {
             builder.add("PendingTransactionCandidate", key: row.id.uuidString, [
@@ -124,7 +196,8 @@ struct StoreInventory: Equatable {
                 Self.field(row.secondAccountID), Self.field(row.secondDeltaCents),
                 Self.field(row.merchantOrLocation), Self.field(row.notes), row.sourceExcerpt,
                 Self.field(row.ambiguities), row.validationStatusRaw, Self.field(row.resolvedAmbiguities),
-                Self.field(row.originalPaymentSelection), Self.field(row.paymentPreferenceData)])
+                Self.field(row.originalPaymentSelection), Self.field(row.paymentPreferenceData)]
+                + (includes30Columns ? [Self.field(row.currencyCodeRaw)] : []))
         }
         return builder.finish()
     }
@@ -172,8 +245,8 @@ struct StoreInventory: Equatable {
             changes[id, default: []].append(amount)
         }
 
-        mutating func transaction(_ values: TransactionValues) {
-            add("LedgerTransaction", key: values.id.uuidString, values.fields)
+        mutating func transaction(_ values: TransactionValues, extra: [String] = []) {
+            add("LedgerTransaction", key: values.id.uuidString, values.fields + extra)
             guard values.isApproved else { return }
             for (id, delta) in [(values.m1, values.d1), (values.m2, values.d2)] {
                 if let id, let delta { changes[id, default: []].append(delta) }

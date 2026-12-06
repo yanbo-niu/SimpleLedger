@@ -15,7 +15,11 @@ enum ParsingCandidateValidator {
         }
         // The review-only summary is optional; absent, null or blank shows nothing.
         var summary: String?
-        if var object = json as? [String: Any], let value = object.removeValue(forKey: "summary") {
+        if var object = json as? [String: Any], var value = object.removeValue(forKey: "summary") {
+            // 提示词 1.0: an over-long review note is cut, not a failed memo.
+            if requiresCurrency, let text = value as? String {
+                value = LenientCandidateJSON.cut(text, ParsingContract.maximumSummaryLength)
+            }
             if let text = value as? String, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 summary = nil
             } else {
@@ -30,11 +34,27 @@ enum ParsingCandidateValidator {
         if var object = json as? [String: Any], let rows = object["candidates"] as? [[String: Any]] {
             var stripped: [[String: Any]] = []
             for var row in rows {
+                // 提示词 1.0: a live 3.0 row is tidied first, so one odd field
+                // empties only itself instead of failing the whole memo.
+                if requiresCurrency || row.keys.contains("currency") { row = LenientCandidateJSON.cleanRow(row) }
                 currencyFields.append(try Self.currencyFields(&row, required: requiresCurrency))
                 stripped.append(row)
             }
             object["candidates"] = stripped
+            if requiresCurrency, object.keys.contains("ambiguities") {
+                object["ambiguities"] = LenientCandidateJSON.cleanTexts(object["ambiguities"])
+            }
             json = object
+        }
+        // 提示词 1.0: the memo names a currency the table does not have. Never
+        // record it as another currency: this memo fails (用户确认), raw text kept.
+        for fields in currencyFields {
+            guard let quoted = fields?.unsupported else { continue }
+            // Quoted from the memo, or a currency code the model named outright.
+            let isCode = quoted.count == 3 && quoted.allSatisfy { $0.isASCII && $0.isUppercase }
+            guard isCode || source.originalText.range(of: quoted, options: .caseInsensitive) != nil else { continue }
+            if case .currency? = CurrencyMentions.classify(quoted) { continue }
+            throw ParsingError.unsupportedCurrency
         }
         try validateSchema(json, schema: ParsingContract.schema)
         guard let root = json as? [String: Any], let rows = root["candidates"] as? [[String: Any]],
@@ -51,6 +71,10 @@ enum ParsingCandidateValidator {
     struct CurrencyFields {
         let stated: String?
         let text: String?
+        /// 提示词 1.0: an exchange's receiving end, and a currency word outside the table.
+        var toStated: String? = nil
+        var toText: String? = nil
+        var unsupported: String? = nil
     }
 
     private static func currencyFields(_ row: inout [String: Any], required: Bool) throws -> CurrencyFields? {
@@ -63,7 +87,15 @@ enum ParsingCandidateValidator {
         let stated = row.removeValue(forKey: "currency"), text = row.removeValue(forKey: "currencyText")
         try validateSchema(stated as Any, schema: ParsingContract.currencySchema)
         try validateSchema(text as Any, schema: ParsingContract.currencyTextSchema)
-        return CurrencyFields(stated: stated as? String, text: text as? String)
+        // Optional (absent = null), so an older response shape still decodes.
+        let toStated = row.removeValue(forKey: "toCurrency") ?? NSNull()
+        let toText = row.removeValue(forKey: "toCurrencyText") ?? NSNull()
+        let unsupported = row.removeValue(forKey: "unsupportedCurrencyText") ?? NSNull()
+        try validateSchema(toStated, schema: ParsingContract.currencySchema)
+        try validateSchema(toText, schema: ParsingContract.currencyTextSchema)
+        try validateSchema(unsupported, schema: ParsingContract.currencyTextSchema)
+        return CurrencyFields(stated: stated as? String, text: text as? String, toStated: toStated as? String,
+                              toText: toText as? String, unsupported: unsupported as? String)
     }
 
     private static func candidate(_ row: [String: Any], source: RawEntrySourceSnapshot,
@@ -82,12 +114,15 @@ enum ParsingCandidateValidator {
         if !source.originalText.contains(excerpt) {
             excerpt = String(source.originalText.unicodeScalars.prefix(4000))
         }
-        let date = try (row["transactionDate"] as? String).map { try parseDate($0) }
         if let currencyFields {
+            // 提示词 1.0: an unreadable or impossible date is the memo's saved day.
+            let date = (row["transactionDate"] as? String).flatMap { try? parseDate($0) }
+                ?? ParsingContract.calendar.startOfDay(for: source.createdAt)
             return try currencyCandidate(row, date: date, description: description, excerpt: excerpt,
                                          issues: issues, movementRows: movementRows, source: source,
                                          accounts: accounts, fields: currencyFields)
         }
+        let date = try (row["transactionDate"] as? String).map { try parseDate($0) }
         var type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
         var category = (row["category"] as? String).flatMap(TransactionCategory.init(rawValue:))
         let categoryOmitted = category == nil
@@ -226,72 +261,96 @@ enum ParsingCandidateValidator {
         )
     }
 
-    /// 3.0: a candidate with a currency. Personal expense or income only;
-    /// exchanges, transfers and paying for others are recorded by hand.
-    /// Accounts are account groups; the line is picked at approval.
-    private static func currencyCandidate(_ row: [String: Any], date: Date?, description: String, excerpt: String,
+    /// 3.0: a candidate with a currency. Accounts are account groups; the line
+    /// is picked at approval. 提示词 1.0 (2026-12-06, 用户确认):
+    /// - personal expense/income as before, but a missing date is the saved day,
+    ///   a category of the wrong direction becomes 其他／其他收入, an account the
+    ///   model could not name is 未指定, and an unclear direction is recorded as
+    ///   an expense with a doubt to check;
+    /// - 取现、互转、充值、兑换 are 兑换／转账 (`internalTransfer`, two ends, the
+    ///   receiving end may be in another currency);
+    /// - 替人付钱、朋友还钱 are 资金往来 (`nonPersonalPayment`, one account or 未指定);
+    /// - a balance adjustment is still recorded by hand.
+    private static func currencyCandidate(_ row: [String: Any], date: Date, description: String, excerpt: String,
                                           issues reported: [String], movementRows: [[String: Any]],
                                           source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
                                           fields: CurrencyFields) throws -> ParsedTransactionCandidate {
         var issues = reported
         var type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
         var category = (row["category"] as? String).flatMap(TransactionCategory.init(rawValue:))
-        let categoryOmitted = category == nil
         var method = (row["paymentMethod"] as? String).flatMap(PaymentMethod.init(rawValue:))
-        var actual = try amount(row["actualAmount"])
-        if actual == Int64.min {
-            actual = nil
-            issues.append(CandidateIssueText.checkAmount)
-        }
+        var actual = (try? amount(row["actualAmount"])) ?? nil
+        if actual == Int64.min { actual = nil }
         let byID = Dictionary(accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // A 兑换／转账 may name one account at both ends (its two currencies);
+        // any other candidate names an account once.
         var seen: Set<UUID> = []
         var movements = movementRows.prefix(2).map { movement -> ParsedAccountMovement in
             var id: UUID?
             if let text = movement["accountID"] as? String, let value = UUID(uuidString: text),
-               byID[value] != nil, seen.insert(value).inserted { id = value }
-            let delta = try? amount(movement["deltaAmount"])
-            return ParsedAccountMovement(accountID: id, deltaCents: delta ?? nil)
+               byID[value] != nil, type == .internalTransfer || seen.insert(value).inserted { id = value }
+            var delta = (try? amount(movement["deltaAmount"])) ?? nil
+            if delta == Int64.min { delta = nil }
+            return ParsedAccountMovement(accountID: id, deltaCents: delta)
+        }
+        let title = CandidateTitleNormalizer.normalize(
+            title: description, merchant: row["merchantOrLocation"] as? String,
+            category: type == .personalExpense || type == .personalIncome ? category : nil)
+
+        if type == .internalTransfer {
+            return transferCandidate(row, date: date, title: title, excerpt: excerpt, issues: issues,
+                                     movements: movements, source: source, byID: byID, fields: fields)
         }
 
         switch type {
-        case .nonPersonalPayment, .internalTransfer, .balanceAdjustment:
+        case .balanceAdjustment:
             type = nil
             actual = nil
             category = nil
             movements = []
             method = nil
-            issues.append(CandidateIssueText.recordTransferManually)
+            issues.append(CandidateIssueText.recordAdjustmentManually)
+        case .nonPersonalPayment:
+            // 资金往来: no personal amount; one account (or 未指定) changes.
+            actual = 0
+            category = nil
+            movements = Array(movements.filter { $0.accountID != nil }.prefix(1))
+            if let first = movements.first, first.deltaCents == 0 {
+                movements[0] = ParsedAccountMovement(accountID: first.accountID, deltaCents: nil)
+            }
+            method = movements.isEmpty ? nil : .sgdAccount
         default:
             if let value = actual {
                 switch type {
                 case .personalExpense where value > 0, .personalIncome where value < 0: actual = -value
-                case .personalExpense where value == 0, .personalIncome where value == 0:
-                    type = nil
-                    issues.append(CandidateIssueText.checkNature)
+                case .personalExpense where value == 0, .personalIncome where value == 0: actual = nil
                 case nil:
-                    type = value < 0 ? .personalExpense : (value > 0 ? .personalIncome : nil)
+                    // The model only leaves the direction empty when it cannot
+                    // tell: record an expense and ask the user to check.
+                    type = .personalExpense
+                    if value > 0 { actual = -value; issues.append(CandidateIssueText.directionGuessed) }
+                    else if value == 0 { actual = nil; issues.append(CandidateIssueText.directionGuessed) }
                 default: break
                 }
+            } else if type == nil {
+                type = .personalExpense
+                issues.append(CandidateIssueText.directionGuessed)
             }
-        }
-        if let value = category {
-            let allowed: [TransactionCategory]? = switch type {
-            case .personalIncome: TransactionCategory.incomeCategories
-            case .personalExpense: TransactionCategory.expenseCategories
-            default: nil
+            if let value = category {
+                let allowed = type == .personalIncome ? TransactionCategory.incomeCategories
+                    : TransactionCategory.expenseCategories
+                if !allowed.contains(value) { category = nil }
             }
-            if allowed.map({ !$0.contains(value) }) ?? true { category = nil }
+            // A missing or wrong-direction category is 其他／其他收入 (editable).
+            if category == nil { category = type == .personalIncome ? .otherIncome : .otherExpense }
+            // An account the model could not name is 未指定, not a question.
+            if movements.count == 1, movements[0].accountID == nil { movements = [] }
+            if movements.count == 1, movements[0].deltaCents == nil, let actual {
+                movements[0] = ParsedAccountMovement(accountID: movements[0].accountID, deltaCents: actual)
+            }
+            if method == .rmb { method = nil }
+            method = movements.isEmpty ? nil : .sgdAccount
         }
-        if categoryOmitted, let value = actual {
-            if type == .personalExpense, value < 0 { category = .otherExpense }
-            if type == .personalIncome, value > 0 { category = .otherIncome }
-        }
-        if let value = actual, value != 0, category == nil, type != nil { issues.append("请确认个人收支分类。") }
-
-        // pre-3.0 人民币支付 does not exist for new candidates.
-        if method == .rmb { method = nil }
-        if method == nil && movements.contains(where: { $0.accountID != nil }) { method = .sgdAccount }
-        if method == nil && !movements.isEmpty { method = .sgdAccount }
 
         let account = movements.first?.accountID.flatMap { byID[$0] }
         let decision = CandidateCurrencyDecision.decide(
@@ -302,33 +361,86 @@ enum ParsingCandidateValidator {
         // cannot be recorded (3.0 PROPOSAL 3.3); a transport card or "other"
         // account takes no other currency in either direction (2026-11-23).
         if let account, !account.currencies.contains(decision.currency) {
+            let outgoing = type == .personalExpense || (movements.first?.deltaCents ?? 0) < 0
             if account.type.isSingleCurrency {
                 issues.append(CandidateIssueText.singleCurrencyAccount)
-            } else if type == .personalExpense, !account.type.hasPrimaryCurrency {
+            } else if outgoing, !account.type.hasPrimaryCurrency || type == .nonPersonalPayment {
                 issues.append(CandidateIssueText.cashLacksCurrency)
             }
         }
-
-        if method == .sgdAccount && movements.isEmpty { issues.append(CandidateIssueText.needsAccountChoice) }
         for movement in movements {
             if movement.accountID == nil { issues.append(CandidateIssueText.needsAccount) }
             if movement.deltaCents == nil { issues.append(CandidateIssueText.needsAccountAmount) }
         }
-        if date == nil { issues.append("请明确交易日期。") }
-        if type == nil, !issues.contains(CandidateIssueText.recordTransferManually) {
+        if type == nil, !issues.contains(CandidateIssueText.recordAdjustmentManually) {
             issues.append(CandidateIssueText.needsType)
         }
         if actual == nil, type != nil { issues.append(CandidateIssueText.needsAmount) }
 
-        let title = CandidateTitleNormalizer.normalize(
-            title: description, merchant: row["merchantOrLocation"] as? String, category: category)
         return ParsedTransactionCandidate(
-            id: UUID(), transactionDate: date, type: type, category: category,
+            id: UUID(), transactionDate: date, type: type,
+            category: type == .personalExpense || type == .personalIncome ? category : nil,
             transactionDescription: title.title, actualAmountCents: actual,
             amountBasis: actual == nil ? .unknown : .sgd, paymentMethod: method, movements: movements,
             merchantOrLocation: title.merchant, notes: row["notes"] as? String,
             sourceExcerpt: excerpt, ambiguities: unique(issues),
             currency: decision.currency, statedCurrency: fields.stated, currencyText: fields.text)
+    }
+
+    /// 兑换／转账 (提示词 1.0): movements[0] is the sending end, movements[1] the
+    /// receiving end. Signs are set by position; a missing amount in the same
+    /// currency copies the other end (like the 兑换／转账 page); across
+    /// currencies it stays empty and waits after approval (待补充). Each end's
+    /// currency is decided by the same rule as any candidate.
+    private static func transferCandidate(_ row: [String: Any], date: Date,
+                                          title: CandidateTitleNormalizer.Result, excerpt: String,
+                                          issues reported: [String], movements input: [ParsedAccountMovement],
+                                          source: RawEntrySourceSnapshot, byID: [UUID: ParsingAccount],
+                                          fields: CurrencyFields) -> ParsedTransactionCandidate {
+        var issues = reported
+        var ends = input
+        while ends.count < 2 { ends.append(ParsedAccountMovement(accountID: nil, deltaCents: nil)) }
+        var sent = ends[0].deltaCents.map { -abs($0) }
+        var received = ends[1].deltaCents.map { abs($0) }
+        if sent == 0 { sent = nil }
+        if received == 0 { received = nil }
+        let fromAccount = ends[0].accountID.flatMap { byID[$0] }
+        let toAccount = ends[1].accountID.flatMap { byID[$0] }
+        let from = CandidateCurrencyDecision.decide(
+            statedCurrency: fields.stated, currencyText: fields.text, originalText: source.originalText,
+            account: fromAccount, location: source.locationCode)
+        var toCurrency = from.currency
+        if fields.toStated != nil || fields.toText != nil {
+            let to = CandidateCurrencyDecision.decide(
+                statedCurrency: fields.toStated, currencyText: fields.toText, originalText: source.originalText,
+                account: toAccount, location: source.locationCode)
+            toCurrency = to.currency
+            if let doubt = to.doubt { issues.append(doubt) }
+        }
+        if let doubt = from.doubt { issues.append(doubt) }
+        if toCurrency == from.currency {
+            if sent == nil, let received { sent = -received }
+            if received == nil, let sent { received = -sent }
+        }
+        if let fromAccount, !fromAccount.currencies.contains(from.currency) {
+            issues.append(CandidateIssueText.cashLacksCurrency)
+        }
+        if let toAccount, toAccount.type.isSingleCurrency, !toAccount.currencies.contains(toCurrency) {
+            issues.append(CandidateIssueText.singleCurrencyAccount)
+        }
+        if ends[0].accountID == nil || ends[1].accountID == nil { issues.append(CandidateIssueText.needsTransferEnds) }
+        if sent == nil && received == nil { issues.append(CandidateIssueText.needsTransferAmount) }
+        return ParsedTransactionCandidate(
+            id: UUID(), transactionDate: date, type: .internalTransfer, category: nil,
+            transactionDescription: title.title, actualAmountCents: 0, amountBasis: .sgd,
+            paymentMethod: .sgdAccount,
+            movements: [ParsedAccountMovement(accountID: ends[0].accountID, deltaCents: sent),
+                        ParsedAccountMovement(accountID: ends[1].accountID, deltaCents: received)],
+            merchantOrLocation: title.merchant, notes: row["notes"] as? String,
+            sourceExcerpt: excerpt, ambiguities: unique(issues),
+            currency: from.currency, secondCurrency: toCurrency == from.currency ? nil : toCurrency,
+            statedCurrency: fields.stated, currencyText: fields.text,
+            statedSecondCurrency: fields.toStated, secondCurrencyText: fields.toText)
     }
 
     private static func amount(_ value: Any?) throws -> Int64? {

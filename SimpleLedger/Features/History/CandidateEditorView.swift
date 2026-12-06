@@ -43,8 +43,20 @@ struct CandidateEditorView: View {
     /// The amounts' currency (pre-3.0 candidates: SGD).
     private var code: String { draft.currency ?? CurrencyTable.legacyCode }
     private var hasCurrency: Bool { draft.currency != nil }
+    /// 提示词 1.0: a 3.0 candidate can also be a 兑换／转账 or a 资金往来.
     private var types: [TransactionType] {
-        hasCurrency ? [.personalExpense, .personalIncome] : TransactionType.allCases
+        hasCurrency ? [.personalExpense, .personalIncome, .internalTransfer, .nonPersonalPayment]
+            : TransactionType.allCases
+    }
+    private var isTransfer: Bool { hasCurrency && draft.type == .internalTransfer }
+
+    private func typeName(_ type: TransactionType) -> String {
+        guard hasCurrency else { return LedgerPresentation.typeName(type) }
+        switch type {
+        case .internalTransfer: return "兑换／转账"
+        case .nonPersonalPayment: return "资金往来（代付、还钱）"
+        default: return LedgerPresentation.typeName(type)
+        }
     }
 
     var body: some View {
@@ -109,6 +121,8 @@ struct CandidateEditorView: View {
             .onChange(of: draft.type) { _, _ in
                 if let category = draft.category, !categories.contains(category) { draft.category = nil }
                 if !isPersonal { sameAsActual = false }
+                draft.applyTypeRules()
+                if isTransfer { showsMovements = true }
             }
             .onChange(of: draft.actualAmountText) { _, text in
                 if sameAsActual && isPersonal && draft.movementDrafts.count == 1 {
@@ -149,7 +163,7 @@ struct CandidateEditorView: View {
             Picker("类型／用途", selection: $draft.type) {
                 Text("待确认").tag(Optional<TransactionType>.none)
                 ForEach(types, id: \.self) { type in
-                    Text(LedgerPresentation.typeName(type)).tag(Optional(type))
+                    Text(typeName(type)).tag(Optional(type))
                 }
             }
             .accessibilityIdentifier("candidateType")
@@ -172,20 +186,41 @@ struct CandidateEditorView: View {
             }
             TextField("内容（必填）", text: $draft.description)
                 .focused($isEditing).accessibilityIdentifier("candidateDescription")
-            CandidateSignedAmountField(
-                title: "实际个人收支（\(code)）", text: $draft.actualAmountText,
-                defaultNegative: draft.type == .personalExpense, identifier: "candidateActual", isEditing: $isEditing)
-            if !isPersonal && draft.type != nil && !hasCurrency {
-                Button("设为无个人收支（0）") { draft.actualAmountText = "0.00" }
-                    .accessibilityIdentifier("candidateSetZero")
+            if hasCurrency && !isPersonal && draft.type != nil {
+                Text(isTransfer ? "兑换／转账不算收入或支出，金额在下面的转出、转入里填；一边空着时确认后进「待补充」。"
+                     : "资金往来（替别人付钱、朋友还钱）不算收入或支出，只动下面选的账户；不选账户就不动余额。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else {
+                CandidateSignedAmountField(
+                    title: "实际个人收支（\(code)）", text: $draft.actualAmountText,
+                    defaultNegative: draft.type == .personalExpense, identifier: "candidateActual", isEditing: $isEditing)
+                if !isPersonal && draft.type != nil && !hasCurrency {
+                    Button("设为无个人收支（0）") { draft.actualAmountText = "0.00" }
+                        .accessibilityIdentifier("candidateSetZero")
+                }
+                Text(hasCurrency ? "支出为负数、收入为正数。未知金额请留空。"
+                     : "支出为负数、收入为正数；无个人收支为 0。未知金额请留空，人民币支付请填写自己确认的 SGD 等值。")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
-            Text(hasCurrency ? "支出为负数、收入为正数。未知金额请留空。"
-                 : "支出为负数、收入为正数；无个人收支为 0。未知金额请留空，人民币支付请填写自己确认的 SGD 等值。")
-                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
+    @ViewBuilder
     private var paymentFields: some View {
+        if isTransfer {
+            Section {
+                movementFields
+            } header: {
+                Text("转出和转入")
+            } footer: {
+                Text("转出账户里要有这个币种；转入的现金或银行卡没有这个币种时，确认后会自动加上。")
+            }
+        } else {
+            standardPaymentFields
+        }
+    }
+
+    private var standardPaymentFields: some View {
         Section {
             Picker("支付方式", selection: Binding(
                 get: { draft.paymentMethod },
@@ -240,7 +275,8 @@ struct CandidateEditorView: View {
     @ViewBuilder
     private var movementFields: some View {
         ForEach(Array(draft.movementDrafts.enumerated()), id: \.element.id) { index, movement in
-            Picker("账户 \(index + 1)", selection: movementBinding(movement).accountID) {
+            let endName = isTransfer ? (index == 0 ? "转出账户" : "转入账户") : "账户 \(index + 1)"
+            Picker(endName, selection: movementBinding(movement).accountID) {
                 Text("待选择").tag(Optional<UUID>.none)
                 if let id = movement.accountID, !accountChoices.contains(where: { $0.id == id }) {
                     Text("原账户不可用").tag(Optional(id))
@@ -250,17 +286,29 @@ struct CandidateEditorView: View {
                 }
             }
             .accessibilityIdentifier("candidateMovementAccount\(index)")
+            if isTransfer && index == 1 {
+                Picker("转入币种", selection: Binding(get: { draft.currency(ofMovement: 1) },
+                                                   set: { draft.setSecondCurrency($0) })) {
+                    ForEach(CurrencyTable.all) { currency in
+                        Text("\(currency.name) \(currency.code)").tag(currency.code)
+                    }
+                }
+                .accessibilityIdentifier("candidateSecondCurrency")
+            }
             CandidateSignedAmountField(
-                title: "账户 \(index + 1) 变化（\(code)）", text: movementBinding(movement).amountText,
+                title: (isTransfer ? (index == 0 ? "转出金额" : "转入金额") : "账户 \(index + 1) 变化")
+                    + "（\(draft.currency(ofMovement: index))）", text: movementBinding(movement).amountText,
                 defaultNegative: index == 0, identifier: "candidateMovementAmount\(index)", isEditing: $isEditing)
                 .disabled(sameAsActual && isPersonal && draft.movementDrafts.count == 1)
-            Button("移除账户变化 \(index + 1)", role: .destructive) {
-                draft.movementDrafts.removeAll { $0.id == movement.id }
-                sameAsActual = false
+            if !isTransfer {
+                Button("移除账户变化 \(index + 1)", role: .destructive) {
+                    draft.movementDrafts.removeAll { $0.id == movement.id }
+                    sameAsActual = false
+                }
+                .accessibilityIdentifier("candidateMovementRemove\(index)")
             }
-            .accessibilityIdentifier("candidateMovementRemove\(index)")
         }
-        if draft.movementDrafts.count < 2 {
+        if draft.movementDrafts.count < (draft.type == .nonPersonalPayment && hasCurrency ? 1 : 2), !isTransfer {
             Button("添加账户变化") {
                 draft.movementDrafts.append(ManualMovementDraft())
                 sameAsActual = false

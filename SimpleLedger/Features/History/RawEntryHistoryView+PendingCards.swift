@@ -122,7 +122,8 @@ extension RawEntryHistoryView {
 
     func candidateRow(_ candidate: ParsedTransactionCandidate, index: Int,
                               group: PendingReviewGroup) -> some View {
-        let missingAmount = candidate.actualAmountCents == nil
+        let shown = CandidatePresentation.rowAmount(candidate)
+        let missingAmount = shown == nil
         return Button { review.edit(candidate, in: group) } label: {
             // 3.0: "SGD 5.80" is wider than the old bare figure; at accessibility
             // sizes it goes on its own line so the description is not squeezed.
@@ -139,12 +140,10 @@ extension RawEntryHistoryView {
                         .foregroundStyle(.secondary)
                 }
                 if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                Text(candidate.actualAmountCents.map {
-                    CandidatePresentation.cardAmount($0, currency: candidate.currency ?? CurrencyTable.legacyCode)
-                } ?? "\(candidate.currency ?? CurrencyTable.legacyCode) ?")
+                Text(shown?.text ?? "\(candidate.currency ?? CurrencyTable.legacyCode) ?")
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(missingAmount ? .orange : AmountStyle.color(candidate.actualAmountCents))
+                    .foregroundStyle(missingAmount ? .orange : AmountStyle.color(shown?.cents))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -191,12 +190,15 @@ extension RawEntryHistoryView {
         let differs = group.snapshot.candidates.contains { CandidatePresentation.movementsDiffer($0) }
         return VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(group.snapshot.candidates.enumerated()), id: \.element.id) { index, candidate in
-                ForEach(Array(candidate.movements.enumerated()), id: \.offset) { _, movement in
+                ForEach(Array(candidate.movements.enumerated()), id: \.offset) { position, movement in
                     Button { review.edit(candidate, in: group) } label: {
                         HStack {
                             Text(movement.accountID.map { review.accountNames[$0] ?? "账户不可用" } ?? "账户待选择")
                             Spacer()
-                            Text(movement.deltaCents.map { AmountStyle.compact($0) } ?? "金额待补充")
+                            Text(movement.deltaCents.map {
+                                AmountStyle.compact($0, currency: CandidatePresentation.currency(of: candidate,
+                                                                                                movement: position))
+                            } ?? "金额待补充")
                                 .monospacedDigit()
                         }
                         .foregroundStyle(.primary)

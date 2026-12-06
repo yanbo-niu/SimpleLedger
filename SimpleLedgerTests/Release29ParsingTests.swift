@@ -53,7 +53,7 @@ struct Release29ParsingTests {
         for text in ["永远是实际付出或实际收到的钱", "不要把任何金额理解成原价、优惠金额、抵扣额或优惠券面值",
                      "“X减Y”", "不是减价、减免或满减，也不是余额调整", "“X加Y”",
                      "只有原文明确出现“返现”“退款”“退押金”", "未指定账户本身不是歧义",
-                     "category 不要留空", "不要为同一事件生成多个备选候选", "只在 ambiguities 里问缺的那一项"] {
+                     "category 不要留空", "不要为同一事件生成多个备选候选", "ambiguities 一律填 []"] {
             #expect(prompt.contains(text), "\(text)")
         }
         for example in ["今天中午我吃蛋包饭，现金减5.8", "奶茶 银行卡减12，用了券，这是优惠完的价格",

@@ -21,13 +21,20 @@ enum CandidateReviewValidation {
                 throw CandidateReviewError.invalidCandidate
             }
         }
-        // 3.0: a candidate with a currency is a personal expense or income
-        // only (exchanges and transfers are recorded by hand) in any currency.
+        // 3.0: a candidate with a currency is a personal expense or income,
+        // or (提示词 1.0) a 兑换／转账 or a 资金往来; a balance adjustment is
+        // recorded by hand. Only a 兑换／转账 may have a second currency.
         let hasCurrency = candidate.currency != nil
+        let isTransfer = hasCurrency && candidate.type == .internalTransfer
         if hasCurrency {
             guard CurrencyTable.currency(candidate.currency!) != nil, candidate.paymentMethod != .rmb,
-                  candidate.type == nil || candidate.type == .personalExpense || candidate.type == .personalIncome
+                  candidate.type != .balanceAdjustment,
+                  candidate.secondCurrency == nil || (isTransfer && candidate.movements.count == 2
+                      && CurrencyTable.currency(candidate.secondCurrency!) != nil
+                      && candidate.secondCurrency != candidate.currency)
             else { throw CandidateReviewError.invalidCandidate }
+        } else {
+            guard candidate.secondCurrency == nil else { throw CandidateReviewError.invalidCandidate }
         }
         require(candidate.transactionDate != nil, "请明确交易日期。")
         require(candidate.type != nil, hasCurrency ? CandidateIssueText.needsType : "请明确个人收支或资金往来的性质。")
@@ -72,12 +79,26 @@ enum CandidateReviewValidation {
         var seen: Set<UUID> = []
         for movement in candidate.movements {
             if let id = movement.accountID {
-                guard accountIDs.contains(id), seen.insert(id).inserted else { throw FinancialError.invalidMovements }
+                guard accountIDs.contains(id), isTransfer || seen.insert(id).inserted else {
+                    throw FinancialError.invalidMovements
+                }
             }
+            if isTransfer { continue }
             require(movement.accountID != nil,
                     hasCurrency ? CandidateIssueText.needsAccount : "请确认账户变化对应的真实 SGD 账户。")
             require(movement.deltaCents != nil,
                     hasCurrency ? CandidateIssueText.needsAccountAmount : "请补充 SGD 账户变化金额。")
+        }
+        if isTransfer {
+            // Sending end first (decreases), receiving end second (increases);
+            // one amount may wait after approval (待补充) but not both.
+            require(candidate.movements.count == 2 && candidate.movements.allSatisfy { $0.accountID != nil },
+                    CandidateIssueText.needsTransferEnds)
+            require(candidate.movements.contains { $0.deltaCents != nil }, CandidateIssueText.needsTransferAmount)
+            if let sent = candidate.movements.first?.deltaCents, sent >= 0 { throw CandidateReviewError.invalidCandidate }
+            if candidate.movements.count == 2, let received = candidate.movements[1].deltaCents, received <= 0 {
+                throw CandidateReviewError.invalidCandidate
+            }
         }
         switch candidate.paymentMethod {
         case .rmb:
@@ -94,6 +115,8 @@ enum CandidateReviewValidation {
             guard candidate.movements.allSatisfy({ $0.accountID == nil }) else { throw FinancialError.invalidPaymentMethod }
         }
         switch candidate.type {
+        case .internalTransfer where isTransfer:
+            break
         case .internalTransfer:
             require(candidate.movements.count == 2, "内部转账需要两个 SGD 账户的变化。")
             let deltas = candidate.movements.compactMap(\.deltaCents)
@@ -117,7 +140,7 @@ enum CandidateReviewValidation {
             paymentMethod: candidate.paymentMethod, movements: candidate.movements,
             merchantOrLocation: candidate.merchantOrLocation, notes: candidate.notes,
             sourceExcerpt: candidate.sourceExcerpt, ambiguities: issues.filter { distinct.insert($0).inserted },
-            currency: candidate.currency)
+            currency: candidate.currency, secondCurrency: candidate.secondCurrency)
     }
 
     static func financials(_ candidate: ParsedTransactionCandidate) throws -> TransactionFinancials {
@@ -153,6 +176,11 @@ enum CandidateIssueText {
     static let cashLacksCurrency = "所选账户里没有这个币种，请先记一笔兑换，或换一个账户。"
     static let singleCurrencyAccount = "交通卡和“其他”账户只有一个币种，请换一个账户，或改币种。"
     static let currencyDoubts: Set<String> = [currencyAmbiguous, currencyUnverified]
+    // 提示词 1.0 (2026-12-06, 用户确认). Append only, never reword.
+    static let directionGuessed = "收支方向是推测的（先按支出记），请核对；如果是收入，请改成收入。"
+    static let recordAdjustmentManually = "余额调整请到账户页手动记；这一笔不入账，可以删掉。"
+    static let needsTransferEnds = "请补齐转出和转入两个账户。"
+    static let needsTransferAmount = "请至少填写转出或转入一边的金额。"
 
     static let fieldChecks: Set<String> = [
         "请明确交易日期。",
@@ -171,7 +199,8 @@ enum CandidateIssueText {
         "请补充余额调整的 SGD 账户及明确变化金额。",
         "转账两边金额需要一正一负且相等，请核对。",
         checkNature,
-        needsType, needsAmount, needsAccount, needsAccountAmount, needsAccountChoice
+        needsType, needsAmount, needsAccount, needsAccountAmount, needsAccountChoice,
+        needsTransferEnds, needsTransferAmount
     ]
 
     static func isFieldCheck(_ text: String) -> Bool { fieldChecks.contains(text) }
@@ -185,8 +214,9 @@ enum CandidateIssueText {
         case "请确认个人收支分类。": "分类"
         case "请确认账户变化对应的真实 SGD 账户。", "请确认 SGD 账户及其变化建议。", needsAccount, needsAccountChoice: "账户"
         case "请补充 SGD 账户变化金额。", needsAccountAmount: "账户变化金额"
+        case needsTransferAmount: "转账金额"
         case "内部转账需要两个 SGD 账户的变化。", "内部转账需要补齐两个 SGD 账户的变化。",
-             "转账两边金额需要一正一负且相等，请核对。": "转账两边账户"
+             "转账两边金额需要一正一负且相等，请核对。", needsTransferEnds: "转账两边账户"
         case "请补充余额调整的 SGD 账户及明确变化金额。": "调整的账户"
         default: "金额"
         }

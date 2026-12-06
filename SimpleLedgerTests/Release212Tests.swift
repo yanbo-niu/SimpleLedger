@@ -281,6 +281,8 @@ struct Release212Tests {
         }
     }
 
+    /// 提示词 1.0 (2026-12-06, 用户确认): OpenAI is now resent once on a bad
+    /// format too, like every other provider.
     @Test func openAIStrictSchemaIsNeverResent() async throws {
         var calls = 0
         let parser = AITransactionParser(keyStore: key()) { request in
@@ -294,8 +296,8 @@ struct Release212Tests {
         await #expect(throws: ParsingError.invalidResponse) {
             _ = try await parser.parse(source: source, accounts: [], modelID: "gpt-6.2-sol", provider: .openAI)
         }
-        #expect(calls == 1)
-        #expect(!AITransactionParser.retriesInvalidContent(.openAI))
+        #expect(calls == 2)
+        #expect(AITransactionParser.retriesInvalidContent(.openAI))
         #expect(AITransactionParser.retriesInvalidContent(.claude) && AITransactionParser.retriesInvalidContent(.custom))
     }
 

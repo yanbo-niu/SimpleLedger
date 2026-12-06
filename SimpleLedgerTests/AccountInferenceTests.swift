@@ -103,16 +103,16 @@ struct AccountInferenceTests {
         ])
         #expect(group.candidates.count == 2)
         #expect(Set(group.candidates.map(\.id)).count == 2)
-        // 3.0: paying for someone else is recorded by hand on 兑换／转账, so
-        // the second candidate only carries that reminder.
-        #expect(group.candidates.map(\.actualAmountCents) == [-120, nil])
-        #expect(group.candidates.map(\.type) == [.personalExpense, nil])
+        // 提示词 1.0 (2026-12-06, 用户确认): paying for someone else is filled
+        // as 资金往来 that only moves the account.
+        #expect(group.candidates.map(\.actualAmountCents) == [-120, 0])
+        #expect(group.candidates.map(\.type) == [.personalExpense, .nonPersonalPayment])
         #expect(group.candidates.map(\.category) == [.drinksAndSnacks, nil])
         #expect(group.candidates.map(\.movements) == [
-            [ParsedAccountMovement(accountID: bank.id, deltaCents: -120)], []
+            [ParsedAccountMovement(accountID: bank.id, deltaCents: -120)],
+            [ParsedAccountMovement(accountID: bank.id, deltaCents: -1_000)]
         ])
-        #expect(group.candidates[0].ambiguities.isEmpty)
-        #expect(group.candidates[1].ambiguities.contains(CandidateIssueText.recordTransferManually))
+        #expect(group.candidates.allSatisfy { $0.ambiguities.isEmpty })
     }
 
     @Test func explicitDBSBusPaymentIsRetainedDespiteStrongerTransportCardHabit() async throws {
@@ -185,8 +185,10 @@ struct AccountInferenceTests {
             let flagged = group.candidates[1]
             #expect(!flagged.movements.contains { $0.accountID == foreign })
             #expect(flagged.movements.filter { $0.accountID == bank.id }.count <= 1)
-            #expect(flagged.movements.contains { $0.accountID == nil })
-            #expect(flagged.ambiguities.contains(CandidateIssueText.needsAccount))
+            // 提示词 1.0 (2026-12-06, 用户确认): the candidate is kept with its
+            // amount; an account that cannot be used ends as 未指定, never guessed.
+            #expect(flagged.actualAmountCents == -200)
+            #expect(flagged.movements.allSatisfy { $0.accountID == nil || $0.accountID == bank.id })
         }
     }
 

@@ -28,6 +28,8 @@ enum ParsingError: LocalizedError, Equatable {
     case timedOut
     case cancelled
     case requestFailed
+    /// 提示词 1.0: the memo names a currency the currency table does not have.
+    case unsupportedCurrency
 
     var errorDescription: String? {
         switch self {
@@ -57,6 +59,7 @@ enum ParsingError: LocalizedError, Equatable {
         case .timedOut: "解析请求超时，原文未改动，请稍后重试。"
         case .cancelled: "解析已取消，原文未改动。"
         case .requestFailed: "解析请求失败，请检查网络和 AI 服务设置后重试。"
+        case .unsupportedCurrency: "原文里的币种 App 暂不支持（不在币种表里），这条没有转录，原文保留；可以改写后重试，或用“按原文自己填”。"
         }
     }
 }
@@ -145,9 +148,11 @@ final class AITransactionParser {
         }
     }
 
-    /// Providers whose JSON is checked only locally get one automatic resend.
+    /// 提示词 1.0 (2026-12-06, 用户确认): every provider gets one automatic
+    /// resend when its JSON does not pass the local check (2.12: only providers
+    /// without strict schema). Network, timeout and server errors are not resent.
     static func retriesInvalidContent(_ provider: AIProvider) -> Bool {
-        !provider.profile.supportsStrictSchema
+        true
     }
 
     /// Shared by the in-process path and by results the system delivers after

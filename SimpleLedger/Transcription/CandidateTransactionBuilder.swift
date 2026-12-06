@@ -23,6 +23,9 @@ final class CandidateTransactionBuilder {
     }
 
     func transaction(for candidate: ParsedTransactionCandidate, in context: ModelContext) throws -> LedgerTransaction {
+        // 提示词 1.0: AI 兑换／转账 and 资金往来 candidates.
+        if candidate.type == .internalTransfer { return try transfer(candidate, in: context) }
+        if candidate.type == .nonPersonalPayment { return try fundMovement(candidate, in: context) }
         guard candidate.ambiguities.isEmpty, let currency = candidate.currency,
               let date = candidate.transactionDate, let type = candidate.type,
               type == .personalExpense || type == .personalIncome,
@@ -75,6 +78,111 @@ final class CandidateTransactionBuilder {
         transaction.reviewStatus = .approved
         transaction.preserveRawEntrySource(source)
         return transaction
+    }
+
+    /// 兑换／转账 by the rules of the 兑换／转账 page (`ExchangeSaver`): the
+    /// sending account must hold its currency; the receiving account gets a
+    /// new line when it lacks the currency (cash or bank card), a transport
+    /// card or "other" account is refused; one empty amount waits (待补充).
+    private func transfer(_ candidate: ParsedTransactionCandidate, in context: ModelContext) throws -> LedgerTransaction {
+        guard candidate.ambiguities.isEmpty, let currency = candidate.currency,
+              let date = candidate.transactionDate, candidate.movements.count == 2 else {
+            throw CandidateReviewError.unresolved
+        }
+        guard let fromID = candidate.movements[0].accountID, let toID = candidate.movements[1].accountID,
+              let fromGroup = groups[fromID], let toGroup = groups[toID] else { throw ExchangeError.missingAccount }
+        let toCurrency = candidate.secondCurrency ?? currency
+        let sent = candidate.movements[0].deltaCents.map { $0.magnitude }
+        let received = candidate.movements[1].deltaCents.map { $0.magnitude }
+        guard sent != nil || received != nil else { throw ExchangeError.missingAmount }
+        guard (sent ?? 0) <= UInt64(Int64.max), (received ?? 0) <= UInt64(Int64.max) else {
+            throw FinancialError.overflow
+        }
+        let fromLine: UUID
+        if let id = added["\(fromID.uuidString)|\(currency)"] {
+            fromLine = id
+        } else if case let .line(id) = AccountLineResolver.resolve(fromGroup, currency: currency, incoming: false) {
+            fromLine = id
+        } else {
+            throw ExchangeError.fromLacksCurrency(account: fromGroup.name, currency: currency)
+        }
+        let toLine: UUID
+        if let id = added["\(toID.uuidString)|\(toCurrency)"] {
+            toLine = id
+        } else {
+            switch AccountLineResolver.resolve(toGroup, currency: toCurrency, incoming: true) {
+            case let .line(id): toLine = id
+            case .newLine, .bankWithoutCurrency:
+                toLine = try AccountLineResolver.addLine(currency: toCurrency, toGroup: toID, allowsBankCard: true,
+                                                         in: context)
+                added["\(toID.uuidString)|\(toCurrency)"] = toLine
+                newLines[toLine] = (name: toGroup.name, currency: toCurrency)
+            case .blockedNoCurrency:
+                throw ExchangeError.toSingleCurrency(account: toGroup.name, currency: toCurrency)
+            }
+        }
+        guard fromLine != toLine else { throw ExchangeError.sameLine }
+        var movements: [AccountMovement] = []
+        if let sent { movements.append(AccountMovement(accountID: fromLine, deltaCents: -Int64(sent))) }
+        if let received { movements.append(AccountMovement(accountID: toLine, deltaCents: Int64(received))) }
+        let financials = TransactionFinancials(
+            actualAmountCents: 0, movements: movements, paymentMethod: .sgdAccount,
+            crossCurrencyAccountID: sent == nil ? fromLine : (received == nil ? toLine : nil))
+        try SpecialFinancialValidation.validate(financials, type: .internalTransfer)
+        let transaction = LedgerTransaction(
+            transactionDate: date, type: .internalTransfer,
+            transactionDescription: "\(fromGroup.name) → \(toGroup.name)",
+            amountCents: Int64(sent ?? received ?? 0), sourceAccountID: fromLine, destinationAccountID: toLine,
+            notes: notes(candidate), originalInput: source.originalText,
+            aiProcessingStatus: .succeeded, reviewStatus: .approved)
+        transaction.setLocationCode(source.locationCode)
+        transaction.setCurrencyCode(currency)
+        try transaction.setFinancials(financials, state: .approved)
+        transaction.preserveRawEntrySource(source)
+        return transaction
+    }
+
+    /// 资金往来 (替人付钱、朋友还钱): no personal income or spending; one
+    /// account line changes, or none when the account is 未指定.
+    private func fundMovement(_ candidate: ParsedTransactionCandidate, in context: ModelContext) throws -> LedgerTransaction {
+        guard candidate.ambiguities.isEmpty, let currency = candidate.currency,
+              let date = candidate.transactionDate, candidate.movements.count <= 1 else {
+            throw CandidateReviewError.unresolved
+        }
+        var movements: [AccountMovement] = []
+        if let movement = candidate.movements.first {
+            guard let delta = movement.deltaCents, delta != 0, delta != .min else { throw CandidateReviewError.unresolved }
+            guard case let .line(id, _) = try resolve(movement.accountID, currency: currency, incoming: delta > 0,
+                                                      in: context) else {
+                throw ManualTransactionError.currencyNotInAccount
+            }
+            movements = [AccountMovement(accountID: id, deltaCents: delta)]
+        }
+        let financials = TransactionFinancials(actualAmountCents: 0, movements: movements,
+                                               paymentMethod: movements.isEmpty ? nil : .sgdAccount)
+        try SpecialFinancialValidation.validate(financials, type: .nonPersonalPayment, allowUnassignedNonPersonal: true)
+        let delta = movements.first?.deltaCents ?? 0
+        let transaction = LedgerTransaction(
+            transactionDate: date, type: .nonPersonalPayment,
+            transactionDescription: candidate.transactionDescription,
+            merchantOrLocation: candidate.merchantOrLocation, amountCents: Int64(delta.magnitude),
+            sourceAccountID: delta < 0 ? movements.first?.accountID : nil,
+            destinationAccountID: delta > 0 ? movements.first?.accountID : nil,
+            notes: candidate.notes, originalInput: source.originalText,
+            aiProcessingStatus: .succeeded, reviewStatus: .approved)
+        transaction.setLocationCode(source.locationCode)
+        transaction.setCurrencyCode(currency)
+        try transaction.setFinancials(financials, state: .approved)
+        transaction.preserveRawEntrySource(source)
+        return transaction
+    }
+
+    /// The AI's short title ("取现") is kept in the notes of a 兑换／转账,
+    /// whose own title is "从 → 到" like a manual one.
+    private func notes(_ candidate: ParsedTransactionCandidate) -> String? {
+        let parts = [candidate.transactionDescription, candidate.notes ?? ""]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: "；")
     }
 
     private enum Resolution {

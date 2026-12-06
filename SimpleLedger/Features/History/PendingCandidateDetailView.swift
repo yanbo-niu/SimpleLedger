@@ -190,9 +190,13 @@ struct PendingCandidateDetailView: View {
         if candidate.movements.isEmpty {
             Text(candidate.currency == nil ? "无 SGD 账户变化建议" : "无账户变化建议").foregroundStyle(.secondary)
         }
-        ForEach(Array(candidate.movements.enumerated()), id: \.offset) { _, movement in
+        ForEach(Array(candidate.movements.enumerated()), id: \.offset) { index, movement in
+            // 3.0 candidates name accounts and carry their currencies (提示词 1.0:
+            // a 兑换／转账's receiving end may differ); pre-3.0 rows are SGD lines.
             LabeledContent(movement.accountID.flatMap { accountNames[$0] } ?? "账户待补充或已不可用",
-                           value: amount(movement.deltaCents, candidate.type == .internalTransfer
+                           value: amount(movement.deltaCents, candidate.currency != nil
+                                         ? CandidatePresentation.currency(of: candidate, movement: index)
+                                         : candidate.type == .internalTransfer
                                          ? movement.accountID.flatMap { lineCurrencies[$0] } ?? code : code))
         }
         if let merchant = candidate.merchantOrLocation { LabeledContent("商家／地点", value: merchant) }

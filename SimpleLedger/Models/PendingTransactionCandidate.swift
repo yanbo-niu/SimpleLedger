@@ -35,6 +35,9 @@ final class PendingTransactionCandidate {
     var paymentPreferenceData: Data?
     /// 3.0: currency of the suggested amounts. nil: SGD.
     var currencyCodeRaw: String?
+    /// 3.0 提示词 1.0 (schema V3): an exchange's receiving end (second movement)
+    /// in another currency. nil: the same currency as `currencyCodeRaw`.
+    var secondCurrencyCodeRaw: String?
 
     init(parsed: ParsedTransactionCandidate, groupID: UUID, sourceRawEntryID: UUID, position: Int) {
         id = parsed.id
@@ -59,6 +62,7 @@ final class PendingTransactionCandidate {
         sourceExcerpt = parsed.sourceExcerpt
         ambiguities = parsed.ambiguities
         currencyCodeRaw = parsed.currency
+        secondCurrencyCodeRaw = parsed.secondCurrency
         originalPaymentSelection = PaymentPreferenceStore.selectionSignature(
             paymentMethod: parsed.paymentMethod, movements: parsed.movements)
         paymentPreferenceData = nil
@@ -75,6 +79,8 @@ final class PendingTransactionCandidate {
               paymentMethodRaw == nil || paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)) != nil,
               let basis = CandidateAmountBasis(rawValue: amountBasisRaw),
               currencyCodeRaw == nil || CurrencyTable.currency(currencyCodeRaw!) != nil,
+              secondCurrencyCodeRaw == nil || (currencyCodeRaw != nil && movementCount == 2
+                  && CurrencyTable.currency(secondCurrencyCodeRaw!) != nil),
               CandidateValidationState.all.contains(validationStatusRaw),
               movementCount >= 1 || (firstAccountID == nil && firstDeltaCents == nil),
               movementCount == 2 || (secondAccountID == nil && secondDeltaCents == nil) else {
@@ -90,6 +96,6 @@ final class PendingTransactionCandidate {
             amountBasis: basis, paymentMethod: paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)),
             movements: movements, merchantOrLocation: merchantOrLocation, notes: notes,
             sourceExcerpt: sourceExcerpt, ambiguities: ambiguities,
-            currency: currencyCodeRaw)
+            currency: currencyCodeRaw, secondCurrency: secondCurrencyCodeRaw)
     }
 }

@@ -4,7 +4,7 @@ import SwiftData
 /// The exact stored schema of every 2.x store (unchanged from v1.6, commit
 /// 658ba17, through v2.12). FROZEN: never edit these classes. They exist only
 /// so the 3.0 upgrade can recognise, read and migrate a pre-3.0 store; the app
-/// itself uses the current models (SchemaV2).
+/// itself uses the current models (SchemaV3).
 enum SchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
 

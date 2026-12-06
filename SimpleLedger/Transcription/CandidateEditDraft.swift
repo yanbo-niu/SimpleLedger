@@ -17,6 +17,8 @@ struct CandidateEditDraft: Identifiable {
     var ambiguities: [String]
     /// 3.0: the amounts' currency; nil for a pre-3.0 SGD candidate.
     private(set) var currency: String?
+    /// 提示词 1.0: a 兑换／转账's receiving currency when it differs.
+    private(set) var secondCurrency: String?
 
     init(candidate: ParsedTransactionCandidate) {
         id = candidate.id
@@ -35,6 +37,7 @@ struct CandidateEditDraft: Identifiable {
         sourceExcerpt = candidate.sourceExcerpt
         ambiguities = candidate.ambiguities
         currency = candidate.currency
+        secondCurrency = candidate.secondCurrency
     }
 
     init(source: RawEntrySourceSnapshot) {
@@ -61,6 +64,42 @@ struct CandidateEditDraft: Identifiable {
         ambiguities.removeAll { CandidateIssueText.currencyDoubts.contains($0) }
     }
 
+    /// 提示词 1.0: the receiving end's currency of a 兑换／转账.
+    mutating func setSecondCurrency(_ code: String) {
+        guard let currency, CurrencyTable.currency(code) != nil else { return }
+        secondCurrency = code == currency ? nil : code
+        ambiguities.removeAll { CandidateIssueText.currencyDoubts.contains($0) }
+    }
+
+    /// The currency of movement `index` (a 兑换／转账's receiving end may differ).
+    func currency(ofMovement index: Int) -> String {
+        let main = currency ?? CurrencyTable.legacyCode
+        return index == 1 && type == .internalTransfer ? (secondCurrency ?? main) : main
+    }
+
+    /// 提示词 1.0: switching a 3.0 candidate to 兑换／转账 or 资金往来 sets what
+    /// those need (no personal amount or category; two ends for a transfer).
+    mutating func applyTypeRules() {
+        guard currency != nil else { return }
+        switch type {
+        case .internalTransfer:
+            category = nil
+            actualAmountText = "0.00"
+            paymentMethod = .sgdAccount
+            while movementDrafts.count < 2 { movementDrafts.append(ManualMovementDraft()) }
+        case .nonPersonalPayment:
+            category = nil
+            actualAmountText = "0.00"
+            secondCurrency = nil
+            if movementDrafts.count > 1 { movementDrafts = Array(movementDrafts.prefix(1)) }
+        case .personalExpense, .personalIncome:
+            secondCurrency = nil
+            if actualAmountText == "0.00" { actualAmountText = "" }
+        default:
+            secondCurrency = nil
+        }
+    }
+
     mutating func selectPayment(_ method: PaymentMethod?) {
         guard paymentMethod != method else { return }
         paymentMethod = method
@@ -85,10 +124,14 @@ struct CandidateEditDraft: Identifiable {
             id: id, transactionDate: date, type: type, category: category,
             transactionDescription: description.trimmingCharacters(in: .whitespacesAndNewlines),
             actualAmountCents: actual, amountBasis: basis, paymentMethod: paymentMethod,
-            movements: try movementDrafts.map {
-                ParsedAccountMovement(accountID: $0.accountID, deltaCents: try amount($0.amountText))
+            movements: try movementDrafts.enumerated().map { index, movement in
+                let value = try optional(movement.amountText).map {
+                    try Money.parseSigned($0, currency: currency(ofMovement: index))
+                }
+                return ParsedAccountMovement(accountID: movement.accountID, deltaCents: value)
             }, merchantOrLocation: optional(merchantOrLocation), notes: optional(notes),
             sourceExcerpt: sourceExcerpt, ambiguities: resolvesAmbiguities ? [] : reasons,
-            currency: currency)
+            currency: currency,
+            secondCurrency: type == .internalTransfer && movementDrafts.count == 2 ? secondCurrency : nil)
     }
 }

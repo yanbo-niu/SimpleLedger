@@ -44,7 +44,7 @@ struct SimpleLedgerApp: App {
     /// is deleted or reset.
     private static func openStore() throws -> ModelContainer {
         // 3.0: versioned schema; a 2.x store is upgraded by StoreUpgrader.
-        let schema = SchemaV2.schema
+        let schema = SchemaV3.schema
         // Empty-state UI verification uses the same schema without touching the
         // user's on-disk store. This launch option is absent from release builds.
         #if DEBUG

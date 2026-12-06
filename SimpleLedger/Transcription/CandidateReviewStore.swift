@@ -375,7 +375,13 @@ final class CandidateReviewStore {
         let accountIDs = Set(try accounts(in: context).map(\.id))
         return try rows.map { row in
             let candidate = try CandidateReviewValidation.validate(row.snapshot(), source: group.source, accountIDs: accountIDs)
-            _ = try CandidateReviewValidation.financials(candidate)
+            // 提示词 1.0: a 3.0 兑换／转账 may leave one amount to fill later;
+            // CandidateTransactionBuilder checks it by the exchange rules.
+            if candidate.currency != nil && candidate.type == .internalTransfer {
+                guard candidate.ambiguities.isEmpty else { throw CandidateReviewError.unresolved }
+            } else {
+                _ = try CandidateReviewValidation.financials(candidate)
+            }
             return candidate
         }
     }
@@ -432,6 +438,7 @@ final class CandidateReviewStore {
         row.notes = value.notes
         row.ambiguities = value.ambiguities
         row.currencyCodeRaw = value.currency
+        row.secondCurrencyCodeRaw = value.secondCurrency
         row.validationStatusRaw = value.ambiguities.isEmpty ? CandidateValidationState.awaitingConfirmation : CandidateValidationState.needsReview
     }
 

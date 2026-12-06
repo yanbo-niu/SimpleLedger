@@ -12,7 +12,7 @@ struct Release30ParsingTests {
     private let created = ISO8601DateFormatter().date(from: "2026-11-21T04:00:00Z")!
 
     private func container() throws -> ModelContainer {
-        try StoreUpgrader.openContainer(ModelConfiguration(schema: SchemaV2.schema, isStoredInMemoryOnly: true,
+        try StoreUpgrader.openContainer(ModelConfiguration(schema: SchemaV3.schema, isStoredInMemoryOnly: true,
                                                            cloudKitDatabase: .none))
     }
 
@@ -84,10 +84,14 @@ struct Release30ParsingTests {
     @Test func ambiguousSymbolsAskAndCashButNotBankDecides() {
         let yen = CandidateCurrencyDecision.decide(statedCurrency: "JPY", currencyText: "¥",
                                                    originalText: "¥500 便利店", account: nil, location: "CN")
-        #expect(yen == .init(currency: "CNY", doubt: CandidateIssueText.currencyAmbiguous))
+        // 提示词 1.0: a symbol the memo location's currency uses is that currency.
+        #expect(yen == .init(currency: "CNY", doubt: nil))
         let dollar = CandidateCurrencyDecision.decide(statedCurrency: nil, currencyText: "$",
                                                       originalText: "$12 lunch", account: nil, location: "SG")
-        #expect(dollar.doubt == CandidateIssueText.currencyAmbiguous)
+        #expect(dollar == .init(currency: "SGD", doubt: nil))
+        let dollarInJapan = CandidateCurrencyDecision.decide(statedCurrency: nil, currencyText: "$",
+                                                             originalText: "$12 lunch", account: nil, location: "JP")
+        #expect(dollarInJapan.doubt == CandidateIssueText.currencyAmbiguous)
         let yenCash = ParsingAccount(id: UUID(), name: "日元现金", type: .cash, currencies: ["JPY"])
         #expect(CandidateCurrencyDecision.fallbackCurrency(account: yenCash, location: "SG") == "JPY")
         let twoCash = ParsingAccount(id: UUID(), name: "现金", type: .cash, currencies: ["SGD", "JPY"])
@@ -119,13 +123,15 @@ struct Release30ParsingTests {
         #expect(candidates.map(\.currency) == ["TWD", "MYR"])
     }
 
+    /// 提示词 1.0: a withdrawal is now filled as an exchange (Release30PromptV1Tests
+    /// covers approval); one without accounts asks for both ends.
     @Test func withdrawalsTransfersAndPayingForOthersAreRecordedByHand() throws {
         let text = "从DBS取了100新币现金"
         let candidate = try #require(try decode([
             row("0", type: "internalTransfer", category: nil, currency: "SGD", currencyText: "新币", excerpt: text)
         ], source(text)).first)
-        #expect(candidate.type == nil && candidate.actualAmountCents == nil && candidate.movements.isEmpty)
-        #expect(candidate.ambiguities.contains(CandidateIssueText.recordTransferManually))
+        #expect(candidate.type == .internalTransfer && candidate.actualAmountCents == 0)
+        #expect(candidate.ambiguities.contains(CandidateIssueText.needsTransferEnds))
     }
 
     @Test func spendingFromCashWithoutTheCurrencyIsFlagged() throws {
@@ -156,7 +162,8 @@ struct Release30ParsingTests {
         missing.removeValue(forKey: "currency")
         missing.removeValue(forKey: "currencyText")
         #expect(throws: ParsingError.invalidResponse) { _ = try decode([missing], source(text)) }
-        #expect(throws: ParsingError.invalidResponse) {
+        // 提示词 1.0: a currency outside the table fails this memo with its own message.
+        #expect(throws: ParsingError.unsupportedCurrency) {
             _ = try decode([row("-12", currency: "USD", currencyText: "美元", excerpt: text)], source(text))
         }
     }
