@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 未转录 记录详情弹窗</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A84FF;text-decoration:none}a:hover{color:#409CFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; position: relative; background: #000000; color: #F5F5F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+<div aria-hidden="true" style="display: flex; flex-direction: column; opacity: 0.5">
+<div style="height: 48px"></div>
+<div style="margin: 10px 4px 14px; font-size: 34px; font-weight: 700">历史记录</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; height: 40px; box-sizing: border-box; background: #232325; border-radius: 20px"><span style="border-radius: 17px; background: #5A5A5E; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">未转录 3</span><span style="display: flex; align-items: center; justify-content: center; font-size: 14px">待批准 5</span></div>
+<div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="background: #1C1C1E; border-radius: 22px; padding: 14px 16px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">今天晚上和同学吃了火锅 32，AA 后自己 16</div>
+<div style="background: #1C1C1E; border-radius: 22px; padding: 14px 16px; font-size: 16px">周末买了两本书 45.9 刷的银行卡2</div>
+<div style="background: #1C1C1E; border-radius: 22px; padding: 14px 16px; font-size: 16px">奶茶 5.2 现金</div>
+</div>
+</div>
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,0.45)"></div>
+<div role="dialog" aria-label="记录详情" style="position: absolute; left: 8px; right: 8px; bottom: 8px; border-radius: 34px; padding: 10px 20px 26px; background: rgba(44,44,46,0.92); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 -10px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.14); display: flex; flex-direction: column; gap: 14px">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: #5A5A5E; align-self: center"></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; color: #98989F">原文 · 今天 21:10</span><a href="InboxUntranscribed.dc.html" aria-label="关闭" style="width: 32px; height: 32px; border-radius: 16px; background: #3A3A3C; color: #C7C7CC; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a></div>
+<p style="margin: 0; font-size: 20px; line-height: 1.5">今天晚上和同学吃了火锅 32，AA 后自己 16，我先用 DBS 卡付的，同学转给我了</p>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+<button type="button" style="height: 54px; border-radius: 27px; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; background: #0A84FF; color: #FFFFFF; border: 0.5px solid rgba(255,255,255,0.25); box-shadow: 0 8px 22px rgba(10,132,255,0.3), inset 0 1px 0 rgba(255,255,255,0.3)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"></path></svg>AI 转录</button>
+<a href="InboxFromRecord.dc.html" style="height: 54px; border-radius: 27px; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; color: #F5F5F7; background: #3A3A3C; border: 0.5px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>按原文自己填</a>
+<button type="button" style="height: 44px; border: 0; background: transparent; font-family: inherit; font-size: 17px; color: #FF453A">删除这条记录</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

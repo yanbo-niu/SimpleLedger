@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 按原文记账</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A84FF;text-decoration:none}a:hover{color:#409CFF}
+input::placeholder{color:#636366}
+</style>
+</helmet>
+<div style="width: 390px; height: 980px; overflow: hidden; box-sizing: border-box; position: relative; background: #000000; color: #F5F5F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: #48484A; align-self: center; margin: -34px 0 14px"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; height: 48px"><a href="InboxUntranscribed.dc.html" style="height: 48px; padding: 0 16px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; color: #F5F5F7; background: rgba(58,58,60,0.55); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18)">取消</a><span style="font-size: 17px; font-weight: 600">按原文记账</span><a href="HistoryDone.dc.html" style="height: 48px; padding: 0 20px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; font-weight: 600; background: #0A84FF; color: #FFFFFF; border: 0.5px solid rgba(255,255,255,0.25); box-shadow: 0 8px 22px rgba(10,132,255,0.3), inset 0 1px 0 rgba(255,255,255,0.3)">保存</a></div>
+<div style="margin-top: 18px; border-radius: 22px; padding: 12px 16px; background: #1C1C1E; border: 0.5px solid #3A3A3C; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; color: #98989F; display: flex; align-items: center; gap: 6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-3.5L6 20z"></path></svg>原文 · 今天 13:02</span>
+<p style="margin: 0; font-size: 17px; line-height: 1.45">周末买了两本书 45.9 刷的银行卡2</p>
+</div>
+<div style="margin-top: 16px"><div role="tablist" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; height: 40px; box-sizing: border-box; background: #232325; border-radius: 20px"><span role="tab" aria-selected="true" style="border-radius: 17px; background: #5A5A5E; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.25)">支出</span><button type="button" role="tab" aria-selected="false" style="border: 0; border-radius: 17px; background: transparent; font-family: inherit; font-size: 14px; color: #F5F5F7">收入</button><button type="button" role="tab" aria-selected="false" style="border: 0; border-radius: 17px; background: transparent; font-family: inherit; font-size: 14px; color: #F5F5F7">兑换 / 转账</button></div></div>
+<div style="margin-top: 16px; background: #1C1C1E; border-radius: 26px; padding: 20px 16px; display: flex; flex-direction: column; gap: 6px">
+<label for="amt" style="font-size: 13px; color: #98989F; text-align: center">实际个人支出</label>
+<div style="display: flex; align-items: center; justify-content: center; gap: 12px">
+<input id="amt" inputmode="decimal" placeholder="0.00" style="width: 200px; border: 0; outline: none; text-align: right; font-family: inherit; font-size: 44px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; color: #F5F5F7; background: transparent; padding: 0">
+<button type="button" aria-label="币种 SGD" style="height: 40px; padding: 0 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-family: inherit; font-size: 17px; font-weight: 600; color: #F5F5F7; background: rgba(58,58,60,0.55); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18)">SGD <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg></button>
+</div>
+</div>
+<div style="margin-top: 16px; background: #1C1C1E; border-radius: 26px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #38383A; font-size: 16px"><span style="flex: 1 1 auto">分类</span><span style="color: #636366">请选择</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A5A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div>
+<div style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-bottom: 0.5px solid #38383A; font-size: 16px"><span style="flex: 1 1 auto">日期</span><span style="padding: 5px 10px; border-radius: 8px; background: #2C2C2E; font-size: 15px">2026年11月29日 13:02</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; font-size: 16px"><label for="memo" style="flex: none">内容</label><input id="memo" placeholder="选填" style="flex: 1 1 auto; min-width: 0; border: 0; outline: none; text-align: right; font-family: inherit; font-size: 16px; color: #F5F5F7; background: transparent; padding: 0"></div>
+</div>
+<h2 style="margin: 24px 16px 8px; font-size: 13px; font-weight: 400; color: #98989F">支付方式</h2>
+<div role="radiogroup" aria-label="支付方式" style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">DBS 卡</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">OCBC 卡</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">现金</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">交通卡</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">人民币卡</button><button type="button" role="radio" aria-checked="false" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; font-family: inherit; font-size: 15px; background: #1C1C1E; color: #F5F5F7">未指定</button></div>
+<p style="margin: 14px 16px 0; font-size: 13px; line-height: 1.5; color: #98989F">日期沿用这条记录的保存时间，币种跟所在地。保存后这条记录移到「已入账」，不再出现在未转录里，也不会再被「全部转录」处理。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
