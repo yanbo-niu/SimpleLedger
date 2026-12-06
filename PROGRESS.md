@@ -214,7 +214,7 @@
 - 阶段 2 已做：逻辑文件夹和界面文件里约 370 处没被 Xcode 自动提取的中文改为 `String(localized:)`；用 `+` 拼的句子改成整句插值（批量转录通知、批量确认结果、撤销失败、余额变化、资金往来、原文·时间、创建于、AI 理解等）。
 - 阶段 2 有意留到阶段 4：所有日期格式（“M月d日”等）和“今天 ／昨天 HH:mm”、CSV（`LedgerCSV*`）、AI 提示词（`ParsingContract`、`CandidateTitleNormalizer`、`LenientCandidateJSON`、分类 `aiHint`、币种 `aiNames`）。
 - 工具：`Design/Localization/sync_catalog.py <DerivedData>`：命令行编译后把提取到的键写进 `Localizable.xcstrings`；`Design/Localization/coverage.py <DerivedData> [summary|all|文件名]`：列出还没被提取的中文。编译用 `-derivedDataPath`，模拟器 iPhone 17；**模拟器系统语言是英文**，单元测试要加 `-testLanguage zh-Hans -testRegion SG`（UI 测试启动参数里已固定中文）。
-- 2026-12-06：用户口令“继续”，阶段 2 完成，提交见本条所在提交。
+- 2026-12-06：用户口令“继续”，阶段 2 完成，提交 `ea0c6d9`。
 - 阶段 2 续做：脚本跳过的十几行手动改好；“第一笔”中文序数在中文下照旧，其他语言用数字；历史记录分段、状态文字改为跟随语言（rawValue 不变）。
 - 阶段 2 续做：界面里的分类、账户类型、币种、所在地名称都改用 `localizedName`；CSV、AI 提示词、导入提示仍用中文名；英文下新建不填名字的现金账户叫 Cash（已有的“现金”账户名是用户数据，不改）。
 - 阶段 2 续做：更新日志 84 条、AI 记账说明全部改为可本地化（英文翻译在阶段 3 填）。
