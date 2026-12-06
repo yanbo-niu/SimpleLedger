@@ -243,7 +243,7 @@ struct ManualTransactionDraft: Codable {
             applyMetadata(to: transaction)
             transaction.type = type
             transaction.amountCents = cents
-            transaction.markFinancialReview("旧账户或财务含义尚未确认，保留原关联，未计入核算。")
+            transaction.markFinancialReview(AppText.stored("旧账户或财务含义尚未确认，保留原关联，未计入核算。"))
             return
         }
         try FinancialEngine.validate(financials, accountIDs: accountIDs)
@@ -266,7 +266,7 @@ struct ManualTransactionDraft: Codable {
         } else {
             // An ordinary edit is not an AI approval or a review-resolution flow.
             try transaction.setFinancials(financials, state: .needsReview)
-            transaction.markFinancialReview("原记录尚未通过财务复核，本次修改未将其批准入账。")
+            transaction.markFinancialReview(AppText.stored("原记录尚未通过财务复核，本次修改未将其批准入账。"))
         }
     }
 
@@ -480,9 +480,9 @@ extension ManualTransactionDraft {
         originalSourceAccountID = transaction.sourceAccountID
         originalDestinationAccountID = transaction.destinationAccountID
         originalFinancials = try? transaction.readFinancials()
-        financialReviewMessage = transaction.financialReviewReason
+        financialReviewMessage = AppText.display(transaction.financialReviewReason)
         if transaction.financialState != .approved {
-            financialReviewMessage = financialReviewMessage ?? "旧记录尚未完成财务确认，未计入核算。"
+            financialReviewMessage = financialReviewMessage ?? String(localized: "旧记录尚未完成财务确认，未计入核算。")
         }
         accountSelection = originalSourceAccountID == nil && originalDestinationAccountID == nil
             ? .unspecified : .keepExisting

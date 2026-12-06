@@ -58,7 +58,7 @@ enum PaymentPreferenceError: LocalizedError {
     case clearFailed
 
     var errorDescription: String? {
-        "未能确认支付习惯已清除，请重试。原文、账本和账户均保留。"
+        String(localized: "未能确认支付习惯已清除，请重试。原文、账本和账户均保留。")
     }
 }
 

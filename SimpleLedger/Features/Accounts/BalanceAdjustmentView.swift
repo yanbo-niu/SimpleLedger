@@ -35,7 +35,7 @@ struct BalanceAdjustmentView: View {
             Form {
                 Section {
                     LabeledContent("当前余额") {
-                        Text(currentBalance.map { Money.display($0, currency: account.currency) } ?? "暂不可用").monospacedDigit()
+                        Text(currentBalance.map { Money.display($0, currency: account.currency) } ?? String(localized: "暂不可用")).monospacedDigit()
                     }
                     .accessibilityIdentifier("adjustCurrentBalance")
                     LabeledContent("实际余额（\(account.currency)）") {
@@ -102,7 +102,7 @@ struct BalanceAdjustmentView: View {
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
             )) {
                 Button("好", role: .cancel) { errorMessage = nil }
-            } message: { Text(errorMessage ?? "操作未完成，请重试。") }
+            } message: { Text(errorMessage ?? String(localized: "操作未完成，请重试。")) }
             .onAppear(perform: loadBalance)
         }
         .interactiveDismissDisabled(busy)
@@ -126,7 +126,7 @@ struct BalanceAdjustmentView: View {
             let fresh = try FinancialLedgerReader.load(in: modelContext.container).balances[account.id]
             guard fresh == shown else {
                 loadBalance()
-                errorMessage = "当前余额刚刚发生变化，请重新核对差额后再保存。"
+                errorMessage = String(localized: "当前余额刚刚发生变化，请重新核对差额后再保存。")
                 return
             }
             let accountIDs = Set(try AccountStore.load(in: modelContext.container).map(\.id))

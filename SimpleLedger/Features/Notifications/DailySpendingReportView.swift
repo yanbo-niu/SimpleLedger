@@ -30,10 +30,10 @@ struct DailySpendingReportView: View {
                     case .complete(let count, let totals):
                         Text(count == 0 ? "昨天没有已入账的个人支出" : "昨天已入账的个人支出")
                             .accessibilityIdentifier("dailyReportStatus")
-                        valueRow("个人支出笔数", value: "\(count) 笔", id: "dailyReportExpenseCount")
+                        valueRow(String(localized: "个人支出笔数"), value: String(localized: "\(count) 笔"), id: "dailyReportExpenseCount")
                         // 3.0: one total per currency, never added up.
                         ForEach(totals.keys.sorted { CurrencyTable.order($0) < CurrencyTable.order($1) }, id: \.self) { code in
-                            valueRow("个人支出合计", value: Money.display(totals[code] ?? 0, currency: code),
+                            valueRow(String(localized: "个人支出合计"), value: Money.display(totals[code] ?? 0, currency: code),
                                      id: totals.count == 1 ? "dailyReportExpenseAmount" : "dailyReportExpenseAmount-\(code)")
                         }
                     }

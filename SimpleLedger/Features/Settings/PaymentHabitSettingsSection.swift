@@ -24,10 +24,10 @@ struct PaymentHabitSettingsSection: View {
             Button("清除支付习惯", role: .destructive) {
                 do {
                     try PaymentPreferenceStore(settings: settings).clear(in: modelContext.container)
-                    message = "支付习惯已清除，原有交易和账户均保留。"
+                    message = String(localized: "支付习惯已清除，原有交易和账户均保留。")
                     failed = false
                 } catch {
-                    message = "暂时无法确认清除结果，请重试。原有交易和账户均保留。"
+                    message = String(localized: "暂时无法确认清除结果，请重试。原有交易和账户均保留。")
                     failed = true
                 }
             }

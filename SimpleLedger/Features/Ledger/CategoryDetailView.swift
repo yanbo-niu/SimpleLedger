@@ -100,11 +100,11 @@ struct CategoryDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("范围", selection: $range) {
-                        ForEach(LedgerRange.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(LedgerRange.allCases) { Text($0.title).tag($0) }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(range.rawValue)
+                        Text(range.title)
                         Image(systemName: "chevron.down").font(.caption.weight(.semibold))
                     }
                     .padding(.horizontal, 6)
@@ -174,17 +174,17 @@ struct CategoryDetailView: View {
 
     private var periodWord: String {
         switch range {
-        case .yesterday: "昨天"
-        case .today: "今天"
-        case .month: "本月"
-        case .year: "今年"
-        case .custom: "所选期间"
+        case .yesterday: String(localized: "昨天")
+        case .today: String(localized: "今天")
+        case .month: String(localized: "本月")
+        case .year: String(localized: "今年")
+        case .custom: String(localized: "所选期间")
         }
     }
 
     /// "11月1日–11月12日": the range clipped to today, like the design.
     private var periodText: String {
-        guard let interval else { return "日期范围无效" }
+        guard let interval else { return String(localized: "日期范围无效") }
         let calendar = LedgerTransaction.transactionCalendar
         let last = min(interval.end.addingTimeInterval(-1), max(interval.start, .now))
         let start = TransactionDetailReader.format(interval.start, "M月d日")

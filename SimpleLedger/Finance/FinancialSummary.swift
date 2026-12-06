@@ -12,8 +12,8 @@ enum FinancialSummaryDateError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidRange: "结束日期不能早于开始日期。"
-        case .invalidDate: "无法读取所选日期，请重新选择。"
+        case .invalidRange: String(localized: "结束日期不能早于开始日期。")
+        case .invalidDate: String(localized: "无法读取所选日期，请重新选择。")
         }
     }
 }

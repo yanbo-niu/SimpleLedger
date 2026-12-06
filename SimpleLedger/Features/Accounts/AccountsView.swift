@@ -177,10 +177,10 @@ struct AccountsView: View {
     }
 
     private func changeAccessibility(_ total: CurrencyTotal) -> String {
-        guard let change = total.change else { return "比上次同步暂不可用" }
+        guard let change = total.change else { return String(localized: "比上次同步暂不可用") }
         let amount = Money.display(change < 0 ? -change : change, currency: total.currency)
-        if change < 0 { return "比上次同步减少 \(amount)" }
-        return change > 0 ? "比上次同步增加 \(amount)" : "与上次同步持平"
+        if change < 0 { return String(localized: "比上次同步减少 \(amount)") }
+        return change > 0 ? String(localized: "比上次同步增加 \(amount)") : String(localized: "与上次同步持平")
     }
 
     // MARK: - Account cards
@@ -210,7 +210,7 @@ struct AccountsView: View {
         HStack {
             Text("\(CurrencyTable.name(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
             Spacer(minLength: 8)
-            Text(calculation?.balances[line.id].map { Money.grouped($0, currency: line.currency) } ?? "暂不可用")
+            Text(calculation?.balances[line.id].map { Money.grouped($0, currency: line.currency) } ?? String(localized: "暂不可用"))
                 .font(.body.weight(.semibold)).monospacedDigit()
         }
         .padding(.leading, 44)
@@ -262,10 +262,10 @@ struct AccountsView: View {
     /// VoiceOver reads every currency's balance in full.
     private func groupAccessibilityText(_ group: AccountGroupSnapshot) -> String {
         var parts = [group.name, group.type.displayName]
-        if let primary = group.primaryCurrency { parts.append("主币种 \(primary)") }
+        if let primary = group.primaryCurrency { parts.append(String(localized: "主币种 \(primary)")) }
         for line in group.lines {
             if let balance = calculation?.balances[line.id] {
-                parts.append("\(CurrencyTable.name(line.currency))余额 \(Money.display(balance, currency: line.currency))")
+                parts.append(String(localized: "\(CurrencyTable.name(line.currency))余额 \(Money.display(balance, currency: line.currency))"))
             }
         }
         return parts.joined(separator: "，")

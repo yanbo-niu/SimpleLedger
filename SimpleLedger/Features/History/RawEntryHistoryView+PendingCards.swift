@@ -18,7 +18,7 @@ extension RawEntryHistoryView {
                         .truncationMode(.tail)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("rawEntryHistoryRow")
-                        .accessibilityValue("创建于 " + RawEntryHistoryPresentation.timestampText(snapshot.source.createdAt))
+                        .accessibilityValue(String(localized: "创建于 \(RawEntryHistoryPresentation.timestampText(snapshot.source.createdAt))"))
                     Spacer(minLength: 4)
                     Text(RawEntryHistoryPresentation.friendlyTimeText(snapshot.source.createdAt))
                         .monospacedDigit()
@@ -105,7 +105,7 @@ extension RawEntryHistoryView {
             )
         } footer: {
             if let summary = group.aiSummary {
-                Text(verbatim: "AI 理解：" + summary)
+                Text(verbatim: String(localized: "AI 理解：\(summary)"))
                     .textSelection(.enabled)
                     .accessibilityIdentifier("candidateAISummary")
             }
@@ -114,9 +114,9 @@ extension RawEntryHistoryView {
 
     func confirmTitle(_ snapshot: PendingCandidateSnapshot) -> String {
         switch snapshot.candidates.count {
-        case 0: "无需入账"
-        case 1: "确认"
-        default: "确认 \(snapshot.candidates.count) 笔"
+        case 0: String(localized: "无需入账")
+        case 1: String(localized: "确认")
+        default: String(localized: "确认 \(snapshot.candidates.count) 笔")
         }
     }
 
@@ -132,7 +132,7 @@ extension RawEntryHistoryView {
                 : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
             layout {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: candidate.transactionDescription.isEmpty ? "未填写内容" : candidate.transactionDescription)
+                    Text(verbatim: candidate.transactionDescription.isEmpty ? String(localized: "未填写内容") : candidate.transactionDescription)
                         .font(.headline)
                         .foregroundStyle(.primary)
                     Text(CandidatePresentation.subtitle(candidate, names: review.accountNames))
@@ -193,12 +193,12 @@ extension RawEntryHistoryView {
                 ForEach(Array(candidate.movements.enumerated()), id: \.offset) { position, movement in
                     Button { review.edit(candidate, in: group) } label: {
                         HStack {
-                            Text(movement.accountID.map { review.accountNames[$0] ?? "账户不可用" } ?? "账户待选择")
+                            Text(movement.accountID.map { review.accountNames[$0] ?? String(localized: "账户不可用") } ?? String(localized: "账户待选择"))
                             Spacer()
                             Text(movement.deltaCents.map {
                                 AmountStyle.compact($0, currency: CandidatePresentation.currency(of: candidate,
                                                                                                 movement: position))
-                            } ?? "金额待补充")
+                            } ?? String(localized: "金额待补充"))
                                 .monospacedDigit()
                         }
                         .foregroundStyle(.primary)
@@ -253,9 +253,9 @@ extension RawEntryHistoryView {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(review.accountChoices(for: candidateID, in: group), id: \.self) { id in
-                            accountChip(review.accountNames[id] ?? "账户", id: id, candidateID: candidateID, group: group)
+                            accountChip(review.accountNames[id] ?? String(localized: "账户"), id: id, candidateID: candidateID, group: group)
                         }
-                        accountChip("未指定", id: nil, candidateID: candidateID, group: group)
+                        accountChip(String(localized: "未指定"), id: nil, candidateID: candidateID, group: group)
                     }
                 }
                 .scrollClipDisabled()
@@ -310,7 +310,7 @@ extension RawEntryHistoryView {
     func pendingSelectCard(_ group: PendingReviewGroup) -> some View {
         let snapshot = group.snapshot
         let selected = selection.selectedIDs.contains(group.sourceID)
-        let meta = ["\(snapshot.candidates.count) 笔",
+        let meta = [String(localized: "\(snapshot.candidates.count) 笔"),
                     RawEntryHistoryPresentation.friendlyTimeText(snapshot.source.createdAt)]
             .joined(separator: " · ")
         return HStack(alignment: .top, spacing: 14) {
@@ -347,7 +347,7 @@ extension RawEntryHistoryView {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(CandidatePresentation.groupTitle(snapshot) + "，"
-                            + (group.blockReason.map { $0 + "，不能批量确认" } ?? meta))
+                            + (group.blockReason.map { String(localized: "\($0)，不能批量确认") } ?? meta))
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("pendingGroupCard")

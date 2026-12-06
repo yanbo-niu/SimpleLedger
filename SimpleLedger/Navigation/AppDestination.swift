@@ -10,6 +10,17 @@ enum AppDestination: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    /// On-screen title; the raw value stays the Chinese name.
+    var title: String {
+        switch self {
+        case .history: String(localized: "历史记录")
+        case .ledger: String(localized: "账本")
+        case .yesterdayLedger: String(localized: "昨天账本")
+        case .accounts: String(localized: "账户")
+        case .settings: String(localized: "设置")
+        }
+    }
+
     /// History is reached from the home screen's own bar, so the toolbar omits it.
     static let toolbarItems: [AppDestination] = [.ledger, .accounts, .settings]
 

@@ -12,8 +12,8 @@ struct WorkflowRecoveryReport {
 /// or an approval. This routine never sends a request or publishes a transaction.
 @MainActor
 enum WorkflowRecovery {
-    static let interruptedMessage = "上次转录已中断，原文已保留。请主动选择记录后重新转录。"
-    static let reviewMessage = "来源或候选记录不完整，原数据已保留。为避免重复入账，暂不能重新转录或批准。"
+    static let interruptedMessage = AppText.stored("上次转录已中断，原文已保留。请主动选择记录后重新转录。")
+    static let reviewMessage = AppText.stored("来源或候选记录不完整，原数据已保留。为避免重复入账，暂不能重新转录或批准。")
 
     static func recover(
         in container: ModelContainer,

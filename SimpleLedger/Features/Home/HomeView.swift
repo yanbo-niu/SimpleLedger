@@ -198,16 +198,16 @@ struct HomeView: View {
             NavigationLink {
                 ForeignActivityView()
             } label: {
-                shortcutRow(icon: "arrow.left.arrow.right", color: .orange, title: "外币往来",
-                            trailing: foreignPending > 0 ? "\(foreignPending) 条待补充" : nil)
+                shortcutRow(icon: "arrow.left.arrow.right", color: .orange, title: String(localized: "外币往来"),
+                            trailing: foreignPending > 0 ? String(localized: "\(foreignPending) 条待补充") : nil)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("homeForeignRow")
             Divider().padding(.leading, 60)
             NavigationLink(value: AppDestination.history) {
-                shortcutRow(icon: "clock", color: .gray, title: "历史记录",
-                            trailing: outstandingCount > 0 ? "\(outstandingCount) 条待处理" : nil)
+                shortcutRow(icon: "clock", color: .gray, title: String(localized: "历史记录"),
+                            trailing: outstandingCount > 0 ? String(localized: "\(outstandingCount) 条待处理") : nil)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
@@ -256,9 +256,9 @@ struct HomeView: View {
 
     private var historyAccessibilityValue: String {
         var parts: [String] = []
-        if let count = untranscribedCount, count > 0 { parts.append("\(count) 条待转录") }
-        if let count = pendingCount, count > 0 { parts.append("\(count) 条待确认") }
-        if parts.isEmpty, untranscribedCount != nil { return "暂无待处理记录" }
+        if let count = untranscribedCount, count > 0 { parts.append(String(localized: "\(count) 条待转录")) }
+        if let count = pendingCount, count > 0 { parts.append(String(localized: "\(count) 条待确认")) }
+        if parts.isEmpty, untranscribedCount != nil { return String(localized: "暂无待处理记录") }
         return parts.joined(separator: "，")
     }
 
@@ -300,7 +300,7 @@ struct HomeView: View {
 #Preview {
     NavigationStack {
         HomeView()
-            .navigationTitle("简记")
+            .navigationTitle(String(localized: "简记"))
     }
     .modelContainer(for: [Item.self, LedgerTransaction.self, RawEntry.self, SGDAccount.self,
                           PendingCandidateGroup.self, PendingTransactionCandidate.self], inMemory: true)

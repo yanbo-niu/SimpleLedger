@@ -46,16 +46,16 @@ enum AccountError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .missingName: "请填写账户名称。"
-        case .invalidBalance: "请输入有效的初始余额，最多保留两位小数；可为 0。"
-        case .balanceOutOfRange: "初始余额超出可保存范围，请检查金额。"
-        case .notFound: "该账户已不存在，请返回后刷新列表。"
-        case .persistenceFailed: "账户保存失败，输入内容已保留，请重试。"
-        case .missingCurrency: "至少要有一个币种。"
-        case .duplicateCurrency: "同一个账户里每个币种只能有一行。"
-        case .missingPrimaryLine: "主币种那一行不能删除。"
-        case .singleCurrencyOnly: "交通卡和“其他”账户只能有一个币种。"
-        case let .otherCurrencyHasBalance(type, currency): "\(type)只能有一个币种，\(currency) 还有余额，不能切换。"
+        case .missingName: String(localized: "请填写账户名称。")
+        case .invalidBalance: String(localized: "请输入有效的初始余额，最多保留两位小数；可为 0。")
+        case .balanceOutOfRange: String(localized: "初始余额超出可保存范围，请检查金额。")
+        case .notFound: String(localized: "该账户已不存在，请返回后刷新列表。")
+        case .persistenceFailed: String(localized: "账户保存失败，输入内容已保留，请重试。")
+        case .missingCurrency: String(localized: "至少要有一个币种。")
+        case .duplicateCurrency: String(localized: "同一个账户里每个币种只能有一行。")
+        case .missingPrimaryLine: String(localized: "主币种那一行不能删除。")
+        case .singleCurrencyOnly: String(localized: "交通卡和“其他”账户只能有一个币种。")
+        case let .otherCurrencyHasBalance(type, currency): String(localized: "\(type)只能有一个币种，\(currency) 还有余额，不能切换。")
         }
     }
 }
@@ -185,7 +185,7 @@ final class AccountSaver {
             // 3.0: a new or corrected opening amount may not push a line negative.
             let lineIDs = Set(existing.filter { !$0.isDeleted }.map(\.id))
             let added = draft.lines.filter { !lineIDs.contains($0.id) }
-            try BalanceGuard.check(container, action: "保存这个初始余额",
+            try BalanceGuard.check(container, action: String(localized: "保存这个初始余额"),
                                    openings: balances.filter { keep.contains($0.key) },
                                    newLines: Dictionary(uniqueKeysWithValues: added.map { ($0.id, (name: name, currency: $0.currency)) }))
             try persist(context)

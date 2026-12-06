@@ -30,7 +30,7 @@ enum BalanceSyncSchedule {
     /// "11月8日" in Asia/Singapore.
     static func dayText(_ date: Date) -> String {
         let parts = calendar.dateComponents([.month, .day], from: date)
-        return "\(parts.month ?? 0)月\(parts.day ?? 0)日"
+        return String(localized: "\(parts.month ?? 0)月\(parts.day ?? 0)日")
     }
 }
 
@@ -102,9 +102,9 @@ struct BalanceSyncSummary: Equatable {
     var changeText: String {
         let amount = CurrencyTable.legacyCode + " " + Money.unsignedGrouped(changeCents)
         switch direction {
-        case .decreased: return "较上次同步减少 \(amount)"
-        case .increased: return "较上次同步增加 \(amount)"
-        case .unchanged: return "与上次同步持平"
+        case .decreased: return String(localized: "较上次同步减少 \(amount)")
+        case .increased: return String(localized: "较上次同步增加 \(amount)")
+        case .unchanged: return String(localized: "与上次同步持平")
         }
     }
 

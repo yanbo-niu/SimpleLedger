@@ -40,7 +40,7 @@ final class LegacyFinancialMigration {
                     try transaction.setFinancials(values, state: .approved)
                 } else {
                     transaction.markFinancialReview(
-                        "旧记录的金额、账户方向或确认状态无法可靠迁移，请核对后再计入。"
+                        AppText.stored("旧记录的金额、账户方向或确认状态无法可靠迁移，请核对后再计入。")
                     )
                 }
                 migrated += 1

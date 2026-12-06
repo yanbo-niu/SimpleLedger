@@ -11,13 +11,13 @@ struct TransferFormSections: View {
     var body: some View {
         Section {
             VStack(spacing: 6) {
-                endCard(title: "从", end: draft.from, isFrom: true)
+                endCard(title: String(localized: "从"), end: draft.from, isFrom: true)
                 Image(systemName: "arrow.down")
                     .font(.headline)
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular, in: Circle())
                     .accessibilityHidden(true)
-                endCard(title: "到", end: draft.to, isFrom: false)
+                endCard(title: String(localized: "到"), end: draft.to, isFrom: false)
             }
         }
         .listRowBackground(Color.clear)
@@ -65,7 +65,7 @@ struct TransferFormSections: View {
                 .accessibilityIdentifier("transfer\(key)Account")
             }
             HStack {
-                AmountTextField("可先留空", text: amountBinding(isFrom: isFrom), currency: end.currency)
+                AmountTextField(String(localized: "可先留空"), text: amountBinding(isFrom: isFrom), currency: end.currency)
                     .font(.system(size: 40, weight: .bold)).monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .focused(focused)

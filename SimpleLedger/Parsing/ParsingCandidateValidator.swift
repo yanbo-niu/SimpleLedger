@@ -174,14 +174,14 @@ enum ParsingCandidateValidator {
         }
         switch type {
         case .internalTransfer:
-            if movements.count != 2 { issues.append("内部转账需要补齐两个 SGD 账户的变化。") }
+            if movements.count != 2 { issues.append(AppText.stored("内部转账需要补齐两个 SGD 账户的变化。")) }
             let deltas = movements.compactMap(\.deltaCents)
             if movements.count == 2 && deltas.count == 2 {
                 let balanced = deltas.contains(where: { $0 < 0 }) && deltas.contains(where: { $0 > 0 })
                     && (try? FinancialEngine.checkedSum(deltas)) == 0
                 if !balanced {
                     movements[1] = ParsedAccountMovement(accountID: movements[1].accountID, deltaCents: nil)
-                    issues.append("转账两边金额需要一正一负且相等，请核对。")
+                    issues.append(AppText.stored("转账两边金额需要一正一负且相等，请核对。"))
                 }
             }
         case .nonPersonalPayment, .balanceAdjustment:
@@ -192,7 +192,7 @@ enum ParsingCandidateValidator {
                 // A source omitted from a non-personal event is still optional.
                 // An explicit balance adjustment necessarily needs its target.
                 if movements.isEmpty && type == .balanceAdjustment {
-                    issues.append("请补充余额调整的 SGD 账户及明确变化金额。")
+                    issues.append(AppText.stored("请补充余额调整的 SGD 账户及明确变化金额。"))
                 }
                 if movements.first?.deltaCents == 0 {
                     movements[0] = ParsedAccountMovement(accountID: movements[0].accountID, deltaCents: nil)
@@ -220,7 +220,7 @@ enum ParsingCandidateValidator {
             if type == .personalExpense, value < 0 { category = .otherExpense }
             if type == .personalIncome, value > 0 { category = .otherIncome }
         }
-        if let value = actual, value != 0, category == nil { issues.append("请确认个人收支分类。") }
+        if let value = actual, value != 0, category == nil { issues.append(AppText.stored("请确认个人收支分类。")) }
 
         // Payment channel must agree with the movements and the direction.
         if method == nil && movements.contains(where: { $0.accountID != nil }) { method = .sgdAccount }
@@ -228,24 +228,24 @@ enum ParsingCandidateValidator {
             let notExpense = (type != nil && type != .personalExpense) || (actual.map { $0 >= 0 } ?? false)
             if !movements.isEmpty || notExpense {
                 method = movements.contains(where: { $0.accountID != nil }) ? .sgdAccount : nil
-                issues.append("支付方式与收支方向或账户变化不一致，请核对。")
+                issues.append(AppText.stored("支付方式与收支方向或账户变化不一致，请核对。"))
             } else if basis == .sgd || basis == .unknown {
                 // Whether the number is already SGD is unclear: keep it, but ask.
                 if actual != nil, basis == .sgd { issues.append(CandidateIssueText.checkAmount) }
                 basis = actual == nil ? .missingSGDEquivalent : .explicitSGDEquivalent
             }
         }
-        if method == .sgdAccount && movements.isEmpty { issues.append("请确认 SGD 账户及其变化建议。") }
+        if method == .sgdAccount && movements.isEmpty { issues.append(AppText.stored("请确认 SGD 账户及其变化建议。")) }
         for movement in movements {
-            if movement.accountID == nil { issues.append("请确认账户变化对应的真实 SGD 账户。") }
-            if movement.deltaCents == nil { issues.append("请补充 SGD 账户变化金额。") }
+            if movement.accountID == nil { issues.append(AppText.stored("请确认账户变化对应的真实 SGD 账户。")) }
+            if movement.deltaCents == nil { issues.append(AppText.stored("请补充 SGD 账户变化金额。")) }
         }
 
-        if date == nil { issues.append("请明确交易日期。") }
-        if type == nil { issues.append("请明确个人收支或资金往来的性质。") }
-        if actual == nil { issues.append("请补充明确的实际个人收支 SGD 金额。") }
+        if date == nil { issues.append(AppText.stored("请明确交易日期。")) }
+        if type == nil { issues.append(AppText.stored("请明确个人收支或资金往来的性质。")) }
+        if actual == nil { issues.append(AppText.stored("请补充明确的实际个人收支 SGD 金额。")) }
         if basis == .missingSGDEquivalent || basis == .unknown {
-            issues.append(basis == .missingSGDEquivalent ? "请提供明确的 SGD 等值，不能自动换汇。" : "请确认金额、币种及收支性质。")
+            issues.append(basis == .missingSGDEquivalent ? AppText.stored("请提供明确的 SGD 等值，不能自动换汇。") : AppText.stored("请确认金额、币种及收支性质。"))
         }
 
         // Short titles for new candidates only; no financial field is touched.

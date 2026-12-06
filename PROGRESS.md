@@ -204,7 +204,22 @@
 - 范围：用户 2026-12-06 要求新增英文（中文仍为开发语言），分 5 阶段，每阶段完成后停下等用户确认；版本号到最后由用户定。
 - 2026-12-06：阶段 1 盘点完成（只读，未改代码），清单见 `Design/Localization/STAGE1_INVENTORY.md`；提交见本条所在提交。
 - 盘点结论：约 1,650 处中文字符串；分类、类型、账户类型、币种、所在地在库里都存英文代号，换语言不用改库；候选提示句、转录失败原因等 App 写的中文句子已存进库，建议显示时查对照表翻译；约 354 处 UI 测试按中文文字找元素。
-- [ ] 等用户确认阶段 1 的方案和待定问题，再开始阶段 2。
+- 2026-12-06：用户对阶段 1 的 6 个问题全选 A（在 3.0 分支做、不升版本；旧 UI 测试固定中文、关键流程和英文测试用标识；金额固定“SGD 1,226.00”；存库提示句照旧存中文、显示时翻译；CSV 列名和取值都跟随语言、导入中英都认；更新日志全部翻译），开始阶段 2。
+- 2026-12-06：**阶段 2 中途暂停（用户要求，等口令再继续）**，断点提交见本条所在提交；暂停时 App 能编译、零新增警告，未跑测试，字符串目录还没生成。
+- 阶段 2 已做：工程语言加 en、zh-Hans；新建空的 `Localizable.xcstrings` 和 `InfoPlist.xcstrings`（英文桌面名 SimpleLedger，中文仍是简记）。
+- 阶段 2 已做：新增 `Localization/AppText.swift`：`AppText.stored("…")` 存库永远得到中文原句（并进字符串目录），`AppText.display(存的文字)` 显示时换成当前语言、不认识的原样显示；带一个数字的存库句子（“有 N 笔候选内容不完整…”）按模板翻译。
+- 阶段 2 已做：分类、账户类型保留 `displayName`（中文，给 CSV／AI 用），新增 `localizedName`（界面用）；币种、所在地表保留中文 `name`，新增 `localizedName`／`CurrencyTable.localizedName(code)`／`LocationTable.localizedName(code)`，表名用 `catalogNames` 进目录；`AppDestination`、`LedgerRange` 加 `title`（rawValue 不变）。
+- 阶段 2 已做：候选提示句（`CandidateIssueText`、`CandidateReviewValidation`、`ParsingCandidateValidator`）、`WorkflowRecovery` 两句、旧交易复核说明全部改为 `AppText.stored`，存的值和以前逐字一样；`ParsingError`、`TranscriptionError` 拆成 `errorDescription`（跟随语言）和 `storedMessage`（写进原文失败原因，中文）。
+- 阶段 2 已做：显示处接上 `AppText.display`：待确认卡片的疑问、候选编辑页、候选详情、原文失败原因、旧交易复核说明。
+- 阶段 2 已做：逻辑文件夹和界面文件里约 370 处没被 Xcode 自动提取的中文改为 `String(localized:)`；用 `+` 拼的句子改成整句插值（批量转录通知、批量确认结果、撤销失败、余额变化、资金往来、原文·时间、创建于、AI 理解等）。
+- 阶段 2 有意留到阶段 4：所有日期格式（“M月d日”等）和“今天 ／昨天 HH:mm”、CSV（`LedgerCSV*`）、AI 提示词（`ParsingContract`、`CandidateTitleNormalizer`、`LenientCandidateJSON`、分类 `aiHint`、币种 `aiNames`）。
+- 工具：`Design/Localization/sync_catalog.py <DerivedData>`：命令行编译后把提取到的键写进 `Localizable.xcstrings`；`Design/Localization/coverage.py <DerivedData> [summary|all|文件名]`：列出还没被提取的中文。编译用 `-derivedDataPath`，模拟器 iPhone 17；**模拟器系统语言是英文**，单元测试要加 `-testLanguage zh-Hans -testRegion SG`（UI 测试启动参数里已固定中文）。
+- [ ] 阶段 2 剩余①：手动改 `coverage.py` 跳过的几行：`AccountEditorView` 30、`CandidateEditorView` 278／299、`PendingReviewController` 420 和“第一笔”的中文序数（约 381 行，英文改用数字）、`RawEntryHistoryView+PendingCards` 46、`HomeYesterdaySummary` 18、`SettingsView` 120、`ManualTransactionView` 317／318、`TransferFormSections` 59、`LedgerPresentation` 117、`RawEntryHistory` 13／16／55／57（筛选标题和状态文字）。
+- [ ] 阶段 2 剩余②：界面里用到 `.displayName`／币种和所在地 `.name`／`CurrencyTable.name`、`LocationTable.name` 的地方改成 `localizedName`（CSV、AI、导入提示照旧用中文名）；`SGDAccountType` 新建现金账户默认名改用 `localizedName`（英文下叫 Cash）。
+- [ ] 阶段 2 剩余③：`ChangelogData`（84 条）和 `AIBookkeepingGuide`（AI 记账说明）改为可本地化。
+- [ ] 阶段 2 剩余④：设置页新增“语言 / Language”一行，点了打开系统里本 App 的设置页（`UIApplication.openSettingsURLString`）。
+- [ ] 阶段 2 剩余⑤：关键流程（首页保存、历史记录、转录、确认、账本、账户、设置）补 accessibilityIdentifier。
+- [ ] 阶段 2 剩余⑥：编译后运行 `sync_catalog.py` 生成目录，再用 `coverage.py` 复查；新增 `Release30LocalizationTests`（`AppText.stored` 值不变、`display` 翻译与原样返回、模板句、目录里有全部存库句和表名）；跑相关单元测试（加 `-testLanguage zh-Hans`）和少量 UI 测试；更新本节并提交，然后向用户汇报阶段 2。
 
 ### 2.10 整理进度（已完成，保留备查）
 

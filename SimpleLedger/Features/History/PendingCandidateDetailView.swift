@@ -62,7 +62,7 @@ struct PendingCandidateDetailView: View {
                 if !group.ambiguities.isEmpty {
                     Section("整组待补充或复核") {
                         ForEach(Array(group.ambiguities.enumerated()), id: \.offset) { _, reason in
-                            Text(verbatim: reason)
+                            Text(verbatim: AppText.display(reason))
                         }
                         if !group.isCompleted {
                             Button("确认已解决整组疑问") {
@@ -167,7 +167,7 @@ struct PendingCandidateDetailView: View {
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) {
             Button("好", role: .cancel) { errorMessage = nil }
-        } message: { Text(errorMessage ?? "请重新读取后重试。") }
+        } message: { Text(errorMessage ?? String(localized: "请重新读取后重试。")) }
         .onAppear(perform: load)
         .onDisappear(perform: cancelConfirmations)
         .onChange(of: scenePhase) { _, phase in
@@ -181,7 +181,7 @@ struct PendingCandidateDetailView: View {
         Text(verbatim: candidate.transactionDescription)
         LabeledContent("日期", value: candidate.transactionDate.map {
             RawEntryHistoryPresentation.timestampText($0).components(separatedBy: " ")[0]
-        } ?? "待补充")
+        } ?? String(localized: "待补充"))
         let code = candidate.currency ?? CurrencyTable.legacyCode
         LabeledContent("实际个人收支", value: amount(candidate.actualAmountCents, code))
         LabeledContent("类型／用途", value: candidate.type.map { LedgerPresentation.typeName($0) } ?? "待确认")
@@ -193,7 +193,7 @@ struct PendingCandidateDetailView: View {
         ForEach(Array(candidate.movements.enumerated()), id: \.offset) { index, movement in
             // 3.0 candidates name accounts and carry their currencies (提示词 1.0:
             // a 兑换／转账's receiving end may differ); pre-3.0 rows are SGD lines.
-            LabeledContent(movement.accountID.flatMap { accountNames[$0] } ?? "账户待补充或已不可用",
+            LabeledContent(movement.accountID.flatMap { accountNames[$0] } ?? String(localized: "账户待补充或已不可用"),
                            value: amount(movement.deltaCents, candidate.currency != nil
                                          ? CandidatePresentation.currency(of: candidate, movement: index)
                                          : candidate.type == .internalTransfer
@@ -203,20 +203,20 @@ struct PendingCandidateDetailView: View {
         if let notes = candidate.notes { LabeledContent("备注", value: notes) }
         Text("原文依据：\(candidate.sourceExcerpt)").font(.caption)
         ForEach(Array(candidate.ambiguities.enumerated()), id: \.offset) { _, reason in
-            Text("待补充／核对：\(reason)").foregroundStyle(.secondary)
+            Text("待补充／核对：\(AppText.display(reason))").foregroundStyle(.secondary)
         }
     }
 
     private func amount(_ cents: Int64?, _ currency: String) -> String {
-        guard let cents else { return "待补充" }
+        guard let cents else { return String(localized: "待补充") }
         return Money.displaySigned(cents, currency: currency)
     }
 
     private func paymentText(_ method: PaymentMethod?, hasCurrency: Bool) -> String {
         switch method {
-        case .rmb: "人民币支付"
-        case .sgdAccount: hasCurrency ? "账户" : "SGD 账户"
-        case nil: "未指定账户"
+        case .rmb: String(localized: "人民币支付")
+        case .sgdAccount: hasCurrency ? String(localized: "账户") : String(localized: "SGD 账户")
+        case nil: String(localized: "未指定账户")
         }
     }
 

@@ -53,8 +53,8 @@ struct CandidateEditorView: View {
     private func typeName(_ type: TransactionType) -> String {
         guard hasCurrency else { return LedgerPresentation.typeName(type) }
         switch type {
-        case .internalTransfer: return "兑换／转账"
-        case .nonPersonalPayment: return "资金往来（代付、还钱）"
+        case .internalTransfer: return String(localized: "兑换／转账")
+        case .nonPersonalPayment: return String(localized: "资金往来（代付、还钱）")
         default: return LedgerPresentation.typeName(type)
         }
     }
@@ -71,7 +71,7 @@ struct CandidateEditorView: View {
                 if !doubts.isEmpty {
                     Section("逐项待补充或复核") {
                         ForEach(Array(doubts.enumerated()), id: \.offset) { _, reason in
-                            Text(verbatim: reason)
+                            Text(verbatim: AppText.display(reason))
                         }
                         Toggle("已逐项核对并解决以上疑问", isOn: $draft.resolvesAmbiguities)
                             .accessibilityIdentifier("candidateResolveIssues")
@@ -140,7 +140,7 @@ struct CandidateEditorView: View {
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
             )) {
                 Button("好", role: .cancel) { errorMessage = nil }
-            } message: { Text(errorMessage ?? "输入内容已保留，请检查后重试。") }
+            } message: { Text(errorMessage ?? String(localized: "输入内容已保留，请检查后重试。")) }
         }
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
@@ -192,7 +192,7 @@ struct CandidateEditorView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
                 CandidateSignedAmountField(
-                    title: "实际个人收支（\(code)）", text: $draft.actualAmountText,
+                    title: String(localized: "实际个人收支（\(code)）"), text: $draft.actualAmountText,
                     defaultNegative: draft.type == .personalExpense, identifier: "candidateActual", isEditing: $isEditing)
                 if !isPersonal && draft.type != nil && !hasCurrency {
                     Button("设为无个人收支（0）") { draft.actualAmountText = "0.00" }
@@ -382,7 +382,7 @@ private struct CandidateSignedAmountField: View {
 
     var body: some View {
         LabeledContent(title) {
-            AmountTextField("待补充", text: Binding(
+            AmountTextField(String(localized: "待补充"), text: Binding(
                 get: { magnitude(text) },
                 set: { value in
                     let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)

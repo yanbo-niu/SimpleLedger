@@ -28,10 +28,10 @@ struct LedgerView: View {
     @State private var showsExport = false
     @State private var categoryRoute: CategoryRoute?
 
-    var title = "账本"
+    var title = String(localized: "账本")
 
     /// Every entry opens on a fresh range (default 今天); the last choice is not remembered.
-    init(initialRange: LedgerRange = .today, title: String = "账本") {
+    init(initialRange: LedgerRange = .today, title: String = String(localized: "账本")) {
         _range = State(initialValue: initialRange)
         self.title = title
     }
@@ -55,7 +55,7 @@ struct LedgerView: View {
         List {
             Section {
                 Picker("范围", selection: $range) {
-                    ForEach(LedgerRange.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(LedgerRange.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .controlSize(.large)
@@ -75,8 +75,8 @@ struct LedgerView: View {
 
             if range == .custom {
                 Section {
-                    dateField("开始", selection: $startDate, id: "summaryStartDate")
-                    dateField("结束", selection: $endDate, id: "summaryEndDate")
+                    dateField(String(localized: "开始"), selection: $startDate, id: "summaryStartDate")
+                    dateField(String(localized: "结束"), selection: $endDate, id: "summaryEndDate")
                 } footer: {
                     Text("包含开始和结束日期当天，按新加坡自然日统计。")
                 }
@@ -99,8 +99,8 @@ struct LedgerView: View {
                     SelectAllBar(
                         selectedIDs: $selection.selectedIDs,
                         selectableIDs: eligibleIDs,
-                        unit: "笔",
-                        totalSuffix: "可选",
+                        unit: String(localized: "笔"),
+                        totalSuffix: String(localized: "可选"),
                         isDisabled: loadFailed || pendingDeletion != nil,
                         countIdentifier: "ledgerSelectionCount"
                     )
@@ -243,7 +243,7 @@ struct LedgerView: View {
         )) {
             Button("好", role: .cancel) { deleteError = nil }
         } message: {
-            Text(deleteError ?? "删除未完成，请重新选择后再试。")
+            Text(deleteError ?? String(localized: "删除未完成，请重新选择后再试。"))
         }
     }
 
@@ -268,16 +268,16 @@ struct LedgerView: View {
         if let summaries {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(periodLabel + " 个人支出")
+                    Text("\(periodLabel) 个人支出")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .accessibilityIdentifier("summaryPeriodTitle")
                     totalRows(summaries.expenses.map { ($0.currency, $0.summary.expenseCents) },
-                              income: false, empty: "暂无支出")
+                              income: false, empty: String(localized: "暂无支出"))
                     Divider()
-                    Text(periodLabel + " 个人收入")
+                    Text("\(periodLabel) 个人收入")
                         .font(.subheadline).foregroundStyle(.secondary)
                     totalRows(summaries.incomes.map { ($0.currency, $0.summary.incomeCents) },
-                              income: true, empty: "暂无收入")
+                              income: true, empty: String(localized: "暂无收入"))
                 }
                 .padding(.vertical, 6)
             } footer: {
@@ -289,10 +289,10 @@ struct LedgerView: View {
             Section { ForeignActivityEntryRow(pendingCount: foreignPending) }
             let currency = shownCategoryCurrency(summaries)
             let summary = summaries.summary(for: currency)
-            categorySection("支出分类", empty: "暂无支出", totals: summary?.expenseCategories ?? [],
+            categorySection(String(localized: "支出分类"), empty: String(localized: "暂无支出"), totals: summary?.expenseCategories ?? [],
                             prefix: "summaryExpenseCategory", income: false, currency: currency,
                             choices: summaries.currencies)
-            categorySection("收入分类", empty: "暂无收入", totals: summary?.incomeCategories ?? [],
+            categorySection(String(localized: "收入分类"), empty: String(localized: "暂无收入"), totals: summary?.incomeCategories ?? [],
                             prefix: "summaryIncomeCategory", income: true, currency: currency, choices: [])
         } else if let summaryError {
             Section("汇总暂不可用") {
@@ -355,8 +355,8 @@ struct LedgerView: View {
 
     private var periodLabel: String {
         switch range {
-        case .yesterday: return "昨天"
-        case .today: return "今天"
+        case .yesterday: return String(localized: "昨天")
+        case .today: return String(localized: "今天")
         case .month: return TransactionDetailReader.format(.now, "M月")
         case .year: return TransactionDetailReader.format(.now, "yyyy年")
         case .custom:
@@ -388,7 +388,7 @@ struct LedgerView: View {
                                                       startDate: startDate, endDate: endDate,
                                                       currency: currency)
                     } label: {
-                        categoryRow(total.category?.displayName ?? "未分类", cents: total.amountCents,
+                        categoryRow(total.category?.displayName ?? String(localized: "未分类"), cents: total.amountCents,
                                     currency: currency, income: income, id: "\(prefix)-\(total.id)")
                     }
                     .disabled(selection.isSelecting)
@@ -504,7 +504,7 @@ struct LedgerView: View {
             pendingDeletion = request
             showsDeleteConfirmation = true
         } catch {
-            deleteError = (error as? LocalizedError)?.errorDescription ?? "无法读取所选交易，请重新选择。"
+            deleteError = (error as? LocalizedError)?.errorDescription ?? String(localized: "无法读取所选交易，请重新选择。")
             loadRecords()
         }
     }
@@ -518,9 +518,9 @@ struct LedgerView: View {
         do {
             let count = try session.delete(confirmationID: request.id, in: modelContext.container)
             selection.cancel()
-            deletionMessage = "已删除 \(count) 笔交易。原文、候选及其他交易均保留。"
+            deletionMessage = String(localized: "已删除 \(count) 笔交易。原文、候选及其他交易均保留。")
         } catch {
-            deleteError = (error as? LocalizedError)?.errorDescription ?? "未能确认删除结果，请重新读取账本核对。"
+            deleteError = (error as? LocalizedError)?.errorDescription ?? String(localized: "未能确认删除结果，请重新读取账本核对。")
         }
         loadRecords()
     }

@@ -93,12 +93,12 @@ enum ExchangeError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .missingAccount: "请为“从”和“到”各选一个账户。"
-        case .missingAmount: "请至少填写一边的金额；空着的一边会放进「待补充」，之后再填。"
-        case .invalidAmount: "请输入有效的金额，最多保留两位小数。"
-        case let .fromLacksCurrency(account, currency): "\(account)里没有 \(currency)，不能从这里转出。"
-        case let .toSingleCurrency(account, currency): "\(account)只能有一个币种，不能转入 \(currency)。"
-        case .sameLine: "“从”和“到”是同一个账户的同一个币种，请换一个。"
+        case .missingAccount: String(localized: "请为“从”和“到”各选一个账户。")
+        case .missingAmount: String(localized: "请至少填写一边的金额；空着的一边会放进「待补充」，之后再填。")
+        case .invalidAmount: String(localized: "请输入有效的金额，最多保留两位小数。")
+        case let .fromLacksCurrency(account, currency): String(localized: "\(account)里没有 \(currency)，不能从这里转出。")
+        case let .toSingleCurrency(account, currency): String(localized: "\(account)只能有一个币种，不能转入 \(currency)。")
+        case .sameLine: String(localized: "“从”和“到”是同一个账户的同一个币种，请换一个。")
         }
     }
 }
@@ -122,7 +122,7 @@ final class ExchangeSaver {
     private(set) var addedLine: AddedCurrencyLine?
 
     /// The short notice shown after such a save.
-    static func notice(_ line: AddedCurrencyLine) -> String { "已为 \(line.account) 添加 \(line.currency)" }
+    static func notice(_ line: AddedCurrencyLine) -> String { String(localized: "已为 \(line.account) 添加 \(line.currency)") }
     private let newID = UUID()
     private let persist: (ModelContext) throws -> Void
 
@@ -220,7 +220,7 @@ final class ExchangeSaver {
             transaction.destinationAccountID = toLine
             transaction.setCurrencyCode(draft.from.currency)
             try transaction.setFinancials(financials, state: .approved)
-            try BalanceGuard.check(container, action: "保存这笔兑换／转账",
+            try BalanceGuard.check(container, action: String(localized: "保存这笔兑换／转账"),
                                    removing: id.map { [$0] } ?? [],
                                    adding: [FinancialLedgerReader.record(transaction)],
                                    openings: newLines.mapValues { _ in 0 }, newLines: newLines)

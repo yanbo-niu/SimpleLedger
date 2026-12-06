@@ -13,7 +13,7 @@ struct RawEntryRecordSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                Text("原文 · " + RawEntryHistoryPresentation.friendlyTimeText(record.createdAt))
+                Text("原文 · \(RawEntryHistoryPresentation.friendlyTimeText(record.createdAt))")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .monospacedDigit()
                 Spacer()

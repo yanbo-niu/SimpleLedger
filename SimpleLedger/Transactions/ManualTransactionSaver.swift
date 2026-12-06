@@ -21,21 +21,21 @@ enum ManualTransactionError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidAmount: "请输入大于 0 的金额，最多保留两位小数。"
-        case .amountOutOfRange: "金额超出可保存范围，请输入较小的金额。"
-        case .missingDescription: "请填写交易内容。"
-        case .invalidCategory: "请选择与个人支出或个人收入对应的分类。"
-        case .persistenceFailed: "保存失败，输入内容已保留，请重试。"
-        case .accountNotFound: "所选账户已不存在，请重新选择账户或改为未指定。"
-        case .invalidPaymentMethod: "人民币支付只用于以前的个人消费记录；记录收入时请选择账户或未指定账户。"
-        case .invalidMovementAmount: "请输入有效的账户变化，最多保留两位小数；负数表示减少，正数表示增加。"
-        case .missingMovementAccount: "请为每条账户变化选择一个现有账户。"
-        case .invalidSpecialMovement: "非个人收付和余额调整需要一个账户及非零变动，实际个人收支为 0。"
-        case .invalidTransfer: "兑换／转账需要两个不同的账户币种，一边转出、一边转入，不算收入也不算支出。"
-        case .unresolvedFinancials: "该旧交易的收支性质尚未确定，暂不支持在此修改金额或账户，请保留原交易。"
-        case .currencyNotInAccount: "所选账户里没有这个币种，不能这样记。请先记一笔兑换，或换一个账户。"
-        case .currencyMismatch: "账户变化的币种与这笔交易的币种不同，请重新选择账户。"
-        case .invalidCharge: "请输入有效的实际扣款，最多两位小数；也可以先空着，之后再补。"
+        case .invalidAmount: String(localized: "请输入大于 0 的金额，最多保留两位小数。")
+        case .amountOutOfRange: String(localized: "金额超出可保存范围，请输入较小的金额。")
+        case .missingDescription: String(localized: "请填写交易内容。")
+        case .invalidCategory: String(localized: "请选择与个人支出或个人收入对应的分类。")
+        case .persistenceFailed: String(localized: "保存失败，输入内容已保留，请重试。")
+        case .accountNotFound: String(localized: "所选账户已不存在，请重新选择账户或改为未指定。")
+        case .invalidPaymentMethod: String(localized: "人民币支付只用于以前的个人消费记录；记录收入时请选择账户或未指定账户。")
+        case .invalidMovementAmount: String(localized: "请输入有效的账户变化，最多保留两位小数；负数表示减少，正数表示增加。")
+        case .missingMovementAccount: String(localized: "请为每条账户变化选择一个现有账户。")
+        case .invalidSpecialMovement: String(localized: "非个人收付和余额调整需要一个账户及非零变动，实际个人收支为 0。")
+        case .invalidTransfer: String(localized: "兑换／转账需要两个不同的账户币种，一边转出、一边转入，不算收入也不算支出。")
+        case .unresolvedFinancials: String(localized: "该旧交易的收支性质尚未确定，暂不支持在此修改金额或账户，请保留原交易。")
+        case .currencyNotInAccount: String(localized: "所选账户里没有这个币种，不能这样记。请先记一笔兑换，或换一个账户。")
+        case .currencyMismatch: String(localized: "账户变化的币种与这笔交易的币种不同，请重新选择账户。")
+        case .invalidCharge: String(localized: "请输入有效的实际扣款，最多两位小数；也可以先空着，之后再补。")
         }
     }
 }
@@ -70,7 +70,7 @@ final class ManualTransactionSaver {
             let transaction = try draft.makeTransaction(id: transactionID, originalInput: source?.originalText)
             try draft.validateAccountSelection(in: context, pendingAccountIDs: Set(newLines.keys))
             try draft.validateLineCurrencies(in: context, pending: newLines.mapValues { $0.currency })
-            try BalanceGuard.check(container, action: "保存这笔记录", adding: [FinancialLedgerReader.record(transaction)],
+            try BalanceGuard.check(container, action: String(localized: "保存这笔记录"), adding: [FinancialLedgerReader.record(transaction)],
                                    openings: newLines.mapValues { _ in 0 }, newLines: newLines)
             context.insert(transaction)
             if let source { try RawEntryManualPosting.attach(transaction, source: source, in: context) }

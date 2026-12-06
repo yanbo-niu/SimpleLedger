@@ -8,7 +8,7 @@ struct ManualTransactionView: View {
     @State private var saver = ManualTransactionSaver()
     @State private var editor = TransactionEditor()
     @State private var errorMessage: String?
-    @State private var errorTitle = "无法保存"
+    @State private var errorTitle = String(localized: "无法保存")
     @State private var showsDeleteConfirmation = false
     @State private var accounts: [AccountSnapshot] = []
     @State private var groups: [AccountGroupSnapshot] = []
@@ -77,7 +77,7 @@ struct ManualTransactionView: View {
                 if let source {
                     Section {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("原文 · " + RawEntryHistoryPresentation.friendlyTimeText(source.createdAt))
+                            Text("原文 · \(RawEntryHistoryPresentation.friendlyTimeText(source.createdAt))")
                                 .font(.subheadline).foregroundStyle(.secondary)
                             Text(verbatim: source.originalText)
                                 .font(.body)
@@ -295,7 +295,7 @@ struct ManualTransactionView: View {
             )) {
                 Button("好", role: .cancel) { errorMessage = nil }
             } message: {
-                Text(errorMessage ?? "请检查输入后重试。")
+                Text(errorMessage ?? String(localized: "请检查输入后重试。"))
             }
             .confirmationDialog("删除这笔交易？", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
                 Button("删除交易", role: .destructive, action: delete)
@@ -316,7 +316,7 @@ struct ManualTransactionView: View {
         switch draft.type {
         case .personalExpense: chargeCard == nil ? "实际个人支出" : "实际个人支出（原金额）"
         case .personalIncome: chargeCard == nil ? "实际个人收入" : "实际个人收入（原金额）"
-        default: "实际个人收支"
+        default: String(localized: "实际个人收支")
         }
     }
 
@@ -450,7 +450,7 @@ struct ManualTransactionView: View {
         var options: [PaymentChipOption] = []
         if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil
             || draft.originalFinancials?.movements.isEmpty == false || draft.preservesIndependentMovements {
-            options.append(.init(selection: .keepExisting, title: "保留现有账户", label: "保留现有账户"))
+            options.append(.init(selection: .keepExisting, title: String(localized: "保留现有账户"), label: String(localized: "保留现有账户")))
         }
         options += groups.map {
             .init(selection: selection(for: $0), title: $0.name,
@@ -459,11 +459,11 @@ struct ManualTransactionView: View {
         // 3.0: CNY is a real currency now; only an old RMB-payment record
         // keeps this choice (用户确认).
         if draft.originalFinancials?.paymentMethod == .rmb || draft.accountSelection == .rmb {
-            options.append(.init(selection: .rmb, title: "人民币支付", label: "人民币支付"))
+            options.append(.init(selection: .rmb, title: String(localized: "人民币支付"), label: String(localized: "人民币支付")))
         }
-        options.append(.init(selection: .unspecified, title: "未指定", label: "未指定账户"))
+        options.append(.init(selection: .unspecified, title: String(localized: "未指定"), label: String(localized: "未指定账户")))
         if draft.usesCustomMovements {
-            options.append(.init(selection: .customAccounts, title: "在账户变化中指定", label: "在账户变化中指定"))
+            options.append(.init(selection: .customAccounts, title: String(localized: "在账户变化中指定"), label: String(localized: "在账户变化中指定")))
         }
         return options
     }
@@ -481,19 +481,19 @@ struct ManualTransactionView: View {
     }
 
     private func accountName(_ id: UUID) -> String {
-        accountNames[id] ?? "原账户已不可用（保留关联）"
+        accountNames[id] ?? String(localized: "原账户已不可用（保留关联）")
     }
 
     private var financialHelp: String {
         switch draft.type {
         case .personalExpense, .personalIncome:
-            return "金额为实际个人收支，币种在金额右边选。选定账户默认同额增减，可展开单独修改。不做任何换算。"
+            return String(localized: "金额为实际个人收支，币种在金额右边选。选定账户默认同额增减，可展开单独修改。不做任何换算。")
         case .nonPersonalPayment:
-            return "实际个人收支为 0，只动你的一个账户：代他人付款时选择账户减少；收到别人的钱或朋友归还代付款时，选择账户增加。钱的两头都是你自己的账户时，请在记账页选“兑换／转账”。"
+            return String(localized: "实际个人收支为 0，只动你的一个账户：代他人付款时选择账户减少；收到别人的钱或朋友归还代付款时，选择账户增加。钱的两头都是你自己的账户时，请在记账页选“兑换／转账”。")
         case .internalTransfer:
-            return "这是一笔兑换／转账，请在“兑换／转账”页里修改。"
+            return String(localized: "这是一笔兑换／转账，请在“兑换／转账”页里修改。")
         case .balanceAdjustment:
-            return "只记录指定账户增加或减少的差额，实际个人收支为 0。保存后可在账本查看、修改或删除，不会更改初始余额。"
+            return String(localized: "只记录指定账户增加或减少的差额，实际个人收支为 0。保存后可在账本查看、修改或删除，不会更改初始余额。")
         }
     }
 
@@ -570,7 +570,7 @@ struct ManualTransactionView: View {
             onSaved()
             dismiss()
         } catch {
-            errorTitle = "无法保存"
+            errorTitle = String(localized: "无法保存")
             errorMessage = error.localizedDescription
         }
     }
@@ -583,7 +583,7 @@ struct ManualTransactionView: View {
             onSaved()
             dismiss()
         } catch {
-            errorTitle = "无法保存"
+            errorTitle = String(localized: "无法保存")
             errorMessage = error.localizedDescription
         }
     }
@@ -595,7 +595,7 @@ struct ManualTransactionView: View {
             onSaved()
             dismiss()
         } catch {
-            errorTitle = "删除失败"
+            errorTitle = String(localized: "删除失败")
             errorMessage = error.localizedDescription
         }
     }
@@ -622,7 +622,7 @@ private struct ManualMovementFields: View {
         }
         .accessibilityIdentifier("movementAccount\(index)")
         LabeledContent("变化金额（\(currency)）") {
-            AmountTextField("例如 20.00", text: $movement.amountText, currency: currency, allowsSign: true)
+            AmountTextField(String(localized: "例如 20.00"), text: $movement.amountText, currency: currency, allowsSign: true)
                 .multilineTextAlignment(.trailing)
                 .focused($isEditing)
                 .accessibilityIdentifier("movementAmount\(index)")

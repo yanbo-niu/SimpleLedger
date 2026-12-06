@@ -18,12 +18,12 @@ struct ContentView: View {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         ForEach(AppDestination.toolbarItems) { destination in
                             NavigationLink(value: destination) {
-                                Label(destination.rawValue, systemImage: destination.systemImage)
+                                Label(destination.title, systemImage: destination.systemImage)
                                     .labelStyle(.iconOnly)
                                     .frame(minWidth: 44, minHeight: 44)
                             }
                             .tint(.primary)
-                            .accessibilityLabel(destination.rawValue)
+                            .accessibilityLabel(destination.title)
                         }
                     }
                 }

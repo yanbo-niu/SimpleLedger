@@ -39,9 +39,9 @@ enum TransactionDetailReader {
         }
         let origin: String
         if let approvedAt = approval?.approvedAt {
-            origin = "AI 转录 · \(Self.format(approvedAt, "M月d日 HH:mm")) 确认入账"
+            origin = String(localized: "AI 转录 · \(Self.format(approvedAt, "M月d日 HH:mm")) 确认入账")
         } else {
-            origin = "手动记账 · \(Self.format(transaction.createdAt, "M月d日 HH:mm")) 记录"
+            origin = String(localized: "手动记账 · \(Self.format(transaction.createdAt, "M月d日 HH:mm")) 记录")
         }
         let source = transaction.rawEntrySource?.originalText
             ?? (approval == nil ? nil : transaction.originalInput)
@@ -50,7 +50,7 @@ enum TransactionDetailReader {
             category: transaction.category, title: transaction.transactionDescription,
             merchant: transaction.merchantOrLocation, notes: transaction.notes,
             financials: financials, currency: transaction.currencyCode,
-            paymentText: LedgerPresentation.paymentText(for: transaction) ?? "未指定",
+            paymentText: LedgerPresentation.paymentText(for: transaction) ?? String(localized: "未指定"),
             statusText: LedgerPresentation.financialStatusText(for: transaction),
             sourceText: source.flatMap { $0.isEmpty ? nil : $0 },
             originText: origin,

@@ -54,7 +54,7 @@ extension RawEntryHistoryView {
         .onTapGesture { tap(record) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(record))
-        .accessibilityValue("创建于 " + RawEntryHistoryPresentation.timestampText(record.createdAt))
+        .accessibilityValue(String(localized: "创建于 \(RawEntryHistoryPresentation.timestampText(record.createdAt))"))
         .accessibilityAddTraits(selection.isSelecting || record.candidateGroupID != nil
                                 || record.filter == .untranscribed ? .isButton : [])
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -115,13 +115,15 @@ extension RawEntryHistoryView {
     func problemText(_ record: RawEntryHistoryRecord) -> String? {
         guard record.status == .failed || record.errorMessage != nil, record.filter == .untranscribed else { return nil }
         // A run stopped by closing the app is unfinished, not a failure.
-        let title = record.errorMessage == WorkflowRecovery.interruptedMessage ? "转录未完成" : "转录失败"
-        return title + (record.errorMessage.map { "：" + $0 } ?? "")
+        let title = record.errorMessage == WorkflowRecovery.interruptedMessage
+            ? String(localized: "转录未完成") : String(localized: "转录失败")
+        guard let reason = AppText.display(record.errorMessage) else { return title }
+        return String(localized: "\(title)：\(reason)")
     }
 
     func accessibilityText(_ record: RawEntryHistoryRecord) -> String {
         var parts = [record.originalText, RawEntryHistoryPresentation.friendlyTimeText(record.createdAt), record.displayStatus]
-        if let error = record.errorMessage { parts.append(error) }
+        if let error = AppText.display(record.errorMessage) { parts.append(error) }
         return parts.joined(separator: "，")
     }
 

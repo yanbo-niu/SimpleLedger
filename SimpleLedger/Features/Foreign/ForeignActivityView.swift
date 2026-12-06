@@ -42,10 +42,10 @@ struct ForeignActivityView: View {
             .listRowInsets(EdgeInsets())
 
             if segment == .pending {
-                groupedSections(pending, footer: "点一条打开编辑交易，补上实际扣款，也可以顺便改日期、内容、付款方式。填好后这笔自动离开这里。")
+                groupedSections(pending, footer: String(localized: "点一条打开编辑交易，补上实际扣款，也可以顺便改日期、内容、付款方式。填好后这笔自动离开这里。"))
             } else {
                 let shown = Array(recent.prefix(recentLimit))
-                groupedSections(shown, footer: "补上实际扣款的交易会出现在这里。没有待补充的时候，点进「外币往来」先看到的就是这一页。")
+                groupedSections(shown, footer: String(localized: "补上实际扣款的交易会出现在这里。没有待补充的时候，点进「外币往来」先看到的就是这一页。"))
                 if recent.count > recentLimit {
                     Section {
                         ProgressView()
@@ -123,16 +123,16 @@ struct ForeignActivityView: View {
         case .cardSpend: return [day, item.categoryName].compactMap { $0 }.joined(separator: " · ")
         case .exchange:
             let other = item.otherAccountName ?? ""
-            return item.chargeIsFrom ? "\(day) · 到 \(other)" : "\(day) · 从 \(other)"
+            return item.chargeIsFrom ? String(localized: "\(day) · 到 \(other)") : String(localized: "\(day) · 从 \(other)")
         }
     }
 
     private func chargeText(_ item: ForeignActivityItem) -> String {
-        let amount = item.chargeCents.map { Money.display($0, currency: item.chargeCurrency) } ?? "未补充"
+        let amount = item.chargeCents.map { Money.display($0, currency: item.chargeCurrency) } ?? String(localized: "未补充")
         switch item.kind {
-        case .cardSpend: return "实际扣款 \(amount)"
+        case .cardSpend: return String(localized: "实际扣款 \(amount)")
         case .exchange:
-            return item.chargeIsFrom ? "从 \(item.chargeAccountName)扣款 \(amount)" : "到 \(item.chargeAccountName)入账 \(amount)"
+            return item.chargeIsFrom ? String(localized: "从 \(item.chargeAccountName)扣款 \(amount)") : String(localized: "到 \(item.chargeAccountName)入账 \(amount)")
         }
     }
 

@@ -47,10 +47,10 @@ enum PendingFixItem: Identifiable {
     var title: String {
         switch self {
         case .amount(_, let prompt): prompt
-        case .account: "请选择付款账户"
-        case .doubts(_, let texts): texts.joined(separator: " ")
+        case .account: String(localized: "请选择付款账户")
+        case .doubts(_, let texts): texts.map { AppText.display($0) }.joined(separator: " ")
         case .other(_, let fields): fields.joined(separator: "、")
-        case .groupDoubts(let texts): texts.joined(separator: " ")
+        case .groupDoubts(let texts): texts.map { AppText.display($0) }.joined(separator: " ")
         }
     }
 }
@@ -125,7 +125,7 @@ final class PendingReviewController {
                                                                          accountIDs: accountIDs) {
                     issues[candidate.id] = checked.ambiguities
                 } else {
-                    issues[candidate.id] = ["内容前后不一致，请轻点修改。"]
+                    issues[candidate.id] = [String(localized: "内容前后不一致，请轻点修改。")]
                 }
             }
             return PendingReviewGroup(sourceID: sourceID, snapshot: snapshot,
@@ -167,8 +167,10 @@ final class PendingReviewController {
         lastApproval = entries.isEmpty ? nil : UndoableApproval(entries: entries, transactionCount: posted)
         if !failures.isEmpty {
             let done = selected.count - failures.count
-            resultMessage = (done > 0 ? "已入账 \(done) 条；" : "") + "\(failures.count) 条未入账，仍保留为待确认：\n"
-                + failures.joined(separator: "\n")
+            let list = failures.joined(separator: "\n")
+            resultMessage = done > 0
+                ? String(localized: "已入账 \(done) 条；\(failures.count) 条未入账，仍保留为待确认：\n\(list)")
+                : String(localized: "\(failures.count) 条未入账，仍保留为待确认：\n\(list)")
         }
         return selected.count - failures.count
     }
@@ -189,7 +191,7 @@ final class PendingReviewController {
         if failed > 0 {
             errorMessage = failed == approval.entries.count
                 ? CandidateReviewError.undoUnavailable.localizedDescription
-                : "有 \(failed) 条未能撤销，已保留在账本中。" + CandidateReviewError.undoUnavailable.localizedDescription
+                : String(localized: "有 \(failed) 条未能撤销，已保留在账本中。\(CandidateReviewError.undoUnavailable.localizedDescription)")
         }
     }
 
@@ -216,7 +218,7 @@ final class PendingReviewController {
             }
             try save(draft, group: group, in: container)
         } catch {
-            errorMessage = "请输入大于 0 的 \(candidate.currency ?? CurrencyTable.legacyCode) 金额，最多两位小数。"
+            errorMessage = String(localized: "请输入大于 0 的 \(candidate.currency ?? CurrencyTable.legacyCode) 金额，最多两位小数。")
         }
     }
 
@@ -267,17 +269,17 @@ final class PendingReviewController {
             guard !issues.isEmpty else { continue }
             let personal = candidate.type == .personalExpense || candidate.type == .personalIncome
             var covered: Set<String> = []
-            let amountTexts: Set<String> = ["请补充明确的实际个人收支 SGD 金额。", "请确认金额和币种；人民币消费须提供 SGD 等值。",
+            let amountTexts: Set<String> = [String(localized: "请补充明确的实际个人收支 SGD 金额。"), String(localized: "请确认金额和币种；人民币消费须提供 SGD 等值。"),
                                             CandidateIssueText.needsAmount]
             if issues.contains(where: amountTexts.contains),
                personal || candidate.paymentMethod == .rmb {
                 let code = candidate.currency ?? CurrencyTable.legacyCode
                 items.append(.amount(candidateID: candidate.id,
-                                     prompt: candidate.paymentMethod == .rmb ? "请输入折合金额（SGD）" : "请输入金额（\(code)）"))
+                                     prompt: candidate.paymentMethod == .rmb ? String(localized: "请输入折合金额（SGD）") : String(localized: "请输入金额（\(code)）")))
                 covered.formUnion(amountTexts)
             }
-            let accountTexts: Set<String> = ["请确认 SGD 账户及其变化建议。", "请确认账户变化对应的真实 SGD 账户。",
-                                             "请补充 SGD 账户变化金额。", CandidateIssueText.needsAccountChoice,
+            let accountTexts: Set<String> = [String(localized: "请确认 SGD 账户及其变化建议。"), String(localized: "请确认账户变化对应的真实 SGD 账户。"),
+                                             String(localized: "请补充 SGD 账户变化金额。"), CandidateIssueText.needsAccountChoice,
                                              CandidateIssueText.needsAccount, CandidateIssueText.needsAccountAmount]
             if personal, candidate.paymentMethod != .rmb, candidate.movements.count <= 1,
                issues.contains(where: accountTexts.contains), !accountChoices(for: candidate).isEmpty {
@@ -348,7 +350,7 @@ final class PendingReviewController {
             } catch { failures += 1 }
         }
         if failures > 0 {
-            errorMessage = "有 \(failures) 条记录已发生变化，未予处理。请刷新后重试。"
+            errorMessage = String(localized: "有 \(failures) 条记录已发生变化，未予处理。请刷新后重试。")
         }
     }
 
@@ -363,9 +365,9 @@ final class PendingReviewController {
         if (error as? CandidateReviewError) == .unresolved || (error as? CandidateReviewError) == .invalidCandidate {
             if snapshot.candidates.count > 1,
                let index = snapshot.candidates.firstIndex(where: CandidatePresentation.needsSupplement) {
-                return "第\(CandidatePresentation.ordinal(index + 1))笔待补充信息"
+                return String(localized: "第\(CandidatePresentation.ordinal(index + 1))笔待补充信息")
             }
-            return snapshot.ambiguities.isEmpty ? "有信息待补充" : "有疑问待核对"
+            return snapshot.ambiguities.isEmpty ? String(localized: "有信息待补充") : String(localized: "有疑问待核对")
         }
         return error.localizedDescription
     }
@@ -378,7 +380,7 @@ final class PendingReviewController {
 /// Read-only text for candidate cards.
 enum CandidatePresentation {
     static func ordinal(_ number: Int) -> String {
-        let digits = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
+        let digits = [String(localized: "零"), String(localized: "一"), String(localized: "二"), String(localized: "三"), String(localized: "四"), String(localized: "五"), String(localized: "六"), String(localized: "七"), String(localized: "八"), String(localized: "九"), String(localized: "十")]
         return number <= 10 ? digits[number] : "\(number)"
     }
 
@@ -392,22 +394,22 @@ enum CandidatePresentation {
         var parts: [String] = []
         switch candidate.type {
         case .personalExpense?, .personalIncome?:
-            parts.append(candidate.category?.displayName ?? "分类待补充")
+            parts.append(candidate.category?.displayName ?? String(localized: "分类待补充"))
         case .internalTransfer? where candidate.currency != nil:
             // 提示词 1.0: "兑换／转账 · DBS 卡 → 现金".
-            let names = candidate.movements.map { $0.accountID.map { names[$0] ?? "账户不可用" } ?? "待选择" }
-            parts.append("兑换／转账")
+            let names = candidate.movements.map { $0.accountID.map { names[$0] ?? String(localized: "账户不可用") } ?? String(localized: "待选择") }
+            parts.append(String(localized: "兑换／转账"))
             if !names.isEmpty { parts.append(names.joined(separator: " → ")) }
             return parts.joined(separator: " · ")
         case .nonPersonalPayment? where candidate.currency != nil:
-            parts.append("资金往来")
+            parts.append(String(localized: "资金往来"))
             if let merchant = candidate.merchantOrLocation, !merchant.isEmpty { parts.append(merchant) }
             parts.append(paymentText(candidate, names: names))
             return parts.joined(separator: " · ")
         case let type?:
-            parts.append("资金往来 · " + LedgerPresentation.typeName(type))
+            parts.append(String(localized: "资金往来 · \(LedgerPresentation.typeName(type))"))
         case nil:
-            parts.append("类型待补充")
+            parts.append(String(localized: "类型待补充"))
         }
         if let merchant = candidate.merchantOrLocation, !merchant.isEmpty { parts.append(merchant) }
         if candidate.type == .personalExpense || candidate.type == .personalIncome || candidate.type == nil {
@@ -420,8 +422,8 @@ enum CandidatePresentation {
         if candidate.paymentMethod == .rmb { return "人民币支付" }
         let ids = candidate.movements.compactMap(\.accountID)
         if ids.isEmpty { return candidate.paymentMethod == .sgdAccount || candidate.movements.contains { $0.accountID == nil }
-            ? "账户未知" : "未指定账户" }
-        return ids.map { names[$0] ?? "账户不可用" }.joined(separator: "、")
+            ? String(localized: "账户未知") : String(localized: "未指定账户") }
+        return ids.map { names[$0] ?? String(localized: "账户不可用") }.joined(separator: "、")
     }
 
     static func dayText(_ date: Date) -> String {
@@ -436,10 +438,10 @@ enum CandidatePresentation {
     /// The movement lines of one candidate ("银行卡1 −2.60"); nil when none.
     static func movementLines(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> [String] {
         candidate.movements.enumerated().map { index, movement in
-            let name = movement.accountID.map { names[$0] ?? "账户不可用" } ?? "账户待选择"
+            let name = movement.accountID.map { names[$0] ?? String(localized: "账户不可用") } ?? String(localized: "账户待选择")
             return movement.deltaCents.map {
                 "\(name) \(AmountStyle.compact($0, currency: currency(of: candidate, movement: index)))"
-            } ?? "\(name) 金额待补充"
+            } ?? String(localized: "\(name) 金额待补充")
         }
     }
 

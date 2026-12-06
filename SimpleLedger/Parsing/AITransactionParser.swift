@@ -31,7 +31,14 @@ enum ParsingError: LocalizedError, Equatable {
     /// 提示词 1.0: the memo names a currency the currency table does not have.
     case unsupportedCurrency
 
-    var errorDescription: String? {
+    /// Message in the current language, for the screen.
+    var errorDescription: String? { String(localized: resource) }
+
+    /// The Chinese message written to RawEntry.errorMessage; AppText.display
+    /// shows it in the current language.
+    var storedMessage: String { AppText.stored(resource) }
+
+    private var resource: LocalizedStringResource {
         switch self {
         case .invalidInput: "原始记录或创建时间无效，无法解析。"
         case .inputTooLong: "该原文过长，请拆分为较短的记录后重新转录；原文未改动。"

@@ -107,7 +107,7 @@ final class AISettings {
             hasSavedKey = try keyStore.containsKey()
         } catch {
             hasSavedKey = false
-            show("无法读取钥匙串，请解锁设备后重试。", isError: true)
+            show(String(localized: "无法读取钥匙串，请解锁设备后重试。"), isError: true)
         }
     }
 
@@ -142,28 +142,28 @@ final class AISettings {
         let model = trimmedModel
         let provider = selectedProvider
         guard provider.isValidModel(model) else {
-            show(model.isEmpty ? "请填写模型名。"
+            show(model.isEmpty ? String(localized: "请填写模型名。")
                  : (provider.profile.style == .chatCompletions
-                    ? "模型名格式无效，只能包含英文字母、数字和 . _ : - /，且不能是 API Key。"
-                    : "模型名格式无效，只能包含英文字母、数字和 . _ : -，且不能是 API Key。"), isError: true)
+                    ? String(localized: "模型名格式无效，只能包含英文字母、数字和 . _ : - /，且不能是 API Key。")
+                    : String(localized: "模型名格式无效，只能包含英文字母、数字和 . _ : -，且不能是 API Key。")), isError: true)
             return
         }
         var customBaseURL: String?
         if provider == .custom {
             guard let url = AIProvider.normalizedBaseURL(baseURLInput) else {
-                show("Base URL 无效，请填写以 https:// 开头的完整地址，例如 https://api.example.com/v1。", isError: true)
+                show(String(localized: "Base URL 无效，请填写以 https:// 开头的完整地址，例如 https://api.example.com/v1。"), isError: true)
                 return
             }
             customBaseURL = url.absoluteString
         }
         if !provider.profile.regions.isEmpty, !provider.profile.regions.contains(where: { $0.id == regionInput }) {
-            show("请选择地域。", isError: true)
+            show(String(localized: "请选择地域。"), isError: true)
             return
         }
         do {
             if !keyInput.isEmpty {
                 guard KeychainAPIKeyStore.isValidKey(key) else {
-                    show("API Key 格式无效，请粘贴完整密钥，勿包含空格或换行。", isError: true)
+                    show(String(localized: "API Key 格式无效，请粘贴完整密钥，勿包含空格或换行。"), isError: true)
                     return
                 }
                 try keyStore.saveKey(key)
@@ -171,7 +171,7 @@ final class AISettings {
             } else {
                 hasSavedKey = try keyStore.containsKey()
                 guard hasSavedKey else {
-                    show("请先输入 API Key。", isError: true)
+                    show(String(localized: "请先输入 API Key。"), isError: true)
                     return
                 }
             }
@@ -190,9 +190,9 @@ final class AISettings {
             modelInput = model
             usesCustomModel = !modelChoices.contains(model)
             keyInput = ""
-            show("设置已保存到本机，尚未测试连接。", isError: false)
+            show(String(localized: "设置已保存到本机，尚未测试连接。"), isError: false)
         } catch {
-            show("保存失败，输入已保留，请解锁设备后重试。", isError: true)
+            show(String(localized: "保存失败，输入已保留，请解锁设备后重试。"), isError: true)
         }
     }
 
@@ -202,9 +202,9 @@ final class AISettings {
             try keyStore.deleteKey()
             hasSavedKey = false
             keyInput = ""
-            show("API Key 已从本机移除。", isError: false)
+            show(String(localized: "API Key 已从本机移除。"), isError: false)
         } catch {
-            show("未能移除 API Key，请解锁设备后重试。", isError: true)
+            show(String(localized: "未能移除 API Key，请解锁设备后重试。"), isError: true)
         }
     }
 
@@ -212,24 +212,24 @@ final class AISettings {
         guard !isTesting else { return }
         message = nil
         guard hasSavedKey else {
-            show("请先输入并保存 API Key。", isError: true)
+            show(String(localized: "请先输入并保存 API Key。"), isError: true)
             return
         }
         guard !hasUnsavedChanges, let provider = savedProvider,
               let model = provider.savedModel(in: defaults) else {
-            show("请先保存设置，再测试连接。", isError: true)
+            show(String(localized: "请先保存设置，再测试连接。"), isError: true)
             return
         }
         let key: String
         do {
             guard let storedKey = try keyStore.readKey(), !storedKey.isEmpty else {
                 hasSavedKey = false
-                show("请先输入并保存 API Key。", isError: true)
+                show(String(localized: "请先输入并保存 API Key。"), isError: true)
                 return
             }
             key = storedKey
         } catch {
-            show("无法读取 API Key，请解锁设备后重试。", isError: true)
+            show(String(localized: "无法读取 API Key，请解锁设备后重试。"), isError: true)
             return
         }
         let id = UUID()
@@ -245,7 +245,7 @@ final class AISettings {
                 // Never surface arbitrary errors: they may contain headers or
                 // an API response echoing a credential.
                 self.show((error as? AIConnectionError)?.errorDescription
-                          ?? "连接失败，请稍后重试。", isError: true)
+                          ?? String(localized: "连接失败，请稍后重试。"), isError: true)
             }
             guard let self, self.testID == id else { return }
             self.isTesting = false
@@ -260,7 +260,7 @@ final class AISettings {
         testTask = nil
         if isTesting {
             isTesting = false
-            show("已取消连接测试。", isError: false)
+            show(String(localized: "已取消连接测试。"), isError: false)
         }
     }
 

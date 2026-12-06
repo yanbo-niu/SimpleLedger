@@ -5,7 +5,7 @@ import SwiftUI
 struct SelectAllBar: View {
     @Binding var selectedIDs: Set<UUID>
     let selectableIDs: Set<UUID>
-    var unit = "条"
+    var unit = String(localized: "条")
     var totalSuffix = ""
     var isDisabled = false
     var countIdentifier = "selectAllCount"

@@ -6,7 +6,7 @@ enum RawEntryManualPostingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .sourceChanged: "这条记录已经被转录、处理或删除，没有保存。请返回重新查看。"
+        case .sourceChanged: String(localized: "这条记录已经被转录、处理或删除，没有保存。请返回重新查看。")
         }
     }
 }

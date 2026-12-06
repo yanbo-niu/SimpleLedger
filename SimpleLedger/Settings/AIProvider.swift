@@ -75,14 +75,14 @@ extension AIProvider {
             // Shared DashScope domains: no workspace ID needed, officially still
             // supported alongside the newer workspace domains.
             AIProviderProfile(
-                displayName: "通义千问（阿里云百炼）", style: .chatCompletions,
+                displayName: String(localized: "通义千问（阿里云百炼）"), style: .chatCompletions,
                 baseURL: nil,
                 regions: [
-                    AIRegion(id: "singapore", name: "新加坡",
+                    AIRegion(id: "singapore", name: String(localized: "新加坡"),
                              baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"),
-                    AIRegion(id: "beijing", name: "中国北京",
+                    AIRegion(id: "beijing", name: String(localized: "中国北京"),
                              baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"),
-                    AIRegion(id: "hongkong", name: "中国香港",
+                    AIRegion(id: "hongkong", name: String(localized: "中国香港"),
                              baseURL: "https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1")
                 ],
                 defaultModel: "qwen-plus",
@@ -105,7 +105,7 @@ extension AIProvider {
             // Any OpenAI-compatible service (Kimi, GLM, Doubao…): the user
             // enters base URL, model name and key.
             AIProviderProfile(
-                displayName: "自定义（OpenAI 兼容）", style: .chatCompletions,
+                displayName: String(localized: "自定义（OpenAI 兼容）"), style: .chatCompletions,
                 baseURL: nil, regions: [],
                 defaultModel: "", presetModels: [],
                 supportsStrictSchema: false,
@@ -145,11 +145,11 @@ enum AIProvider: String, CaseIterable, Identifiable {
     var connectionSuccessMessage: String {
         switch self {
         case .openAI, .claude:
-            "连接成功，已确认所选模型可访问。未发送记账内容；此测试不验证生成权限或余额额度。"
+            String(localized: "连接成功，已确认所选模型可访问。未发送记账内容；此测试不验证生成权限或余额额度。")
         case .deepSeek:
-            "连接成功，API Key、模型名和账户余额均可用。测试只发送了一个“ping”，未发送记账内容。"
+            String(localized: "连接成功，API Key、模型名和账户余额均可用。测试只发送了一个“ping”，未发送记账内容。")
         case .qwen, .custom:
-            "连接成功，API Key 和模型名均可用。测试只发送了一个“ping”，未发送记账内容。"
+            String(localized: "连接成功，API Key 和模型名均可用。测试只发送了一个“ping”，未发送记账内容。")
         }
     }
 

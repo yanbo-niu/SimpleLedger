@@ -59,9 +59,9 @@ struct DailyNotificationContent: Equatable {
 struct DailyNotificationPlan {
     static let prefix = "simpleledger.daily."
     static let horizon = 60
-    static let title = "昨日支出"
+    static let title = String(localized: "昨日支出")
     /// Fallback used only when yesterday's records cannot be read.
-    static let body = "打开简记，查看昨天的收支和待处理记录。"
+    static let body = String(localized: "打开简记，查看昨天的收支和待处理记录。")
     let state: DailyNotificationState
     let requests: [DailyNotificationReservation]
     let removeIDs: [String]
@@ -136,9 +136,9 @@ enum DailyNotificationError: LocalizedError {
     case invalidState, persistence, scheduling, missedTime
     var errorDescription: String? {
         switch self {
-        case .invalidState, .persistence: "通知设置无法安全读取或保存，已暂停安排。原文和账本不受影响，请稍后重试。"
-        case .scheduling: "通知安排未完成，请重试核对。为避免重复，当天可能已安排的提醒不会补发。"
-        case .missedTime: "本次提醒时间已过，今日不补发。"
+        case .invalidState, .persistence: String(localized: "通知设置无法安全读取或保存，已暂停安排。原文和账本不受影响，请稍后重试。")
+        case .scheduling: String(localized: "通知安排未完成，请重试核对。为避免重复，当天可能已安排的提醒不会补发。")
+        case .missedTime: String(localized: "本次提醒时间已过，今日不补发。")
         }
     }
 }

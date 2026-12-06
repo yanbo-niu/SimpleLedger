@@ -102,7 +102,7 @@ struct CSVExportView: View {
                     .accessibilityIdentifier("csvFileSavedConfirmation")
                     Button("保留全部交易") {
                         session.cancel()
-                        deletionMessage = "已保留全部交易。"
+                        deletionMessage = String(localized: "已保留全部交易。")
                     }
                     .accessibilityIdentifier("csvKeepTransactions")
                     Button("删除本次已导出交易", role: .destructive, action: prepareDeletion)
@@ -183,7 +183,7 @@ struct CSVExportView: View {
                 guard deletionSession?.id == currentSession?.id,
                       deletionSession?.phase == .exporting else { return }
                 deletionSession?.cancel()
-                completionMessage = "已取消导出，账本和原文均保留。"
+                completionMessage = String(localized: "已取消导出，账本和原文均保留。")
                 errorMessage = nil
             }
         )
@@ -219,7 +219,7 @@ struct CSVExportView: View {
             isExporting = true
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription
-                ?? "无法生成 CSV，请重试读取本机账本。"
+                ?? String(localized: "无法生成 CSV，请重试读取本机账本。")
         }
     }
 
@@ -229,17 +229,17 @@ struct CSVExportView: View {
         switch result {
         case .success:
             deletionSession?.exportCompleted()
-            completionMessage = "系统已完成导出，请到所选位置核对文件。账本和原文均保留。"
+            completionMessage = String(localized: "系统已完成导出，请到所选位置核对文件。账本和原文均保留。")
             errorMessage = nil
         case .failure(let error):
             deletionSession?.cancel()
             let failure = error as NSError
             if failure.domain == NSCocoaErrorDomain && failure.code == NSUserCancelledError {
-                completionMessage = "已取消导出，账本和原文均保留。"
+                completionMessage = String(localized: "已取消导出，账本和原文均保留。")
                 errorMessage = nil
             } else {
                 completionMessage = nil
-                errorMessage = "文件导出未完成，请重试并检查保存位置。账本和原文均保留。"
+                errorMessage = String(localized: "文件导出未完成，请重试并检查保存位置。账本和原文均保留。")
             }
         }
     }
@@ -251,7 +251,7 @@ struct CSVExportView: View {
             let request = try session.prepareDeletion(in: modelContext.container)
             if request.count == 0 {
                 session.cancel()
-                deletionMessage = "本次导出的交易均已不存在，未执行删除。"
+                deletionMessage = String(localized: "本次导出的交易均已不存在，未执行删除。")
             } else {
                 showDeletionConfirmation = true
             }
@@ -265,9 +265,9 @@ struct CSVExportView: View {
         do {
             let result = try session.delete(confirmationID: confirmationID, in: modelContext.container)
             completionMessage = nil
-            deletionMessage = "已删除 \(result.deletedCount) 笔已导出交易。原文、候选及其他交易均保留。"
+            deletionMessage = String(localized: "已删除 \(result.deletedCount) 笔已导出交易。原文、候选及其他交易均保留。")
             if result.missingCount > 0 {
-                deletionMessage! += "另有 \(result.missingCount) 笔此前已不存在。"
+                deletionMessage! += String(localized: "另有 \(result.missingCount) 笔此前已不存在。")
             }
             errorMessage = nil
         } catch {

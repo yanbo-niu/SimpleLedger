@@ -140,7 +140,7 @@ final class LedgerTransaction {
         paymentMethodRawValue = values.paymentMethod?.rawValue
         financialStateRawValue = state.rawValue
         financialVersion = 1
-        financialReviewReason = state == .needsReview ? "这笔记录尚需复核，未计入核算。" : nil
+        financialReviewReason = state == .needsReview ? AppText.stored("这笔记录尚需复核，未计入核算。") : nil
     }
 
     func markFinancialReview(_ reason: String) {

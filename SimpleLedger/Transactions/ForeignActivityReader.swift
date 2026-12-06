@@ -58,7 +58,7 @@ enum ForeignActivityReader {
                     amountCents: magnitude(known.deltaCents), currency: otherRow.currencyCode,
                     chargeCents: charge.map { magnitude($0) }, chargeCurrency: crossRow.currencyCode,
                     chargeAccountName: crossRow.name, otherAccountName: otherRow.name,
-                    chargeIsFrom: chargeIsFrom, groupKey: exchangeGroupKey, groupTitle: "兑换 / 转账",
+                    chargeIsFrom: chargeIsFrom, groupKey: exchangeGroupKey, groupTitle: String(localized: "兑换 / 转账"),
                     filledAt: record.crossCurrencyFilledAt)
             }
             return ForeignActivityItem(
@@ -68,7 +68,7 @@ enum ForeignActivityReader {
                 chargeCents: charge.map { magnitude($0) }, chargeCurrency: crossRow.currencyCode,
                 chargeAccountName: crossRow.name, otherAccountName: nil, chargeIsFrom: true,
                 groupKey: crossRow.groupID.uuidString,
-                groupTitle: "\(crossRow.name) · 主币种 \(crossRow.currencyCode)",
+                groupTitle: String(localized: "\(crossRow.name) · 主币种 \(crossRow.currencyCode)"),
                 filledAt: record.crossCurrencyFilledAt)
         }
     }

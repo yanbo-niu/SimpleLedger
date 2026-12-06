@@ -12,12 +12,15 @@ import Foundation
 // - `decimals` 是该币种允许输入的小数位；金额一律按最小单位存成整数（Int64），
 //   不用浮点数。预设币种都是 2 位（日元也允许输入小数，用户确认）。
 // - 旧数据（3.0 之前）没有币种和所在地，一律当作 `legacyCode`：SGD／新加坡。
+// - 英文本地化：新增币种或所在地时，把中文名同时加进文件末尾的 `catalogNames`，
+//   再在 Localizable.xcstrings 里填英文名。
 // =====================================================================
 
 nonisolated struct Currency: Hashable, Identifiable, Sendable {
     /// Stored ISO code, e.g. "SGD". Never rename a published code.
     let code: String
-    /// Chinese name shown in the UI, e.g. "新币".
+    /// Chinese name, e.g. "新币"; also the string-catalog key. CSV and the AI
+    /// prompt use it as is; the UI shows `localizedName`.
     let name: String
     /// Common symbol; ambiguous between currencies, so never shown alone.
     let symbol: String
@@ -26,6 +29,9 @@ nonisolated struct Currency: Hashable, Identifiable, Sendable {
     let aiNames: [String]
 
     var id: String { code }
+
+    /// On-screen name in the current language.
+    var localizedName: String { AppText.display(name) }
 }
 
 nonisolated enum CurrencyTable {
@@ -55,6 +61,11 @@ nonisolated enum CurrencyTable {
         currency(code)?.name ?? code
     }
 
+    /// name(_:) in the current language, for the UI.
+    static func localizedName(_ code: String) -> String {
+        currency(code)?.localizedName ?? code
+    }
+
     static func decimals(_ code: String) -> Int {
         currency(code)?.decimals ?? 2
     }
@@ -68,11 +79,16 @@ nonisolated enum CurrencyTable {
 nonisolated struct Location: Hashable, Identifiable, Sendable {
     /// Stored code, e.g. "SG". Never rename a published code.
     let code: String
+    /// Chinese name, e.g. "新加坡"; also the string-catalog key. CSV and the AI
+    /// prompt use it as is; the UI shows `localizedName`.
     let name: String
     /// Default currency when the user does not say one.
     let defaultCurrency: String
 
     var id: String { code }
+
+    /// On-screen name in the current language.
+    var localizedName: String { AppText.display(name) }
 }
 
 nonisolated enum LocationTable {
@@ -95,4 +111,16 @@ nonisolated enum LocationTable {
     static func name(_ code: String) -> String {
         location(code)?.name ?? code
     }
+
+    /// name(_:) in the current language, for the UI.
+    static func localizedName(_ code: String) -> String {
+        location(code)?.localizedName ?? code
+    }
+
+    /// Puts the table names in the string catalog (they are stored in the
+    /// tables as plain Chinese so CSV and the AI prompt never change).
+    private static let catalogNames: [LocalizedStringResource] = [
+        "新币", "日元", "人民币", "令吉", "新台币",
+        "新加坡", "日本", "中国", "马来西亚", "台湾",
+    ]
 }

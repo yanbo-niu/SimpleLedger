@@ -11,8 +11,10 @@ enum TransactionType: String, Codable, CaseIterable {
 
 // MARK: - 分类定义（唯一集中处）
 // 增减分类只改这里：case（存储代号，已发布的不能改名或删除，否则旧账目读不出）、
-// expenseCategories／incomeCategories（显示顺序）、displayName（中文名）、
-// aiHint（发给 AI 的一句说明）。手动录入、编辑、AI 解析、统计和 CSV 都从这里读取。
+// expenseCategories／incomeCategories（显示顺序）、nameResource（中文名，也是
+// 字符串目录的键）、aiHint（发给 AI 的一句说明）。手动录入、编辑、AI 解析、统计和
+// CSV 都从这里读取。界面用 localizedName（跟随语言）；CSV、AI 提示词用 displayName
+// （永远是中文，不随语言变）。
 enum TransactionCategory: String, Codable, CaseIterable {
     case meal
     case drinksAndSnacks
@@ -43,7 +45,13 @@ enum TransactionCategory: String, Codable, CaseIterable {
         .depositRefund, .cardCashback, .otherRefund, .otherIncome
     ]
 
-    var displayName: String {
+    /// Chinese name for CSV and the AI prompt; never depends on the language.
+    var displayName: String { AppText.stored(nameResource) }
+
+    /// On-screen name in the current language.
+    var localizedName: String { String(localized: nameResource) }
+
+    private var nameResource: LocalizedStringResource {
         switch self {
         case .meal: "正餐"
         case .drinksAndSnacks: "饮料零食"

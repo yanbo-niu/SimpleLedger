@@ -211,7 +211,7 @@ struct RawEntryHistoryView: View {
         )) {
             Button("好", role: .cancel) { deleteError = nil }
         } message: {
-            Text(deleteError ?? "操作未完成，请重试。")
+            Text(deleteError ?? String(localized: "操作未完成，请重试。"))
         }
         .sheet(item: $review.editingSession, onDismiss: loadRecords) { session in
             CandidateEditorView(session: session)
@@ -232,7 +232,7 @@ struct RawEntryHistoryView: View {
             get: { review.errorMessage != nil }, set: { if !$0 { review.errorMessage = nil } }
         )) {
             Button("好", role: .cancel) { review.errorMessage = nil; loadRecords() }
-        } message: { Text(review.errorMessage ?? "请重新读取后重试。") }
+        } message: { Text(review.errorMessage ?? String(localized: "请重新读取后重试。")) }
         .sheet(item: $candidateSource, onDismiss: loadRecords) { source in
             NavigationStack { PendingCandidateDetailView(sourceID: source.id) }
         }
@@ -378,7 +378,7 @@ struct RawEntryHistoryView: View {
                 selection.cancel()
             }
         } catch {
-            deleteError = (error as? LocalizedError)?.errorDescription ?? "删除未完成，请重试。"
+            deleteError = (error as? LocalizedError)?.errorDescription ?? String(localized: "删除未完成，请重试。")
         }
         // Both success and failure reconcile against committed data, never an optimistic removal.
         loadRecords()

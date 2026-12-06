@@ -61,6 +61,6 @@ struct ChangelogView: View {
     static func dayText(_ text: String) -> String {
         let parts = text.split(separator: "-")
         guard parts.count == 3, let month = Int(parts[1]), let day = Int(parts[2]) else { return text }
-        return "\(month)月\(day)日"
+        return String(localized: "\(month)月\(day)日")
     }
 }

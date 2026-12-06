@@ -17,7 +17,7 @@ enum BalanceAdjustmentMath {
         draft.currency = currency
         draft.type = .balanceAdjustment
         draft.prepareForTypeChange(from: .personalExpense, availableAccountIDs: availableAccountIDs)
-        draft.description = "\(accountName)余额调整"
+        draft.description = String(localized: "\(accountName)余额调整")
         draft.notes = notes
         draft.movementDrafts = [ManualMovementDraft(accountID: accountID,
                                                     amountText: Money.formatted(differenceCents, currency: currency))]

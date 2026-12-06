@@ -9,7 +9,13 @@ enum SGDAccountType: String, Codable, CaseIterable {
     case transportCard
     case other
 
-    var displayName: String {
+    /// Chinese name for CSV and the AI prompt; never depends on the language.
+    var displayName: String { AppText.stored(nameResource) }
+
+    /// On-screen name in the current language.
+    var localizedName: String { String(localized: nameResource) }
+
+    private var nameResource: LocalizedStringResource {
         switch self {
         case .bank: "银行卡"
         case .cash: "现金"

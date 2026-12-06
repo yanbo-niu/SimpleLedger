@@ -45,10 +45,10 @@ enum RawEntryDeletionError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .selectionChanged: "所选记录已发生变化，请重新选择后删除。"
-        case .sourceConflict: "原文与账本的来源关联存在冲突，尚未删除任何记录。请先核对关联。"
-        case .candidateProtected: "所选原文正在转录或仍有待确认候选，尚未删除任何记录。请先处理候选或停止转录。"
-        case .persistenceFailed: "删除失败，请重试。原始记录将按本机保存的数据重新显示。"
+        case .selectionChanged: String(localized: "所选记录已发生变化，请重新选择后删除。")
+        case .sourceConflict: String(localized: "原文与账本的来源关联存在冲突，尚未删除任何记录。请先核对关联。")
+        case .candidateProtected: String(localized: "所选原文正在转录或仍有待确认候选，尚未删除任何记录。请先处理候选或停止转录。")
+        case .persistenceFailed: String(localized: "删除失败，请重试。原始记录将按本机保存的数据重新显示。")
         }
     }
 }

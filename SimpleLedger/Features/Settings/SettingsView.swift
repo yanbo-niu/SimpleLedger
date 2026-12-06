@@ -71,8 +71,8 @@ struct SettingsView: View {
 struct AIKeySettingsView: View {
     static func providerNote(_ provider: AIProvider) -> String {
         switch provider {
-        case .qwen: "\n通义千问：在阿里云百炼控制台所选地域创建 API Key 即可，无需业务空间 ID；API Key 只能在创建它的地域使用，切换地域后请填写该地域的 API Key。思考模式默认关闭。"
-        case .custom: "\n自定义：填写服务商提供的 OpenAI 兼容地址（通常以 /v1 结尾）、模型名和 API Key，例如 Kimi、智谱 GLM、豆包。"
+        case .qwen: String(localized: "\n通义千问：在阿里云百炼控制台所选地域创建 API Key 即可，无需业务空间 ID；API Key 只能在创建它的地域使用，切换地域后请填写该地域的 API Key。思考模式默认关闭。")
+        case .custom: String(localized: "\n自定义：填写服务商提供的 OpenAI 兼容地址（通常以 /v1 结尾）、模型名和 API Key，例如 Kimi、智谱 GLM、豆包。")
         default: ""
         }
     }
@@ -127,7 +127,7 @@ struct AIKeySettingsView: View {
                 }
                 if settings.modelChoices.isEmpty || settings.usesCustomModel {
                     LabeledContent("模型名") {
-                        TextField(settings.selectedProvider.defaultModel.isEmpty ? "例如 kimi-k2.6" : settings.selectedProvider.defaultModel,
+                        TextField(settings.selectedProvider.defaultModel.isEmpty ? String(localized: "例如 kimi-k2.6") : settings.selectedProvider.defaultModel,
                                   text: $settings.modelInput)
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.never)
@@ -166,7 +166,7 @@ struct AIKeySettingsView: View {
             } header: {
                 Text("AI 服务")
             } footer: {
-                Text("记账文本会发送给所选服务商。各服务商的模型和 API Key 分别保存，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。模型可从列表选择，或选“自定义模型名”按服务商官网填写，改好后轻点“保存设置”。"
+                Text(String(localized: "记账文本会发送给所选服务商。各服务商的模型和 API Key 分别保存，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。模型可从列表选择，或选“自定义模型名”按服务商官网填写，改好后轻点“保存设置”。")
                      + Self.providerNote(settings.selectedProvider))
             }
 

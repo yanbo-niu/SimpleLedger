@@ -29,11 +29,11 @@ enum DailyNotificationPermission: Equatable {
     var permitsScheduling: Bool { self == .allowed || self == .quiet }
     var label: String {
         switch self {
-        case .notDetermined: "尚未授权"
-        case .denied: "未授权"
-        case .allowed: "已允许"
-        case .quiet: "静默通知（由系统决定是否显示）"
-        case .alertsDisabled: "系统提醒已关闭"
+        case .notDetermined: String(localized: "尚未授权")
+        case .denied: String(localized: "未授权")
+        case .allowed: String(localized: "已允许")
+        case .quiet: String(localized: "静默通知（由系统决定是否显示）")
+        case .alertsDisabled: String(localized: "系统提醒已关闭")
         }
     }
 }

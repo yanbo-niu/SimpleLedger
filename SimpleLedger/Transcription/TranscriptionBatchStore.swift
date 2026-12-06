@@ -69,10 +69,10 @@ enum TranscriptionCompletionNotifier {
 
     static func post(total: Int, pending: Int, failed: Int) {
         let content = UNMutableNotificationContent()
-        content.title = "转录完成"
-        var body = "共 \(total) 条记录，\(pending) 条待确认"
-        if failed > 0 { body += "，\(failed) 条未成功" }
-        content.body = body + "。待确认的候选需在“历史记录”中确认后才会入账。"
+        content.title = String(localized: "转录完成")
+        content.body = failed > 0
+            ? String(localized: "共 \(total) 条记录，\(pending) 条待确认，\(failed) 条未成功。待确认的候选需在“历史记录”中确认后才会入账。")
+            : String(localized: "共 \(total) 条记录，\(pending) 条待确认。待确认的候选需在“历史记录”中确认后才会入账。")
         content.sound = .default
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)

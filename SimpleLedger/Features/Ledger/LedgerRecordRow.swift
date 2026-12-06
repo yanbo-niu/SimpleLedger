@@ -82,7 +82,7 @@ struct LedgerRecordRow: View {
         var parts: [String] = []
         if showsCategory {
             parts.append(record.actualAmountCents == 0 || !(record.type == .personalExpense || record.type == .personalIncome)
-                         ? "资金往来" : record.category?.displayName ?? "未分类")
+                         ? String(localized: "资金往来") : record.category?.displayName ?? String(localized: "未分类"))
         }
         if let merchant = record.merchantOrLocation?.trimmingCharacters(in: .whitespacesAndNewlines),
            !merchant.isEmpty {
@@ -90,7 +90,7 @@ struct LedgerRecordRow: View {
         }
         if let values = try? record.readFinancials(), values.movements.count == 1,
            values.actualAmountCents != 0, values.movements[0].deltaCents == values.actualAmountCents {
-            parts.append(accountNames[values.movements[0].accountID] ?? "账户不可用")
+            parts.append(accountNames[values.movements[0].accountID] ?? String(localized: "账户不可用"))
         } else if let payment = LedgerPresentation.paymentText(for: record),
                   (try? record.readFinancials().movements.isEmpty) != false {
             parts.append(payment)

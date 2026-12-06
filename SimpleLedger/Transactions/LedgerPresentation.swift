@@ -79,11 +79,11 @@ enum LedgerPresentation {
 
     static func typeName(_ type: TransactionType) -> String {
         switch type {
-        case .personalExpense: "个人支出"
-        case .personalIncome: "个人收入"
-        case .nonPersonalPayment: "非个人收付"
-        case .internalTransfer: "兑换／转账"
-        case .balanceAdjustment: "余额调整"
+        case .personalExpense: String(localized: "个人支出")
+        case .personalIncome: String(localized: "个人收入")
+        case .nonPersonalPayment: String(localized: "非个人收付")
+        case .internalTransfer: String(localized: "兑换／转账")
+        case .balanceAdjustment: String(localized: "余额调整")
         }
     }
 
@@ -107,17 +107,17 @@ enum LedgerPresentation {
     static func financialStatusText(for transaction: LedgerTransaction) -> String? {
         guard !FinancialLedgerReader.isApproved(transaction)
             || (try? transaction.readFinancials()) == nil else { return nil }
-        return "待核对 · 未计入统计"
+        return String(localized: "待核对 · 未计入统计")
     }
 
     static func paymentText(for transaction: LedgerTransaction) -> String? {
         guard transaction.financialVersion == 1, transaction.actualAmountCents != nil else { return nil }
         switch transaction.paymentMethod {
-        case .rmb: return "人民币支付"
+        case .rmb: return String(localized: "人民币支付")
         case .sgdAccount: return transaction.actualAmountCents == 0 ? "账户变动" : "账户支付"
         case nil:
             return (try? transaction.readFinancials().movements.isEmpty) == false
-                ? "支付方式未指定" : "未指定账户"
+                ? String(localized: "支付方式未指定") : String(localized: "未指定账户")
         }
     }
 }

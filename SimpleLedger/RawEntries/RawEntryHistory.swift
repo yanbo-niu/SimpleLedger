@@ -48,10 +48,10 @@ struct RawEntryHistoryRecord: Identifiable {
 
     var displayStatus: String {
         if hasValidCompletionReceipt {
-            return completedWithoutPosting ? "已处理，无需入账" : "已批准入账"
+            return completedWithoutPosting ? String(localized: "已处理，无需入账") : String(localized: "已批准入账")
         }
-        if hasIncompleteCandidateReferences { return "候选来源不完整，已保留待核对" }
-        if candidateGroupID != nil { return "待确认，尚未入账" }
+        if hasIncompleteCandidateReferences { return String(localized: "候选来源不完整，已保留待核对") }
+        if candidateGroupID != nil { return String(localized: "待确认，尚未入账") }
         if filter == .pending { return "待核对（旧转录或来源记录）" }
         // 2.7: a run stopped by closing the app is unfinished, not a failure.
         if status == .failed, errorMessage == WorkflowRecovery.interruptedMessage { return "转录未完成" }
@@ -144,11 +144,11 @@ enum RawEntryHistoryPresentation {
 
     static func statusText(_ status: RawEntryStatus) -> String {
         switch status {
-        case .notTranscribed: "未转录"
-        case .processing: "处理中"
-        case .needsReview: "待复核"
-        case .succeeded: "已转录"
-        case .failed: "转录失败"
+        case .notTranscribed: String(localized: "未转录")
+        case .processing: String(localized: "处理中")
+        case .needsReview: String(localized: "待复核")
+        case .succeeded: String(localized: "已转录")
+        case .failed: String(localized: "转录失败")
         }
     }
 }

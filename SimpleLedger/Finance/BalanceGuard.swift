@@ -13,7 +13,7 @@ struct BalanceGuardError: LocalizedError, Equatable {
     let cents: Int64
 
     var errorDescription: String? {
-        "\(action)会让“\(accountName)”的 \(currency) 余额变成 \(Money.display(cents, currency: currency))。余额不能为负，请先记一笔兑换或转账。"
+        String(localized: "\(action)会让“\(accountName)”的 \(currency) 余额变成 \(Money.display(cents, currency: currency))。余额不能为负，请先记一笔兑换或转账。")
     }
 }
 

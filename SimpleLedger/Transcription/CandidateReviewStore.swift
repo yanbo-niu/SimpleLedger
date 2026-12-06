@@ -6,13 +6,13 @@ enum CandidateReviewError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .changed: "候选或来源已变化，请重新打开后核对。尚未入账。"
-        case .invalidCandidate: "日期、分类、金额方向、支付方式或账户变化不一致，请核对后保存。"
-        case .unresolved: "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再批准。"
-        case .persistenceFailed: "未能确认本机保存结果，请重新读取后重试。原文和已保存的处理结果会保留。"
-        case .alreadyCompleted: "这组记录已完成处理，不能再次修改候选或入账。"
-        case .busy: "正在保存这组记录，请稍后重新查看。"
-        case .undoUnavailable: "这次入账已无法撤销（交易已被修改、删除或已超过撤销时间）。如需更正，请到账本中修改或删除。"
+        case .changed: String(localized: "候选或来源已变化，请重新打开后核对。尚未入账。")
+        case .invalidCandidate: String(localized: "日期、分类、金额方向、支付方式或账户变化不一致，请核对后保存。")
+        case .unresolved: String(localized: "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再批准。")
+        case .persistenceFailed: String(localized: "未能确认本机保存结果，请重新读取后重试。原文和已保存的处理结果会保留。")
+        case .alreadyCompleted: String(localized: "这组记录已完成处理，不能再次修改候选或入账。")
+        case .busy: String(localized: "正在保存这组记录，请稍后重新查看。")
+        case .undoUnavailable: String(localized: "这次入账已无法撤销（交易已被修改、删除或已超过撤销时间）。如需更正，请到账本中修改或删除。")
         }
     }
 }
@@ -182,7 +182,7 @@ final class CandidateReviewStore {
                     accounts: FinancialLedgerReader.accounts(in: context)
                         + builder.newLines.keys.map { FinancialAccount(id: $0, initialBalanceCents: 0) },
                     transactions: records)
-                try BalanceGuard.check(container, action: "确认入账", adding: added,
+                try BalanceGuard.check(container, action: String(localized: "确认入账"), adding: added,
                                        openings: builder.newLines.mapValues { _ in 0 }, newLines: builder.newLines)
             }
 
@@ -266,7 +266,7 @@ final class CandidateReviewStore {
             let rows = try context.fetch(candidates).sorted { $0.position < $1.position }
             guard rows.map(\.id) == group.candidateIDs else { throw CandidateReviewError.undoUnavailable }
 
-            try BalanceGuard.check(container, action: "撤销这次入账", removing: Set(posted))
+            try BalanceGuard.check(container, action: String(localized: "撤销这次入账"), removing: Set(posted))
             for transaction in transactions { context.delete(transaction) }
             for row in rows { row.paymentPreferenceData = nil }
             group.approvalID = nil

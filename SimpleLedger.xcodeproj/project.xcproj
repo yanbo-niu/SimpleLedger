@@ -8,6 +8,8 @@
     "development": "zh-Hans",
     "supported": [
       "Base",
+      "en",
+      "zh-Hans",
     ],
   },
   "packages": [

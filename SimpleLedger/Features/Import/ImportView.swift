@@ -28,10 +28,10 @@ struct ImportView: View {
                 chooseSection
                 promptSection
             case let .ready(name, data, preview):
-                fileSection(name: name, detail: "已读取，格式没问题")
+                fileSection(name: name, detail: String(localized: "已读取，格式没问题"))
                 readySections(data: data, preview: preview)
             case let .failed(name, rows, failure):
-                fileSection(name: name, detail: "共 \(rows) 行")
+                fileSection(name: name, detail: String(localized: "共 \(rows) 行"))
                 failedSections(failure)
                 promptSection
             case let .done(result):
@@ -261,7 +261,7 @@ struct ImportView: View {
         do {
             load(name: url.lastPathComponent, data: try Data(contentsOf: url))
         } catch {
-            errorMessage = "文件读不出来，请换一个文件再试。"
+            errorMessage = String(localized: "文件读不出来，请换一个文件再试。")
         }
     }
 
@@ -273,7 +273,7 @@ struct ImportView: View {
         } catch let failure as LedgerCSVImportFailure {
             phase = .failed(name: name, rows: rows, failure: failure)
         } catch {
-            errorMessage = "文件读不出来，请换一个文件再试。"
+            errorMessage = String(localized: "文件读不出来，请换一个文件再试。")
         }
     }
 
@@ -283,14 +283,14 @@ struct ImportView: View {
         } catch let failure as LedgerCSVImportFailure {
             phase = .failed(name: "", rows: count, failure: failure)
         } catch {
-            errorMessage = "导入没有完成，没有写入任何记录。请重试。"
+            errorMessage = String(localized: "导入没有完成，没有写入任何记录。请重试。")
         }
     }
 
     private func failureDetail(_ failure: LedgerCSVImportFailure) -> String {
         switch failure {
-        case .format: "下面这些行有问题，改好后重新选择文件。"
-        case .accounts: "文件里有账户名在 App 里找不到。请先去账户页建好这些账户，名字要和文件里写的完全一样，再重新导入。"
+        case .format: String(localized: "下面这些行有问题，改好后重新选择文件。")
+        case .accounts: String(localized: "文件里有账户名在 App 里找不到。请先去账户页建好这些账户，名字要和文件里写的完全一样，再重新导入。")
         }
     }
 

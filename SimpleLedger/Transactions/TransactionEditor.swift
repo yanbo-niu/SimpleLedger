@@ -10,10 +10,10 @@ enum TransactionEditError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notFound: "该交易已不存在，请返回后刷新列表。"
-        case .unsupportedType: "该旧交易的收支性质尚未确定，暂不支持在此编辑。"
-        case .saveFailed: "保存修改失败，输入内容已保留，请重试。"
-        case .deleteFailed: "删除失败，记录尚未删除，请重试。"
+        case .notFound: String(localized: "该交易已不存在，请返回后刷新列表。")
+        case .unsupportedType: String(localized: "该旧交易的收支性质尚未确定，暂不支持在此编辑。")
+        case .saveFailed: String(localized: "保存修改失败，输入内容已保留，请重试。")
+        case .deleteFailed: String(localized: "删除失败，记录尚未删除，请重试。")
         }
     }
 }
@@ -46,7 +46,7 @@ final class TransactionEditor {
             try draft.validateLineCurrencies(in: context, pending: newLines.mapValues { $0.currency })
             try draft.apply(to: transaction, accountIDs: accountIDs)
             transaction.modifiedAt = .now
-            try BalanceGuard.check(container, action: "保存修改", removing: [id],
+            try BalanceGuard.check(container, action: String(localized: "保存修改"), removing: [id],
                                    adding: [FinancialLedgerReader.record(transaction)],
                                    openings: newLines.mapValues { _ in 0 }, newLines: newLines)
             try persist(context)
@@ -71,7 +71,7 @@ final class TransactionEditor {
         do {
             let transaction = try find(id: id, in: context)
             try BalanceGuard.check(container, action: transaction.type == .internalTransfer
-                                   ? "删除这笔兑换／转账" : "删除这笔交易", removing: [id])
+                                   ? String(localized: "删除这笔兑换／转账") : String(localized: "删除这笔交易"), removing: [id])
             context.delete(transaction)
             try persist(context)
             isCompleted = true

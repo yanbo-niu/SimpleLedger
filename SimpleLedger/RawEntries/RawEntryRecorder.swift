@@ -8,8 +8,8 @@ enum RawEntrySaveError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .emptyInput: "请先输入要保存的记录。"
-        case .persistenceFailed: "保存失败，输入内容已保留，请重试。"
+        case .emptyInput: String(localized: "请先输入要保存的记录。")
+        case .persistenceFailed: String(localized: "保存失败，输入内容已保留，请重试。")
         }
     }
 }

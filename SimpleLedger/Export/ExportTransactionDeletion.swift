@@ -52,13 +52,13 @@ enum ExportDeletionError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .confirmationRequired:
-            "本次删除确认已失效，未执行删除。请重新导出并确认文件已保存。"
+            String(localized: "本次删除确认已失效，未执行删除。请重新导出并确认文件已保存。")
         case .recordsChanged:
-            "本次导出的交易已发生变化，未执行删除。请重新导出并核对文件。"
+            String(localized: "本次导出的交易已发生变化，未执行删除。请重新导出并核对文件。")
         case .calculationFailed:
-            "删除后无法正确计算余额，未执行删除。请先核对交易与账户。"
+            String(localized: "删除后无法正确计算余额，未执行删除。请先核对交易与账户。")
         case .persistenceUncertain:
-            "未能确认删除结果，本次操作已停止。请返回账本核对；如仍需删除，请重新导出并确认。"
+            String(localized: "未能确认删除结果，本次操作已停止。请返回账本核对；如仍需删除，请重新导出并确认。")
         }
     }
 }
@@ -147,7 +147,7 @@ final class ExportDeletionSession {
             // selection above is exclusively the immutable exported UUID set.
             do { try FinancialLedgerReader.validateLedger(excluding: request.transactionIDs, in: context) }
             catch { throw ExportDeletionError.calculationFailed }
-            try BalanceGuard.check(container, action: "删除这些已导出的交易", removing: request.transactionIDs)
+            try BalanceGuard.check(container, action: String(localized: "删除这些已导出的交易"), removing: request.transactionIDs)
             for row in rows { context.delete(row) }
             attemptedSave = true
             try persist(context) // All deletions commit together, once.

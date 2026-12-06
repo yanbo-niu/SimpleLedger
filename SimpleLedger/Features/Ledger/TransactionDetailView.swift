@@ -97,7 +97,7 @@ struct TransactionDetailView: View {
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) {
             Button("好", role: .cancel) { errorMessage = nil }
-        } message: { Text(errorMessage ?? "操作未完成，请重试。") }
+        } message: { Text(errorMessage ?? String(localized: "操作未完成，请重试。")) }
         .onAppear(perform: load)
         .accessibilityIdentifier("transactionDetail")
     }
@@ -112,7 +112,7 @@ struct TransactionDetailView: View {
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("transactionDetailTitle")
-                Text(detail.financials.map { Money.displaySigned($0.actualAmountCents, currency: detail.currency) } ?? "待核对")
+                Text(detail.financials.map { Money.displaySigned($0.actualAmountCents, currency: detail.currency) } ?? String(localized: "待核对"))
                     .font(.system(size: 52, weight: .bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
@@ -140,14 +140,14 @@ struct TransactionDetailView: View {
                 }
                 .accessibilityIdentifier("transactionDetailActual")
                 ForEach(Array(values.movements.enumerated()), id: \.offset) { index, movement in
-                    LabeledContent(accountNames[movement.accountID] ?? "账户不可用") {
+                    LabeledContent(accountNames[movement.accountID] ?? String(localized: "账户不可用")) {
                         Text(Money.displaySigned(movement.deltaCents, currency: currency(of: movement)))
                             .monospacedDigit()
                     }
                     .accessibilityIdentifier("transactionDetailMovement\(index)")
                 }
                 if values.isAwaitingAmount, let cross = values.crossCurrencyAccountID {
-                    LabeledContent(accountNames[cross] ?? "账户不可用") {
+                    LabeledContent(accountNames[cross] ?? String(localized: "账户不可用")) {
                         Text("未补充").foregroundStyle(.red)
                     }
                     .accessibilityIdentifier("transactionDetailAwaiting")
@@ -165,21 +165,23 @@ struct TransactionDetailView: View {
         case .personalExpense, .personalIncome:
             return detail.category?.displayName ?? LedgerPresentation.typeName(detail.type)
         default:
-            return "资金往来 · " + LedgerPresentation.typeName(detail.type)
+            return String(localized: "资金往来 · \(LedgerPresentation.typeName(detail.type))")
         }
     }
 
     private func movementExplanation(_ values: TransactionFinancials) -> String? {
         if values.movements.isEmpty {
-            return values.actualAmountCents == 0 ? nil : "未关联账户，不影响账户余额。"
+            return values.actualAmountCents == 0 ? nil : String(localized: "未关联账户，不影响账户余额。")
         }
         let changes = values.movements.map { movement -> String in
-            let name = accountNames[movement.accountID] ?? "账户"
+            let name = accountNames[movement.accountID] ?? String(localized: "账户")
             let magnitude = AmountStyle.magnitude(movement.deltaCents, currency: currency(of: movement))
-            return "\(name) 余额\(movement.deltaCents < 0 ? "减少" : "增加") \(magnitude)"
+            return movement.deltaCents < 0
+                ? String(localized: "\(name) 余额减少 \(magnitude)")
+                : String(localized: "\(name) 余额增加 \(magnitude)")
         }.joined(separator: "，")
         if values.actualAmountCents == 0 {
-            return "不计入个人收支，但\(changes)。"
+            return String(localized: "不计入个人收支，但\(changes)。")
         }
         return changes + "。"
     }
@@ -218,7 +220,7 @@ struct TransactionDetailView: View {
             }
             editing = EditingDraft(draft: try LedgerReader.loadDraft(id: transactionID, in: modelContext.container))
         } catch {
-            errorMessage = (error as? TransactionEditError)?.errorDescription ?? "无法读取这条记录，请重试。"
+            errorMessage = (error as? TransactionEditError)?.errorDescription ?? String(localized: "无法读取这条记录，请重试。")
         }
     }
 

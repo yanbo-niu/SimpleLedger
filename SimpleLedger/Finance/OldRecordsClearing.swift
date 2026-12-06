@@ -8,9 +8,9 @@ enum OldRecordsClearingError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .cannotCalculate: "当前账户余额无法核算，没有清空任何记录。请先不要删除 App，联系开发者处理。"
-        case .balancesChanged: "清空前后的余额核对没有通过，没有清空任何记录。"
-        case .persistenceFailed: "清空没有完成，记录都还在。请重试。"
+        case .cannotCalculate: String(localized: "当前账户余额无法核算，没有清空任何记录。请先不要删除 App，联系开发者处理。")
+        case .balancesChanged: String(localized: "清空前后的余额核对没有通过，没有清空任何记录。")
+        case .persistenceFailed: String(localized: "清空没有完成，记录都还在。请重试。")
         }
     }
 }

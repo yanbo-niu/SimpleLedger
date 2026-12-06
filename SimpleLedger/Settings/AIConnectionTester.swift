@@ -26,23 +26,23 @@ enum AIConnectionError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .missingCredentials: "请先输入并保存 API Key。"
-        case .invalidCredentials: "API Key 格式无效，请检查是否包含空格、换行或其他无效字符。"
-        case .unsupportedModel: "模型名格式无效，请检查后重试。"
-        case .authenticationFailed: "API Key 无效或已失效，请更新后重试。"
-        case .regionKeyRejected: "API Key 无效，或与所选地域不匹配（百炼的 API Key 不能跨地域使用），请检查地域和 API Key。"
-        case .missingBaseURL: "请先填写并保存有效的 Base URL（以 https:// 开头）。"
-        case .forbidden: "当前 API Key 没有访问权限，请检查服务商后台的项目权限。"
-        case .modelUnavailable: "模型名不存在或没有访问权限，请检查模型名是否拼写正确。"
-        case .rateLimited: "请求过于频繁或额度不足，请检查服务商账户后稍后重试。"
-        case .insufficientBalance: "账户余额或额度不足，请到服务商后台充值后再试。"
-        case .serverUnavailable: "AI 服务暂时不可用，请稍后重试。"
-        case .redirectRejected: "连接地址发生跳转，已停止测试，请稍后重试。"
-        case .invalidResponse: "服务返回了无法确认的结果，请稍后重试。"
-        case .networkUnavailable: "无法连接网络，请检查网络连接后重试。"
-        case .timedOut: "连接超时，请检查网络后重试。"
-        case .cancelled: "连接测试已取消。"
-        case .connectionFailed: "连接测试失败，请检查网络与 AI 服务设置后重试。"
+        case .missingCredentials: String(localized: "请先输入并保存 API Key。")
+        case .invalidCredentials: String(localized: "API Key 格式无效，请检查是否包含空格、换行或其他无效字符。")
+        case .unsupportedModel: String(localized: "模型名格式无效，请检查后重试。")
+        case .authenticationFailed: String(localized: "API Key 无效或已失效，请更新后重试。")
+        case .regionKeyRejected: String(localized: "API Key 无效，或与所选地域不匹配（百炼的 API Key 不能跨地域使用），请检查地域和 API Key。")
+        case .missingBaseURL: String(localized: "请先填写并保存有效的 Base URL（以 https:// 开头）。")
+        case .forbidden: String(localized: "当前 API Key 没有访问权限，请检查服务商后台的项目权限。")
+        case .modelUnavailable: String(localized: "模型名不存在或没有访问权限，请检查模型名是否拼写正确。")
+        case .rateLimited: String(localized: "请求过于频繁或额度不足，请检查服务商账户后稍后重试。")
+        case .insufficientBalance: String(localized: "账户余额或额度不足，请到服务商后台充值后再试。")
+        case .serverUnavailable: String(localized: "AI 服务暂时不可用，请稍后重试。")
+        case .redirectRejected: String(localized: "连接地址发生跳转，已停止测试，请稍后重试。")
+        case .invalidResponse: String(localized: "服务返回了无法确认的结果，请稍后重试。")
+        case .networkUnavailable: String(localized: "无法连接网络，请检查网络连接后重试。")
+        case .timedOut: String(localized: "连接超时，请检查网络后重试。")
+        case .cancelled: String(localized: "连接测试已取消。")
+        case .connectionFailed: String(localized: "连接测试失败，请检查网络与 AI 服务设置后重试。")
         }
     }
 }

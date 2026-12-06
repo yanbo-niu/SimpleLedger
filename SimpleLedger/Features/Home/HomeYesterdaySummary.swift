@@ -8,10 +8,10 @@ struct HomeYesterdaySummary: Equatable {
     init(_ report: DailySpendingReport) {
         switch report.state {
         case .unfinished(let work):
-            title = "昨天有 \(work.displayCount) 条记录待处理"
+            title = String(localized: "昨天有 \(work.displayCount) 条记录待处理")
             destination = .history
         case .needsReview(let count):
-            title = "昨天有 \(count) 笔交易待核对"
+            title = String(localized: "昨天有 \(count) 笔交易待核对")
             destination = .yesterdayLedger
         case .complete(let count, _):
             // 3.0 design 01: the count only; amounts in several currencies do not fit.

@@ -36,13 +36,13 @@ enum LedgerBatchDeletionError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .confirmationRequired:
-            "本次删除确认已失效，未执行删除。请重新选择并确认。"
+            String(localized: "本次删除确认已失效，未执行删除。请重新选择并确认。")
         case .recordsChanged:
-            "所选交易已变化、缺失或尚未批准，未执行删除。请刷新后重新选择。"
+            String(localized: "所选交易已变化、缺失或尚未批准，未执行删除。请刷新后重新选择。")
         case .calculationFailed:
-            "删除后无法正确计算余额，未执行删除。请先核对交易与账户。"
+            String(localized: "删除后无法正确计算余额，未执行删除。请先核对交易与账户。")
         case .persistenceUncertain:
-            "未能确认删除结果，本次操作已停止。请核对刷新后的账本；如仍需删除，请重新选择并确认。"
+            String(localized: "未能确认删除结果，本次操作已停止。请核对刷新后的账本；如仍需删除，请重新选择并确认。")
         }
     }
 }
@@ -115,7 +115,7 @@ final class LedgerBatchDeletionSession {
             let rows = try selectedRows(in: context)
             do { try validateRemainingLedger(in: context) }
             catch { throw LedgerBatchDeletionError.calculationFailed }
-            try BalanceGuard.check(container, action: "删除所选交易", removing: Set(versions.keys))
+            try BalanceGuard.check(container, action: String(localized: "删除所选交易"), removing: Set(versions.keys))
             for row in rows { context.delete(row) }
             attemptedSave = true
             try persist(context)

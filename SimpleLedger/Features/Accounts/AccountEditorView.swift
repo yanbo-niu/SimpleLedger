@@ -158,7 +158,7 @@ struct AccountEditorView: View {
                 set: { if !$0 { errorMessage = nil } }
             )) {
                 Button("好", role: .cancel) { errorMessage = nil }
-            } message: { Text(errorMessage ?? "请检查输入后重试。") }
+            } message: { Text(errorMessage ?? String(localized: "请检查输入后重试。")) }
             .alert("无法切换类型", isPresented: Binding(
                 get: { typeMessage != nil },
                 set: { if !$0 { typeMessage = nil } }
@@ -170,7 +170,7 @@ struct AccountEditorView: View {
                 Button("确认更正", action: save)
                     .accessibilityIdentifier("accountConfirmBalance")
             } message: {
-                Text(balanceChangeText + "这会替换起始金额，不是当前余额调整，也不会新增交易。")
+                Text("\(balanceChangeText)这会替换起始金额，不是当前余额调整，也不会新增交易。")
             }
             .confirmationDialog("删除“\(group?.name ?? draft.name)”？", isPresented: $confirmsDelete, titleVisibility: .visible) {
                 Button("删除账户", role: .destructive, action: deleteAccount)
@@ -279,7 +279,7 @@ struct AccountEditorView: View {
 
     private var balanceChangeText: String {
         changedBalances.map { line, old in
-            "\(line.currency) 初始余额将从 \(Money.grouped(old, currency: line.currency)) 更正为 \(line.initialBalanceText)。"
+            String(localized: "\(line.currency) 初始余额将从 \(Money.grouped(old, currency: line.currency)) 更正为 \(line.initialBalanceText)。")
         }.joined()
     }
 

@@ -7,7 +7,14 @@ enum TranscriptionError: LocalizedError, Equatable {
     case sourceChanged
     case invalidStoredCandidate
 
-    var errorDescription: String? {
+    /// Message in the current language, for the screen.
+    var errorDescription: String? { String(localized: resource) }
+
+    /// The Chinese message written to RawEntry.errorMessage; AppText.display
+    /// shows it in the current language.
+    var storedMessage: String { AppText.stored(resource) }
+
+    private var resource: LocalizedStringResource {
         switch self {
         case .persistenceFailed: "本机处理结果暂时无法确认，原文已保留。请重新读取历史记录，再重试未完成项。"
         case .sourceChanged: "记录状态或来源已变化，本次结果未保存，请重新查看历史记录。"
@@ -139,9 +146,10 @@ final class RawEntryTranscriber {
             await group.waitForAll()
         }
         guard runID == run else { return }
-        let summary = "已保存 \(saved) 组待确认候选，失败 \(failed) 条，跳过 \(skipped) 条。尚未入账。"
-        message = runPersistenceFailed ? summary + "\n本机保存失败；部分状态可能仍显示处理中，请重试读取以恢复。原文已保留。" : summary
-        if runMemoryUnavailable { message = (message ?? summary) + "\n支付习惯暂时无法读取，相关转录仅使用原文和当前账户信息。" }
+        var lines = [String(localized: "已保存 \(saved) 组待确认候选，失败 \(failed) 条，跳过 \(skipped) 条。尚未入账。")]
+        if runPersistenceFailed { lines.append(String(localized: "本机保存失败；部分状态可能仍显示处理中，请重试读取以恢复。原文已保留。")) }
+        if runMemoryUnavailable { lines.append(String(localized: "支付习惯暂时无法读取，相关转录仅使用原文和当前账户信息。")) }
+        message = lines.joined(separator: "\n")
     }
 
     @ObservationIgnored private var saved = 0
@@ -205,7 +213,7 @@ final class RawEntryTranscriber {
         } catch {
             failed += 1
             do {
-                try recordFailure(Self.safeMessage(error), for: claim)
+                try recordFailure(Self.storedMessage(error), for: claim)
             } catch {
                 runPersistenceFailed = true
                 message = TranscriptionError.persistenceFailed.errorDescription
@@ -231,7 +239,7 @@ final class RawEntryTranscriber {
         var container: ModelContainer?
         for claim in currentClaims.values {
             container = claim.container
-            do { try recordFailure(ParsingError.cancelled.errorDescription!, for: claim) }
+            do { try recordFailure(ParsingError.cancelled.storedMessage, for: claim) }
             catch { persistenceFailed = true }
             Self.activeAttempts.remove(claim.token)
         }
@@ -242,7 +250,7 @@ final class RawEntryTranscriber {
             if let container { TranscriptionBatchStore.finishIfDone(in: container, notify: false) }
         }
         message = persistenceFailed ? TranscriptionError.persistenceFailed.errorDescription
-            : "已停止转录。已保存的候选会保留，其余原文不会自动重试。"
+            : String(localized: "已停止转录。已保存的候选会保留，其余原文不会自动重试。")
     }
 
     /// History reopening reconciles stale metadata from committed local evidence.
@@ -292,7 +300,7 @@ final class RawEntryTranscriber {
             let parsing = AITransactionParser.parsingError(from: error)
             // A request the system cancelled (app force quit) is unfinished, not failed.
             let text = parsing == .cancelled ? WorkflowRecovery.interruptedMessage
-                : (parsing.errorDescription ?? ParsingError.requestFailed.errorDescription!)
+                : parsing.storedMessage
             try? Self.recordFailure(text, for: claim, persist: persist)
         }
     }
@@ -417,6 +425,14 @@ final class RawEntryTranscriber {
         return (error as? ParsingError)?.errorDescription
             ?? (error as? TranscriptionError)?.errorDescription
             ?? ParsingError.requestFailed.errorDescription!
+    }
+
+    /// safeMessage(_:) in Chinese, for RawEntry.errorMessage (shown through AppText.display).
+    private static func storedMessage(_ error: Error) -> String {
+        if error is CancellationError { return ParsingError.cancelled.storedMessage }
+        return (error as? ParsingError)?.storedMessage
+            ?? (error as? TranscriptionError)?.storedMessage
+            ?? ParsingError.requestFailed.storedMessage
     }
 
     private static func context(in container: ModelContainer) -> ModelContext {
