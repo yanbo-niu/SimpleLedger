@@ -233,7 +233,7 @@
 - 阶段 3 目视（英文、模拟器）：首页、账本、记账页、设置、账户（空）、新建账户、历史记录（空）都看过，截断已修；有数据的页面（待确认卡片、交易详情、外币往来等）留到阶段 5 用英文 UI 测试截图检查。
 - 仍是中文、按计划阶段 4 处理：所有日期格式（如首页“12月6日 星期日”、账本日期分组）、“今天／昨天 HH:mm”、CSV、AI 提示词。
 - 测试（阶段 3）：单元 `Release30LocalizationTests`、`LedgerRangeTests` 共 11 项；UI `LedgerRangeUITests`、`Release30InputUITests`、`Release30AccountEditorUITests`、`Release30EntryUITests`、`OpenAISettingsUITests` 共 8 项；都是中文环境，一次通过。App 编译零新增警告。全量未跑。
-- 2026-12-06～07：阶段 3 完成，提交见本条所在提交。
+- 2026-12-06～07：阶段 3 完成，提交 `9f98833`。
 - 未验证：有数据页面的英文显示、深色模式、真机。
 - [ ] 等用户确认阶段 3，再开始阶段 4（日期跟随系统、AI 中英混合输入、CSV 中英列名；改系统提示词前先给改前改后对比）。
 
