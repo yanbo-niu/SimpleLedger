@@ -1,0 +1,10 @@
+# Demo video outputs (scripts and Demo/config/ stay in the repo)
+Demo/*.mp4
+Demo/*.gif
+Demo/*.png
+Demo/*.srt
+Demo/*.log
+Demo/timeline.json
+Demo/record_start.txt
+Demo/.build/
+Demo/.work/

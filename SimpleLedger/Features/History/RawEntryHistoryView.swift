@@ -33,7 +33,8 @@ struct RawEntryHistoryView: View {
     @State var showsApproved = false
     #if DEBUG
     @State var deleter = RawEntryBatchDeleter(persist: { try Stage11UITestSupport.persistDeletion($0) })
-    @State var transcriber = Stage22UITestSupport.makeTranscriber() ?? RawEntryTranscriber.shared
+    @State var transcriber = Stage22UITestSupport.makeTranscriber() ?? DemoRecordingSupport.makeTranscriber()
+        ?? RawEntryTranscriber.shared
     #else
     @State var deleter = RawEntryBatchDeleter()
     @State var transcriber = RawEntryTranscriber.shared

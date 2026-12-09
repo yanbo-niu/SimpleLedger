@@ -1,6 +1,6 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-12-08（Asia/Singapore）
+最后更新：2026-12-09（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
@@ -276,6 +276,14 @@
 - 2026-12-09：阶段 5 提交 `c833650`。
 - 2026-12-09：用户确认版本号选 A：不升版本号，英文支持算进 3.0；3.0 更新日志末尾加一条“新增英文界面…”（含英文翻译），目录共 1,069 个键。测试：单元 `ChangelogTests`、`Release30LocalizationTests` 共 13 项、UI `ChangelogUITests` 1 项一次通过。提交见本条所在提交。
 - 2026-12-09：用户同意两条规则文档建议：`AGENTS.md` 第五节目录表补 `Localization/` 一行；`PROJECT_PLAN.txt` 一.1 “简体中文界面”改为“简体中文为默认语言，支持英文”。纯文档，未跑测试；提交 `5cfdf92`。
+
+### 演示视频录制工具进度（不升版本、不写更新日志）
+
+- 范围：用户 2026-12-09 要求为简历做自动化英文演示视频（竖屏约 45–60 秒）；分镜表用户已确认；只在调试版加演示启动参数时生效，App 功能和界面不变。
+- 已做：演示模式 `DebugSupport/DemoRecordingSupport.swift`（`-stage-demo-recording`＋独立 Stage14 测试库：Cash、DBS Debit（SGD＋JPY）、EZ-Link 和 16 笔近两周英文记录；回放真实 AI 返回，只换账户 ID 和日期）、点击圆点 `DebugSupport/DemoTapIndicator.swift`；接入点 `SimpleLedgerApp.swift`、`AppDelegate.swift`、`RawEntryHistoryView.swift`（均在 `#if DEBUG` 内）。
+- 已做：一次性抓取真实 AI 返回 `SimpleLedgerTests/DemoAICaptureTests.swift`＋`scripts/capture_demo_ai.sh`（Key 只在运行时输入，不保存）；演示 UI 测试 `SimpleLedgerUITests/DemoRecordingTests.swift`；配置 `Demo/config/demo_script.json`（字幕、停顿、顺序、片头片尾）；`scripts/record_demo.sh`（一键录制）、`scripts/make_demo_video.py`（ffmpeg 后期）；`.gitignore` 忽略 `Demo/` 下生成的视频等文件。
+- 测试：`DemoRecordingTests` 用临时样例 AI 结果（只在临时目录，不进仓库）在 iPhone 18 Pro 模拟器跑 3 次均通过；首轮 112 秒太长（每次查找元素至少 1 秒、逐字输入、圆点动画让测试等待），改后 App 部分约 53 秒。编译零新增警告。
+- 未完成：电脑没有 ffmpeg（自动安装被权限拦下，需用户运行 `brew install ffmpeg`）；真实 AI 结果需用户运行 `scripts/capture_demo_ai.sh` 输入 Key；因此成片、GIF、封面、字幕位置还没生成和目视检查。
 
 ### 2.10 整理进度（已完成，保留备查）
 

@@ -1,0 +1,41 @@
+{
+  "_readme": "Demo video settings. Edit captions, pauses (seconds) and order here, then run scripts/record_demo.sh (or, for caption/card changes only, python3 scripts/make_demo_video.py). Keep captions short (about 38 characters) so they stay on one line under the buttons. Shot ids are fixed (each one is a step the test knows how to do); reorder whole blocks: the four ai-* shots stay together in this order, and stats-category comes right after stats.",
+
+  "introCard": {
+    "title": "SimpleLedger",
+    "subtitle": "A local-first iPhone ledger with AI-powered entry",
+    "seconds": 2.5
+  },
+  "outroCard": {
+    "lines": ["SimpleLedger", "Built with SwiftUI + SwiftData", "Niu Yanbo", "github.com/YOUR-NAME/SimpleLedger"],
+    "seconds": 3.0
+  },
+
+  "aiSentence": "Chicken rice at canteen 5.5 cash",
+  "aiLoadingSeconds": 1.5,
+
+  "manualEntry": {
+    "amount": "3.20",
+    "description": "Kopi",
+    "category": "Drinks & Snacks",
+    "account": "Cash"
+  },
+
+  "shots": [
+    { "id": "ai-type",        "caption": "Type it like a text message",              "holdSeconds": 0.8 },
+    { "id": "ai-convert",     "caption": "AI turns it into a transaction",           "holdSeconds": 0.3 },
+    { "id": "ai-result",      "caption": "Amount, category, account — filled in",     "holdSeconds": 2.8, "poster": true },
+    { "id": "ai-confirm",     "caption": "Nothing is saved until you confirm",       "holdSeconds": 1.8 },
+    { "id": "manual",         "caption": "Or add one by hand in seconds",            "holdSeconds": 0.8 },
+    { "id": "accounts",       "caption": "One account, multiple currencies",         "holdSeconds": 3.0 },
+    { "id": "stats",          "caption": "See where your money goes",                "holdSeconds": 2.5 },
+    { "id": "stats-category", "caption": "Tap a category for details",               "holdSeconds": 2.5 },
+    { "id": "export",         "caption": "Your data, exportable as CSV",             "holdSeconds": 2.0 }
+  ],
+
+  "captions": { "bottomPercent": 0.8, "fontScale": 0.04 },
+  "cardColor": "0x111827",
+
+  "gif": { "fromShot": "ai-type", "toShot": "ai-confirm", "width": 360, "fps": 12 },
+  "video": { "width": 886, "maxMegabytes": 10 }
+}
