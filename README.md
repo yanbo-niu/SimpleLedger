@@ -1,0 +1,52 @@
+# SimpleLedger
+
+A local-first iPhone ledger with AI-powered entry. Built with SwiftUI + SwiftData.
+
+<p align="center"><img src="docs/demo.gif" width="300" alt="Typing a note, converting it with AI and confirming the transaction"></p>
+
+Type a note the way you'd text a friend — *"Chicken rice at canteen 5.5 cash"* — and SimpleLedger turns it into a transaction with the amount, category and account filled in. **Nothing is saved until you confirm.**
+
+## Features
+
+- **AI entry from plain-language notes.** Works with OpenAI, DeepSeek, Qwen, Anthropic or any compatible endpoint. One note can hold several transactions.
+- **You stay in control.** AI results are only suggestions; each one is reviewed and confirmed before it is recorded.
+- **Quick manual entry** for when you'd rather type it yourself.
+- **Accounts with multiple currencies** (SGD, JPY, CNY, MYR, TWD and more), with balance sync and adjustments.
+- **Spending by period and category:** today, month, year or a custom range, with a detail view per category.
+- **CSV export and import.**
+- **Daily reminder** with yesterday's spending.
+- **English and Chinese** interface.
+
+## Privacy and correctness
+
+- Everything is stored on the iPhone with SwiftData. No account, no server, no sync.
+- Note text is sent to the AI service only when you tap *Convert*. API keys are kept in the Keychain (this device only).
+- Money is stored as integer minor units (`Int64`) — no floating point anywhere in the money path.
+- Balances, summaries and CSV are computed by local, deterministic code, never by the AI.
+- Data-model changes use versioned SwiftData migrations with a snapshot taken before upgrading.
+
+## Tech
+
+Swift · SwiftUI · SwiftData · Swift Testing · XCTest UI tests · Keychain · UserNotifications · App Intents
+
+| Folder | What's inside |
+|---|---|
+| `SimpleLedger/Features/` | SwiftUI screens |
+| `SimpleLedger/Parsing/` | AI prompts, requests and response validation |
+| `SimpleLedger/Transcription/` | Note → candidate → confirmed transaction workflow |
+| `SimpleLedger/Finance/` | Balances, summaries, date ranges |
+| `SimpleLedger/Models/` | SwiftData models, currency and location tables |
+| `SimpleLedgerTests/`, `SimpleLedgerUITests/` | Unit and UI tests |
+| `scripts/` | Demo-video recording and post-production |
+
+## Running it
+
+1. Open `SimpleLedger.xcodeproj` in Xcode (iOS 27.2 SDK).
+2. Choose an iPhone simulator and press ⌘R.
+3. To try AI entry, add an API key in *Settings → Convert with AI*.
+
+The demo video above is recorded automatically by a UI test: `scripts/record_demo.sh`.
+
+---
+
+© Niu Yanbo. All rights reserved. The code is shared for viewing; please ask before reusing it.
