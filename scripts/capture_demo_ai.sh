@@ -20,6 +20,12 @@ if [[ -z "${SL_DEMO_KEY:-}" ]]; then
   echo
 fi
 [[ -n "$SL_DEMO_KEY" ]] || { echo "No key given; nothing done."; exit 1; }
+# Drop anything a paste may add around the key (spaces, line breaks,
+# bracketed-paste markers), then show only its start, end and length so it can
+# be compared with the key list on the provider's website.
+SL_DEMO_KEY="$(printf '%s' "$SL_DEMO_KEY" | sed -e 's/\x1b//g' -e 's/\[20[01]~//g' | tr -d '[:space:]')"
+PREFIX="${SL_DEMO_KEY:0:8}"; [[ "$PREFIX" == sk-proj* ]] || PREFIX="${SL_DEMO_KEY:0:3}"
+echo "Key received: ${PREFIX}…${SL_DEMO_KEY: -4} (${#SL_DEMO_KEY} characters)"
 
 DEVICE_ID="$(python3 "$ROOT/scripts/demo_pick_simulator.py")"
 WORK="$(mktemp -d)"
