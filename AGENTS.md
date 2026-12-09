@@ -58,6 +58,7 @@
 | `Notifications/` | 每日通知的排程、内容、昨日统计 |
 | `Settings/` | AI 服务商、Key 存储、连接测试、设置状态 |
 | `Navigation/` | 导航目的地 |
+| `Localization/` | 本地化工具：存库中文句与显示翻译（`AppText`）、日期格式（`AppDateFormat`）；界面文字在 `Localizable.xcstrings`（2026-12 英文本地化新增） |
 | `Features/<页面>/` | 只放界面（SwiftUI View）和该页面的界面控制器；共用界面组件放 `Features/Shared/` |
 | `DebugSupport/` | 只给测试用的代码，整个文件包在 `#if DEBUG` 里；业务文件夹里不再放测试支持代码 |
 

@@ -12,7 +12,7 @@ PROJECT MASTER PLAN — 产品需求与规则
 
 一、产品定位与原则
 
-1. 开发原生 iPhone App「简记」，现有 Xcode 项目名 SimpleLedger。技术：Swift、SwiftUI、SwiftData；简体中文界面；仅 iPhone 本地数据，单币种 SGD。
+1. 开发原生 iPhone App「简记」，现有 Xcode 项目名 SimpleLedger。技术：Swift、SwiftUI、SwiftData；简体中文为默认语言，支持英文；仅 iPhone 本地数据，单币种 SGD。
 2. 日常主流程：打开 App → 输入一段中文文字 → 点击「保存记录」→ 原文与准确创建时间保存到本地 → 成功后输入框清空。这一步绝不调用 AI、绝不自动生成正式交易、绝不修改账户余额或财务汇总。
 3. 用户可能连续数天只保存长段文字；之后在历史记录页主动选择一条或多条未转录记录，点击「AI 转录」，才调用用户在设置中选定的 AI 服务（OpenAI、DeepSeek、通义千问、Claude 或自定义 OpenAI 兼容服务，五选一，v2.12）。返回结果经本地校验后先持久保存为待确认候选，用户检查、修改并明确批准最终交易组后才写入正式账本；语义明确的候选也不得跳过确认。
 4. AI 只负责理解和提取候选信息；金额校验、账目存储、账户余额、统计、CSV 生成与删除都由确定性的本地程序完成。所有金额使用整数分（Int64 cents），不使用 Float/Double 做货币计算。
