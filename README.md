@@ -4,6 +4,8 @@ A local-first iPhone ledger with AI-powered entry. Built with SwiftUI + SwiftDat
 
 <p align="center"><img src="docs/demo.gif" width="300" alt="Typing a note, converting it with AI and confirming the transaction"></p>
 
+<p align="center">▶️ <a href="https://youtube.com/shorts/0eN0T6LekY4">Watch the 50-second demo on YouTube</a></p>
+
 Type a note the way you'd text a friend — *"Chicken rice at canteen 5.5 cash"* — and SimpleLedger turns it into a transaction with the amount, category and account filled in. **Nothing is saved until you confirm.**
 
 ## Features

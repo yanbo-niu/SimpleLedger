@@ -294,6 +294,7 @@
 - 正式成片：`scripts/record_demo.sh` 一次跑通，视频 52.1 秒 3.4MB、GIF 14.4 秒 0.8MB；逐条核对字幕起止画面与镜头一致，封面为 AI 结果页、显示真实 AI 理解。`Demo/config/ai-capture.json` 一并提交（只含 AI 回复，不含 Key）。
 - 2026-12-09：用户要求高帧率：后期多出一个 `Demo/SimpleLedger_demo_60fps.mp4`（60fps、1080 宽、不限大小，给 YouTube／领英），原 30fps 版（≤10MB）和 GIF 保留；设置在 `demo_script.json` 的 `video.high`。用现有录屏重做：60fps 版 52.1 秒 8.0MB，滚动时 3 秒内 139 个不同画面（30fps 版 76 个），抽帧核对字幕位置正常。
 - 2026-12-09：用户确认公开到 GitHub（不加开源许可）：新建公开仓库 `github.com/yanbo-niu/SimpleLedger`，上传 `multi-currency-3.0` 全部历史作为 `main`；上传用 `scripts/publish_github.sh`，在临时副本里把提交邮箱换成 GitHub 隐私邮箱，本地仓库和提交号不变（GitHub 上的提交号与本地不同）。上传前查过全部历史无 API Key。
+- 用户把 60fps 版发到 YouTube（不公开，`youtube.com/shorts/0eN0T6LekY4`），README 顶部加上视频链接。
 - 新增英文 `README.md`（含 `docs/demo.gif`），功能描述逐条对过代码；片尾卡改为 `github.com/yanbo-niu/SimpleLedger` 并重做后期，片尾画面已目视确认。
 
 ### 2.10 整理进度（已完成，保留备查）
