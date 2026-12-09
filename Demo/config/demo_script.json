@@ -37,5 +37,5 @@
   "cardColor": "0x111827",
 
   "gif": { "fromShot": "ai-type", "toShot": "ai-confirm", "width": 360, "fps": 12, "speed": 1.25 },
-  "video": { "width": 886, "maxMegabytes": 10 }
+  "video": { "width": 886, "maxMegabytes": 10, "high": { "fps": 60, "width": 1080, "crf": 18 } }
 }

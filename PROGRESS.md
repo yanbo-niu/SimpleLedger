@@ -292,6 +292,7 @@
 - 改了：`scripts/capture_demo_ai.sh` 失败时用一句话说明原因（Key 被拒、模型不可用、额度、网络）；用连不通的本机地址试过失败路径，能正确报“网络”。
 - 2026-12-09：用户第一次抓取失败（OpenAI 拒绝 Key），换 Key 后抓取成功（openai／gpt-6.2-sol，SGD 5.50、Meals、Cash）；抓取脚本改为清理粘贴带入的空格并显示 Key 首尾和长度（`cecc600`）。
 - 正式成片：`scripts/record_demo.sh` 一次跑通，视频 52.1 秒 3.4MB、GIF 14.4 秒 0.8MB；逐条核对字幕起止画面与镜头一致，封面为 AI 结果页、显示真实 AI 理解。`Demo/config/ai-capture.json` 一并提交（只含 AI 回复，不含 Key）。
+- 2026-12-09：用户要求高帧率：后期多出一个 `Demo/SimpleLedger_demo_60fps.mp4`（60fps、1080 宽、不限大小，给 YouTube／领英），原 30fps 版（≤10MB）和 GIF 保留；设置在 `demo_script.json` 的 `video.high`。用现有录屏重做：60fps 版 52.1 秒 8.0MB，滚动时 3 秒内 139 个不同画面（30fps 版 76 个），抽帧核对字幕位置正常。
 - 未完成：片尾 GitHub 地址仍是占位 `github.com/YOUR-NAME/SimpleLedger`，需用户提供后改 `Demo/config/demo_script.json` 并重跑后期。
 
 ### 2.10 整理进度（已完成，保留备查）
