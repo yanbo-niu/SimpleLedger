@@ -31,6 +31,8 @@ final class DemoRecordingTests: XCTestCase {
         let caption: String
         let start: Double
         let poster: Bool
+        /// Going back home between blocks: cut from the video.
+        var cut = false
     }
 
     private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -77,6 +79,8 @@ final class DemoRecordingTests: XCTestCase {
             // The video ends here; going back home after the last shot is cut.
             if index == script.shots.count - 1 {
                 marks.append(Mark(id: "end", caption: "", start: Date().timeIntervalSince1970, poster: false))
+            } else {
+                markReturn(shot.id)
             }
             try finish(shot.id)
         }
@@ -194,6 +198,15 @@ final class DemoRecordingTests: XCTestCase {
             require(app.descendants(matching: .any)["homeTitle"], "did not return home")
             pause(0.3)
         }
+    }
+
+    /// Marks the start of going back home, so post-production cuts it out.
+    @MainActor
+    private func markReturn(_ id: String) {
+        guard ["ai-confirm", "manual", "accounts", "stats-category", "export"].contains(id) else { return }
+        var mark = Mark(id: id + "-back", caption: "", start: Date().timeIntervalSince1970, poster: false)
+        mark.cut = true
+        marks.append(mark)
     }
 
     // MARK: Helpers

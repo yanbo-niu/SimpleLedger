@@ -33,9 +33,9 @@
     { "id": "export",         "caption": "Your data, exportable as CSV",             "holdSeconds": 2.0 }
   ],
 
-  "captions": { "bottomPercent": 0.8, "fontScale": 0.04 },
+  "captions": { "bottomPercent": 0.8, "fontScale": 0.044 },
   "cardColor": "0x111827",
 
-  "gif": { "fromShot": "ai-type", "toShot": "ai-confirm", "width": 360, "fps": 12 },
+  "gif": { "fromShot": "ai-type", "toShot": "ai-confirm", "width": 360, "fps": 12, "speed": 1.25 },
   "video": { "width": 886, "maxMegabytes": 10 }
 }

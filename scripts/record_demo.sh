@@ -5,22 +5,24 @@
 # screen while the demo UI test runs → stop recording → make the final files
 # (scripts/make_demo_video.py). Outputs land in Demo/.
 # Optional: DEMO_DEVICE="iPhone 18 Pro Max" scripts/record_demo.sh
+#           DEMO_AI_CAPTURE_FILE=/path/other-capture.json (default Demo/config/ai-capture.json)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 OUT="$ROOT/Demo"
 BUILD="$OUT/.build"
 mkdir -p "$OUT"
+CAPTURE="${DEMO_AI_CAPTURE_FILE:-$OUT/config/ai-capture.json}"
 
 say() { printf '\n▶ %s\n' "$1"; }
 fail() { printf '\n✖ %s\n' "$1" >&2; exit 1; }
 
 command -v ffmpeg >/dev/null || fail "ffmpeg is not installed. Install it once with:  brew install ffmpeg"
-[[ -s "$OUT/config/ai-capture.json" ]] || fail "No captured AI answer yet. Run once first:  scripts/capture_demo_ai.sh"
+[[ -s "$CAPTURE" ]] || fail "No captured AI answer yet. Run once first:  scripts/capture_demo_ai.sh"
 
 say "1/6 Simulator"
 UDID="$(python3 "$ROOT/scripts/demo_pick_simulator.py")"
-NAME="$(xcrun simctl list devices | grep "$UDID" | sed -E 's/^ *(.*) \(.*$/\1/' | head -1)"
+NAME="$(xcrun simctl list devices | grep "$UDID" | sed -E 's/^ *(.*) \([0-9A-F-]{36}\).*$/\1/' | head -1)"
 echo "Using $NAME ($UDID)"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
@@ -36,7 +38,7 @@ restore() {
 }
 trap restore EXIT
 xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
-  --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 --operatorName ""
+  --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100 --operatorName ""
 
 say "3/6 Build (first time takes a few minutes)"
 xcodebuild build-for-testing -project SimpleLedger.xcodeproj -scheme SimpleLedger \
@@ -44,20 +46,19 @@ xcodebuild build-for-testing -project SimpleLedger.xcodeproj -scheme SimpleLedge
   || fail "Build failed. See Demo/build.log"
 
 say "4/6 Recording + running the demo test"
-rm -f "$OUT/raw.mp4" "$OUT/timeline.json" "$OUT/record_start.txt"
-xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/raw.mp4" 2> "$OUT/record.log" &
+rm -f "$OUT/raw.mp4" "$OUT/timeline.json"
+xcrun simctl io "$UDID" recordVideo --codec="${DEMO_CODEC:-h264}" --force "$OUT/raw.mp4" 2> "$OUT/record.log" &
 REC_PID=$!
 for _ in $(seq 1 100); do
   grep -q "Recording started" "$OUT/record.log" 2>/dev/null && break
   sleep 0.1
 done
 grep -q "Recording started" "$OUT/record.log" || fail "Screen recording did not start. See Demo/record.log"
-python3 -c 'import time;print(time.time())' > "$OUT/record_start.txt"
 
 set +e
 TEST_RUNNER_DEMO_TIMELINE="$OUT/timeline.json" \
 TEST_RUNNER_DEMO_CONFIG="$OUT/config/demo_script.json" \
-TEST_RUNNER_DEMO_AI_CAPTURE="$OUT/config/ai-capture.json" \
+TEST_RUNNER_DEMO_AI_CAPTURE="$CAPTURE" \
 xcodebuild test-without-building -project SimpleLedger.xcodeproj -scheme SimpleLedger \
   -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$BUILD" \
   -resultBundlePath "$BUILD/demo-$(date +%s).xcresult" \

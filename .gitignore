@@ -5,6 +5,5 @@ Demo/*.png
 Demo/*.srt
 Demo/*.log
 Demo/timeline.json
-Demo/record_start.txt
 Demo/.build/
 Demo/.work/

@@ -38,6 +38,7 @@ enum DemoTapIndicator {
             overlayWindow.rootViewController = root
             overlayWindow.isHidden = false
             overlay = overlayWindow
+            DemoTimecode.install(in: root.view, width: overlayWindow.bounds.width)
         }
     }
 

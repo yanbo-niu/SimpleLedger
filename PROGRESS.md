@@ -284,7 +284,13 @@
 - 已做：一次性抓取真实 AI 返回 `SimpleLedgerTests/DemoAICaptureTests.swift`＋`scripts/capture_demo_ai.sh`（Key 只在运行时输入，不保存）；演示 UI 测试 `SimpleLedgerUITests/DemoRecordingTests.swift`；配置 `Demo/config/demo_script.json`（字幕、停顿、顺序、片头片尾）；`scripts/record_demo.sh`（一键录制）、`scripts/make_demo_video.py`（ffmpeg 后期）；`.gitignore` 忽略 `Demo/` 下生成的视频等文件。
 - 测试：`DemoRecordingTests` 用临时样例 AI 结果（只在临时目录，不进仓库）在 iPhone 18 Pro 模拟器跑 3 次均通过；首轮 112 秒太长（每次查找元素至少 1 秒、逐字输入、圆点动画让测试等待），改后 App 部分约 53 秒。编译零新增警告。
 - 提交：`590a37c`。
-- 未完成：电脑没有 ffmpeg（自动安装被权限拦下，需用户运行 `brew install ffmpeg`）；真实 AI 结果需用户运行 `scripts/capture_demo_ai.sh` 输入 Key；因此成片、GIF、封面、字幕位置还没生成和目视检查。
+- 2026-12-09：用户装好 ffmpeg 后开始录制；发现 `Demo/config/ai-capture.json` 不存在（用户的抓取没有成功，原因未知），先用临时样例 AI 结果（不进仓库）把录制和后期跑通。
+- 修了：Homebrew 的 ffmpeg 没有画字功能，字幕和片头片尾改为用系统字体画成图片再叠加（`scripts/render_demo_text.swift`）。
+- 修了：模拟器录屏偶尔给两帧同一个时间戳，ffmpeg 计时从那里起错乱，字幕与画面最多差约 6 秒；演示模式在屏幕最上方 3pt 显示时间条（`DebugSupport/DemoTimecode.swift`，每秒 10 次），后期按帧读取定位每个镜头、按帧自己做成恒定帧率的副本，最后裁掉时间条。
+- 改了：回到首页的过渡片段剪掉（淡入淡出 0.25 秒），字幕放大到画面宽度 4.4%；电池改为满电不充电；片头副标题过长时自动缩小保持一行；GIF 以 1.25 倍速约 15 秒。
+- 测试：用样例 AI 结果完整录制 5 次（h264、hevc 各试），最终成片 52.0 秒、3.4MB，GIF 14.8 秒、0.8MB；逐条核对字幕起止画面与镜头一致，片头片尾、封面目视正常。编译零警告。样例结果做的成片已删除。
+- 改了：`scripts/capture_demo_ai.sh` 失败时用一句话说明原因（Key 被拒、模型不可用、额度、网络）；用连不通的本机地址试过失败路径，能正确报“网络”。
+- 未完成：真实 AI 结果需用户重新运行 `scripts/capture_demo_ai.sh`；之后运行 `scripts/record_demo.sh` 出正式成片并目视检查。
 
 ### 2.10 整理进度（已完成，保留备查）
 

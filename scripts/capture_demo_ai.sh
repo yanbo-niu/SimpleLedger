@@ -45,8 +45,16 @@ unset SL_DEMO_KEY
 
 grep "DEMO CAPTURE" "$WORK/log.txt" | sed 's/^.*DEMO CAPTURE: /  AI result: /' || true
 if [[ $STATUS -ne 0 || ! -s "$OUTPUT" ]]; then
-  echo "Capture failed. Last lines of the log:"
-  grep -E "error|failed|Issue|Expectation" "$WORK/log.txt" | grep -v "SL_DEMO_KEY" | tail -15
+  echo "Capture failed; nothing was saved."
+  REASON="$(grep -o 'Caught error: [^ ]*' "$WORK/log.txt" | head -1 | sed 's/Caught error: //')"
+  case "$REASON" in
+    .authenticationFailed|.invalidCredentials) echo "Reason: the API key was rejected. Check the key and try again." ;;
+    .modelUnavailable|.unsupportedModel) echo "Reason: the model name is not available for this key (try SL_DEMO_MODEL=...)." ;;
+    .rateLimited|.insufficientBalance) echo "Reason: the AI account has no quota or is rate-limited." ;;
+    .networkUnavailable|.timedOut) echo "Reason: could not reach the AI service (network)." ;;
+    "") echo "Reason unknown. Build or test messages:"; grep -E "error:|✘" "$WORK/log.txt" | tail -8 ;;
+    *) echo "Reason: $REASON" ;;
+  esac
   exit 1
 fi
 echo "Saved: $OUTPUT"
