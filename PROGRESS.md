@@ -1,14 +1,14 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-09
-- Overall status: 3.0 (multi-currency + English UI) feature-complete; wrap-up in 3 steps, step 1 done; not yet accepted/merged into main
-- Version / branch / last commit: 3.0 on branch multi-currency-3.0; fix commit `eaa9e5a`
-- Just done: fixed "fund movement loses its amount" — AI prompt 1.2 keeps the amount when no account is named; user picks the account before confirming. No data-model change.
-- Tests run + result: 68 related unit tests pass (with -testLanguage zh-Hans); 2 related UI tests pass; full suite not rerun
-- Open bugs that matter: prompt 1.2 not yet re-tested against a real AI (needs user's API key)
-- Waiting on user: confirm step 1; then step 2 (docs refresh: PROGRESS, PROJECT_PLAN, README, DEVICE_DEPLOYMENT review); step 3 (merge to main, tag v3.0, update GitHub) only after on-device acceptance
-- Next approved step: none until user confirms step 1
-- Public-facing changes (GitHub / README / demo): none in this step (GitHub not updated)
+- Overall status: 3.0 (multi-currency + English UI) feature-complete; wrap-up steps 1–2 of 3 done; not yet accepted on device, not merged into main
+- Version / branch / last commit: 3.0 on branch multi-currency-3.0; step-1 fix `eaa9e5a`; step-2 docs commit follows it (see git log)
+- Just done: docs refresh — PROGRESS status, new 15-minute 3.0 on-device checklist, PROJECT_PLAN 4.3 (multi-currency), README wording and English UI names fixed
+- Tests run + result: docs only, no tests; last full run 2026-12-09: 777/777 unit, UI 75/76 first pass (1 simulator typing flake, passed on rerun)
+- Open bugs that matter: AI prompt 1.2 (fund-movement fix) not yet tested against a real AI (needs user's API key)
+- Waiting on user: decide DEVICE_DEPLOYMENT.md (shrink / rewrite / delete); run the on-device checklist in PROGRESS ②
+- Next approved step: none; step 3 (merge to main, tag v3.0, update GitHub) only after on-device acceptance
+- Public-facing changes (GitHub / README / demo): README edited locally, not yet on GitHub (GitHub main = local 7bd52ba)
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -20,11 +20,12 @@
 
 ## ① 当前状态
 
-- **当前版本：v2.12**（正式版，2026-11-19，AI 服务商与模型可切换、新增通义千问和自定义 OpenAI 兼容），在 `2.10-cleanup` 分支，最新提交见 ③ v2.12；当前工作分支 `multi-currency-3.0`（3.0 Beta，内部版本号 3.0），最新提交见 ②「v3.0 进度」最后几条；v2.10 整理前的状态打了标签 `v2.9-before-2.10`（`50b2ca3`），可随时退回。所有旧分支（`ui-redesign-2.0`、`2.8-splash`、`2.9-ai-parsing`）都是它的祖先；全量测试通过后按用户决定把 main 直接挪到 2.10 的最新提交（旧分支名保留作历史标记）。没有配置远程，未推送。
-- 正在做：**v3.0 多币种**（用户 2026-11-19 授权，含改 SwiftData 数据模型，须满足 `PLAN_3.0_DATA_MIGRATION.md` 的安全条件），在 `multi-currency-3.0` 分支；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）。阶段 1–6 已完成代码部分（2026-11-21；阶段 6 CSV 导入提交 `3f2e800`；阶段 5 的真实服务商实测等用户提供 Key）；2026-11-22 内部调整（账本去掉所在地筛选、设置所在地原地菜单、主页 AI 记账说明）提交 `277a8b1`；2026-11-22～23 内部调整（现金账户名称选填、金额输入统一过滤）提交 `5bd99ef`；2026-11-23 内部调整（账户币种行左滑删除改红、交通卡／其他只能有一个币种）提交 `f8730ec`、`14f8d92`；2026-11-24 修复已有账户改银行卡时主币种对不上（`24458f1`）；2026-11-27 开屏动画修正（启动黑屏、动画前摇）`ad99b4a`；同日本分支改为 Beta 版（Bundle ID `com.personal.SimpleLedger.beta`，可与 2.12 同时装）；同日内部修正（兑换／转账移到记账页、转入方自动添加币种）；2026-11-29～30 内部补充（未转录记录「按原文自己填」）；2026-12-06 AI 转录提示词 1.0（含数据模型 V3：候选加“转入币种”一栏）；2026-12-08 AI 准确率实测（OpenAI gpt-6.2-sol，3 轮均 20/20，测试改动 `3b30eb5`）；下一已批准阶段：无。进度见 ②「v3.0 进度」。2.x 线（`2.10-cleanup`）停在 v2.12；main 仍在 2.10（`8b54d25`）。
-- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.2）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（内容停在 Stage 29，部分过时，见 ②）。
-- 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，容器和存储位置自 Stage 01 起未变，v2.10 也未改。
-- 用户真机上有真实账目，覆盖安装必须保留数据（不先卸载）。2026-12-06 起手机上只有 3.0（正式 ID，从空账本开始，2.12 和 Beta 已按用户确认删除）。
+- **当前版本：3.0（多币种＋英文界面）**，功能全部完成，等用户真机验收，**未合并 main、未打 v3.0 标签**；分支 `multi-currency-3.0`，最新提交见 ③ v3.0 和 ②「v3.0 进度」末尾。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；main 停在 2.10（`8b54d25`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- 远程：本地仓库没有配置远程。2026-12-09 公开到 GitHub `github.com/yanbo-niu/SimpleLedger`（无开源许可），用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；GitHub 目前停在本地 `7bd52ba`（README 加视频链接），之后的本地提交（`eaa9e5a` 起）未上传。
+- 正在做：3.0 收尾三步（用户 2026-12-09 要求，每步完成后停下等确认）：第一步修“资金往来丢金额”已完成（`eaa9e5a`）；第二步文档更新（本次）；第三步合并 main、打 `v3.0` 标签、用脚本更新 GitHub，须等用户真机验收后再做。下一已批准阶段：无。
+- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（停在 Stage 29、已过时，更新还是删除等用户决定）。
+- 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
+- 手机：2026-12-06 起只有 3.0（正式 ID `com.personal.SimpleLedger`，2.12 和 Beta 已按用户确认删除，从空账本开始）；12-09 覆盖安装了含英文界面的 3.0（`c833650` 的代码）。之后覆盖安装必须保留数据（不先卸载）。
 
 ## ② 待办 / 进行中
 
@@ -222,7 +223,6 @@
 - 未验证：提示词 1.2 的真实 AI 效果（12-08 的 20/20 是 1.1 的成绩，需用户提供 Key 重测）；之前已存下的这类候选金额本来就没保存，修不回来。
 - 文档：用户要求把“给主对话的交接摘要”加为 `AGENTS.md` 第十一节，并在本文件顶部维护该摘要。
 - [ ] 其余四家 AI 服务商（DeepSeek、通义千问、Claude、自定义）用 `ai-eval-3.0.json` 真实实测，通过率不够的在设置里标“不推荐”（等用户提供 Key；目前设置里没有“不推荐”标记）。OpenAI `gpt-6.2-sol` 已于 2026-12-08 实测 20/20。
-- [ ] 3.0 验收前跑一次全量单元测试和 UI 测试（阶段 5 计划要求；阶段 6 之后的内部调整只跑了相关测试）。
 - [ ] 3.0 界面目视核对：记账页三种类型、兑换表单、提示条、原文卡片、按原文记账页、账户页 04 有数据时（深浅色、大字号）；真机（需用户配合）。
 
 ### 英文本地化进度
@@ -323,20 +323,32 @@
 - 2026-11-18 用户要求暂停后继续：main 已挪到 2.10；文档修改摘要已向用户汇报。v2.10 整理全部完成。
 - 阶段四核对结果（用户逐条决定）：分支合并→测试通过后 main 挪到 2.10；5 条“规则文档同步”→本次写进文档后关闭；v2.9 六句和退款分类实测→并入真机清单；整体真机验收→并入真机清单；v2.8 开屏帧率、v2.7 后台转录真机验证、三家 AI 实测、Icon Composer 目视检查→用户选择删除；UI-01→只留在 ④；UI-02→本次修测试；SPL-01→不修。
 
-### 真机验证清单（需要用户在 iPhone 上做）
+### 真机验证清单（3.0，需要用户在 iPhone 上做，约 15 分钟）
 
-- [ ] **安装 2.10 并核对旧数据**：①装之前在 App 里导出一份全范围 CSV 作备份（CSV 不能导回 App，只是留底）；②用 Xcode 选同一个 Team、按 ⌘R 覆盖安装，**不要先删 App**；③打开后看历史记录、账本、账户余额和以前一致；④设置→关于显示 2.10；⑤开飞行模式保存一条原文，关掉 App 再打开，原文还在；⑥打开每日通知，第二天早上看通知是否送达、文字是否为“昨天 N 笔支出，共 SGD X”，点开是否进入昨日页面；⑦打开 VoiceOver 走一遍首页→历史→确认入账→撤销（10 秒内）。
-- [ ] **真实 AI 解析抽查**（用你在用的服务商和真实 Key）：把下面几句各保存成一条原文后转录，看是否一次生成、无多余补充提示：“现金减5.8”→支出 5.80、现金 −5.80；“银行卡减12用了券”→支出 12.00，不算优惠；“打车 银行卡余额减18.5”→交通支出 18.50，不是余额调整；“买水 现金减2.3”→支出 2.30；“朋友还我50 现金加50”→资金往来 0、现金 +50；“信用卡返现3块”→银行卡返现收入 3.00；“BCRS 退回 0.5”和“租房押金退回 1000”→押金退款；“退款 15”→其他退款。
+先在 Xcode 选同一个 Team、按 ⌘R 覆盖安装最新的 3.0（**不要先删 App**，删了数据就没了）。下面每项做完打勾，不对的地方记下是哪一步、看到了什么。
 
-- [ ] **2.11 模型对比**：设置→AI 服务→模型，先选 gpt-5.4 保存，转录同样 10 条真实记录；再选 gpt-6.2-sol 保存，对这 10 条重新转录，比较理解效果；顺带确认两种模型都不报“所选模型不支持当前请求参数”。升级后先看模型一栏是否仍是你原来保存的模型（应不变）。
-
-- [ ] **2.12 新服务商实测**（用你自己的 Key）：①升级后先看设置→AI 服务：原服务商、模型、API Key 状态都和以前一样；②通义千问：在百炼控制台“新加坡”地域创建 API Key，设置里选通义千问、地域选新加坡、模型 qwen-plus，保存→测试连接应显示成功；再转录“现金减5.8”等 3～5 条，看结果是否和 OpenAI 一致；③故意把地域改成中国北京再测试连接，应提示“与所选地域不匹配”；④DeepSeek：选 deepseek-v4-pro 测试连接并转录几条；⑤自定义：填 Kimi／智谱任一家的 Base URL（如 `https://api.moonshot.cn/v1`）、模型名和 Key，测试连接并转录一条；⑥开飞行模式点测试连接，应提示网络不通，原文不受影响。
+- [ ] **1. 打开（1 分钟）**：开屏“简记”两字写完后轻点进首页；设置→关于显示 3.0；以前记的账、原文和账户都还在。
+- [ ] **2. 手动记一笔（2 分钟）**：右下角 + →支出，金额 5.80、选现金→保存。账本“今天”里有这笔，账户页现金少了 5.80。
+- [ ] **3. 兑换（2 分钟）**：记账页顶部切到“兑换／转账”，从银行卡转出 SGD 100、转入现金 JPY 11000→保存。账户页现金多出一行 JPY 11,000，银行卡少 SGD 100。
+- [ ] **4. 外币刷卡（2 分钟）**：记一笔支出，币种选 JPY 1200、账户选一张没有 JPY 的银行卡→保存。这笔先进首页“外币往来”的待补充，卡余额不变；点进去填实际扣款 SGD 10.80 后，卡余额才少 10.80。
+- [ ] **5. AI 转录（3 分钟，要先在设置→AI 服务填好 Key）**：首页保存一条“午饭 现金12，帮舍友付了20块房租”→历史记录→转录。待确认里应拆成两笔：午饭支出 12；房租那笔是资金往来，显示“账户待选择 -20.00”、橙框，选好账户才能确认。确认后底部出现“撤销”，10 秒内点一下能撤回。
+- [ ] **6. 按原文自己填（1 分钟）**：再保存一条原文，在“未转录”里轻点它→“按原文自己填”→填好保存。这条移到“已入账”，账本里有这笔。
+- [ ] **7. 英文界面（2 分钟）**：手机设置→简记→语言改成 English，打开 App 看首页、账本、账户都是英文、没有被截断的字；看完改回简体中文。
+- [ ] **8. 导出（1 分钟）**：账本右上角导出按钮，导出本月 CSV，能保存到“文件”；打开看金额和币种对得上。
+- [ ] **9. 每日提醒（明天早上看）**：设置里开启每日提醒；第二天到点收到“昨天 N 笔支出”，只有笔数、没有金额。
+- [ ] **10. 收尾**：把上面做测试记的几笔删掉（只选这几笔），余额回到原来的数。
 
 ### 其他待办（未授权）
 
 - [ ] `DEVICE_DEPLOYMENT.md` 内容停在 Stage 29（写着版本 1.0、只有 OpenAI、旧的批准按钮文字），建议按 2.10 更新；不在本次三份文档范围内，需用户同意。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v3.0 — 2026-11-19～12-09 — 多币种与英文界面（开发完成，等真机验收，未合并 main）
+- 提交：开发过程和各次提交见 ②「v3.0 进度」「英文本地化进度」；合并 main、打 `v3.0` 标签等用户真机验收后再做。
+- 测试：2026-12-09 全量（模拟器 iPhone 17，`-testLanguage zh-Hans`）：单元 84 组 777 项全部通过；UI 76 项中 75 通过、1 失败（`FinancialUITests` 余额随编辑变化那项：模拟器打字丢字），单独补跑通过。
+- 测试：② 里的待办“3.0 验收前跑一次全量单元测试和 UI 测试”按上面的结果于 2026-12-09 勾掉（用户要求）。
+- 未覆盖：这次全量在资金往来修复（`eaa9e5a`）之前；该修复只跑了相关单元 68 项和 UI 2 项。
 
 ### v2.12 — 2026-11-19 — AI 服务商与模型可切换，新增通义千问和自定义
 - 提交：`b2f30db`。用户要求（口头称“2.1”，按 PROGRESS 当前 2.11 取下一个版本 2.12）；不改数据模型、ModelContainer、存储位置和 Bundle ID。
@@ -597,6 +609,12 @@
 
 ### 文档类更新（不升版本）
 
+- 2026-12-09：3.0 收尾第二步（用户授权改 `AGENTS.md` 以外的文档）：本文件 ① 改为当前真实状态，全量测试待办移到 ③ v3.0，换上 3.0 真机清单；`PROJECT_PLAN.txt` 升为 Version 4.3（开头状态行、一.1 单币种改为多币种）；`README.md` 删去币种后的 “and more”、每日提醒改为只写笔数、核对英文界面名称（设置里的 AI 入口是 AI Service，转录按钮是 Convert with AI，Claude 的名称）。提交见本条所在提交。
+- 2026-12-09：旧真机验证清单作废（手机上 2.12 和 Beta 已于 12-06 删除、只装 3.0，2.10～2.12 的升级、旧数据核对和模型对比不会再发生；3.0 的检查换成 ② 新清单）。原四项如下：
+  - （作废）**安装 2.10 并核对旧数据**：①装之前在 App 里导出一份全范围 CSV 作备份（CSV 不能导回 App，只是留底）；②用 Xcode 选同一个 Team、按 ⌘R 覆盖安装，**不要先删 App**；③打开后看历史记录、账本、账户余额和以前一致；④设置→关于显示 2.10；⑤开飞行模式保存一条原文，关掉 App 再打开，原文还在；⑥打开每日通知，第二天早上看通知是否送达、文字是否为“昨天 N 笔支出，共 SGD X”，点开是否进入昨日页面；⑦打开 VoiceOver 走一遍首页→历史→确认入账→撤销（10 秒内）。
+  - （作废）**真实 AI 解析抽查**（用你在用的服务商和真实 Key）：把下面几句各保存成一条原文后转录，看是否一次生成、无多余补充提示：“现金减5.8”→支出 5.80、现金 −5.80；“银行卡减12用了券”→支出 12.00，不算优惠；“打车 银行卡余额减18.5”→交通支出 18.50，不是余额调整；“买水 现金减2.3”→支出 2.30；“朋友还我50 现金加50”→资金往来 0、现金 +50；“信用卡返现3块”→银行卡返现收入 3.00；“BCRS 退回 0.5”和“租房押金退回 1000”→押金退款；“退款 15”→其他退款。
+  - （作废）**2.11 模型对比**：设置→AI 服务→模型，先选 gpt-5.4 保存，转录同样 10 条真实记录；再选 gpt-6.2-sol 保存，对这 10 条重新转录，比较理解效果；顺带确认两种模型都不报“所选模型不支持当前请求参数”。升级后先看模型一栏是否仍是你原来保存的模型（应不变）。
+  - （作废）**2.12 新服务商实测**（用你自己的 Key）：①升级后先看设置→AI 服务：原服务商、模型、API Key 状态都和以前一样；②通义千问：在百炼控制台“新加坡”地域创建 API Key，设置里选通义千问、地域选新加坡、模型 qwen-plus，保存→测试连接应显示成功；再转录“现金减5.8”等 3～5 条，看结果是否和 OpenAI 一致；③故意把地域改成中国北京再测试连接，应提示“与所选地域不匹配”；④DeepSeek：选 deepseek-v4-pro 测试连接并转录几条；⑤自定义：填 Kimi／智谱任一家的 Base URL（如 `https://api.moonshot.cn/v1`）、模型名和 Key，测试连接并转录一条；⑥开飞行模式点测试连接，应提示网络不通，原文不受影响。
 - 2026-11-30：用户同意，`PROJECT_PLAN.txt` 升为 Version 4.2：首页状态改为 3.0 在分支开发中；第十四节按实际代码补交通卡／其他单币种、现金名称选填、兑换／转账移到记账页并自动加币种、AI 转账提示指向记账页、新增「按原文自己填」和输入与说明两条（待办改为第 14 条）；本文件补 ① 分支说明、6 处缺的提交号和 ② 5 条 3.0 待办；提交见本条所在提交。
 - 2026-11-27：`AGENTS.md` 第十章补第 11 条（3.0 分支用 Beta Bundle ID、发布前改回），用户同意；提交见本条所在提交（后补：`fb4d5fc`）。
 - 2026-11-19：`PROJECT_PLAN.txt` 开头状态行的版本由 2.10 更新为 2.12（用户同意）。提交：`6d5a672`。
