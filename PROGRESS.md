@@ -1,14 +1,14 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-09
-- Overall status: 3.0 (multi-currency + English UI) feature-complete; wrap-up steps 1–2 of 3 done; not yet accepted on device, not merged into main
-- Version / branch / last commit: 3.0 on branch multi-currency-3.0; step-1 fix `eaa9e5a`; step-2 docs `5bc09a0`, `44cb468`
-- Just done: step 2 docs finished — PROGRESS status, 15-minute 3.0 device checklist, PROJECT_PLAN 4.3, README fixes; DEVICE_DEPLOYMENT.md shrunk to a short install guide
-- Tests run + result: docs only, no tests; last full run 2026-12-09: 777/777 unit, UI 75/76 first pass (1 simulator typing flake, passed on rerun)
+- Overall status: v3.0 (multi-currency + English UI) released: on-device acceptance passed, merged into main, tagged v3.0
+- Version / branch / last commit: v3.0; main fast-forwarded to multi-currency-3.0; release commit `193ddea` (tag v3.0)
+- Just done: 3.0 wrap-up step 3 — merged into main, local tag v3.0, GitHub main updated via scripts/publish_github.sh (normal fast-forward)
+- Tests run + result: no new tests in step 3; last full run 2026-12-09: 777/777 unit, UI 75/76 first pass (1 simulator typing flake, passed on rerun)
 - Open bugs that matter: AI prompt 1.2 (fund-movement fix) not yet tested against a real AI (needs user's API key)
-- Waiting on user: run the on-device checklist in PROGRESS ②; then say go for step 3
-- Next approved step: none; step 3 (merge to main, tag v3.0, update GitHub) only after on-device acceptance
-- Public-facing changes (GitHub / README / demo): README edited locally, not yet on GitHub (GitHub main = local 7bd52ba)
+- Waiting on user: nothing required; optional: whether to put the v3.0 tag on GitHub
+- Next approved step: none
+- Public-facing changes (GitHub / README / demo): GitHub main now = 3.0 release incl. README fixes (currencies, daily reminder, English UI names); no tag/release on GitHub
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -21,7 +21,7 @@
 ## ① 当前状态
 
 - **当前版本：v3.0（多币种＋英文界面）**，2026-12-09 用户真机验收通过，已合并进 main（快进，main 与 `multi-currency-3.0` 指向同一提交）并打标签 `v3.0`，提交见 ③ v3.0。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
-- 远程：本地仓库没有配置远程。2026-12-09 公开到 GitHub `github.com/yanbo-niu/SimpleLedger`（无开源许可），用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；GitHub 目前停在本地 `7bd52ba`（README 加视频链接），之后的本地提交（`eaa9e5a` 起）未上传。
+- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；2026-12-09 已同步到本地最新提交；GitHub 上没有 `v3.0` 标签。
 - 正在做：无。3.0 收尾三步（用户 2026-12-09 要求）全部完成：修资金往来丢金额（`eaa9e5a`）、文档更新（`5bc09a0`、`44cb468`）、真机验收后合并 main、打 `v3.0` 标签、用脚本更新 GitHub。下一已批准阶段：无。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -330,7 +330,8 @@
 ## ③ 已完成记录（新 → 旧）
 
 ### v3.0 — 2026-11-19～12-09 — 多币种与英文界面
-- 提交：发布提交见本条所在提交（main 快进到这里、打标签 `v3.0`）；开发过程和各次提交见 ②「v3.0 进度」「英文本地化进度」。
+- 提交：发布提交 `193ddea`（main 快进到这里、打附注标签 `v3.0`）；开发过程和各次提交见 ②「v3.0 进度」「英文本地化进度」。
+- GitHub：2026-12-09 用 `scripts/publish_github.sh` 上传，GitHub `main` 普通快进（`6325090..8d2c56a`，不是强推），之后又上传了本条记录；标签 `v3.0` 只在本地，脚本不推标签。
 - 验收：用户 2026-12-09 告知按 3.0 真机清单（10 项，装在 iPhone 上覆盖安装）验收通过，未逐项说明结果；清单从 ② 删除。
 - 测试：2026-12-09 全量（模拟器 iPhone 17，`-testLanguage zh-Hans`）：单元 84 组 777 项全部通过；UI 76 项中 75 通过、1 失败（`FinancialUITests` 余额随编辑变化那项：模拟器打字丢字），单独补跑通过。
 - 测试：② 里的待办“3.0 验收前跑一次全量单元测试和 UI 测试”按上面的结果于 2026-12-09 勾掉（用户要求）。
