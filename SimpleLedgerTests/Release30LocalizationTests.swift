@@ -128,4 +128,30 @@ struct Release30LocalizationTests {
                                                        originalText: "ramen 1200 yen", account: nil, location: "SG")
         #expect(decided == .init(currency: "JPY", doubt: nil))
     }
+
+    /// 阶段 5: every key in use has an English translation (a plain string or
+    /// both plural forms), never left empty.
+    @Test func everyKeyHasEnglish() throws {
+        var missing: [String] = []
+        for (key, value) in try Self.catalogKeys("Localizable.xcstrings") {
+            let entry = value as? [String: Any] ?? [:]
+            // The empty key comes from Text("") and needs no translation.
+            if key.isEmpty || entry["extractionState"] as? String == "stale" { continue }
+            let english = (entry["localizations"] as? [String: Any])?["en"] as? [String: Any]
+            let unit = (english?["stringUnit"] as? [String: Any])?["value"] as? String
+            let plural = ((english?["variations"] as? [String: Any])?["plural"] as? [String: Any])
+            let other = ((plural?["other"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
+            if (unit ?? other ?? "").trimmingCharacters(in: .whitespaces).isEmpty { missing.append(key) }
+        }
+        #expect(missing.isEmpty, "No English: \(missing)")
+    }
+
+    /// 阶段 5: sentences already stored in Chinese on the phone (旧数据) have
+    /// English in the app bundle, so an English user sees them translated.
+    @Test func storedChineseSentencesHaveEnglish() {
+        let untranslated = (Self.storedSentences + [WorkflowRecovery.interruptedMessage, WorkflowRecovery.reviewMessage])
+            .filter { AppText.english($0) == $0 || AppText.english($0).unicodeScalars
+                .contains { (0x4E00...0x9FFF).contains($0.value) } }
+        #expect(untranslated.isEmpty, "Not translated: \(untranslated)")
+    }
 }

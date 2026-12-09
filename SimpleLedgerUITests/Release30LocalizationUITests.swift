@@ -27,17 +27,26 @@ final class Release30LocalizationUITests: XCTestCase {
         try visitPages(language: "zh-Hans", locale: "zh_Hans_SG", appearance: .dark, prefix: "zh-dark")
     }
 
+    /// Double-Length Pseudolanguage: every string twice as long, to find
+    /// text that is cut off or overlaps. Screenshots only (no text check).
+    @MainActor
+    func testDoubleLengthPseudolanguagePagesAreCaptured() throws {
+        try visitPages(language: "en", locale: "en_SG", appearance: .light, prefix: "pseudo-double",
+                       extraArguments: ["-NSDoubleLocalizedStrings", "YES"])
+    }
+
     // MARK: Pages
 
     @MainActor
     private func visitPages(language: String, locale: String, appearance: XCUIDevice.Appearance,
-                            prefix: String) throws {
+                            prefix: String, extraArguments: [String] = []) throws {
         XCUIDevice.shared.orientation = .portrait
         XCUIDevice.shared.appearance = appearance
-        let english = language == "en"
+        let pseudo = !extraArguments.isEmpty
+        let english = language == "en" && !pseudo
         let app = XCUIApplication()
         app.launchArguments = ["-skip-splash", "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
-                               "-stage14-account-test", "-stage22-transcription-test", "-stage31-l10n-sample"]
+                               "-stage14-account-test", "-stage22-transcription-test", "-stage31-l10n-sample"] + extraArguments
         app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
         app.launch()
 
@@ -71,7 +80,7 @@ final class Release30LocalizationUITests: XCTestCase {
 
         // Notes: not converted (one failed with a stored Chinese reason), then
         // converted by the test transcriber and shown for review.
-        app.tapNotes(english: english)
+        app.tapNotes(title: pseudo ? nil : english ? "Notes" : "历史记录")
         XCTAssertTrue(app.descendants(matching: .any)["rawEntryHistoryList"].waitForExistence(timeout: 5))
         try capture(app, "\(prefix)-06-notes", english: english)
         let all = app.buttons["rawEntryTranscribeAll"]
@@ -93,7 +102,8 @@ final class Release30LocalizationUITests: XCTestCase {
         tapVisible(app.buttons["homeManualEntryButton"], in: app)
         XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 5))
         try capture(app, "\(prefix)-08-entry", english: english)
-        app.buttons[english ? "Cancel" : "取消"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", language == "en" ? "Cancel" : "取消"))
+            .firstMatch.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))
 
         // Settings, top and bottom.
@@ -160,14 +170,15 @@ final class Release30LocalizationUITests: XCTestCase {
 }
 
 private extension XCUIApplication {
-    /// `tapHomeHistory` waits for the Chinese title; this works in either language.
+    /// `tapHomeHistory` waits for the Chinese title; this works in either
+    /// language (nil: the pseudolanguage, whose title is doubled).
     @MainActor
-    func tapNotes(english: Bool) {
+    func tapNotes(title text: String?) {
         let button = buttons["homeHistoryButton"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         for _ in 0..<3 where !button.isHittable { scrollViews.firstMatch.swipeUp() }
         button.tap()
-        let title = navigationBars[english ? "Notes" : "历史记录"]
+        let title = text.map { navigationBars[$0] } ?? descendants(matching: .any)["rawEntryHistoryList"]
         if !title.waitForExistence(timeout: 3), button.exists, button.isHittable { button.tap() }
         XCTAssertTrue(title.waitForExistence(timeout: 5))
     }

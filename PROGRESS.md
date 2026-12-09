@@ -263,9 +263,17 @@
 - 阶段 5 已做：新增只给测试用的示例数据 `DebugSupport/Stage31LocalizationTestSupport.swift`（启动参数 `-stage31-l10n-sample`，只写进独立的 Stage14 测试库：DBS 银行卡 SGD＋JPY、Wallet 现金、5 笔交易含 1 笔外币刷卡待补充、3 条原文含 1 条“超时”失败），在 `SimpleLedgerApp.swift` 开库时调用。
 - 阶段 5 已做：新增英文 UI 测试 `SimpleLedgerUITests/Release30LocalizationUITests.swift`：英文浅色、英文深色、中文深色各走一遍首页、账本、交易详情、账户、外币往来、Notes（转录前后）、记账页、设置（上下），每页存截图附件；英文下检查画面上没有中文（测试转录器写的“Stage22 午饭候选／饮料候选”和设置里“语言 / Language”这一行除外）。
 - 阶段 5 已修（测试发现）：几处用中文标点拼接显示文字（交易详情“余额减少 …。”、首页／账户／历史记录的读屏文字、待确认卡片、AI 记账说明里的地点和分类列表），英文下会冒出“，、。”；`AppText` 新增 `comma`／`listComma`／`period`，中文下不变、英文用“, ”“.”。存进库的 AI 备注拼接（`CandidateTransactionBuilder` 的“；”）不动。
-- 阶段 5 目前测试：英文浅色那一项前几轮依次发现上面的标点问题和测试本身的导航问题（账本按钮、记账页取消），已改；最后一轮（加了“语言 / Language”例外后）三项一起跑到一半被暂停，**还没有一次完整通过**。旧库失败原因（中文存库句）在英文 Notes 页显示为英文，已目视确认。
-- 继续时从这里做：① 跑 `Release30LocalizationUITests` 三项直到通过；② 用 `xcrun xcresulttool export attachments --path <结果包> --output-path <目录>` 导出截图，按 manifest.json 里的名字（如 en-light-01-home）改名存到 `Design/Screenshots/Localization/`；③ 单元测试补“目录里全部键都有英文”“存库中文句在英文包里有翻译”；④ 双倍长度伪语言检查（`-AppleLanguages (en)` 加 `-NSDoubleLocalizedStrings YES` 启动看主要页面）；⑤ 全量单元＋UI 测试跑一次；⑥ 给出版本号和中英文更新日志建议；⑦ 覆盖安装（不删除 App）；⑧ 更新本文件并提交。
-- [ ] 阶段 5 继续（见上一条的①～⑧）。
+- 阶段 5 断点测试：英文浅色那一项前几轮依次发现上面的标点问题和测试本身的导航问题（账本按钮、记账页取消），已改；断点时三项还没完整跑通。
+- 2026-12-09：用户口令“继续”，从断点接着做（期间另一个会话在 12-08 做了真实 AI 实测，提交 `3b30eb5`、`e462f15`，与本阶段不冲突）。
+- 阶段 5 测试：`Release30LocalizationUITests` 英文浅色、英文深色、中文深色三项一次通过。
+- 阶段 5 截图：30 张存到 `Design/Screenshots/Localization/`（en-light／en-dark／zh-dark 各 10 页：首页、账本、交易详情、账户、外币往来、Notes、待确认、记账页、设置上下）；目视英文无截断、无残留中文，中文画面和以前一致。待确认页的“Stage22 午饭候选”是测试转录器写的假数据，不是界面文字。
+- 阶段 5 已做：单元测试新增 2 项（目录里每个键都有英文；已存进库的中文句子在英文包里都有翻译）；首轮 1 项失败（目录里有一个 Text("") 产生的空键，测试改为跳过它），改后 `Release30LocalizationTests` 11 项通过。
+- 阶段 5 伪语言：新增第 4 项 UI 测试（英文＋双倍长度 `-NSDoubleLocalizedStrings`），一次通过，截图 10 张（pseudo-double-*）。字长翻倍时的风险：首页 Notes 行右侧计数会碰到右下角圆形 + 按钮、账户页余额与“比上次同步”两列被挤到边缘、分段和大标题出现省略号；正常英文长度下都没有，未改布局。
+- 阶段 5 全量测试（2026-12-09，模拟器 iPhone 17，`-testLanguage zh-Hans`）：单元 84 组 777 项全部通过；UI 76 项中 75 通过、1 失败（`FinancialUITests` 余额随编辑变化那项：模拟器输入“8.50”只进了“8”，打字丢字，与本地化无关），单独补跑通过。
+- 阶段 5 安装：Release 版签名 `com.personal.SimpleLedger`，用 devicectl 覆盖安装到用户 iPhone 17 Pro，未先删除；安装前后手机上都是 3.0（`com.personal.SimpleLedger`）。手机上的数据是否完好、英文显示，由用户打开检查。
+- 2026-12-09：阶段 5 完成，提交见本条所在提交。英文本地化 5 个阶段全部完成。
+- 未验证：真机上的英文显示和旧数据（需用户打开看）；真实 AI 对英文／中英混写原文的效果；VoiceOver 英文朗读。
+- [ ] 等用户决定：版本号与中英文更新日志（建议见阶段 5 汇报）；AGENTS.md 第五节目录表补 `Localization/`、PROJECT_PLAN 一.1 改为“简体中文为默认语言，支持英文”两条建议（未授权）。
 
 ### 2.10 整理进度（已完成，保留备查）
 
