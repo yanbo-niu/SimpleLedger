@@ -3,10 +3,10 @@
 - Updated: 2026-12-09
 - Overall status: 3.0 (multi-currency + English UI) feature-complete; wrap-up steps 1–2 of 3 done; not yet accepted on device, not merged into main
 - Version / branch / last commit: 3.0 on branch multi-currency-3.0; step-1 fix `eaa9e5a`; step-2 docs `5bc09a0`
-- Just done: docs refresh — PROGRESS status, new 15-minute 3.0 on-device checklist, PROJECT_PLAN 4.3 (multi-currency), README wording and English UI names fixed
+- Just done: step 2 docs finished — PROGRESS status, 15-minute 3.0 device checklist, PROJECT_PLAN 4.3, README fixes; DEVICE_DEPLOYMENT.md shrunk to a short install guide
 - Tests run + result: docs only, no tests; last full run 2026-12-09: 777/777 unit, UI 75/76 first pass (1 simulator typing flake, passed on rerun)
 - Open bugs that matter: AI prompt 1.2 (fund-movement fix) not yet tested against a real AI (needs user's API key)
-- Waiting on user: decide DEVICE_DEPLOYMENT.md (shrink / rewrite / delete); run the on-device checklist in PROGRESS ②
+- Waiting on user: run the on-device checklist in PROGRESS ②; then say go for step 3
 - Next approved step: none; step 3 (merge to main, tag v3.0, update GitHub) only after on-device acceptance
 - Public-facing changes (GitHub / README / demo): README edited locally, not yet on GitHub (GitHub main = local 7bd52ba)
 <!-- END HANDOFF -->
@@ -23,7 +23,7 @@
 - **当前版本：3.0（多币种＋英文界面）**，功能全部完成，等用户真机验收，**未合并 main、未打 v3.0 标签**；分支 `multi-currency-3.0`，最新提交见 ③ v3.0 和 ②「v3.0 进度」末尾。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；main 停在 2.10（`8b54d25`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。2026-12-09 公开到 GitHub `github.com/yanbo-niu/SimpleLedger`（无开源许可），用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；GitHub 目前停在本地 `7bd52ba`（README 加视频链接），之后的本地提交（`eaa9e5a` 起）未上传。
 - 正在做：3.0 收尾三步（用户 2026-12-09 要求，每步完成后停下等确认）：第一步修“资金往来丢金额”已完成（`eaa9e5a`）；第二步文档更新（本次）；第三步合并 main、打 `v3.0` 标签、用脚本更新 GitHub，须等用户真机验收后再做。下一已批准阶段：无。
-- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（停在 Stage 29、已过时，更新还是删除等用户决定）。
+- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
 - 手机：2026-12-06 起只有 3.0（正式 ID `com.personal.SimpleLedger`，2.12 和 Beta 已按用户确认删除，从空账本开始）；12-09 覆盖安装了含英文界面的 3.0（`c833650` 的代码）。之后覆盖安装必须保留数据（不先卸载）。
 
@@ -340,7 +340,7 @@
 
 ### 其他待办（未授权）
 
-- [ ] `DEVICE_DEPLOYMENT.md` 内容停在 Stage 29（写着版本 1.0、只有 OpenAI、旧的批准按钮文字），建议按 2.10 更新；不在本次三份文档范围内，需用户同意。
+- 无。
 
 ## ③ 已完成记录（新 → 旧）
 
@@ -609,6 +609,7 @@
 
 ### 文档类更新（不升版本）
 
+- 2026-12-09：`DEVICE_DEPLOYMENT.md` 按用户选的 A 缩成短安装说明（Xcode 安装步骤、覆盖安装不删 App），删去停在 Stage 29 的验收流程和 SGD 样例；验收改看 ② 的 3.0 真机清单。提交见本条所在提交。
 - 2026-12-09：3.0 收尾第二步（用户授权改 `AGENTS.md` 以外的文档）：本文件 ① 改为当前真实状态，全量测试待办移到 ③ v3.0，换上 3.0 真机清单；`PROJECT_PLAN.txt` 升为 Version 4.3（开头状态行、一.1 单币种改为多币种）；`README.md` 删去币种后的 “and more”、每日提醒改为只写笔数、核对英文界面名称（设置里的 AI 入口是 AI Service，转录按钮是 Convert with AI，Claude 的名称）。提交 `5bc09a0`。
 - 2026-12-09：旧真机验证清单作废（手机上 2.12 和 Beta 已于 12-06 删除、只装 3.0，2.10～2.12 的升级、旧数据核对和模型对比不会再发生；3.0 的检查换成 ② 新清单）。原四项如下：
   - （作废）**安装 2.10 并核对旧数据**：①装之前在 App 里导出一份全范围 CSV 作备份（CSV 不能导回 App，只是留底）；②用 Xcode 选同一个 Team、按 ⌘R 覆盖安装，**不要先删 App**；③打开后看历史记录、账本、账户余额和以前一致；④设置→关于显示 2.10；⑤开飞行模式保存一条原文，关掉 App 再打开，原文还在；⑥打开每日通知，第二天早上看通知是否送达、文字是否为“昨天 N 笔支出，共 SGD X”，点开是否进入昨日页面；⑦打开 VoiceOver 走一遍首页→历史→确认入账→撤销（10 秒内）。
