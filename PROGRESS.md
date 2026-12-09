@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-09
 - Overall status: 3.0 (multi-currency + English UI) feature-complete; wrap-up in 3 steps, step 1 done; not yet accepted/merged into main
-- Version / branch / last commit: 3.0 on branch multi-currency-3.0; last commit: see git log (step-1 fix commit)
+- Version / branch / last commit: 3.0 on branch multi-currency-3.0; fix commit `eaa9e5a`
 - Just done: fixed "fund movement loses its amount" — AI prompt 1.2 keeps the amount when no account is named; user picks the account before confirming. No data-model change.
 - Tests run + result: 68 related unit tests pass (with -testLanguage zh-Hans); 2 related UI tests pass; full suite not rerun
 - Open bugs that matter: prompt 1.2 not yet re-tested against a real AI (needs user's API key)
@@ -215,7 +215,7 @@
 - 实测用量：60 次请求，输入 341,926 token（缓存命中 0），输出 13,909 token。
 - 测试：不带 Key 跑一次，自动跳过，编译零警告。全量未跑。
 - 未验证：其他四家服务商；真机；评测请求走测试里的普通网络连接，不经过 App 的后台转录通道；20 句都较短，不代表长句和口语化句子的准确率。
-- 2026-12-09 修复资金往来丢金额（3.0 收尾第一步，用户选修法 A；不改数据模型、不升版本号）：提交见本条所在提交。
+- 2026-12-09 修复资金往来丢金额（3.0 收尾第一步，用户选修法 A；不改数据模型、不升版本号）：提交 `eaa9e5a`。
 - 做了：提示词升到 1.2，资金往来没说账户时金额仍写在一条 accountID=null 的账户变化里；App 保留这条（卡片显示“账户待选择 -20.00”、橙框），选好账户才能确认；AI 把金额写进实际收支时挪到账户变化；既没账户也没金额仍按未指定。修复了 ④“3.0 资金往来丢金额”。
 - 做了：主页 AI 记账说明“资金往来”一条加一句（中英文）。改动文件：`Parsing/ParsingContract.swift`、`Parsing/ParsingCandidateValidator.swift`、`Parsing/AIBookkeepingGuide.swift`、`Localizable.xcstrings`、`Release30PromptV1Tests.swift`。
 - 测试：新增 2 项单元测试；`Release30PromptV1Tests`、`Release30ParsingTests`、`Release30GuideTests`、`Release30LocalizationTests`、`Release30PendingTests`、`AccountInferenceTests` 共 68 项，首轮没加 `-testLanguage zh-Hans`（模拟器是英文）有 33 处中文断言失败，加上后全部通过；UI `Release30GuideUITests`、`Release30PendingUITests` 2 项通过。零新增警告。全量未跑。
