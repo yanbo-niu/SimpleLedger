@@ -6079,6 +6079,16 @@
         }
       }
     },
+    "新增英文界面：App 跟随 iPhone 的语言，也可以在“设置 › 语言 / Language”单独选择。日期按系统格式显示；导出的 CSV 列名和内容跟随语言，导入时中英文都认；AI 转录能看懂中文、英文和中英混写，“AI 理解”用当前语言写。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added English. The app follows your iPhone’s language, or you can choose one in Settings › 语言 / Language. Dates follow your system format; exported CSV headers and values follow the language, and import accepts both. AI conversion understands Chinese, English and mixed notes, and writes its AI Summary in the app’s language."
+          }
+        }
+      }
+    },
     "新增账户管理：可以添加银行卡、现金、交通卡等 SGD 账户，设置初始余额，账户余额自动计算。" : {
       "localizations" : {
         "en" : {
