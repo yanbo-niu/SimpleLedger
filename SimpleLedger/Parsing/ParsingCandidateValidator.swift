@@ -312,12 +312,25 @@ enum ParsingCandidateValidator {
             issues.append(CandidateIssueText.recordAdjustmentManually)
         case .nonPersonalPayment:
             // 资金往来: no personal amount; one account (or 未指定) changes.
+            // 2026-12-09 (用户选修法 A): an amount with no account named is
+            // kept on an account-less change (账户待选择) instead of being
+            // dropped; an amount the model put in actualAmount moves there.
+            let stray = actual.flatMap { $0 == 0 ? nil : $0 }
             actual = 0
             category = nil
-            movements = Array(movements.filter { $0.accountID != nil }.prefix(1))
+            let chosen = movements.first { $0.accountID != nil } ?? movements.first { $0.deltaCents != nil }
+            movements = chosen.map { [$0] } ?? []
             if let first = movements.first, first.deltaCents == 0 {
                 movements[0] = ParsedAccountMovement(accountID: first.accountID, deltaCents: nil)
             }
+            if let stray {
+                if movements.isEmpty { movements = [ParsedAccountMovement(accountID: nil, deltaCents: stray)] }
+                else if movements[0].deltaCents == nil {
+                    movements[0] = ParsedAccountMovement(accountID: movements[0].accountID, deltaCents: stray)
+                }
+            }
+            // Neither an account nor an amount: 未指定, as before.
+            if let first = movements.first, first.accountID == nil, first.deltaCents == nil { movements = [] }
             method = movements.isEmpty ? nil : .sgdAccount
         default:
             if let value = actual {

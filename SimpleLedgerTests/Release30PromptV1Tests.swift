@@ -341,13 +341,68 @@ struct Release30PromptV1Tests {
         #expect(try balance(card.id, "SGD", in: store) == 9_000)
     }
 
+    /// 2026-12-09 (用户选修法 A): 资金往来 with no account named keeps the
+    /// amount on an account-less change; choosing the account lets it post.
+    @Test func aFundMovementWithNoAccountKeepsItsAmountUntilAnAccountIsChosen() throws {
+        let store = try container()
+        let card = try account("DBS", .bank, ["SGD": "100"], in: store)
+        let text = "帮舍友付了20块房租"
+        let candidate = try #require(try decode([
+            row("0", type: "nonPersonalPayment", category: NSNull(),
+                movements: [["accountID": NSNull(), "deltaAmount": "-20"]], excerpt: text)
+        ], source(text), accounts: [parsing(card)]).first)
+        #expect(candidate.type == .nonPersonalPayment && candidate.actualAmountCents == 0)
+        #expect(candidate.movements.count == 1)
+        #expect(candidate.movements.first?.accountID == nil && candidate.movements.first?.deltaCents == -2_000)
+        #expect(candidate.ambiguities.contains(CandidateIssueText.needsAccount))
+        #expect(CandidatePresentation.rowAmount(candidate)?.cents == 0)
+        #expect(CandidatePresentation.rowAmount(candidate)?.text.contains("20") == true)
+
+        // Stored and read back with the amount.
+        let check = try container()
+        let context = ModelContext(check)
+        context.insert(PendingTransactionCandidate(parsed: candidate, groupID: UUID(), sourceRawEntryID: UUID(), position: 0))
+        try context.save()
+        let stored = try #require(try ModelContext(check).fetch(FetchDescriptor<PendingTransactionCandidate>()).first)
+        #expect(try stored.snapshot().movements.first?.deltaCents == -2_000)
+
+        let chosen = ParsedTransactionCandidate(
+            id: candidate.id, transactionDate: candidate.transactionDate, type: candidate.type,
+            category: nil, transactionDescription: candidate.transactionDescription,
+            actualAmountCents: 0, amountBasis: candidate.amountBasis, paymentMethod: .sgdAccount,
+            movements: [ParsedAccountMovement(accountID: card.id, deltaCents: -2_000)],
+            merchantOrLocation: nil, notes: nil, sourceExcerpt: candidate.sourceExcerpt, ambiguities: [],
+            currency: candidate.currency)
+        let posted = try #require(try approve(chosen, text: text, in: store).first)
+        #expect(posted.type == .nonPersonalPayment)
+        #expect(try balance(card.id, "SGD", in: store) == 8_000)
+    }
+
+    @Test func aFundMovementAmountLeftInActualAmountMovesToTheAccountChange() throws {
+        let text = "朋友还我30"
+        let rescued = try #require(try decode([
+            row("30", type: "nonPersonalPayment", category: NSNull(), excerpt: text)
+        ], source(text)).first)
+        #expect(rescued.actualAmountCents == 0)
+        #expect(rescued.movements.first?.accountID == nil && rescued.movements.first?.deltaCents == 3_000)
+        #expect(rescued.ambiguities.contains(CandidateIssueText.needsAccount))
+
+        // Neither an account nor an amount: still 未指定, nothing to ask.
+        let none = try #require(try decode([
+            row("0", type: "nonPersonalPayment", category: NSNull(), excerpt: "代付")
+        ], source("代付")).first)
+        #expect(none.movements.isEmpty && none.paymentMethod == nil)
+    }
+
     // MARK: Prompt and schema
 
     @Test func promptV1AndSchemaCarryTheNewFields() throws {
         let instructions = ParsingContract.instructions
         // 英文本地化阶段 4（2026-12-07，用户确认）：提示词升到 1.1。
-        #expect(ParsingContract.promptVersion == "1.1")
-        #expect(instructions.contains("提示词 1.1"))
+        // 1.2（2026-12-09，用户选修法 A）：资金往来没说账户时金额照填。
+        #expect(ParsingContract.promptVersion == "1.2")
+        #expect(instructions.contains("提示词 1.2"))
+        #expect(instructions.contains("accountID=null、deltaAmount 照填"))
         #expect(instructions.contains("internalTransfer（兑换／转账）") && instructions.contains("nonPersonalPayment（资金往来）"))
         #expect(instructions.contains("unsupportedCurrencyText"))
         #expect(!instructions.contains("手动记"))

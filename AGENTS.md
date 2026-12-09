@@ -159,3 +159,26 @@
 9. 测试：覆盖币种、迁移、清空、待补充、兑换／转账、AI 含糊句子（PROPOSAL 第 10 节）；真实 AI 实测用 `SimpleLedgerTests/Fixtures/ai-eval-3.0.json` 和 `Release30LiveAIEvalTests`，只在用户提供 Key 时运行，Key 不进仓库。
 10. 新增登记（补第四节）：UserDefaults 键 `location.current`（所在地，只能追加取值）；`Application Support/MigrationSnapshots/`（升级前的库快照，以及待清空标记 `clear-old-records-pending`）。币种代码、所在地代码已存进手机，只能追加、不能改名。
 11. Bundle ID（2026-12-06 用户要求）：`multi-currency-3.0` 分支已改回正式版 ID `com.personal.SimpleLedger`、桌面名称“简记”，Xcode 里运行会装成正式版。手机上原来的 2.12 和“简记 Beta”（`com.personal.SimpleLedger.beta`）已按用户确认连同数据删除，手机上只有 3.0；Beta ID 不再使用。2026-11-27～12-06 期间的 Beta 安排是第四节“不改 Bundle Identifier”的唯一例外。
+
+## 十一、给主对话的交接摘要（2026-12-09 用户要求，长期有效）
+
+用户平时在另一个 Claude 对话（主对话）里讨论简历、实习和本项目，那边看不到本仓库。为了让主对话知道进度：
+
+- 每次完成任务或暂停后，在 `PROGRESS.md` 最顶部（标题行之上）维护下面这段交接摘要。它是第九节“不新增顶层部分”的唯一例外，不属于 ①–⑤。每次整段覆盖，不累积历史。
+- 同时在给用户的汇报最后原样输出这一段，方便用户直接复制给主对话。
+- 用英文、短句，写给另一个 AI 看，不超过 15 行；只写事实，不编造提交号或测试结果。
+
+```markdown
+<!-- HANDOFF FOR MAIN CLAUDE CHAT -->
+- Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
+- Updated: YYYY-MM-DD
+- Overall status: (e.g. "3.0 feature-complete, not yet accepted/merged")
+- Version / branch / last commit:
+- Just done (1–3 lines):
+- Tests run + result:
+- Open bugs that matter:
+- Waiting on user (decisions / device checks):
+- Next approved step: (or "none")
+- Public-facing changes (GitHub / README / demo): none / what changed
+<!-- END HANDOFF -->
+```

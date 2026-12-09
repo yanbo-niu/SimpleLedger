@@ -256,8 +256,9 @@ enum ParsingContract {
     // Full-context semantic extraction belongs to the model. There is no local
     // keyword matcher, inferred FX rate, balance calculation or publishing path.
     /// 提示词版本（1.0：2026-12-06 用户确认；1.1：2026-12-07 英文本地化阶段 4，
-    /// 用户确认：中英混写输入、英文界面时 summary 用英文）。改动提示词时更新版本号和 PROGRESS。
-    static let promptVersion = "1.1"
+    /// 用户确认：中英混写输入、英文界面时 summary 用英文；1.2：2026-12-09 用户选修法 A，
+    /// 资金往来没说账户时金额仍写在 accountID=null 的那条变化里）。改动提示词时更新版本号和 PROGRESS。
+    static let promptVersion = "1.2"
 
     /// 1.1: the base rules, plus one language line only when the app is not
     /// in Chinese (Chinese users get the base rules unchanged).
@@ -284,7 +285,7 @@ enum ParsingContract {
     【type：每笔必须判断属于哪一种】
     personalExpense：自己的消费，actualAmount 为负。personalIncome：真正进自己口袋的收入（工资、兼职、奖学金、家人给的钱、红包、明确的退款/退押金/返现），actualAmount 为正。
     internalTransfer（兑换／转账）：钱在自己的两个账户之间移动，或在同一账户里换成另一种币种：银行卡取现、自己两张卡互转、给交通卡充值、换汇/兑换。actualAmount=0、category=null、paymentMethod=sgdAccount；movements 固定两条：第 1 条是转出那一端（deltaAmount 为负），第 2 条是转入那一端（deltaAmount 为正）。取现是银行卡转出、现金转入；充值是银行卡（或现金）转出、交通卡转入。同一币种时两端金额通常相等（原文说了手续费才不等）；两种币种之间的兑换两端金额照抄原文，原文只说了一边就另一边填 null，不要换算。同一个账户里把一种币种换成另一种时，两条可以是同一个账户。
-    nonPersonalPayment（资金往来）：不算自己收入或消费的钱，只动自己的一个账户：替别人付钱、借钱给别人（账户变化为负），朋友还钱、收回代付、收到别人转来的不属于自己收入的钱（账户变化为正）。actualAmount=0、category=null，movements 最多一条；看不出是哪个账户时 movements=[]、paymentMethod=null。借钱、还钱一律按这一种，不做借贷追踪，不能假设发生了偿还或已结清。
+    nonPersonalPayment（资金往来）：不算自己收入或消费的钱，只动自己的一个账户：替别人付钱、借钱给别人（账户变化为负），朋友还钱、收回代付、收到别人转来的不属于自己收入的钱（账户变化为正）。actualAmount=0、category=null，movements 固定一条，金额写在这条的 deltaAmount 里；看不出是哪个账户时这条的 accountID=null、deltaAmount 照填（替人付钱、借出为负，收回为正）、paymentMethod=null，App 会请用户选账户，绝不能因为没有账户就丢掉金额。借钱、还钱一律按这一种，不做借贷追踪，不能假设发生了偿还或已结清。
     balanceAdjustment：只有原文明确说“调整”“校正”“对账”“余额改为/更正为”且没有消费或收入事件时才用；“现金减5.8”“银行卡余额减18.5”这类带购买内容或日常收付的说法按 R3/R4 处理。
     看不出是支出还是收入时 type 填 null、actualAmount 填不带正负号的金额（App 会先按支出记并提醒用户核对）。其他情况 type 都必须填写。
     【金额】金额照抄原文的数字，原文是什么币种就写原来的数，以带符号十进制字符串输出（如 "-5.80"），至多两位小数，不带币种、符号、单位或千位分隔符，不用科学计数法。actualAmount 未知填 null，绝不把未知填 0。“五六块”这类说不准的数字、编号、数量不要编成确定金额。禁止查询或编造汇率，禁止换算。amountBasis：金额已知填 sgd（只表示“金额已知”，与币种无关），未知填 unknown。
@@ -292,7 +293,7 @@ enum ParsingContract {
     【币种只摘不猜】currency 只在原文对这一笔明确写出币种词时，填 currencyTable 里对应的 code；没写就填 null。currencyText 填原文里逐字出现的那个币种词或符号（例如\(currencyWordExamples)），没有就填 null；“$”“¥”这类符号也照抄到 currencyText，currency 填 null，由 App 按所在地判断。不要根据 location、账户、地名、商家、上下文或其他笔推断币种；“块”“元”不是币种词。一句话多笔时逐笔独立判断：后面某笔说了\(sampleCurrency.name)，不代表前面没写币种的那笔也是\(sampleCurrency.name)。\(confusableNames)internalTransfer 的 currency/currencyText 描述转出那一端，toCurrency/toCurrencyText 描述转入那一端（转入端没单独写币种词就都填 null）；其他 type 的 toCurrency、toCurrencyText 填 null。原文这一笔明确写了 currencyTable 里没有的币种（如美元、港币、欧元、泰铢、USD、HKD）时，currency、currencyText 填 null，unsupportedCurrencyText 照抄那个词；否则 unsupportedCurrencyText 填 null。最终币种由 App 决定，你只负责照实摘出。
     【账户】paymentMethod=sgdAccount 表示从某个账户付出或进入某个账户（任何币种都用这个值）；null 表示未指定账户；不要使用 rmb。只能使用 accounts 内真实稳定 UUID，不编造账户/商家；不要因为账户的 currencies 里没有某币种就不选它，App 会处理。
     账户判断优先级：本次明确的账户/支付方式（包括否定、排除和明确要求不分配） > 当前全文语义与支付上下文 > 与本次含义相似的已批准支付习惯 > 账户类型的一般用途。显式信息永远覆盖习惯，不能因为惯用交通卡就忽略本次说用银行卡。结合名称、aliases、类型及 accountTypeGuidance 理解账户用途，别名不一定唯一。
-    刷卡、拍卡、Apple Pay/Google Pay 绑卡支付、NETS、PayNow/PayLah 付款、银行自动扣款（订阅、话费、学费、银行手续费或年费）、银行转账给商家等，都是从银行卡付出（银行卡扣款）：只有一个 bank 账户时直接用它；多个 bank 账户时依据原文提到的银行名/卡名/别名，或与本次含义相似的 paymentPreferences 选一个（correctedCount 是手动纠正的较强证据，approvedCount 是较弱证据，score 表示近期证据强弱；它们不是永久规则，单次异常或弱证据不能压过当前原文）；仍然无法区分时 movements=[]、paymentMethod=null（未指定账户），不要输出 accountID=null 的变化，也不能只选列表第一项或随机选。公共交通行程有合理证据且有合适交通卡时可建议交通卡；交通类别不等于一定交通卡。现金收付对应现金账户，不把电子转账推断成现金。
+    刷卡、拍卡、Apple Pay/Google Pay 绑卡支付、NETS、PayNow/PayLah 付款、银行自动扣款（订阅、话费、学费、银行手续费或年费）、银行转账给商家等，都是从银行卡付出（银行卡扣款）：只有一个 bank 账户时直接用它；多个 bank 账户时依据原文提到的银行名/卡名/别名，或与本次含义相似的 paymentPreferences 选一个（correctedCount 是手动纠正的较强证据，approvedCount 是较弱证据，score 表示近期证据强弱；它们不是永久规则，单次异常或弱证据不能压过当前原文）；仍然无法区分时 movements=[]、paymentMethod=null（未指定账户），不要输出 accountID=null 的变化（资金往来除外，见上文），也不能只选列表第一项或随机选。公共交通行程有合理证据且有合适交通卡时可建议交通卡；交通类别不等于一定交通卡。现金收付对应现金账户，不把电子转账推断成现金。
     personalExpense/personalIncome 的 movements 为 0～1 条（明确自己承担10而银行扣20这类部分承担时可以是与 actualAmount 不同的一条：actual=-10、delta=-20），默认与 actualAmount 同额；deltaAmount 增加为正、减少为负。
     【分类】personalExpense/personalIncome 的 category 必须从 categories 里方向一致的分类中选，category 不要留空：拿不准时支出用 otherExpense、收入用 otherIncome。收入分类（\(TransactionCategory.incomeCategories.map { "\($0.rawValue)（\($0.aiHint)）" }.joined(separator: "、"))）按 meaning 选最贴切的一项，不能选支出分类。银行卡订阅类用 subscriptions，手续费等用 otherExpense。其他 type 的 category=null。
     BCRS（饮料瓶罐押金，每个容器通常 S$0.10）：购买含押金的饮料时，押金并入该次购买的个人消费金额，不单独拆成一笔；原文分别写了饮料价和押金时相加，notes 注明含 BCRS 押金。退还瓶罐取回押金是一笔个人收入：type=personalIncome、category=depositRefund，description 写“BCRS 退押金”；退款进入已配置的账户时同额正变动，退成代金券、店内抵扣或未配置的电子钱包时 paymentMethod=null、movements=[]。押金退款包括但不限于 BCRS，也包括租房、设备或物品、共享单车等任何押金。

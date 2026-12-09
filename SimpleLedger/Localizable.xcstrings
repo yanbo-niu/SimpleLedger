@@ -7011,12 +7011,12 @@
         }
       }
     },
-    "替别人付钱、借钱给别人、朋友还钱、收回代付，AI 会填成「资金往来」：只记账户里钱的进出，不算你的收入或支出，也不追踪谁欠谁。" : {
+    "替别人付钱、借钱给别人、朋友还钱、收回代付，AI 会填成「资金往来」：只记账户里钱的进出，不算你的收入或支出，也不追踪谁欠谁。原文没说是哪个账户时，金额照样记下，确认前请你选一个账户。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paying for others, lending money, friends paying you back or getting money back are filled in as Non-Personal: only money in and out of the account is recorded, not your income or spending, and no one's debts are tracked."
+            "value" : "Paying for others, lending money, friends paying you back or getting money back are filled in as Non-Personal: only money in and out of the account is recorded, not your income or spending, and no one's debts are tracked. If the memo names no account, the amount is still kept; pick an account before confirming."
           }
         }
       }

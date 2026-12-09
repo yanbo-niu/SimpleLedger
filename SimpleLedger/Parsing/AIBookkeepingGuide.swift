@@ -69,7 +69,7 @@ enum AIBookkeepingGuide {
             ]),
             AIBookkeepingGuideSection(title: String(localized: "兑换／转账和资金往来"), points: [
                 String(localized: "取现、自己两张卡互转、给交通卡充值、换汇，AI 会直接填成一笔「兑换／转账」，写好转出和转入两个账户；两种币种之间的兑换，两边的金额照抄原文，只写了一边时另一边标为待补充。规则和记账页的「兑换／转账」一样，比如转入的现金或银行卡里没有这个币种时，确认后自动加上。"),
-                String(localized: "替别人付钱、借钱给别人、朋友还钱、收回代付，AI 会填成「资金往来」：只记账户里钱的进出，不算你的收入或支出，也不追踪谁欠谁。"),
+                String(localized: "替别人付钱、借钱给别人、朋友还钱、收回代付，AI 会填成「资金往来」：只记账户里钱的进出，不算你的收入或支出，也不追踪谁欠谁。原文没说是哪个账户时，金额照样记下，确认前请你选一个账户。"),
                 String(localized: "余额调整仍由你到账户页手动记；AI 遇到时会在候选上提示，这一笔不入账，可以删掉。")
             ]),
             AIBookkeepingGuideSection(title: String(localized: "AI 不确定时"), points: [

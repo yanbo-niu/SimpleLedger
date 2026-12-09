@@ -1,3 +1,16 @@
+<!-- HANDOFF FOR MAIN CLAUDE CHAT -->
+- Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
+- Updated: 2026-12-09
+- Overall status: 3.0 (multi-currency + English UI) feature-complete; wrap-up in 3 steps, step 1 done; not yet accepted/merged into main
+- Version / branch / last commit: 3.0 on branch multi-currency-3.0; last commit: see git log (step-1 fix commit)
+- Just done: fixed "fund movement loses its amount" — AI prompt 1.2 keeps the amount when no account is named; user picks the account before confirming. No data-model change.
+- Tests run + result: 68 related unit tests pass (with -testLanguage zh-Hans); 2 related UI tests pass; full suite not rerun
+- Open bugs that matter: prompt 1.2 not yet re-tested against a real AI (needs user's API key)
+- Waiting on user: confirm step 1; then step 2 (docs refresh: PROGRESS, PROJECT_PLAN, README, DEVICE_DEPLOYMENT review); step 3 (merge to main, tag v3.0, update GitHub) only after on-device acceptance
+- Next approved step: none until user confirms step 1
+- Public-facing changes (GitHub / README / demo): none in this step (GitHub not updated)
+<!-- END HANDOFF -->
+
 # SimpleLedger（简记）开发进度
 
 最后更新：2026-12-09（Asia/Singapore）
@@ -202,6 +215,12 @@
 - 实测用量：60 次请求，输入 341,926 token（缓存命中 0），输出 13,909 token。
 - 测试：不带 Key 跑一次，自动跳过，编译零警告。全量未跑。
 - 未验证：其他四家服务商；真机；评测请求走测试里的普通网络连接，不经过 App 的后台转录通道；20 句都较短，不代表长句和口语化句子的准确率。
+- 2026-12-09 修复资金往来丢金额（3.0 收尾第一步，用户选修法 A；不改数据模型、不升版本号）：提交见本条所在提交。
+- 做了：提示词升到 1.2，资金往来没说账户时金额仍写在一条 accountID=null 的账户变化里；App 保留这条（卡片显示“账户待选择 -20.00”、橙框），选好账户才能确认；AI 把金额写进实际收支时挪到账户变化；既没账户也没金额仍按未指定。修复了 ④“3.0 资金往来丢金额”。
+- 做了：主页 AI 记账说明“资金往来”一条加一句（中英文）。改动文件：`Parsing/ParsingContract.swift`、`Parsing/ParsingCandidateValidator.swift`、`Parsing/AIBookkeepingGuide.swift`、`Localizable.xcstrings`、`Release30PromptV1Tests.swift`。
+- 测试：新增 2 项单元测试；`Release30PromptV1Tests`、`Release30ParsingTests`、`Release30GuideTests`、`Release30LocalizationTests`、`Release30PendingTests`、`AccountInferenceTests` 共 68 项，首轮没加 `-testLanguage zh-Hans`（模拟器是英文）有 33 处中文断言失败，加上后全部通过；UI `Release30GuideUITests`、`Release30PendingUITests` 2 项通过。零新增警告。全量未跑。
+- 未验证：提示词 1.2 的真实 AI 效果（12-08 的 20/20 是 1.1 的成绩，需用户提供 Key 重测）；之前已存下的这类候选金额本来就没保存，修不回来。
+- 文档：用户要求把“给主对话的交接摘要”加为 `AGENTS.md` 第十一节，并在本文件顶部维护该摘要。
 - [ ] 其余四家 AI 服务商（DeepSeek、通义千问、Claude、自定义）用 `ai-eval-3.0.json` 真实实测，通过率不够的在设置里标“不推荐”（等用户提供 Key；目前设置里没有“不推荐”标记）。OpenAI `gpt-6.2-sol` 已于 2026-12-08 实测 20/20。
 - [ ] 3.0 验收前跑一次全量单元测试和 UI 测试（阶段 5 计划要求；阶段 6 之后的内部调整只跑了相关测试）。
 - [ ] 3.0 界面目视核对：记账页三种类型、兑换表单、提示条、原文卡片、按原文记账页、账户页 04 有数据时（深浅色、大字号）；真机（需用户配合）。
@@ -593,7 +612,6 @@
 ## ④ 已知问题 / 遗留 bug
 
 
-- 3.0 资金往来丢金额（2026-12-08 实测发现）：原文没说账户的资金往来（如“帮舍友付了20块房租”），AI 不填账户变化，App 只在账户变化里存金额，候选上看不到“20”，确认时要自己补；未授权修改。
 - 3.0 AI 候选提示过时（提示词 1.0 后只剩旧候选）：提示词 1.0 之前存下的候选上仍可能显示“请到账户页「兑换／转账」手动记”（`CandidateIssueText.recordTransferManually`，已存进候选，不能改句），指向的按钮已移到记账页；新转录的候选不再出现这句。
 - 3.0 启动图缓存：覆盖安装后 iOS 可能继续显示旧的纯黑启动图，直到系统刷新缓存（一般重启手机后正常；不要为此删除 App，会丢数据）；只影响启动那一瞬间的画面，不影响数据。
 - 3.0 金额输入：在模拟器里用电脑键盘打字时，被丢掉的字符之后紧接着那一个键也会丢失；用手指点屏幕数字键盘不受影响。只影响接实体键盘的情况。
