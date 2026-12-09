@@ -290,7 +290,9 @@
 - 改了：回到首页的过渡片段剪掉（淡入淡出 0.25 秒），字幕放大到画面宽度 4.4%；电池改为满电不充电；片头副标题过长时自动缩小保持一行；GIF 以 1.25 倍速约 15 秒。
 - 测试：用样例 AI 结果完整录制 5 次（h264、hevc 各试），最终成片 52.0 秒、3.4MB，GIF 14.8 秒、0.8MB；逐条核对字幕起止画面与镜头一致，片头片尾、封面目视正常。编译零警告。样例结果做的成片已删除。
 - 改了：`scripts/capture_demo_ai.sh` 失败时用一句话说明原因（Key 被拒、模型不可用、额度、网络）；用连不通的本机地址试过失败路径，能正确报“网络”。
-- 未完成：真实 AI 结果需用户重新运行 `scripts/capture_demo_ai.sh`；之后运行 `scripts/record_demo.sh` 出正式成片并目视检查。
+- 2026-12-09：用户第一次抓取失败（OpenAI 拒绝 Key），换 Key 后抓取成功（openai／gpt-6.2-sol，SGD 5.50、Meals、Cash）；抓取脚本改为清理粘贴带入的空格并显示 Key 首尾和长度（`cecc600`）。
+- 正式成片：`scripts/record_demo.sh` 一次跑通，视频 52.1 秒 3.4MB、GIF 14.4 秒 0.8MB；逐条核对字幕起止画面与镜头一致，封面为 AI 结果页、显示真实 AI 理解。`Demo/config/ai-capture.json` 一并提交（只含 AI 回复，不含 Key）。
+- 未完成：片尾 GitHub 地址仍是占位 `github.com/YOUR-NAME/SimpleLedger`，需用户提供后改 `Demo/config/demo_script.json` 并重跑后期。
 
 ### 2.10 整理进度（已完成，保留备查）
 
