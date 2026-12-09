@@ -27,7 +27,7 @@ Type a note the way you'd text a friend — *"Chicken rice at canteen 5.5 cash"*
 
 ## Tech
 
-Swift · SwiftUI · SwiftData · Swift Testing · XCTest UI tests · Keychain · UserNotifications · App Intents
+Swift · SwiftUI · SwiftData · Swift Testing · XCTest UI tests · Keychain · UserNotifications
 
 | Folder | What's inside |
 |---|---|
