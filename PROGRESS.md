@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-09
 - Overall status: 3.0 (multi-currency + English UI) feature-complete; wrap-up steps 1–2 of 3 done; not yet accepted on device, not merged into main
-- Version / branch / last commit: 3.0 on branch multi-currency-3.0; step-1 fix `eaa9e5a`; step-2 docs `5bc09a0`
+- Version / branch / last commit: 3.0 on branch multi-currency-3.0; step-1 fix `eaa9e5a`; step-2 docs `5bc09a0`, `44cb468`
 - Just done: step 2 docs finished — PROGRESS status, 15-minute 3.0 device checklist, PROJECT_PLAN 4.3, README fixes; DEVICE_DEPLOYMENT.md shrunk to a short install guide
 - Tests run + result: docs only, no tests; last full run 2026-12-09: 777/777 unit, UI 75/76 first pass (1 simulator typing flake, passed on rerun)
 - Open bugs that matter: AI prompt 1.2 (fund-movement fix) not yet tested against a real AI (needs user's API key)
@@ -609,7 +609,7 @@
 
 ### 文档类更新（不升版本）
 
-- 2026-12-09：`DEVICE_DEPLOYMENT.md` 按用户选的 A 缩成短安装说明（Xcode 安装步骤、覆盖安装不删 App），删去停在 Stage 29 的验收流程和 SGD 样例；验收改看 ② 的 3.0 真机清单。提交见本条所在提交。
+- 2026-12-09：`DEVICE_DEPLOYMENT.md` 按用户选的 A 缩成短安装说明（Xcode 安装步骤、覆盖安装不删 App），删去停在 Stage 29 的验收流程和 SGD 样例；验收改看 ② 的 3.0 真机清单。提交 `44cb468`。
 - 2026-12-09：3.0 收尾第二步（用户授权改 `AGENTS.md` 以外的文档）：本文件 ① 改为当前真实状态，全量测试待办移到 ③ v3.0，换上 3.0 真机清单；`PROJECT_PLAN.txt` 升为 Version 4.3（开头状态行、一.1 单币种改为多币种）；`README.md` 删去币种后的 “and more”、每日提醒改为只写笔数、核对英文界面名称（设置里的 AI 入口是 AI Service，转录按钮是 Convert with AI，Claude 的名称）。提交 `5bc09a0`。
 - 2026-12-09：旧真机验证清单作废（手机上 2.12 和 Beta 已于 12-06 删除、只装 3.0，2.10～2.12 的升级、旧数据核对和模型对比不会再发生；3.0 的检查换成 ② 新清单）。原四项如下：
   - （作废）**安装 2.10 并核对旧数据**：①装之前在 App 里导出一份全范围 CSV 作备份（CSV 不能导回 App，只是留底）；②用 Xcode 选同一个 Team、按 ⌘R 覆盖安装，**不要先删 App**；③打开后看历史记录、账本、账户余额和以前一致；④设置→关于显示 2.10；⑤开飞行模式保存一条原文，关掉 App 再打开，原文还在；⑥打开每日通知，第二天早上看通知是否送达、文字是否为“昨天 N 笔支出，共 SGD X”，点开是否进入昨日页面；⑦打开 VoiceOver 走一遍首页→历史→确认入账→撤销（10 秒内）。
