@@ -7,7 +7,7 @@
     "seconds": 2.5
   },
   "outroCard": {
-    "lines": ["SimpleLedger", "Built with SwiftUI + SwiftData", "Niu Yanbo", "github.com/YOUR-NAME/SimpleLedger"],
+    "lines": ["SimpleLedger", "Built with SwiftUI + SwiftData", "Niu Yanbo", "github.com/yanbo-niu/SimpleLedger"],
     "seconds": 3.0
   },
 
