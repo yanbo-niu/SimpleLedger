@@ -2457,6 +2457,36 @@
         }
       }
     },
+    "其他 AI 写的分类在 App 里找不到，已先记为“其他”，请核对分类。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other AI named a category this app doesn't have. It's set to Other for now; please check the category."
+          }
+        }
+      }
+    },
+    "其他 AI 写的日期读不出来，已先用原文保存的日期，请核对日期。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other AI's date couldn't be read. The note's saved date is used for now; please check the date."
+          }
+        }
+      }
+    },
+    "其他 AI 写的账户在 App 里找不到，已先记为未指定，请核对账户。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other AI named an account this app doesn't have. It's set to No account for now; please check the account."
+          }
+        }
+      }
+    },
     "其他收入" : {
       "localizations" : {
         "en" : {

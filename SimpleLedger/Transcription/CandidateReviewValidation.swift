@@ -181,6 +181,10 @@ enum CandidateIssueText {
     static let recordAdjustmentManually = AppText.stored("余额调整请到账户页手动记；这一笔不入账，可以删掉。")
     static let needsTransferEnds = AppText.stored("请补齐转出和转入两个账户。")
     static let needsTransferAmount = AppText.stored("请至少填写转出或转入一边的金额。")
+    // 3.1「其他 AI」粘贴 (用户 2026-12-12). Append only, never reword.
+    static let otherAIAccountNotFound = AppText.stored("其他 AI 写的账户在 App 里找不到，已先记为未指定，请核对账户。")
+    static let otherAICategoryNotFound = AppText.stored("其他 AI 写的分类在 App 里找不到，已先记为“其他”，请核对分类。")
+    static let otherAIDateUnreadable = AppText.stored("其他 AI 写的日期读不出来，已先用原文保存的日期，请核对日期。")
 
     static let fieldChecks: Set<String> = [
         AppText.stored("请明确交易日期。"),
