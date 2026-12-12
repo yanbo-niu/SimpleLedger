@@ -2,9 +2,9 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-12
 - Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stages 1–3 of 4 done
-- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 3 commit (see git log, "3.1 stage 3")
+- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 3 commit `ab7b051`
 - Just done: stage 3: "Log from Note" can save several entries from one note in one go (all or nothing); note card pinned on top; Add Another; one entry open at a time; category and payment method start empty and are required; Save blocked with red "Still needed" marks. No data-model change. AGENTS §4 now lists UserDefaults key `otherAI.waiting` (user approved)
-- Tests run + result: Release31Tests 26 (unit) pass; 4 related old unit suites pass when run in Chinese (3 checks fail only because the simulator runs unit tests in English, same as before); new Release31NoteEntriesUITests 1/1 and 47 related old UI tests pass; 3 test-only fixes needed before passing (see PROGRESS); zero new warnings
+- Tests run + result: Release31Tests 26 (unit) pass; 4 related old unit suites pass when run in Chinese (3 checks fail only because the simulator runs unit tests in English, same as before); new Release31NoteEntriesUITests 1/1 and 47 related old UI tests pass; first UI runs failed on test mistakes plus one small page fix (see PROGRESS); zero new warnings
 - Open bugs that matter: none new; not checked on a real iPhone
 - Waiting on user: OK to start stage 4 (version 3.1, changelog, final docs)
 - Next approved step: none (stage 4 needs the user's go-ahead)
@@ -53,7 +53,7 @@
 - 阶段 2 测试：`Release31Tests` 加到 19 项，首轮 1 项失败（测试按中文写死，模拟器是英文；改测试后 19 项通过）；新增 `Release31OtherAIUITests` 3 项一次通过；相关旧 UI 测试 `CandidateApprovalUITests`、`Release30ImportUITests`、`Release30LocalizationUITests`、`TranscriptionUITests`、`SimpleLedgerUITests`、`Release30ManualFillUITests` 共 29 项一次通过；改排版后重跑新 UI 测试 3 项和英文／双倍长度截图 2 项通过；零新增警告。全量未跑。
 - 未验证：真机上系统“允许粘贴”弹窗、真实 AI 回的 CSV。
 - 2026-12-12：用户同意，AGENTS 第四节登记 UserDefaults 键 `otherAI.waiting`（提交 `5787d91`）。
-- 2026-12-12：阶段 3 完成（按原文记账一次记多笔），提交见 git log（“3.1 stage 3”）。
+- 2026-12-12：阶段 3 完成（按原文记账一次记多笔），提交 `ab7b051`。
 - 阶段 3 做了：「按原文记账」改成新页面 `Features/Transactions/NoteEntriesView.swift`：原文卡片固定在顶部（超过 3 行有“全文／收起”），下面是一笔或多笔，底部「再加一笔」；多笔时只展开一笔，其余折叠成一行摘要（支出 SGD 6.50 · 正餐 · 未指定），第 2 笔起可直接删除；保存按钮写“保存（N 笔）”。
 - 阶段 3 做了：每笔的分类、支付方式一开始都是空的，必须选（“未指定”也算选了）；金额、分类、内容、支付方式缺一项就不保存，第一笔缺项的自动展开并滚到那里，红字“还差：…”，缺的行和支付方式标红；改好一项红色就消失一项。首页“+”记账不变。
 - 阶段 3 做了：多笔一次保存 `Transactions/NoteEntries.swift`（`NoteEntriesSaver`）：每笔一条交易，原文一张收据里放全部，移到「已入账」；任何一笔有问题（余额会变负、账户不对、原文已被别处处理）就一笔都不存；几笔都要给同一账户加同一币种时只加一次。
