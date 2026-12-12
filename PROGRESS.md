@@ -1,19 +1,19 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
-- Updated: 2026-12-09
-- Overall status: v3.0 (multi-currency + English UI) released: on-device acceptance passed, merged into main, tagged v3.0
-- Version / branch / last commit: v3.0; main fast-forwarded to multi-currency-3.0; release commit `193ddea` (tag v3.0)
-- Just done: 3.0 wrap-up step 3 — merged into main, tag v3.0 (local + GitHub), GitHub main updated via scripts/publish_github.sh (normal fast-forward)
-- Tests run + result: no new tests in step 3; last full run 2026-12-09: 777/777 unit, UI 75/76 first pass (1 simulator typing flake, passed on rerun)
-- Open bugs that matter: AI prompt 1.2 (fund-movement fix) not yet tested against a real AI (needs user's API key)
-- Waiting on user: nothing
-- Next approved step: none
-- Public-facing changes (GitHub / README / demo): GitHub main now = 3.0 release incl. README fixes (currencies, daily reminder, English UI names); tag v3.0 on GitHub (no GitHub Release page)
+- Updated: 2026-12-12
+- Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stage 1 of 4 done
+- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 1 commit `03ea6bf`
+- Just done: 3.1 plan approved (all 8 decisions as recommended). Stage 1 (logic only, no UI): "Other AI" prompt generator, tolerant reader for the pasted CSV, import of pasted rows into To Review (same validation as in-app AI), double-import guard
+- Tests run + result: new Release31Tests 13/13 passed first run; related old suites (prompt, parsing) 57 passed; build zero new warnings
+- Open bugs that matter: none new; AI prompt 1.2 still not tested against a real AI
+- Waiting on user: OK to start stage 2 (History "Other AI" button, 30-min clipboard watch, toasts, Settings paste)
+- Next approved step: none (stage 2 needs the user's go-ahead)
+- Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-12-09（Asia/Singapore）
+最后更新：2026-12-12（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
@@ -22,12 +22,29 @@
 
 - **当前版本：v3.0（多币种＋英文界面）**，2026-12-09 用户真机验收通过，已合并进 main（快进，main 与 `multi-currency-3.0` 指向同一提交）并打标签 `v3.0`，提交见 ③ v3.0。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；2026-12-09 已同步到本地最新提交；GitHub 上有附注标签 `v3.0`（指向 `8d2c56a`，即本地 `193ddea`）。
-- 正在做：无。3.0 收尾三步（用户 2026-12-09 要求）全部完成：修资金往来丢金额（`eaa9e5a`）、文档更新（`5bc09a0`、`44cb468`）、真机验收后合并 main、打 `v3.0` 标签、用脚本更新 GitHub。下一已批准阶段：无。
+- 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；阶段 1 已完成，详见 ② v3.1 进度。下一已批准阶段：无（阶段 2 等用户口令）。
+- 之前：3.0 收尾三步（用户 2026-12-09 要求）全部完成：修资金往来丢金额（`eaa9e5a`）、文档更新（`5bc09a0`、`44cb468`）、真机验收后合并 main、打 `v3.0` 标签、用脚本更新 GitHub。下一已批准阶段：无。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
 - 手机：2026-12-06 起只有 3.0（正式 ID `com.personal.SimpleLedger`，2.12 和 Beta 已按用户确认删除，从空账本开始）；12-09 覆盖安装了含英文界面的 3.0（`c833650` 的代码）。之后覆盖安装必须保留数据（不先卸载）。
 
 ## ② 待办 / 进行中
+
+### v3.1 进度
+
+- 范围：按用户 2026-12-12 的任务说明和 `Design/UI-3.1/DESIGN_3.1.md`（顶部“Revision 2026-12-12”优先，设计稿 02、03、04 作废，用 06a–06c）做两项：「其他 AI」转录、按原文记账一次记多笔。分 4 阶段，每阶段完成后停下等用户口令。
+- 2026-12-12：开工前检查并向用户汇报冲突、风险和 8 项决定，用户回复“全部按推荐”（见 ⑤ v3.1）。
+- 2026-12-12：新建分支 `release-3.1`；单独提交用户的设计稿 `Design/UI-3.1/`（`4d8334d`）。
+- 2026-12-12：阶段 1 完成（只写逻辑，不动界面），提交 `03ea6bf`。
+- 阶段 1 做了：记账习惯 R1、R2 抽到 `Parsing/BookkeepingConventions.swift`，App 内提示词改为引用它，内容一字不变，仍是 1.2。
+- 阶段 1 做了：「其他 AI」提示词 `Parsing/OtherAIPrompt.swift`（英文，由当前数据生成：账户名／类型／币种／主币种，不带余额；全部分类；币种表；所在地和今天日期；原文带编号、保存时间和地点；先问再输出的规则原句；共用的 R1、R2）。
+- 阶段 1 做了：CSV 列和原文编号 `Parsing/OtherAICSVFormat.swift`：13 列，必需的只有 source_id、type、amount；类型 expense／income／transfer／fund_out／fund_in；原文编号是“N＋原文 UUID 开头 6 位”（有重复就加长），由原文本身决定，不另存对应表。
+- 阶段 1 做了：读粘贴内容 `Parsing/OtherAICSVReader.swift`：去掉代码块标记、前后说明文字和空行，列名不分大小写、顺序不限、可以少列；剪贴板里还是提示词本身时不读。
+- 阶段 1 做了：存成待确认 `Transcription/OtherAIImport.swift`：按原文分组，拼成和 AI 返回同样的结构，走 App 内同一套校验（币种仍由代码判断、缺分类记“其他”、兑换／转账两端、资金往来没账户等）；原文移到待确认，不生成交易、不动余额；一次粘贴全部存或全不存。
+- 阶段 1 做了：编号找不到、原文已不在未转录（待确认、已入账、正在转录）的行跳过并计数；表外币种的原文整条不加入、留在未转录；账户、分类对不上先记未指定／其他并加提醒，日期读不出用原文保存日并加提醒（3 句新的候选提醒，中英文）。
+- 阶段 1 测试：新增 `Release31Tests` 13 项一次通过；改了 `ParsingContract`，相关旧套件 `Release30PromptV1Tests`、`Release30ParsingTests`、`ParsingCandidateTests` 与新套件共 70 项通过。首次编译 4 处类型错误、3 个新警告，改后零新增警告。全量未跑。
+- 下一步：等用户口令开始阶段 2（历史页「其他 AI」按钮、3 秒“已复制提示词”、30 分钟剪贴板等待、两种提示条、自动切到待确认、设置页「从剪贴板粘贴」）。
+- 阶段 2 要登记（需用户同意改 AGENTS 第四节）：等待状态存 UserDefaults 新键（截止时间和剪贴板计数）。
 
 ### v3.0 进度
 
@@ -640,6 +657,12 @@
 
 ## ⑤ 重要决定与原因
 
+- **v3.1 粘贴回来的结果进待确认，不直接入账**（用户 2026-12-12 确认任务说明第 8 条）：和 App 内 AI 转录一样，确认后才动余额；所以不用设计稿 03 预览页和 04 标记弹窗。
+- **v3.1 只共用与格式无关的记账习惯 R1、R2**（用户 2026-12-12 选推荐 A）：App 内提示词其余规则写死 JSON 字段名，R6 还要求“不要提问”，与新提示词“先问”相反；只共用 R1、R2 则 App 内提示词不变、不用重新实测，代价是新提示词里另写几条英文说明。
+- **v3.1 原文编号由原文 UUID 开头几位生成**（用户选推荐 A）：任何时候粘贴都能对上原文，设置页手动粘贴也行，不用另存对应表。
+- **v3.1 粘贴的叫法跟 App 现有的走**（用户选推荐 A）：提示条写「待确认」而不是设计稿的「待批准」；英文沿用 3.0 已有的 To Review、Not Converted、Convert All、Recorded、Enter Manually。
+- **v3.1 有问题的行照样进待确认**（用户选推荐）：账户、分类对不上先记未指定／其他并提醒核对；读不出日期用原文保存日并提醒；表外币种整条原文不加入（沿用 3.0“绝不默认成别的币种”）；已处理或找不到的原文跳过。
+- **v3.1 按原文记账页分类、支付方式留空必选**（用户选推荐 A）：3.0 记账页默认“正餐”“未指定”，设计稿的“还差：分类、支付方式”永远不会出现；只改按原文记账页，首页「＋」不变（阶段 3 实现）。
 - **3.0 提示词 1.0：AI 几乎不写疑问，拿不准就填最合理的答案并标出**（用户 2026-12-06 选择）：目标是点转录就有记录；代价是分类、账户、方向偶尔填错，靠卡片上的标记和确认前的核对兜底。写了的疑问仍要点掉才能确认。
 - **3.0 提示词 1.0：替人付钱、朋友还钱按「资金往来」，不按兑换／转账**（用户说两者算一类；实现上兑换／转账需要两个自己的账户，代付和还钱只动一个账户，所以落在资金往来，界面写“资金往来（代付、还钱）”），不追踪借贷。
 - **3.0 提示词 1.0：跨币种兑换在候选里存两种币种，为此改了数据模型（V3）**（用户选“办法二”）：只存一种币种就没法让 AI 直接填好兑换；新栏可选、旧值不改，升级前快照、核对不一致即换回。
