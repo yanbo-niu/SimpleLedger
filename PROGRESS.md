@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-12
 - Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stages 1–2 of 4 done
-- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 2 commit (see git log)
+- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 2 commit `6632b90`
 - Just done: stage 2 UI: "Other AI" button on Notes (normal + Select mode) copies an English prompt, shows "Prompt copied" 3 s; for 30 min after, each return to the app reads the clipboard once per change; valid CSV → rows into To Review + toast + switch tab; anything else → warning toast, nothing added. Settings › Import now has "Import from File" and "Paste from Clipboard" tiles
 - Tests run + result: Release31Tests 19/19 (1 test fixed for English locale after first run); new Release31OtherAIUITests 3/3; 29 related old UI tests passed first run; after a layout fix for very long text, 5 UI tests rerun and passed; zero new warnings
 - Open bugs that matter: none new; real iPhone "Allow Paste" prompt and real AI answers not yet tried on device
@@ -43,7 +43,7 @@
 - 阶段 1 做了：存成待确认 `Transcription/OtherAIImport.swift`：按原文分组，拼成和 AI 返回同样的结构，走 App 内同一套校验（币种仍由代码判断、缺分类记“其他”、兑换／转账两端、资金往来没账户等）；原文移到待确认，不生成交易、不动余额；一次粘贴全部存或全不存。
 - 阶段 1 做了：编号找不到、原文已不在未转录（待确认、已入账、正在转录）的行跳过并计数；表外币种的原文整条不加入、留在未转录；账户、分类对不上先记未指定／其他并加提醒，日期读不出用原文保存日并加提醒（3 句新的候选提醒，中英文）。
 - 阶段 1 测试：新增 `Release31Tests` 13 项一次通过；改了 `ParsingContract`，相关旧套件 `Release30PromptV1Tests`、`Release30ParsingTests`、`ParsingCandidateTests` 与新套件共 70 项通过。首次编译 4 处类型错误、3 个新警告，改后零新增警告。全量未跑。
-- 2026-12-12：阶段 2 完成（界面），提交见 git log（“3.1 stage 2”）。
+- 2026-12-12：阶段 2 完成（界面），提交 `6632b90`。
 - 阶段 2 做了：历史记录「未转录」底部“全部转录”左边加玻璃按钮「其他 AI」，选择模式里在删除和“AI 转录 N 条”之间也有一个，只管选中的；轻点把提示词复制到剪贴板，按钮变“✓ 已复制提示词”3 秒，排版不动。
 - 阶段 2 做了：复制后 30 分钟内，每次回到 App 看一次剪贴板（同一次内容只读一次，过期不读，不绕过系统“允许粘贴”）；关掉 App 再打开也接着等（`Transcription/OtherAIWaiting.swift`，UserDefaults 键 `otherAI.waiting`）。
 - 阶段 2 做了：内容对 → 加入待确认、自动打开历史记录并切到「待确认」，提示“已加入待确认 N 笔，原文已转录”（有跳过／币种不支持也写上），等待结束；内容不对 → 橙色提示“剪贴板里的内容不是简记要的格式，没有加入任何记录。”，继续等。
