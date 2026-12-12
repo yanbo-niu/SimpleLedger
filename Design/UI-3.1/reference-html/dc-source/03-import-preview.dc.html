@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>简记 3.1 导入预览</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A84FF;text-decoration:none}a:hover{color:#409CFF}
+input::placeholder{color:#636366}
+
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1120px; box-sizing: border-box; position: relative; background: #000000; color: #F5F5F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: #48484A; align-self: center; margin: -34px 0 14px"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; height: 48px; gap: 8px"><a href="Import31.dc.html" style="height: 48px; padding: 0 16px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; color: #F5F5F7; flex: none; background: rgba(58,58,60,0.55); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18)">取消</a><span style="font-size: 17px; font-weight: 600">导入预览</span><span style="width: 76px; flex: none"></span></div>
+<div style="margin-top: 18px; background: #1C1C1E; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: #98989F; display: flex; align-items: center; gap: 6px"><span style="display: flex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"></path><path d="M9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15"></path><path d="M9 12h6M9 16h4"></path></svg></span>来自剪贴板 · 4 条原文</span>
+<span style="font-size: 28px; font-weight: 700; letter-spacing: -0.3px">共 5 条</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px; background: rgba(48,209,88,0.18); font-size: 14px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 4px; background: #30D158"></span>3 条可以导入</span>
+<span style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px; background: rgba(255,159,10,0.12); font-size: 14px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 4px; background: #FF9F0A"></span>2 条有问题</span>
+</div></div>
+<div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+<div style="position: relative; background: #1C1C1E; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; overflow: hidden">
+<sc-if value="{{ r.bad }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 2px 2px 0; background: #FF9F0A"></span></sc-if>
+<div style="display: flex; flex-direction: column; gap: 4px; {{ r.cardOpacity }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><span style="font-size: 16px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.content }}</span><span style="font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap">{{ r.amt }}</span></div>
+<div style="font-size: 13px; color: #98989F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">支出<span style="color: #98989F"> · </span><span style="{{ r.catStyle }}">{{ r.cat }}</span><span style="color: #98989F"> · </span><span style="{{ r.acctStyle }}">{{ r.acct }}</span><span style="color: #98989F"> · </span>{{ r.date }}</div>
+</div>
+<sc-if value="{{ r.bad }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 6px; display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #FF9F0A"><span style="display: flex; flex: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"></path><path d="M12 10v4.5"></path><path d="M12 17.6v.1"></path></svg></span>{{ r.issue }}</span>
+<div role="radiogroup" aria-label="跳过 / 放进待批准" style="display: flex; gap: 2px; padding: 3px; border-radius: 18px; background: #232325">
+<button type="button" role="radio" aria-checked="{{ r.skipSel }}" onClick="{{ r.pickSkip }}" style="{{ r.skipStyle }}">跳过</button>
+<button type="button" role="radio" aria-checked="{{ r.pendSel }}" onClick="{{ r.pickPend }}" style="{{ r.pendStyle }}">放进待批准</button>
+</div></div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<p style="margin: 10px 16px 0; font-size: 13px; line-height: 1.5; color: #98989F">有问题的行可以跳过，或放进「待批准」以后再改。跳过的行，对应原文会留在未转录。</p>
+<div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #98989F; text-align: center">{{ foot }}</span>
+<a href="ImportDone31.dc.html" style="height: 54px; border-radius: 27px; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; background: #0A84FF; color: #FFFFFF; border: 0.5px solid rgba(255,255,255,0.25); box-shadow: 0 8px 22px rgba(10,132,255,0.3), inset 0 1px 0 rgba(255,255,255,0.3)">{{ importLabel }}</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const choice = Object.assign({ r1: 'pend', r3: 'skip' }, st.choice || {});
+    const rows = [{"id": "r0", "content": "火锅 AA", "amt": "SGD 16.00", "cat": "正餐", "acct": "DBS 卡", "date": "12月9日", "issue": "", "field": ""}, {"id": "r1", "content": "两本书", "amt": "SGD 45.90", "cat": "购物", "acct": "OCBC", "date": "12月9日", "issue": "找不到账户「OCBC」", "field": "acct"}, {"id": "r2", "content": "午饭", "amt": "SGD 6.50", "cat": "正餐", "acct": "DBS 卡", "date": "12月9日", "issue": "", "field": ""}, {"id": "r3", "content": "一瓶水", "amt": "SGD 1.20", "cat": "饮料", "acct": "现金", "date": "12月9日", "issue": "分类「饮料」不存在", "field": "cat"}, {"id": "r4", "content": "奶茶", "amt": "SGD 5.20", "cat": "零食饮料", "acct": "现金", "date": "12月8日", "issue": "", "field": ""}];
+    const on = 'flex: 1 1 0; min-width: 0; height: 30px; border: 0; border-radius: 15px; font-family: inherit; font-size: 13px; font-weight: 600; background: #5A5A5E; color: #F5F5F7; box-shadow: 0 2px 6px rgba(0,0,0,0.25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px';
+    const off = 'flex: 1 1 0; min-width: 0; height: 30px; border: 0; border-radius: 15px; font-family: inherit; font-size: 13px; font-weight: 500; background: transparent; color: #F5F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px';
+    const warn = 'color: #FF9F0A; font-weight: 600';
+    const norm = 'color: #98989F';
+    let ok = 0, p = 0, sk = 0;
+    const list = rows.map((r) => {
+      const bad = !!r.issue;
+      if (!bad) ok++; else if (choice[r.id] === 'skip') sk++; else p++;
+      const c = choice[r.id];
+      return Object.assign({}, r, {
+        bad, good: !bad,
+        catStyle: r.field === 'cat' ? warn : norm,
+        acctStyle: r.field === 'acct' ? warn : norm,
+        skipStyle: c === 'skip' ? on : off,
+        pendStyle: c === 'skip' ? off : on,
+        skipSel: c === 'skip' ? 'true' : 'false',
+        pendSel: c === 'skip' ? 'false' : 'true',
+        cardOpacity: bad && c === 'skip' ? 'opacity: 0.55' : 'opacity: 1',
+        pickSkip: () => this.setState({ choice: Object.assign({}, choice, { [r.id]: 'skip' }) }),
+        pickPend: () => this.setState({ choice: Object.assign({}, choice, { [r.id]: 'pend' }) })
+      });
+    });
+    return { rows: list, ok, p, sk, importLabel: "导入 {n} 条".replace('{n}', ok), foot: "{p} 条放进待批准 · {s} 条跳过".replace('{p}', p).replace('{s}', sk) };
+  }
+}
+</script>
+</body>
+</html>

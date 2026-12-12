@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>SimpleLedger 3.1 · 02-copy-prompt</title>
+<!-- Static snapshot of the 3.1 design (rendered DOM). Sizes in CSS px = iOS pt. Links to other screens are kept in data-goes-to. -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><style>
+body{margin:0}
+a{color:#0A84FF;text-decoration:none}a:hover{color:#409CFF}
+input::placeholder{color:#636366}
+
+</style>
+</head>
+<body style="margin:0;background:#3a3a3c">
+<div class="sc-host"><div style='width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; position: relative; background: rgb(0, 0, 0); color: rgb(245, 245, 247); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", system-ui, sans-serif; padding: 58px 16px 48px; display: flex; flex-direction: column;'><div style="width: 40px; height: 5px; border-radius: 3px; background: rgb(72, 72, 74); align-self: center; margin: -34px 0px 14px;"></div><div style="display: flex; align-items: center; justify-content: space-between; height: 48px; gap: 8px;"><a data-goes-to="InboxUntranscribed.dc.html" href="#" style="height: 48px; padding: 0px 16px; border-radius: 24px; display: flex; align-items: center; font-size: 17px; color: rgb(245, 245, 247); flex: 0 0 auto; background: rgba(58, 58, 60, 0.55); backdrop-filter: blur(24px) saturate(180%); border: 0.5px solid rgba(255, 255, 255, 0.14); box-shadow: rgba(0, 0, 0, 0.4) 0px 6px 20px, rgba(255, 255, 255, 0.18) 0px 1px 0px inset;">关闭</a><span style="font-size: 17px; font-weight: 600; text-align: center; min-width: 0px;">用其他 AI 转录</span><span style="width: 76px; flex: 0 0 auto;"></span></div><p style="margin: 18px 4px 0px; font-size: 15px; line-height: 1.5; color: rgb(245, 245, 247);">复制后发给你自己的 AI（ChatGPT、Claude 等），让它生成 CSV，再回到这里粘贴导入。</p><div style="margin-top: 16px; display: flex; align-items: center; justify-content: space-between; padding: 0px 4px; font-size: 13px; color: rgb(152, 152, 159);"><span>提示词预览</span><span style="display: flex; align-items: center; gap: 6px; height: 26px; padding: 0px 10px; border-radius: 13px; background: rgb(28, 28, 30); color: rgb(245, 245, 247); font-size: 13px; font-weight: 500;"><span style="display: flex; color: rgb(152, 152, 159);"><svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="13"><path d="M6 4h12v16l-6-3.5L6 20z"></path></svg></span>包含 4 条原文</span></div><div style="margin-top: 8px; position: relative; flex: 1 1 auto; min-height: 0px; background: rgb(17, 17, 19); border: 0.5px solid rgb(56, 56, 58); border-radius: 22px; overflow: hidden;"><pre aria-label="提示词预览" style='margin: 0px; height: 100%; box-sizing: border-box; overflow: auto; padding: 14px 16px 40px; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55; color: rgb(199, 199, 204); white-space: pre-wrap; word-break: break-word;' tabindex="0">You are a bookkeeping assistant. Turn each note below into CSV rows.
+Output ONLY the CSV. No explanation, no code fence.
+
+Header (keep exactly):
+source_id,type,amount,currency,category,account,date,content,merchant,note
+
+Rules
+- type: expense | income | transfer
+- amount: positive number, 2 decimals
+- currency: SGD | JPY | CNY | MYR | TWD
+  (if the note has none, use SGD)
+- account: must be one of
+  DBS 卡 | OCBC 卡 | 现金 | 交通卡 | 人民币卡
+- category: must be one of
+  正餐 | 零食饮料 | 交通 | 购物 | 娱乐 | 住房 |
+  学习 | 医疗 | 其他
+- date: use the note's own time unless it
+  says another day (YYYY-MM-DD HH:MM)
+- One note may hold several transactions:
+  write one row each, same source_id.
+- If you are not sure about a field, leave
+  it empty. Never invent accounts or
+  categories.
+
+Notes
+[N1] 2026-12-09 21:10
+今天晚上和同学吃了火锅 32，AA 后自己 16
+[N2] 2026-12-09 13:02
+周末买了两本书 45.9 刷的 OCBC
+[N3] 2026-12-09 12:31
+午饭 6.5 刷卡，顺便买了瓶水 1.2 现金
+[N4] 2026-12-08 21:47
+奶茶 5.2 现金</pre><div aria-hidden="true" style="position: absolute; left: 0px; right: 0px; bottom: 0px; height: 40px; background: linear-gradient(rgba(0, 0, 0, 0), rgb(17, 17, 19)); pointer-events: none;"></div></div><div style="margin-top: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 6px;"><button style="height: 54px; border-radius: 27px; font-family: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgb(10, 132, 255); color: rgb(255, 255, 255); border: 0.5px solid rgba(255, 255, 255, 0.25); box-shadow: rgba(10, 132, 255, 0.3) 0px 8px 22px, rgba(255, 255, 255, 0.3) 0px 1px 0px inset;" type="button"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="20"><rect height="12" rx="2.5" width="12" x="8" y="8"></rect><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"></path></svg>复制提示词</button><a data-goes-to="ImportPreview31.dc.html" href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; text-align: center; color: rgb(10, 132, 255);">已经拿到结果？粘贴导入</a></div></div></div>
+</body>
+</html>
