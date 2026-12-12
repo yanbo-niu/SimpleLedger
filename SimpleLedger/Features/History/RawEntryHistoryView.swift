@@ -247,7 +247,7 @@ struct RawEntryHistoryView: View {
             }
         }
         .sheet(item: $manualFillRecord, onDismiss: loadRecords) { record in
-            ManualTransactionView(
+            NoteEntriesView(
                 source: RawEntrySourceSnapshot(id: record.id, originalText: record.originalText,
                                                createdAt: record.createdAt),
                 onSaved: loadRecords)

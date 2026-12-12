@@ -1097,6 +1097,86 @@
         }
       }
     },
+    "note.field.amount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "amount"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金额"
+          }
+        }
+      }
+    },
+    "note.field.category" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "category"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分类"
+          }
+        }
+      }
+    },
+    "note.field.description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "description"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容"
+          }
+        }
+      }
+    },
+    "note.field.payment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "payment method"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支付方式"
+          }
+        }
+      }
+    },
+    "note.listSeparator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
+          }
+        }
+      }
+    },
     "page.accounts" : {
       "localizations" : {
         "en" : {
@@ -1287,6 +1367,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "•"
+          }
+        }
+      }
+    },
+    "一条原文里有几笔收支，就点「再加一笔」分开记，最后一起保存。日期沿用这条记录的保存时间，币种跟所在地。保存后这条原文移到「已入账」。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If one note holds several transactions, tap Add Another to log each one, then save them together. The date follows the note's time and the currency follows your location. After saving, the note moves to Recorded."
           }
         }
       }
@@ -2081,6 +2171,16 @@
         }
       }
     },
+    "保存这几笔记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving these entries"
+          }
+        }
+      }
+    },
     "保存这笔兑换／转账" : {
       "localizations" : {
         "en" : {
@@ -2097,6 +2197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saving this entry"
+          }
+        }
+      }
+    },
+    "保存（%lld 笔）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save (%lld)"
           }
         }
       }
@@ -2367,6 +2477,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Item %lld when recorded"
+          }
+        }
+      }
+    },
+    "全文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
           }
         }
       }
@@ -2643,6 +2763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Complete the changes to both SGD accounts for this transfer."
+          }
+        }
+      }
+    },
+    "再加一笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Another"
           }
         }
       }
@@ -3049,6 +3179,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this item?"
+          }
+        }
+      }
+    },
+    "删除第 %lld 笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete entry %lld"
           }
         }
       }
@@ -7409,6 +7549,16 @@
         }
       }
     },
+    "未填金额" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No amount"
+          }
+        }
+      }
+    },
     "未指定" : {
       "localizations" : {
         "en" : {
@@ -7555,6 +7705,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can fill in a note yourself without AI: tap one to see the full note, or swipe left and choose Manual. After saving, it moves to Recorded."
+          }
+        }
+      }
+    },
+    "未选分类" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No category"
+          }
+        }
+      }
+    },
+    "未选支付方式" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No payment method"
+          }
+        }
+      }
+    },
+    "未选账户" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No accounts chosen"
           }
         }
       }
@@ -8827,6 +9007,16 @@
         }
       }
     },
+    "第 %lld 笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entry %lld"
+          }
+        }
+      }
+    },
     "第 %lld 行" : {
       "localizations" : {
         "en" : {
@@ -9999,6 +10189,16 @@
         }
       }
     },
+    "请选择" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
+          }
+        }
+      }
+    },
     "请选择 %@ 账户" : {
       "localizations" : {
         "en" : {
@@ -10835,6 +11035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter the balance your bank app shows. SimpleLedger records the difference as an adjustment, not as personal income or spending."
+          }
+        }
+      }
+    },
+    "还差：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still needed: %@"
           }
         }
       }

@@ -1,13 +1,13 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-12
-- Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stages 1–2 of 4 done
-- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 2 commit `6632b90`
-- Just done: stage 2 UI: "Other AI" button on Notes (normal + Select mode) copies an English prompt, shows "Prompt copied" 3 s; for 30 min after, each return to the app reads the clipboard once per change; valid CSV → rows into To Review + toast + switch tab; anything else → warning toast, nothing added. Settings › Import now has "Import from File" and "Paste from Clipboard" tiles
-- Tests run + result: Release31Tests 19/19 (1 test fixed for English locale after first run); new Release31OtherAIUITests 3/3; 29 related old UI tests passed first run; after a layout fix for very long text, 5 UI tests rerun and passed; zero new warnings
-- Open bugs that matter: none new; real iPhone "Allow Paste" prompt and real AI answers not yet tried on device
-- Waiting on user: OK to record new UserDefaults key `otherAI.waiting` in AGENTS §4; OK to start stage 3 (one note → several entries)
-- Next approved step: none (stage 3 needs the user's go-ahead)
+- Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stages 1–3 of 4 done
+- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 3 commit (see git log, "3.1 stage 3")
+- Just done: stage 3: "Log from Note" can save several entries from one note in one go (all or nothing); note card pinned on top; Add Another; one entry open at a time; category and payment method start empty and are required; Save blocked with red "Still needed" marks. No data-model change. AGENTS §4 now lists UserDefaults key `otherAI.waiting` (user approved)
+- Tests run + result: Release31Tests 26 (unit) pass; 4 related old unit suites pass when run in Chinese (3 checks fail only because the simulator runs unit tests in English, same as before); new Release31NoteEntriesUITests 1/1 and 47 related old UI tests pass; 3 test-only fixes needed before passing (see PROGRESS); zero new warnings
+- Open bugs that matter: none new; not checked on a real iPhone
+- Waiting on user: OK to start stage 4 (version 3.1, changelog, final docs)
+- Next approved step: none (stage 4 needs the user's go-ahead)
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
@@ -22,7 +22,7 @@
 
 - **当前版本：v3.0（多币种＋英文界面）**，2026-12-09 用户真机验收通过，已合并进 main（快进，main 与 `multi-currency-3.0` 指向同一提交）并打标签 `v3.0`，提交见 ③ v3.0。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；2026-12-09 已同步到本地最新提交；GitHub 上有附注标签 `v3.0`（指向 `8d2c56a`，即本地 `193ddea`）。
-- 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；阶段 1、2 已完成，详见 ② v3.1 进度。下一已批准阶段：无（阶段 3 等用户口令）。
+- 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；阶段 1–3 已完成，详见 ② v3.1 进度。下一已批准阶段：无（阶段 4 等用户口令）。
 - 之前：3.0 收尾三步（用户 2026-12-09 要求）全部完成：修资金往来丢金额（`eaa9e5a`）、文档更新（`5bc09a0`、`44cb468`）、真机验收后合并 main、打 `v3.0` 标签、用脚本更新 GitHub。下一已批准阶段：无。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -52,8 +52,18 @@
 - 阶段 2 做了：调试版假剪贴板 `DebugSupport/Stage32OtherAITestSupport.swift`（启动参数 `-stage32-clipboard-return`），UI 测试不碰系统剪贴板。
 - 阶段 2 测试：`Release31Tests` 加到 19 项，首轮 1 项失败（测试按中文写死，模拟器是英文；改测试后 19 项通过）；新增 `Release31OtherAIUITests` 3 项一次通过；相关旧 UI 测试 `CandidateApprovalUITests`、`Release30ImportUITests`、`Release30LocalizationUITests`、`TranscriptionUITests`、`SimpleLedgerUITests`、`Release30ManualFillUITests` 共 29 项一次通过；改排版后重跑新 UI 测试 3 项和英文／双倍长度截图 2 项通过；零新增警告。全量未跑。
 - 未验证：真机上系统“允许粘贴”弹窗、真实 AI 回的 CSV。
-- 下一步：等用户口令开始阶段 3（按原文记账一次记多笔）。
-- 待用户同意：在 AGENTS 第四节登记 UserDefaults 新键 `otherAI.waiting`（存等待截止时间和剪贴板计数）。
+- 2026-12-12：用户同意，AGENTS 第四节登记 UserDefaults 键 `otherAI.waiting`（提交 `5787d91`）。
+- 2026-12-12：阶段 3 完成（按原文记账一次记多笔），提交见 git log（“3.1 stage 3”）。
+- 阶段 3 做了：「按原文记账」改成新页面 `Features/Transactions/NoteEntriesView.swift`：原文卡片固定在顶部（超过 3 行有“全文／收起”），下面是一笔或多笔，底部「再加一笔」；多笔时只展开一笔，其余折叠成一行摘要（支出 SGD 6.50 · 正餐 · 未指定），第 2 笔起可直接删除；保存按钮写“保存（N 笔）”。
+- 阶段 3 做了：每笔的分类、支付方式一开始都是空的，必须选（“未指定”也算选了）；金额、分类、内容、支付方式缺一项就不保存，第一笔缺项的自动展开并滚到那里，红字“还差：…”，缺的行和支付方式标红；改好一项红色就消失一项。首页“+”记账不变。
+- 阶段 3 做了：多笔一次保存 `Transactions/NoteEntries.swift`（`NoteEntriesSaver`）：每笔一条交易，原文一张收据里放全部，移到「已入账」；任何一笔有问题（余额会变负、账户不对、原文已被别处处理）就一笔都不存；几笔都要给同一账户加同一币种时只加一次。
+- 阶段 3 做了：为了让三个地方共用，把记账表单从 `ManualTransactionView.swift`（716 行→180 行）原样搬到 `ManualEntrySections.swift`，账户选择的几个小函数搬到 `Transactions/ManualTransactionDraft+Accounts.swift`；兑换／转账的保存拆出 `ExchangeSaver.makeTransfer` 供多笔保存调用；`RawEntryManualPosting.attach` 支持多笔。不改数据模型。
+- 阶段 3 和设计稿的不同：设计稿必填只有金额、分类、支付方式，3.0 起“内容”本来就必填，这次保留必填并一起列进“还差”；展开的那一笔用表单分组和带编号的标题行表示，没有画设计稿那种外框。
+- 阶段 3 测试：`Release31Tests` 加 7 项共 26 项通过；相关旧单元测试 `Release30ManualFillTests`、`Release30TransferTests`、`ManualTransactionTests`、`Release30EntryTests` 首轮 3 处失败，都是模拟器用英文跑、测试里写死中文（改动前就这样）；用中文重跑这 5 个套件 56 项全部通过。
+- 阶段 3 测试：新增 `Release31NoteEntriesUITests` 1 项；`Release30ManualFillUITests` 改为也选分类和支付方式。前几轮失败都是测试问题：分类名写错（应为“日常购物”）、“再加一笔”在页面底部要先滑到、被固定原文卡片挡住的行要先滑开（共用的 `chooseManualPayment` 也加了这一步），另外修了一处页面问题（“还差”被标题行的辅助标签盖住，测试找不到）；改后通过。
+- 阶段 3 测试：共用表单相关的旧 UI 测试 14 个套件 47 项一次通过（`SimpleLedgerUITests`、`AccountManagementUITests`、`Release30EntryUITests`、`Release30LocalizationUITests` 等）；截图看过单笔缺项、第 2 笔缺项、滚动后原文仍在顶部三种画面。零新增警告。全量未跑。
+- 未验证：真机。
+- 下一步：等用户口令开始阶段 4（版本号 3.1、更新日志、文档收尾）。
 
 ### v3.0 进度
 

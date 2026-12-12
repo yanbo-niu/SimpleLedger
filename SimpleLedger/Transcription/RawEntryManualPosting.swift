@@ -18,6 +18,13 @@ enum RawEntryManualPostingError: LocalizedError {
 enum RawEntryManualPosting {
     static func attach(_ transaction: LedgerTransaction, source: RawEntrySourceSnapshot,
                        in context: ModelContext, now: Date = .now) throws {
+        try attach([transaction], source: source, in: context, now: now)
+    }
+
+    /// 3.1：一条原文记多笔——一张收据（一组）里按顺序放每一笔。
+    static func attach(_ transactions: [LedgerTransaction], source: RawEntrySourceSnapshot,
+                       in context: ModelContext, now: Date = .now) throws {
+        guard !transactions.isEmpty else { throw RawEntryManualPostingError.sourceChanged }
         let sourceID = source.id
         var entryQuery = FetchDescriptor<RawEntry>(predicate: #Predicate { $0.id == sourceID })
         entryQuery.includePendingChanges = false
@@ -41,33 +48,38 @@ enum RawEntryManualPosting {
 
         // The stored memo (with its location) is what the receipt keeps.
         let source = RawEntrySourceSnapshot(entry)
-        transaction.preserveRawEntrySource(source)
-        let financials = try transaction.readFinancials()
         // The receipt keeps what was posted, the way 已入账 shows AI postings.
-        let candidate = ParsedTransactionCandidate(
-            id: UUID(), transactionDate: transaction.transactionDate, type: transaction.type,
-            category: transaction.category, transactionDescription: transaction.transactionDescription,
-            actualAmountCents: financials.actualAmountCents, amountBasis: .sgd,
-            paymentMethod: financials.paymentMethod,
-            movements: financials.movements.map { ParsedAccountMovement(accountID: $0.accountID, deltaCents: $0.deltaCents) },
-            merchantOrLocation: transaction.merchantOrLocation, notes: transaction.notes,
-            sourceExcerpt: source.originalText, ambiguities: [], currency: transaction.currencyCode)
+        var candidates: [ParsedTransactionCandidate] = []
+        for transaction in transactions {
+            transaction.preserveRawEntrySource(source)
+            let financials = try transaction.readFinancials()
+            candidates.append(ParsedTransactionCandidate(
+                id: UUID(), transactionDate: transaction.transactionDate, type: transaction.type,
+                category: transaction.category, transactionDescription: transaction.transactionDescription,
+                actualAmountCents: financials.actualAmountCents, amountBasis: .sgd,
+                paymentMethod: financials.paymentMethod,
+                movements: financials.movements.map { ParsedAccountMovement(accountID: $0.accountID, deltaCents: $0.deltaCents) },
+                merchantOrLocation: transaction.merchantOrLocation, notes: transaction.notes,
+                sourceExcerpt: source.originalText, ambiguities: [], currency: transaction.currencyCode))
+        }
         let group = PendingCandidateGroup(
-            parsed: ParsedCandidateGroup(id: UUID(), source: source, candidates: [candidate], ambiguities: []),
+            parsed: ParsedCandidateGroup(id: UUID(), source: source, candidates: candidates, ambiguities: []),
             createdAt: now)
-        let row = PendingTransactionCandidate(parsed: candidate, groupID: group.id,
-                                              sourceRawEntryID: source.id, position: 0)
+        let rows = candidates.enumerated().map { position, candidate in
+            PendingTransactionCandidate(parsed: candidate, groupID: group.id,
+                                        sourceRawEntryID: source.id, position: position)
+        }
         group.approvalID = UUID()
         group.approvedAt = now
         group.approvedCandidateIDs = group.candidateIDs
-        group.postedTransactionIDs = [transaction.id]
+        group.postedTransactionIDs = transactions.map(\.id)
         group.stateRaw = CandidateGroupState.approved
         group.validationStatusRaw = CandidateValidationState.awaitingConfirmation
         guard group.hasValidCompletionReceipt else { throw RawEntryManualPostingError.sourceChanged }
         context.insert(group)
-        context.insert(row)
+        rows.forEach(context.insert)
 
-        entry.linkedTransactionIDs = [transaction.id]
+        entry.linkedTransactionIDs = transactions.map(\.id)
         entry.status = .succeeded
         entry.errorMessage = nil
         entry.updatedAt = now

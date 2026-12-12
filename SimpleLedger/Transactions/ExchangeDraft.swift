@@ -131,11 +131,102 @@ final class ExchangeSaver {
     }
 
     /// Empty text is nil (awaited); anything else must be a valid amount.
-    private static func amount(_ end: ExchangeEnd) throws -> Int64? {
+    static func amount(_ end: ExchangeEnd) throws -> Int64? {
         let text = end.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         guard let value = try? Money.parse(text, currency: end.currency) else { throw ExchangeError.invalidAmount }
         return value
+    }
+
+    /// Builds the transfer inside the caller's write: a new one is inserted,
+    /// a stored one (`id`) is updated. `added` holds currency lines this write
+    /// already added, so several entries saved together (3.1) never add the
+    /// same line twice; a single save passes it empty.
+    static func makeTransfer(_ draft: ExchangeDraft, id: UUID?, newID: UUID, in context: ModelContext,
+                             added: inout [String: UUID],
+                             newLines: inout [UUID: (name: String, currency: String)]) throws -> LedgerTransaction {
+        var descriptor = FetchDescriptor<SGDAccount>()
+        descriptor.includePendingChanges = false
+        let rows = try context.fetch(descriptor)
+        guard let fromGroup = draft.from.groupID.flatMap({ AccountStore.group($0, rows: rows) }),
+              let toGroup = draft.to.groupID.flatMap({ AccountStore.group($0, rows: rows) }) else {
+            throw ExchangeError.missingAccount
+        }
+        // One end may stay empty (待补充) but not both; a typed amount must be valid.
+        let sent = try amount(draft.from)
+        let received = try amount(draft.to)
+        guard sent != nil || received != nil else { throw ExchangeError.missingAmount }
+        let fromLine: UUID
+        if let line = added["\(fromGroup.id.uuidString)|\(draft.from.currency)"] {
+            fromLine = line
+        } else if case let .line(line) = AccountLineResolver.resolve(fromGroup, currency: draft.from.currency,
+                                                                     incoming: false) {
+            fromLine = line
+        } else {
+            throw ExchangeError.fromLacksCurrency(account: fromGroup.name, currency: draft.from.currency)
+        }
+        let toLine: UUID
+        if let line = added["\(toGroup.id.uuidString)|\(draft.to.currency)"] {
+            toLine = line
+        } else {
+            switch AccountLineResolver.resolve(toGroup, currency: draft.to.currency, incoming: true) {
+            case let .line(line): toLine = line
+            case .newLine, .bankWithoutCurrency:
+                toLine = try AccountLineResolver.addLine(currency: draft.to.currency, toGroup: toGroup.id,
+                                                         allowsBankCard: true, in: context)
+                added["\(toGroup.id.uuidString)|\(draft.to.currency)"] = toLine
+                newLines[toLine] = (name: toGroup.name, currency: draft.to.currency)
+            case .blockedNoCurrency:
+                throw ExchangeError.toSingleCurrency(account: toGroup.name, currency: draft.to.currency)
+            }
+        }
+        guard fromLine != toLine else { throw ExchangeError.sameLine }
+
+        var movements: [AccountMovement] = []
+        if let sent { movements.append(AccountMovement(accountID: fromLine, deltaCents: -sent)) }
+        if let received { movements.append(AccountMovement(accountID: toLine, deltaCents: received)) }
+        // The awaited end stays marked after it is filled, so the record
+        // moves from 待补充 to 最近补充 instead of leaving 外币往来.
+        var previousCross: UUID?
+        if let id {
+            var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
+            query.fetchLimit = 1
+            query.includePendingChanges = false
+            previousCross = try context.fetch(query).first.flatMap { try? $0.readFinancials().crossCurrencyAccountID }
+        }
+        let kept = previousCross.flatMap { $0 == fromLine || $0 == toLine ? $0 : nil }
+        let financials = TransactionFinancials(
+            actualAmountCents: 0, movements: movements, paymentMethod: .sgdAccount,
+            crossCurrencyAccountID: sent == nil ? fromLine : (received == nil ? toLine : kept))
+        try SpecialFinancialValidation.validate(financials, type: .internalTransfer)
+        let description = "\(fromGroup.name) → \(toGroup.name)"
+        let notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let transaction: LedgerTransaction
+        if let id {
+            var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
+            query.fetchLimit = 1
+            guard let existing = try context.fetch(query).first, existing.type == .internalTransfer else {
+                throw TransactionEditError.notFound
+            }
+            transaction = existing
+            transaction.transactionDate = draft.date
+            transaction.transactionDescription = description
+            transaction.amountCents = sent ?? received ?? 0
+            transaction.notes = notes.isEmpty ? nil : notes
+            transaction.modifiedAt = .now
+        } else {
+            transaction = LedgerTransaction(
+                id: newID, transactionDate: draft.date, type: .internalTransfer,
+                transactionDescription: description, amountCents: sent ?? received ?? 0,
+                notes: notes.isEmpty ? nil : notes, originalInput: description)
+            transaction.setLocationCode(LocationSettings().current)
+            context.insert(transaction)
+        }
+        transaction.sourceAccountID = fromLine
+        transaction.destinationAccountID = toLine
+        transaction.setCurrencyCode(draft.from.currency)
+        try transaction.setFinancials(financials, state: .approved)
+        return transaction
     }
 
     /// Creates (id nil) or updates a transfer; returns its ID.
@@ -148,78 +239,11 @@ final class ExchangeSaver {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
-            var descriptor = FetchDescriptor<SGDAccount>()
-            descriptor.includePendingChanges = false
-            let rows = try context.fetch(descriptor)
-            guard let fromGroup = draft.from.groupID.flatMap({ AccountStore.group($0, rows: rows) }),
-                  let toGroup = draft.to.groupID.flatMap({ AccountStore.group($0, rows: rows) }) else {
-                throw ExchangeError.missingAccount
-            }
-            // One end may stay empty (待补充) but not both; a typed amount must be valid.
-            let sent = try Self.amount(draft.from)
-            let received = try Self.amount(draft.to)
-            guard sent != nil || received != nil else { throw ExchangeError.missingAmount }
-            guard case let .line(fromLine) = AccountLineResolver.resolve(fromGroup, currency: draft.from.currency,
-                                                                         incoming: false) else {
-                throw ExchangeError.fromLacksCurrency(account: fromGroup.name, currency: draft.from.currency)
-            }
             var newLines: [UUID: (name: String, currency: String)] = [:]
-            let toLine: UUID
-            switch AccountLineResolver.resolve(toGroup, currency: draft.to.currency, incoming: true) {
-            case let .line(line): toLine = line
-            case .newLine, .bankWithoutCurrency:
-                toLine = try AccountLineResolver.addLine(currency: draft.to.currency, toGroup: toGroup.id,
-                                                         allowsBankCard: true, in: context)
-                newLines[toLine] = (name: toGroup.name, currency: draft.to.currency)
-            case .blockedNoCurrency:
-                throw ExchangeError.toSingleCurrency(account: toGroup.name, currency: draft.to.currency)
-            }
-            guard fromLine != toLine else { throw ExchangeError.sameLine }
-
-            var movements: [AccountMovement] = []
-            if let sent { movements.append(AccountMovement(accountID: fromLine, deltaCents: -sent)) }
-            if let received { movements.append(AccountMovement(accountID: toLine, deltaCents: received)) }
-            // The awaited end stays marked after it is filled, so the record
-            // moves from 待补充 to 最近补充 instead of leaving 外币往来.
-            var previousCross: UUID?
-            if let id {
-                var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
-                query.fetchLimit = 1
-                query.includePendingChanges = false
-                previousCross = try context.fetch(query).first.flatMap { try? $0.readFinancials().crossCurrencyAccountID }
-            }
-            let kept = previousCross.flatMap { $0 == fromLine || $0 == toLine ? $0 : nil }
-            let financials = TransactionFinancials(
-                actualAmountCents: 0, movements: movements, paymentMethod: .sgdAccount,
-                crossCurrencyAccountID: sent == nil ? fromLine : (received == nil ? toLine : kept))
-            try SpecialFinancialValidation.validate(financials, type: .internalTransfer)
-            let description = "\(fromGroup.name) → \(toGroup.name)"
-            let notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
-            let transaction: LedgerTransaction
-            if let id {
-                var query = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.id == id })
-                query.fetchLimit = 1
-                guard let existing = try context.fetch(query).first, existing.type == .internalTransfer else {
-                    throw TransactionEditError.notFound
-                }
-                transaction = existing
-                transaction.transactionDate = draft.date
-                transaction.transactionDescription = description
-                transaction.amountCents = sent ?? received ?? 0
-                transaction.notes = notes.isEmpty ? nil : notes
-                transaction.modifiedAt = .now
-            } else {
-                transaction = LedgerTransaction(
-                    id: newID, transactionDate: draft.date, type: .internalTransfer,
-                    transactionDescription: description, amountCents: sent ?? received ?? 0,
-                    notes: notes.isEmpty ? nil : notes, originalInput: description)
-                transaction.setLocationCode(LocationSettings().current)
-                context.insert(transaction)
-            }
-            transaction.sourceAccountID = fromLine
-            transaction.destinationAccountID = toLine
-            transaction.setCurrencyCode(draft.from.currency)
-            try transaction.setFinancials(financials, state: .approved)
+            var added: [String: UUID] = [:]
+            let transaction = try Self.makeTransfer(draft, id: id, newID: newID, in: context,
+                                                    added: &added, newLines: &newLines)
+            let toGroupName = newLines.values.first?.name ?? ""
             try BalanceGuard.check(container, action: String(localized: "保存这笔兑换／转账"),
                                    removing: id.map { [$0] } ?? [],
                                    adding: [FinancialLedgerReader.record(transaction)],
@@ -227,7 +251,7 @@ final class ExchangeSaver {
             if let source, id == nil { try RawEntryManualPosting.attach(transaction, source: source, in: context) }
             try persist(context)
             isCompleted = true
-            addedLine = newLines.isEmpty ? nil : AddedCurrencyLine(account: toGroup.name, currency: draft.to.currency)
+            addedLine = newLines.isEmpty ? nil : AddedCurrencyLine(account: toGroupName, currency: draft.to.currency)
             return transaction.id
         } catch {
             context.rollback()

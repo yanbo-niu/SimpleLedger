@@ -29,6 +29,11 @@ final class Release30ManualFillUITests: XCTestCase {
         type(app, into: app.textFields["manualAmount"], "45.9")
         type(app, into: app.textFields["manualDescription"], "Books")
         if app.toolbars.buttons["完成"].firstMatch.exists { app.toolbars.buttons["完成"].firstMatch.tap() }
+        // 3.1: on this page category and payment method start empty and must be picked.
+        app.tapClearOfNoteCard(app.buttons["manualCategory"])
+        XCTAssertTrue(app.buttons["日常购物"].waitForExistence(timeout: 3))
+        app.buttons["日常购物"].tap()
+        app.chooseManualPayment("未指定账户")
         app.buttons["manualSave"].tap()
 
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))

@@ -381,5 +381,131 @@ struct Release31Tests {
                          String(localized: "\(1) 条原文没加入（币种不支持）")].joined(separator: AppText.comma))
         #expect(OtherAITranscription.message(.init(skippedRows: 2)).hasPrefix(String(localized: "没有加入任何记录")))
     }
+
+    // MARK: Stage 3: one note, several entries
+
+    private func expense(_ amount: String, _ category: TransactionCategory, _ text: String,
+                         paidWith selection: ManualAccountSelection) -> NoteEntry {
+        var entry = NoteEntry(noteCreatedAt: savedAt)
+        entry.draft.currency = "SGD"
+        entry.draft.amountText = amount
+        entry.draft.category = category
+        entry.draft.description = text
+        entry.draft.selectPayment(selection)
+        entry.choice = NoteEntryChoice(category: true, payment: true)
+        return entry
+    }
+
+    private func line(_ group: AccountGroupSnapshot, _ currency: String = "SGD") throws -> UUID {
+        try #require(group.lines.first { $0.currency == currency }?.id)
+    }
+
+    @Test func aNewEntryNeedsAmountCategoryContentAndPayment() {
+        var entry = NoteEntry(noteCreatedAt: savedAt)
+        #expect(entry.missing == [.amount, .category, .description, .payment])
+        #expect(entry.draft.date == LedgerTransaction.transactionCalendar.startOfDay(for: savedAt))
+        entry.draft.amountText = "6.5"
+        entry.draft.description = "午饭"
+        entry.choice.category = true
+        #expect(entry.missing == [.payment])
+        entry.choice.payment = true // 未指定 is a real choice
+        #expect(entry.missing.isEmpty)
+        entry.draft.amountText = "0"
+        #expect(entry.missing == [.amount])
+        entry.isExchange = true
+        #expect(entry.missing == [.amount, .payment])
+    }
+
+    @Test func severalEntriesSaveTogetherAndTheNoteMovesToApproved() throws {
+        let store = try container()
+        let dbs = try account("DBS", .bank, in: store)
+        let source = try memo("午饭 6.5 刷卡，顺便买了瓶水 1.2 现金", in: store)
+        let entries = [expense("6.5", .meal, "午饭", paidWith: .account(try line(dbs))),
+                       expense("1.2", .drinksAndSnacks, "水", paidWith: .unspecified)]
+        #expect(try NoteEntriesSaver().save(entries, groups: [dbs], source: source, in: store))
+
+        let posted = try ModelContext(store).fetch(LedgerTransaction.ledgerFetchDescriptor)
+        #expect(posted.count == 2)
+        #expect(Set(posted.map(\.transactionDescription)) == ["午饭", "水"])
+        #expect(posted.allSatisfy { $0.rawEntrySource == source && $0.originalInput == source.originalText })
+        let row = try #require(try RawEntryHistoryReader.load(in: store).first { $0.id == source.id })
+        #expect(row.filter == .approved && row.postedTransactionCount == 2)
+        let group = try #require(try PendingCandidateReader.load(sourceID: source.id, in: store))
+        #expect(group.isCompleted && Set(group.postedTransactionIDs) == Set(posted.map(\.id)))
+        #expect(group.candidates.map(\.actualAmountCents) == [-650, -120])
+        #expect(Set(try entry(source.id, in: store).linkedTransactionIDs) == Set(posted.map(\.id)))
+    }
+
+    @Test func oneBadEntrySavesNothing() throws {
+        let store = try container()
+        let source = try memo("午饭 6.5，工资 3000", in: store)
+        var bad = expense("3000", .meal, "工资", paidWith: .unspecified)
+        bad.draft.type = .personalIncome // 正餐 is not an income category
+        let saver = NoteEntriesSaver()
+        #expect(throws: ManualTransactionError.self) {
+            try saver.save([expense("6.5", .meal, "午饭", paidWith: .unspecified), bad],
+                           groups: [], source: source, in: store)
+        }
+        #expect(try ModelContext(store).fetch(LedgerTransaction.ledgerFetchDescriptor).isEmpty)
+        #expect(try entry(source.id, in: store).status == .notTranscribed)
+        #expect(try PendingCandidateReader.load(sourceID: source.id, in: store) == nil)
+    }
+
+    @Test func aNoteHandledElsewhereMeanwhileSavesNothing() throws {
+        let store = try container()
+        let source = try memo("奶茶 5.2", in: store)
+        let context = ModelContext(store)
+        try #require(try context.fetch(FetchDescriptor<RawEntry>()).first).status = .processing
+        try context.save()
+        #expect(throws: RawEntryManualPostingError.self) {
+            try NoteEntriesSaver().save([expense("5.2", .drinksAndSnacks, "奶茶", paidWith: .unspecified)],
+                                        groups: [], source: source, in: store)
+        }
+        #expect(try ModelContext(store).fetch(LedgerTransaction.ledgerFetchDescriptor).isEmpty)
+    }
+
+    @Test func twoEntriesIntoANewCurrencyAddTheLineOnce() throws {
+        let store = try container()
+        let cash = try account("现金", .cash, in: store)
+        let dbs = try account("DBS", .bank, balance: "500", in: store)
+        let source = try memo("朋友还我 1000 日元现金，又换了 5000 日元，卡扣 45", in: store)
+        var income = NoteEntry(noteCreatedAt: savedAt)
+        income.draft.type = .personalIncome
+        income.draft.currency = "JPY"
+        income.draft.amountText = "1000"
+        income.draft.category = TransactionCategory.incomeCategories[0]
+        income.draft.description = "朋友还钱"
+        income.draft.selectPayment(income.draft.paymentSelection(for: cash))
+        income.choice = NoteEntryChoice(category: true, payment: true)
+        #expect(income.draft.accountSelection == .newCurrencyLine(cash.id))
+        var exchange = NoteEntry(noteCreatedAt: savedAt)
+        exchange.isExchange = true
+        exchange.exchange = ExchangeDraft(currency: "SGD")
+        exchange.exchange.from.groupID = dbs.id
+        exchange.exchange.to.groupID = cash.id
+        exchange.exchange.setToCurrency("JPY")
+        exchange.exchange.setFromAmount("45")
+        exchange.exchange.setToAmount("5000")
+        let second = income
+        #expect(try NoteEntriesSaver().save([income, exchange, second], groups: [cash, dbs],
+                                            source: source, in: store))
+        let lines = try AccountStore.groups(in: store).first { $0.id == cash.id }?.lines ?? []
+        #expect(lines.filter { $0.currency == "JPY" }.count == 1)
+        let posted = try ModelContext(store).fetch(LedgerTransaction.ledgerFetchDescriptor)
+        #expect(posted.count == 3)
+    }
+
+    @Test func collapsedRowSummarySaysWhatIsMissing() {
+        var entry = NoteEntry(noteCreatedAt: savedAt)
+        entry.draft.currency = "SGD"
+        let empty = entry.summary(accountNames: [:], groups: [])
+        #expect(empty.contains(String(localized: "未填金额")) && empty.contains(String(localized: "未选分类")))
+        entry.draft.amountText = "6.5"
+        entry.choice = NoteEntryChoice(category: true, payment: true)
+        entry.draft.selectPayment(.unspecified)
+        let filled = entry.summary(accountNames: [:], groups: [])
+        #expect(filled == [String(localized: "支出") + " " + Money.display(650, currency: "SGD"),
+                           entry.draft.category.localizedName, String(localized: "未指定")].joined(separator: " · "))
+    }
 }
 

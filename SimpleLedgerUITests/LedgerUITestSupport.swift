@@ -114,7 +114,11 @@ extension XCUIApplication {
             toolbars.buttons["完成"].firstMatch.tap()
         }
         let height = windows.firstMatch.frame.height
-        for _ in 0..<6 where !(chip.exists && chip.isHittable) {
+        // 3.1 按原文记账: the pinned note card covers the top of the form.
+        let card = descendants(matching: .any)["manualSourceText"]
+        let underCard = { card.exists && chip.frame.minY < card.frame.maxY + 24 }
+        let atBottomEdge = { chip.exists && chip.frame.maxY > height - 40 }
+        for _ in 0..<6 where !(chip.exists && chip.isHittable) || underCard() || atBottomEdge() {
             // The chips sit mid-form: scroll back up if the form was scrolled past them.
             if !chip.exists || chip.frame.minY < height / 2 { swipeDown() } else { swipeUp() }
         }

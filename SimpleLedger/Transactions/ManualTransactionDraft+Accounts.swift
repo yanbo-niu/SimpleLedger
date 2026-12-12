@@ -1,0 +1,52 @@
+import Foundation
+
+/// How a draft's payment choice maps to the user's accounts in the draft's
+/// currency. 3.1: moved here from the entry page unchanged, so the home "+"
+/// form, editing and 按原文记账 (several entries) share it.
+extension ManualTransactionDraft {
+    /// The chip for an account maps to its line in the record's currency, or
+    /// marks the account as lacking that currency.
+    func paymentSelection(for group: AccountGroupSnapshot) -> ManualAccountSelection {
+        switch AccountLineResolver.resolve(group, currency: currency, incoming: type == .personalIncome) {
+        case let .line(id): .account(id)
+        case .bankWithoutCurrency:
+            AccountLineResolver.primaryLine(of: group).map { .cardCharge($0) } ?? .newCurrencyLine(group.id)
+        case .newLine, .blockedNoCurrency: .newCurrencyLine(group.id)
+        }
+    }
+
+    /// After the currency or direction changes, keep the same account chosen.
+    mutating func remapAccount(accounts: [AccountSnapshot], groups: [AccountGroupSnapshot]) {
+        let groupID: UUID?
+        switch accountSelection {
+        case let .account(id), let .cardCharge(id): groupID = accounts.first { $0.id == id }?.groupID
+        case let .newCurrencyLine(id): groupID = id
+        default: groupID = nil
+        }
+        guard let groupID, let group = groups.first(where: { $0.id == groupID }) else { return }
+        let updated = paymentSelection(for: group)
+        if updated != accountSelection { selectPayment(updated) }
+    }
+
+    /// The selected account when it lacks the record's currency.
+    func accountLackingCurrency(in groups: [AccountGroupSnapshot]) -> AccountGroupSnapshot? {
+        guard case let .newCurrencyLine(groupID) = accountSelection else { return nil }
+        return groups.first { $0.id == groupID }
+    }
+
+    /// Spending from a cash account without the currency, or any record in
+    /// another currency on a single-currency account (2026-11-23).
+    func isBlockedByCurrency(in groups: [AccountGroupSnapshot]) -> Bool {
+        guard let group = accountLackingCurrency(in: groups) else { return false }
+        return group.type.isSingleCurrency || type != .personalIncome
+    }
+
+    /// The bank card (and its charge line's currency) when this record waits
+    /// for, or holds, the card's actual charge.
+    func chargeCard(in groups: [AccountGroupSnapshot]) -> (group: AccountGroupSnapshot, currency: String)? {
+        guard case let .cardCharge(line) = accountSelection,
+              let group = groups.first(where: { $0.lines.contains { $0.id == line } }),
+              let currency = group.lines.first(where: { $0.id == line })?.currency else { return nil }
+        return (group, currency)
+    }
+}
