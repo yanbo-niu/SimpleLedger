@@ -1,14 +1,14 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-12
-- Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stages 1–3 of 4 done
-- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 3 commit `ab7b051`
-- Just done: stage 3: "Log from Note" can save several entries from one note in one go (all or nothing); note card pinned on top; Add Another; one entry open at a time; category and payment method start empty and are required; Save blocked with red "Still needed" marks. No data-model change. AGENTS §4 now lists UserDefaults key `otherAI.waiting` (user approved)
-- Tests run + result: Release31Tests 26 (unit) pass; 4 related old unit suites pass when run in Chinese (3 checks fail only because the simulator runs unit tests in English, same as before); new Release31NoteEntriesUITests 1/1 and 47 related old UI tests pass; first UI runs failed on test mistakes plus one small page fix (see PROGRESS); zero new warnings
-- Open bugs that matter: none new; not checked on a real iPhone
-- Waiting on user: OK to start stage 4 (version 3.1, changelog, final docs)
-- Next approved step: none (stage 4 needs the user's go-ahead)
-- Public-facing changes (GitHub / README / demo): none
+- Overall status: v3.1 feature-complete on branch `release-3.1`; not yet tested on device, not merged to main, not tagged, not on GitHub
+- Version / branch / last commit: v3.1 / `release-3.1` / stage 4 commit (see git log)
+- Just done: v3.1 = (1) "Other AI": copy a prompt + notes for the user's own AI, paste its CSV back (auto-read on return within 30 min, or Settings › Import › Paste) into To Review; (2) "Log from Note" saves several entries from one note at once. Version 3.1 + changelog (zh/en)
+- Tests run + result: per stage, only related suites (all pass; first-run failures and fixes recorded in PROGRESS); Changelog unit 2 + UI 1 pass; no full suite run; zero new warnings
+- Open bugs that matter: none known; real "Allow Paste" prompt and real AI CSV untested
+- Waiting on user: device check (5-item list in PROGRESS); OK to update PROJECT_PLAN §14.10; then OK to merge/tag/publish
+- Next approved step: none
+- Public-facing changes (GitHub / README / demo): none yet
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -22,7 +22,7 @@
 
 - **当前版本：v3.0（多币种＋英文界面）**，2026-12-09 用户真机验收通过，已合并进 main（快进，main 与 `multi-currency-3.0` 指向同一提交）并打标签 `v3.0`，提交见 ③ v3.0。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；2026-12-09 已同步到本地最新提交；GitHub 上有附注标签 `v3.0`（指向 `8d2c56a`，即本地 `193ddea`）。
-- 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；阶段 1–3 已完成，详见 ② v3.1 进度。下一已批准阶段：无（阶段 4 等用户口令）。
+- 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；4 个阶段全部完成，版本号已是 3.1，等用户真机验证，未合并 main；详见 ② v3.1 进度和 ③ v3.1。下一已批准阶段：无。
 - 之前：3.0 收尾三步（用户 2026-12-09 要求）全部完成：修资金往来丢金额（`eaa9e5a`）、文档更新（`5bc09a0`、`44cb468`）、真机验收后合并 main、打 `v3.0` 标签、用脚本更新 GitHub。下一已批准阶段：无。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -63,7 +63,15 @@
 - 阶段 3 测试：新增 `Release31NoteEntriesUITests` 1 项；`Release30ManualFillUITests` 改为也选分类和支付方式。前几轮失败都是测试问题：分类名写错（应为“日常购物”）、“再加一笔”在页面底部要先滑到、被固定原文卡片挡住的行要先滑开（共用的 `chooseManualPayment` 也加了这一步），另外修了一处页面问题（“还差”被标题行的辅助标签盖住，测试找不到）；改后通过。
 - 阶段 3 测试：共用表单相关的旧 UI 测试 14 个套件 47 项一次通过（`SimpleLedgerUITests`、`AccountManagementUITests`、`Release30EntryUITests`、`Release30LocalizationUITests` 等）；截图看过单笔缺项、第 2 笔缺项、滚动后原文仍在顶部三种画面。零新增警告。全量未跑。
 - 未验证：真机。
-- 下一步：等用户口令开始阶段 4（版本号 3.1、更新日志、文档收尾）。
+- 2026-12-12：阶段 4 完成（版本号 3.1、更新日志、文档），提交见 ③ v3.1。
+- 下一步：等用户真机验证（见下面清单）；合并 main、打标签、更新 GitHub 都要用户口令。
+
+### v3.1 真机验证清单（等用户）
+- [ ] 覆盖安装后原有账目、原文、待确认都还在。
+- [ ] 历史记录点「其他 AI」→ 粘贴给自己的 AI → 复制它回的表格 → 回到简记：系统“允许粘贴”弹窗出现，允许后记录进「待确认」并自动切过去。
+- [ ] 剪贴板里放别的文字再回到简记：只出橙色提示，不加记录。
+- [ ] 设置 › 导入 ›「从剪贴板粘贴」能用。
+- [ ] 按原文记账记两笔：都入账，原文移到「已入账」；英文界面下按钮和提示不截断。
 
 ### v3.0 进度
 
@@ -364,6 +372,14 @@
 - 无。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v3.1 — 2026-12-12 — 「其他 AI」转录、一条原文记多笔
+- 提交：阶段 1 `03ea6bf`、阶段 2 `6632b90`、阶段 3 `ab7b051`、阶段 4 见 git log（“3.1 stage 4”）；设计稿 `4d8334d`；AGENTS 登记 `5787d91`。分支 `release-3.1`，未合并 main、未打标签、未上传 GitHub。用户要求；不改数据模型。
+- 做了：历史记录「其他 AI」按钮复制英文提示词，30 分钟内回到 App 自动读剪贴板里的 CSV 进「待确认」；设置 › 导入加「从剪贴板粘贴」；按原文记账一次记多笔。细节见 ②「v3.1 进度」。
+- 做了：版本号改 3.1（三个 target 的 `MARKETING_VERSION`）；更新日志加 3.1 三条（中英文）；`ChangelogUITests` 版本号改 3.1。
+- 测试：`ChangelogTests` 2 项、`ChangelogUITests` 1 项通过；各阶段测试见 ② v3.1 进度。全量未跑。
+- 未验证：真机（清单见 ②）；真实 AI 回的 CSV。
+
 
 ### v3.0 — 2026-11-19～12-09 — 多币种与英文界面
 - 提交：发布提交 `193ddea`（main 快进到这里、打附注标签 `v3.0`）；开发过程和各次提交见 ②「v3.0 进度」「英文本地化进度」。

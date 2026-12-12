@@ -1371,6 +1371,16 @@
         }
       }
     },
+    "「按原文记账」可以把一条原文记成好几笔：点「再加一笔」分开填，最后一起保存，有一笔没填好就都不保存。原文固定在页面顶部；分类和支付方式需要自己选，漏填的地方会标红。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Manually can now log several transactions from one note: tap Add Another for each one, then save them together. If any entry is incomplete, nothing is saved. The note stays pinned at the top; you choose the category and payment method yourself, and anything missing is marked in red."
+          }
+        }
+      }
+    },
     "一条原文里有几笔收支，就点「再加一笔」分开记，最后一起保存。日期沿用这条记录的保存时间，币种跟所在地。保存后这条原文移到「已入账」。" : {
       "localizations" : {
         "en" : {
@@ -3379,6 +3389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Redesigned Notes: split into Not Converted and To Approve (called To Review since 2.6), with recorded notes in the “…” menu at the top right. Each note is a card showing all its transactions."
+          }
+        }
+      }
+    },
+    "历史记录新增「其他 AI」：一点就把提示词和未转录的原文复制好，粘贴给你常用的 AI（如 ChatGPT、Claude）。复制 AI 回的表格后回到简记，30 分钟内会自动读取并放进「待确认」，确认后才入账；内容不对只会提示，不加任何记录。在选择模式里只发送选中的原文。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes has a new Other AI button: one tap copies a prompt with your unconverted notes, ready to paste into the AI you use (such as ChatGPT or Claude). Copy the table it sends back and return to SimpleLedger: within 30 minutes it is read automatically and added to To Review, and nothing is recorded until you confirm. Anything else on the clipboard only shows a notice and adds nothing. In Select mode only the selected notes are sent."
           }
         }
       }
@@ -9573,6 +9593,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings"
+          }
+        }
+      }
+    },
+    "设置 › 导入 新增「从剪贴板粘贴」，可以随时手动粘贴 AI 给的表格，结果同样放进「待确认」。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Import has a new Paste from Clipboard option for pasting the AI's table yourself at any time; the rows also go to To Review."
           }
         }
       }
