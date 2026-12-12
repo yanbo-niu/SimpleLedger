@@ -6,7 +6,7 @@
 - Just done: v3.1 = (1) "Other AI": copy a prompt + notes for the user's own AI, paste its CSV back (auto-read on return within 30 min, or Settings › Import › Paste) into To Review; (2) "Log from Note" saves several entries from one note at once. Version 3.1 + changelog (zh/en)
 - Tests run + result: per stage, only related suites (all pass; first-run failures and fixes recorded in PROGRESS); Changelog unit 2 + UI 1 pass; no full suite run; zero new warnings
 - Open bugs that matter: none known; real "Allow Paste" prompt and real AI CSV untested
-- Waiting on user: device check (5-item list in PROGRESS); OK to update PROJECT_PLAN §14.10; then OK to merge/tag/publish
+- Waiting on user: device check (5-item list in PROGRESS); then OK to merge/tag/publish (PROJECT_PLAN updated to 4.4 with user OK)
 - Next approved step: none
 - Public-facing changes (GitHub / README / demo): none yet
 <!-- END HANDOFF -->
@@ -24,7 +24,7 @@
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；2026-12-09 已同步到本地最新提交；GitHub 上有附注标签 `v3.0`（指向 `8d2c56a`，即本地 `193ddea`）。
 - 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；4 个阶段全部完成，版本号已是 3.1，等用户真机验证，未合并 main；详见 ② v3.1 进度和 ③ v3.1。下一已批准阶段：无。
 - 之前：3.0 收尾三步（用户 2026-12-09 要求）全部完成：修资金往来丢金额（`eaa9e5a`）、文档更新（`5bc09a0`、`44cb468`）、真机验收后合并 main、打 `v3.0` 标签、用脚本更新 GitHub。下一已批准阶段：无。
-- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
+- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.4）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
 - 手机：2026-12-06 起只有 3.0（正式 ID `com.personal.SimpleLedger`，2.12 和 Beta 已按用户确认删除，从空账本开始）；12-09 覆盖安装了含英文界面的 3.0（`c833650` 的代码）。之后覆盖安装必须保留数据（不先卸载）。
 
@@ -376,6 +376,7 @@
 ### v3.1 — 2026-12-12 — 「其他 AI」转录、一条原文记多笔
 - 提交：阶段 1 `03ea6bf`、阶段 2 `6632b90`、阶段 3 `ab7b051`、阶段 4 `96ae327`；设计稿 `4d8334d`；AGENTS 登记 `5787d91`。分支 `release-3.1`，未合并 main、未打标签、未上传 GitHub。用户要求；不改数据模型。
 - 做了：历史记录「其他 AI」按钮复制英文提示词，30 分钟内回到 App 自动读剪贴板里的 CSV 进「待确认」；设置 › 导入加「从剪贴板粘贴」；按原文记账一次记多笔。细节见 ②「v3.1 进度」。
+- 文档：用户同意后 `PROJECT_PLAN.txt` 升到 4.4：更新开头状态行，第十四节第 10 条补充「其他 AI」粘贴进待确认、确认后才入账。
 - 做了：版本号改 3.1（三个 target 的 `MARKETING_VERSION`）；更新日志加 3.1 三条（中英文）；`ChangelogUITests` 版本号改 3.1。
 - 测试：`ChangelogTests` 2 项、`ChangelogUITests` 1 项通过；各阶段测试见 ② v3.1 进度。全量未跑。
 - 未验证：真机（清单见 ②）；真实 AI 回的 CSV。
