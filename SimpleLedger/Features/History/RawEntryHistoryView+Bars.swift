@@ -75,14 +75,21 @@ extension RawEntryHistoryView {
             if let approval = review.lastApproval {
                 undoToast(approval)
             }
+            if !showsApprovedOnly, let toast = otherAI.toast {
+                OtherAIToastView(toast: toast) { otherAI.toast = nil }
+            }
             if selection.isSelecting {
                 if usesGroupSelection { pendingSelectionBar } else { deleteAndTranscribeBar }
             } else if currentFilter == .untranscribed, !transcribableIDs.isEmpty, !isTranscribing {
-                Button { startTranscription(transcribableIDs) } label: {
-                    Label("全部转录（\(transcribableIDs.count)）", systemImage: "sparkles").primaryLabelFrame()
+                otherAIBar(transcribableIDs) {
+                    EmptyView()
+                } primary: {
+                    Button { startTranscription(transcribableIDs) } label: {
+                        Label("全部转录（\(transcribableIDs.count)）", systemImage: "sparkles").primaryLabelFrame()
+                    }
+                    .primaryActionStyle()
+                    .accessibilityIdentifier("rawEntryTranscribeAll")
                 }
-                .primaryActionStyle()
-                .accessibilityIdentifier("rawEntryTranscribeAll")
             } else if currentFilter == .pending, !ready.isEmpty {
                 Button {
                     review.confirm(ready, in: modelContext.container)
@@ -94,6 +101,73 @@ extension RawEntryHistoryView {
                 .disabled(isTranscribing)
                 .accessibilityIdentifier("pendingConfirmAll")
             }
+        }
+    }
+
+    /// 3.1「其他 AI」(design 01a/01b, revision 2026-12-12) next to the main
+    /// action. The first layout that fits is used: one row with room for
+    /// "已复制提示词"; one row where that text shrinks into the "其他 AI" width;
+    /// at very long texts or large type, 其他 AI on its own row. The 3-second
+    /// copied state never changes the layout.
+    func otherAIBar<Leading: View, Primary: View>(
+        _ ids: Set<UUID>, disabled: Bool = false, @ViewBuilder leading: () -> Leading, @ViewBuilder primary: () -> Primary
+    ) -> some View {
+        let leading = leading(), primary = primary()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { leading; otherAIButton(ids, reservesCopiedWidth: true).disabled(disabled); primary }
+            HStack(spacing: 10) { leading; otherAIButton(ids, reservesCopiedWidth: false).disabled(disabled); primary }
+            VStack(spacing: 10) {
+                otherAIButton(ids, reservesCopiedWidth: false, fillsWidth: true).disabled(disabled)
+                HStack(spacing: 10) { leading; primary }
+            }
+        }
+    }
+
+    /// One tap copies the prompt for these notes; the button reads
+    /// "已复制提示词" for 3 seconds. Blue icon, primary-colour text (design).
+    func otherAIButton(_ ids: Set<UUID>, reservesCopiedWidth: Bool, fillsWidth: Bool = false) -> some View {
+        let copied = promptCopied != nil
+        let idle = Label {
+            Text("其他 AI").foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: "arrow.up.forward.app").foregroundStyle(Color.accentColor)
+        }
+        let done = Label {
+            Text("已复制提示词").foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: "checkmark").foregroundStyle(.green)
+        }
+        return Button {
+            guard otherAI.copyPrompt(noteIDs: ids, in: modelContext.container) else { return }
+            promptCopied = UUID()
+        } label: {
+            Group {
+                if reservesCopiedWidth {
+                    ZStack {
+                        idle.opacity(copied ? 0 : 1)
+                        done.opacity(copied ? 1 : 0)
+                    }
+                } else {
+                    idle.opacity(copied ? 0 : 1)
+                        .overlay { done.minimumScaleFactor(0.5).opacity(copied ? 1 : 0) }
+                }
+            }
+            .font(.headline)
+            .lineLimit(1)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 34)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .fixedSize(horizontal: !fillsWidth, vertical: false)
+        .accessibilityLabel(copied ? String(localized: "已复制提示词") : String(localized: "其他 AI"))
+        .accessibilityHint(String(localized: "把提示词和这些原文复制到剪贴板，交给你自己的 AI"))
+        .accessibilityIdentifier("rawEntryOtherAI")
+        .sensoryFeedback(.success, trigger: promptCopied)
+        .task(id: promptCopied) {
+            guard promptCopied != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            promptCopied = nil
         }
     }
 
@@ -149,29 +223,36 @@ extension RawEntryHistoryView {
     }
 
     var deleteAndTranscribeBar: some View {
-        HStack(spacing: 12) {
-            Button(role: .destructive, action: prepareDeletion) {
-                Image(systemName: "trash")
-                    .font(.title3.weight(.medium))
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .tint(.red)
-            .disabled(selection.selectedIDs.isEmpty || deleter.isDeleting || isTranscribing)
-            .accessibilityLabel("删除")
-            .accessibilityIdentifier("rawEntryDelete")
+        let trash = Button(role: .destructive, action: prepareDeletion) {
+            Image(systemName: "trash")
+                .font(.title3.weight(.medium))
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .tint(.red)
+        .disabled(selection.selectedIDs.isEmpty || deleter.isDeleting || isTranscribing)
+        .accessibilityLabel("删除")
+        .accessibilityIdentifier("rawEntryDelete")
 
+        return Group {
             if currentFilter == .untranscribed {
-                Button { startTranscription(selectedTranscriptionIDs) } label: {
-                    Label("AI 转录 \(selectedTranscriptionIDs.count) 条", systemImage: "sparkles")
-                        .primaryLabelFrame()
+                otherAIBar(selectedTranscriptionIDs, disabled: selectedTranscriptionIDs.isEmpty || isTranscribing) {
+                    trash
+                } primary: {
+                    Button { startTranscription(selectedTranscriptionIDs) } label: {
+                        Label("AI 转录 \(selectedTranscriptionIDs.count) 条", systemImage: "sparkles")
+                            .primaryLabelFrame()
+                    }
+                    .primaryActionStyle()
+                    .disabled(selectedTranscriptionIDs.isEmpty || isTranscribing)
+                    .accessibilityIdentifier("rawEntryTranscribeSelected")
                 }
-                .primaryActionStyle()
-                .disabled(selectedTranscriptionIDs.isEmpty || isTranscribing)
-                .accessibilityIdentifier("rawEntryTranscribeSelected")
             } else {
-                Spacer()
+                HStack(spacing: 12) {
+                    trash
+                    Spacer()
+                }
             }
         }
     }

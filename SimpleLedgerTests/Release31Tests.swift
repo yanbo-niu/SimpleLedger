@@ -270,4 +270,116 @@ struct Release31Tests {
         #expect(try entry(b.id, in: store).status == .notTranscribed)
         #expect(try ModelContext(store).fetchCount(FetchDescriptor<PendingCandidateGroup>()) == 0)
     }
+
+    // MARK: Stage 2: waiting window and the whole flow
+
+    private func defaults() -> UserDefaults {
+        UserDefaults(suiteName: "Release31Tests.\(UUID().uuidString)")!
+    }
+
+    @Test func waitingReadsOncePerChangeAndOnlyFor30Minutes() {
+        let waiting = OtherAIWaiting(defaults: defaults())
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(!waiting.claim(changeCount: 5, now: start)) // never started: never read
+        waiting.start(changeCount: 5, now: start)
+        #expect(!waiting.claim(changeCount: 5, now: start + 60)) // still our own prompt
+        #expect(waiting.claim(changeCount: 6, now: start + 60))
+        #expect(!waiting.claim(changeCount: 6, now: start + 120)) // same change: once only
+        #expect(waiting.claim(changeCount: 7, now: start + 29 * 60))
+        #expect(!waiting.claim(changeCount: 8, now: start + 30 * 60)) // window over
+        #expect(!waiting.isWaiting(now: start + 30 * 60))
+        waiting.start(changeCount: 9, now: start)
+        waiting.end()
+        #expect(!waiting.claim(changeCount: 10, now: start + 1))
+    }
+
+    @Test func waitingSurvivesARelaunch() {
+        let store = defaults()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        OtherAIWaiting(defaults: store).start(changeCount: 1, now: start)
+        #expect(OtherAIWaiting(defaults: store).claim(changeCount: 2, now: start + 600))
+    }
+
+    @MainActor
+    final class TestClipboard: OtherAIClipboard {
+        var changeCount = 0
+        var text: String?
+        var reads = 0
+        var hasStrings: Bool { text != nil }
+        func string() -> String? { reads += 1; return text }
+        func write(_ text: String) { self.text = text; changeCount += 1 }
+        func userCopies(_ text: String) { self.text = text; changeCount += 1 }
+    }
+
+    @Test func copyingStartsWaitingAndAValidAnswerGoesToReview() throws {
+        let store = try container()
+        let source = try memo("奶茶 5.2 现金", in: store)
+        let clipboard = TestClipboard()
+        let flow = OtherAITranscription(clipboard: clipboard, waiting: OtherAIWaiting(defaults: defaults()))
+        let now = Date.now
+        #expect(flow.copyPrompt(noteIDs: [source.id], in: store, now: now))
+        let prompt = try #require(clipboard.text)
+        #expect(prompt.contains(source.originalText))
+        // Coming back with the prompt still on the clipboard reads nothing.
+        flow.checkClipboard(in: store, now: now + 5)
+        #expect(clipboard.reads == 0 && flow.toast == nil)
+
+        clipboard.userCopies("```\nsource_id,type,amount,content\n\(try id(source, in: store)),expense,5.2,奶茶\n```")
+        flow.checkClipboard(in: store, now: now + 60)
+        #expect(flow.opensReview)
+        #expect(flow.toast?.isWarning == false)
+        #expect(flow.toast?.message == OtherAITranscription.message(.init(addedRows: 1, transcribedNotes: 1)))
+        #expect(try entry(source.id, in: store).status == .needsReview)
+        // Waiting ended: a later change is not read.
+        clipboard.userCopies("anything")
+        flow.checkClipboard(in: store, now: now + 120)
+        #expect(clipboard.reads == 1)
+    }
+
+    @Test func anInvalidAnswerAddsNothingAndKeepsWaiting() throws {
+        let store = try container()
+        let source = try memo("奶茶 5.2 现金", in: store)
+        let clipboard = TestClipboard()
+        let flow = OtherAITranscription(clipboard: clipboard, waiting: OtherAIWaiting(defaults: defaults()))
+        let now = Date.now
+        flow.copyPrompt(noteIDs: [source.id], in: store, now: now)
+        clipboard.userCopies("Which account did you pay with?")
+        flow.checkClipboard(in: store, now: now + 30)
+        #expect(flow.toast?.isWarning == true && flow.toast?.message == OtherAITranscription.invalidMessage)
+        #expect(!flow.opensReview)
+        #expect(try entry(source.id, in: store).status == .notTranscribed)
+        clipboard.userCopies("source_id,type,amount\n\(try id(source, in: store)),expense,5.2")
+        flow.checkClipboard(in: store, now: now + 60)
+        #expect(flow.opensReview)
+        // After 30 minutes nothing is read any more.
+        let later = try memo("午饭 8", in: store)
+        flow.copyPrompt(noteIDs: [later.id], in: store, now: now)
+        clipboard.userCopies("source_id,type,amount\n\(try id(later, in: store)),expense,8")
+        let reads = clipboard.reads
+        flow.checkClipboard(in: store, now: now + 31 * 60)
+        #expect(clipboard.reads == reads)
+        #expect(try entry(later.id, in: store).status == .notTranscribed)
+    }
+
+    @Test func settingsPasteWorksWithoutWaiting() throws {
+        let store = try container()
+        let source = try memo("奶茶 5.2 现金", in: store)
+        let clipboard = TestClipboard()
+        let flow = OtherAITranscription(clipboard: clipboard, waiting: OtherAIWaiting(defaults: defaults()))
+        clipboard.userCopies("source_id,type,amount\n\(try id(source, in: store)),expense,5.2")
+        flow.pasteNow(in: store)
+        #expect(flow.opensReview)
+        #expect(try entry(source.id, in: store).status == .needsReview)
+    }
+
+    @Test func toastMentionsWhatWasLeftOut() {
+        let text = OtherAITranscription.message(.init(addedRows: 3, transcribedNotes: 2, skippedRows: 1,
+                                                      unsupportedCurrencyNotes: 1))
+        // Whatever the language: added, skipped and unsupported, in that order.
+        #expect(text == [String(localized: "已加入待确认 \(3) 笔，原文已转录"),
+                         String(localized: "\(1) 笔跳过（原文已处理或找不到）"),
+                         String(localized: "\(1) 条原文没加入（币种不支持）")].joined(separator: AppText.comma))
+        #expect(OtherAITranscription.message(.init(skippedRows: 2)).hasPrefix(String(localized: "没有加入任何记录")))
+    }
 }
+

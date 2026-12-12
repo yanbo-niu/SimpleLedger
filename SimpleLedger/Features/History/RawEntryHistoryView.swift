@@ -31,6 +31,9 @@ struct RawEntryHistoryView: View {
     @State var movementToggles: [UUID: Bool] = [:]
     @State var amountInputs: [UUID: String] = [:]
     @State var showsApproved = false
+    /// 3.1「其他 AI」: the shared flow, and the 3-second "已复制提示词" state.
+    @State var otherAI = OtherAITranscription.shared
+    @State var promptCopied: UUID?
     #if DEBUG
     @State var deleter = RawEntryBatchDeleter(persist: { try Stage11UITestSupport.persistDeletion($0) })
     @State var transcriber = Stage22UITestSupport.makeTranscriber() ?? DemoRecordingSupport.makeTranscriber()
@@ -254,8 +257,15 @@ struct RawEntryHistoryView: View {
             try? await Task.sleep(for: .seconds(CandidateReviewStore.undoWindow))
             review.expireUndo(id)
         }
-        .onAppear(perform: recoverAndLoad)
+        .onAppear {
+            recoverAndLoad()
+            if !showsApprovedOnly {
+                otherAI.historyIsVisible = true
+                openReviewIfAsked()
+            }
+        }
         .onDisappear {
+            if !showsApprovedOnly { otherAI.historyIsVisible = false }
             review.cancelConfirmations()
             // 2.7: leaving the page no longer stops a running transcription.
             selection.cancel()
@@ -273,6 +283,7 @@ struct RawEntryHistoryView: View {
             // the system background session keeps the requests running.
             if phase == .active { recoverAndLoad() }
         }
+        .onChange(of: otherAI.opensReview) { _, _ in openReviewIfAsked() }
         .onChange(of: transcriber.completedCount) { _, _ in loadRecords() }
         .onReceive(NotificationCenter.default.publisher(for: RawEntryTranscriber.deliveryHandled)) { _ in loadRecords() }
     }
@@ -293,6 +304,15 @@ struct RawEntryHistoryView: View {
                 loadFailed = true
             }
         }
+    }
+
+    /// 3.1: rows from「其他 AI」were added: show them under 待确认.
+    func openReviewIfAsked() {
+        guard !showsApprovedOnly, otherAI.opensReview else { return }
+        otherAI.opensReview = false
+        selection.cancel()
+        filter = .pending
+        loadRecords()
     }
 
     func startTranscription(_ ids: Set<UUID>) {

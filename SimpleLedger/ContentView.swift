@@ -9,9 +9,13 @@ import SwiftData
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @State private var dailyRoute = DailyNotificationRoute.shared
+    @State private var otherAI = OtherAITranscription.shared
+    @State private var path: [AppDestination] = []
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             HomeView()
                 .navigationTitle("简记")
                 .toolbar {
@@ -42,6 +46,22 @@ struct ContentView: View {
                         SettingsView()
                     }
                 }
+        }
+        // 3.1「其他 AI」：回到前台时看一次剪贴板；加入了记录就打开历史记录 › 待确认。
+        .onAppear { otherAI.checkClipboard(in: modelContext.container) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { otherAI.checkClipboard(in: modelContext.container) }
+        }
+        .onChange(of: otherAI.opensReview) { _, opens in
+            if opens, path.last != .history { path = [.history] }
+        }
+        .overlay(alignment: .bottom) {
+            // The History page shows the result in its own bottom bar.
+            if !otherAI.historyIsVisible, let toast = otherAI.toast {
+                OtherAIToastView(toast: toast) { otherAI.toast = nil }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 24)
+            }
         }
         .sheet(isPresented: $dailyRoute.showsReport) {
             NavigationStack {

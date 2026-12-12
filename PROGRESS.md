@@ -1,13 +1,13 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-12
-- Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stage 1 of 4 done
-- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 1 commit `03ea6bf`
-- Just done: 3.1 plan approved (all 8 decisions as recommended). Stage 1 (logic only, no UI): "Other AI" prompt generator, tolerant reader for the pasted CSV, import of pasted rows into To Review (same validation as in-app AI), double-import guard
-- Tests run + result: new Release31Tests 13/13 passed first run; related old suites (prompt, parsing) 57 passed; build zero new warnings
-- Open bugs that matter: none new; AI prompt 1.2 still not tested against a real AI
-- Waiting on user: OK to start stage 2 (History "Other AI" button, 30-min clipboard watch, toasts, Settings paste)
-- Next approved step: none (stage 2 needs the user's go-ahead)
+- Overall status: v3.0 released (main, tag v3.0); v3.1 in development on branch `release-3.1`, stages 1–2 of 4 done
+- Version / branch / last commit: still v3.0 in code; branch `release-3.1`; stage 2 commit (see git log)
+- Just done: stage 2 UI: "Other AI" button on Notes (normal + Select mode) copies an English prompt, shows "Prompt copied" 3 s; for 30 min after, each return to the app reads the clipboard once per change; valid CSV → rows into To Review + toast + switch tab; anything else → warning toast, nothing added. Settings › Import now has "Import from File" and "Paste from Clipboard" tiles
+- Tests run + result: Release31Tests 19/19 (1 test fixed for English locale after first run); new Release31OtherAIUITests 3/3; 29 related old UI tests passed first run; after a layout fix for very long text, 5 UI tests rerun and passed; zero new warnings
+- Open bugs that matter: none new; real iPhone "Allow Paste" prompt and real AI answers not yet tried on device
+- Waiting on user: OK to record new UserDefaults key `otherAI.waiting` in AGENTS §4; OK to start stage 3 (one note → several entries)
+- Next approved step: none (stage 3 needs the user's go-ahead)
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
@@ -22,7 +22,7 @@
 
 - **当前版本：v3.0（多币种＋英文界面）**，2026-12-09 用户真机验收通过，已合并进 main（快进，main 与 `multi-currency-3.0` 指向同一提交）并打标签 `v3.0`，提交见 ③ v3.0。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里把 `multi-currency-3.0` 上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；2026-12-09 已同步到本地最新提交；GitHub 上有附注标签 `v3.0`（指向 `8d2c56a`，即本地 `193ddea`）。
-- 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；阶段 1 已完成，详见 ② v3.1 进度。下一已批准阶段：无（阶段 2 等用户口令）。
+- 正在做：**v3.1（「其他 AI」转录、一条原文记多笔）**，分支 `release-3.1`（从 main `21cf1db` 拉出），分 4 个阶段，每阶段完成后等用户口令；阶段 1、2 已完成，详见 ② v3.1 进度。下一已批准阶段：无（阶段 3 等用户口令）。
 - 之前：3.0 收尾三步（用户 2026-12-09 要求）全部完成：修资金往来丢金额（`eaa9e5a`）、文档更新（`5bc09a0`、`44cb468`）、真机验收后合并 main、打 `v3.0` 标签、用脚本更新 GitHub。下一已批准阶段：无。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.3）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -43,8 +43,17 @@
 - 阶段 1 做了：存成待确认 `Transcription/OtherAIImport.swift`：按原文分组，拼成和 AI 返回同样的结构，走 App 内同一套校验（币种仍由代码判断、缺分类记“其他”、兑换／转账两端、资金往来没账户等）；原文移到待确认，不生成交易、不动余额；一次粘贴全部存或全不存。
 - 阶段 1 做了：编号找不到、原文已不在未转录（待确认、已入账、正在转录）的行跳过并计数；表外币种的原文整条不加入、留在未转录；账户、分类对不上先记未指定／其他并加提醒，日期读不出用原文保存日并加提醒（3 句新的候选提醒，中英文）。
 - 阶段 1 测试：新增 `Release31Tests` 13 项一次通过；改了 `ParsingContract`，相关旧套件 `Release30PromptV1Tests`、`Release30ParsingTests`、`ParsingCandidateTests` 与新套件共 70 项通过。首次编译 4 处类型错误、3 个新警告，改后零新增警告。全量未跑。
-- 下一步：等用户口令开始阶段 2（历史页「其他 AI」按钮、3 秒“已复制提示词”、30 分钟剪贴板等待、两种提示条、自动切到待确认、设置页「从剪贴板粘贴」）。
-- 阶段 2 要登记（需用户同意改 AGENTS 第四节）：等待状态存 UserDefaults 新键（截止时间和剪贴板计数）。
+- 2026-12-12：阶段 2 完成（界面），提交见 git log（“3.1 stage 2”）。
+- 阶段 2 做了：历史记录「未转录」底部“全部转录”左边加玻璃按钮「其他 AI」，选择模式里在删除和“AI 转录 N 条”之间也有一个，只管选中的；轻点把提示词复制到剪贴板，按钮变“✓ 已复制提示词”3 秒，排版不动。
+- 阶段 2 做了：复制后 30 分钟内，每次回到 App 看一次剪贴板（同一次内容只读一次，过期不读，不绕过系统“允许粘贴”）；关掉 App 再打开也接着等（`Transcription/OtherAIWaiting.swift`，UserDefaults 键 `otherAI.waiting`）。
+- 阶段 2 做了：内容对 → 加入待确认、自动打开历史记录并切到「待确认」，提示“已加入待确认 N 笔，原文已转录”（有跳过／币种不支持也写上），等待结束；内容不对 → 橙色提示“剪贴板里的内容不是简记要的格式，没有加入任何记录。”，继续等。
+- 阶段 2 做了：设置 › 导入改成两块：「从文件导入」（原来的流程不变）和「从剪贴板粘贴」（不用等待，结果和上面一样）；说明文字改写。
+- 阶段 2 做了：底部按钮按宽度自动排：放得下就一行；文字很长或字号很大时「其他 AI」单独一行（首轮截图发现双倍长度文字时“全部转录”被挤成一条竖线，已修）。
+- 阶段 2 做了：调试版假剪贴板 `DebugSupport/Stage32OtherAITestSupport.swift`（启动参数 `-stage32-clipboard-return`），UI 测试不碰系统剪贴板。
+- 阶段 2 测试：`Release31Tests` 加到 19 项，首轮 1 项失败（测试按中文写死，模拟器是英文；改测试后 19 项通过）；新增 `Release31OtherAIUITests` 3 项一次通过；相关旧 UI 测试 `CandidateApprovalUITests`、`Release30ImportUITests`、`Release30LocalizationUITests`、`TranscriptionUITests`、`SimpleLedgerUITests`、`Release30ManualFillUITests` 共 29 项一次通过；改排版后重跑新 UI 测试 3 项和英文／双倍长度截图 2 项通过；零新增警告。全量未跑。
+- 未验证：真机上系统“允许粘贴”弹窗、真实 AI 回的 CSV。
+- 下一步：等用户口令开始阶段 3（按原文记账一次记多笔）。
+- 待用户同意：在 AGENTS 第四节登记 UserDefaults 新键 `otherAI.waiting`（存等待截止时间和剪贴板计数）。
 
 ### v3.0 进度
 

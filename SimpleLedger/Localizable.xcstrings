@@ -393,6 +393,26 @@
         }
       }
     },
+    "%lld 条原文没加入（内容读不出来）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld notes not added (rows couldn't be read)"
+          }
+        }
+      }
+    },
+    "%lld 条原文没加入（币种不支持）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld notes not added (currency not supported)"
+          }
+        }
+      }
+    },
     "%lld 条待处理" : {
       "localizations" : {
         "en" : {
@@ -585,6 +605,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld 笔跳过（原文已处理或找不到）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld skipped (note already handled or not found)"
           }
         }
       }
@@ -1761,6 +1791,36 @@
         }
       }
     },
+    "从剪贴板粘贴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste from Clipboard"
+          }
+        }
+      }
+    },
+    "从文件导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from File"
+          }
+        }
+      }
+    },
+    "从文件导入：只认本 App 导出的格式，导入的记录只作历史。从剪贴板粘贴：读其他 AI 给的结果，放进历史记录的「待确认」，确认后才入账。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from File accepts only this app's export format, and its records are history only. Paste from Clipboard reads another AI's result into Notes › To Review; nothing is recorded until you confirm."
+          }
+        }
+      }
+    },
     "代付或非个人收付" : {
       "localizations" : {
         "en" : {
@@ -2457,6 +2517,16 @@
         }
       }
     },
+    "其他 AI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other AI"
+          }
+        }
+      }
+    },
     "其他 AI 写的分类在 App 里找不到，已先记为“其他”，请核对分类。" : {
       "localizations" : {
         "en" : {
@@ -3089,6 +3159,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Received in %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "剪贴板里的内容不是简记要的格式，没有加入任何记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The clipboard doesn't hold the format SimpleLedger needs. Nothing was added."
           }
         }
       }
@@ -4651,6 +4731,16 @@
         }
       }
     },
+    "已加入待确认 %lld 笔，原文已转录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added %lld to To Review; the notes are converted"
+          }
+        }
+      }
+    },
     "已取消导出，账本和原文均保留。" : {
       "localizations" : {
         "en" : {
@@ -4697,6 +4787,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copied"
+          }
+        }
+      }
+    },
+    "已复制提示词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt copied"
           }
         }
       }
@@ -5445,6 +5545,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Batch conversion keeps going in the background: all selected notes are sent at once, and a notification tells you how many are ready to review or failed."
+          }
+        }
+      }
+    },
+    "把提示词和这些原文复制到剪贴板，交给你自己的 AI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies a prompt with these notes to the clipboard, for your own AI"
           }
         }
       }
@@ -8107,12 +8217,32 @@
         }
       }
     },
+    "没有加入任何记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was added"
+          }
+        }
+      }
+    },
     "没有清空" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing Was Cleared"
+          }
+        }
+      }
+    },
+    "没能保存，没有加入任何记录，请再试一次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save. Nothing was added; please try again."
           }
         }
       }
@@ -8783,6 +8913,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type / Purpose"
+          }
+        }
+      }
+    },
+    "粘贴 AI 生成的 CSV" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the CSV your AI made"
           }
         }
       }

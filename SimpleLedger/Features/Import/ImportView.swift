@@ -50,20 +50,46 @@ struct ImportView: View {
 
     // MARK: Sections
 
+    /// 3.1 design 03a: two tiles. 从文件导入 is the 3.0 flow, unchanged;
+    /// 从剪贴板粘贴 reads「其他 AI」's CSV into 待确认, exactly like coming back
+    /// to the app with it (the result shows as a toast and opens 待确认).
     private var chooseSection: some View {
         Section {
-            Button(action: chooseFile) {
-                // In a List row the icon would take the row tint (blue on blue).
-                Label { Text("选择 CSV 文件") } icon: { Image(systemName: "doc").foregroundStyle(.white) }
-                    .primaryLabelFrame()
+            HStack(alignment: .top, spacing: 10) {
+                importTile(icon: "doc", title: "从文件导入", subtitle: "选择 CSV 文件", action: chooseFile)
+                    .accessibilityIdentifier("importChooseFile")
+                importTile(icon: "doc.on.clipboard", title: "从剪贴板粘贴", subtitle: "粘贴 AI 生成的 CSV") {
+                    OtherAITranscription.shared.pasteNow(in: modelContext.container)
+                }
+                .accessibilityIdentifier("importPasteClipboard")
             }
-            .primaryActionStyle()
-            .accessibilityIdentifier("importChooseFile")
+            .fixedSize(horizontal: false, vertical: true)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         } footer: {
-            Text("只能导入本 App 导出的固定格式。导入的记录只作历史。")
+            Text("从文件导入：只认本 App 导出的格式，导入的记录只作历史。从剪贴板粘贴：读其他 AI 给的结果，放进历史记录的「待确认」，确认后才入账。")
         }
+    }
+
+    private func importTile(icon: String, title: LocalizedStringKey, subtitle: LocalizedStringKey,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.title3)
+                    .foregroundStyle(.tint)
+                    .frame(width: 40, height: 40)
+                    .background(Color.accentColor.opacity(0.18), in: .rect(cornerRadius: 12))
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subtitle).font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(16)
+            .cardBackground()
+        }
+        .buttonStyle(.plain)
     }
 
     private var promptSection: some View {

@@ -1,0 +1,122 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// 3.1「其他 AI」的整个流程（用户 2026-12-12 确认）：
+/// 1. 轻点「其他 AI」：提示词直接写进剪贴板，开始 30 分钟等待（`OtherAIWaiting`）；
+/// 2. 等待期间 App 每次回到前台、剪贴板换过内容时读一次（`checkClipboard`）；
+/// 3. 是简记要的 CSV：放进待确认、原文已转录、结束等待，并请界面切到「待确认」；
+///    不是：只提示，什么都不加，继续等到 30 分钟结束；
+/// 4. 设置 › 导入的「从剪贴板粘贴」（`pasteNow`）效果和第 3 步一样，不看是否在等待。
+/// 界面只读 `toast`、`opensReview`；不在这里做任何账目计算。
+@MainActor
+@Observable
+final class OtherAITranscription {
+    static let shared = OtherAITranscription()
+
+    struct Toast: Equatable, Identifiable {
+        let id = UUID()
+        let message: String
+        let isWarning: Bool
+    }
+
+    /// The latest result to show; the page that shows it clears it.
+    var toast: Toast?
+    /// Set when rows were added: the app opens History › 待确认, then clears it.
+    var opensReview = false
+    /// The main History page is on screen and shows the toast itself.
+    var historyIsVisible = false
+
+    @ObservationIgnored var clipboard: any OtherAIClipboard
+    @ObservationIgnored var waiting: OtherAIWaiting
+
+    init(clipboard: (any OtherAIClipboard)? = nil, waiting: OtherAIWaiting? = nil) {
+        #if DEBUG
+        self.clipboard = clipboard ?? Stage32OtherAITestSupport.makeClipboard() ?? SystemClipboard()
+        #else
+        self.clipboard = clipboard ?? SystemClipboard()
+        #endif
+        self.waiting = waiting ?? OtherAIWaiting()
+    }
+
+    /// Copies the prompt for these untranscribed notes and starts waiting.
+    /// Returns false (nothing copied) when none of them can be read.
+    @discardableResult
+    func copyPrompt(noteIDs: Set<UUID>, in container: ModelContainer, now: Date = .now) -> Bool {
+        let context = ModelContext(container)
+        guard let entries = try? context.fetch(FetchDescriptor<RawEntry>()),
+              let groups = try? AccountStore.groups(in: container) else { return false }
+        let notes = entries.filter { noteIDs.contains($0.id) }
+            .sorted { $0.createdAt < $1.createdAt }
+            .map { OtherAIPrompt.Note(id: $0.id, text: $0.originalText, createdAt: $0.createdAt,
+                                      location: $0.locationCodeRaw) }
+        guard !notes.isEmpty else { return false }
+        let prompt = OtherAIPrompt.text(notes: notes, allNoteIDs: entries.map(\.id), accounts: groups,
+                                        location: LocationSettings().current, now: now)
+        clipboard.write(prompt)
+        waiting.start(changeCount: clipboard.changeCount, now: now)
+        return true
+    }
+
+    /// On every return to the foreground. Reads only inside the 30 minutes and
+    /// only once per clipboard change.
+    func checkClipboard(in container: ModelContainer, now: Date = .now) {
+        guard waiting.claim(changeCount: clipboard.changeCount, now: now) else { return }
+        // Nothing to read (an image, or emptied): stay quiet and keep waiting.
+        guard clipboard.hasStrings, let text = clipboard.string() else { return }
+        handle(text, in: container)
+    }
+
+    /// Settings › 导入 › 从剪贴板粘贴: read now, whatever the waiting state.
+    func pasteNow(in container: ModelContainer) {
+        guard clipboard.hasStrings, let text = clipboard.string() else {
+            toast = Toast(message: Self.invalidMessage, isWarning: true)
+            return
+        }
+        handle(text, in: container)
+    }
+
+    private func handle(_ text: String, in container: ModelContainer) {
+        let outcome: OtherAIImport.Outcome
+        do {
+            outcome = try OtherAIImport.run(text, in: container)
+        } catch {
+            toast = Toast(message: String(localized: "没能保存，没有加入任何记录，请再试一次。"), isWarning: true)
+            return
+        }
+        switch outcome {
+        case .invalid:
+            toast = Toast(message: Self.invalidMessage, isWarning: true)
+        case let .done(result):
+            toast = Toast(message: Self.message(result), isWarning: result.addedRows == 0)
+            if result.addedRows > 0 {
+                waiting.end()
+                opensReview = true
+            }
+        }
+    }
+
+    static var invalidMessage: String {
+        String(localized: "剪贴板里的内容不是简记要的格式，没有加入任何记录。")
+    }
+
+    /// 06b, plus what was left out, in one line.
+    static func message(_ result: OtherAIImport.Result) -> String {
+        var parts: [String] = []
+        if result.addedRows > 0 {
+            parts.append(String(localized: "已加入待确认 \(result.addedRows) 笔，原文已转录"))
+        } else {
+            parts.append(String(localized: "没有加入任何记录"))
+        }
+        if result.skippedRows > 0 {
+            parts.append(String(localized: "\(result.skippedRows) 笔跳过（原文已处理或找不到）"))
+        }
+        if result.unsupportedCurrencyNotes > 0 {
+            parts.append(String(localized: "\(result.unsupportedCurrencyNotes) 条原文没加入（币种不支持）"))
+        }
+        if result.unreadableNotes > 0 {
+            parts.append(String(localized: "\(result.unreadableNotes) 条原文没加入（内容读不出来）"))
+        }
+        return parts.joined(separator: AppText.comma)
+    }
+}
