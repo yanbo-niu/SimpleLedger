@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-12
 - Overall status: v3.1 feature-complete on branch `release-3.1`; not yet tested on device, not merged to main, not tagged, not on GitHub
-- Version / branch / last commit: v3.1 / `release-3.1` / stage 4 commit (see git log)
+- Version / branch / last commit: v3.1 / `release-3.1` / stage 4 commit `96ae327`
 - Just done: v3.1 = (1) "Other AI": copy a prompt + notes for the user's own AI, paste its CSV back (auto-read on return within 30 min, or Settings › Import › Paste) into To Review; (2) "Log from Note" saves several entries from one note at once. Version 3.1 + changelog (zh/en)
 - Tests run + result: per stage, only related suites (all pass; first-run failures and fixes recorded in PROGRESS); Changelog unit 2 + UI 1 pass; no full suite run; zero new warnings
 - Open bugs that matter: none known; real "Allow Paste" prompt and real AI CSV untested
@@ -63,7 +63,7 @@
 - 阶段 3 测试：新增 `Release31NoteEntriesUITests` 1 项；`Release30ManualFillUITests` 改为也选分类和支付方式。前几轮失败都是测试问题：分类名写错（应为“日常购物”）、“再加一笔”在页面底部要先滑到、被固定原文卡片挡住的行要先滑开（共用的 `chooseManualPayment` 也加了这一步），另外修了一处页面问题（“还差”被标题行的辅助标签盖住，测试找不到）；改后通过。
 - 阶段 3 测试：共用表单相关的旧 UI 测试 14 个套件 47 项一次通过（`SimpleLedgerUITests`、`AccountManagementUITests`、`Release30EntryUITests`、`Release30LocalizationUITests` 等）；截图看过单笔缺项、第 2 笔缺项、滚动后原文仍在顶部三种画面。零新增警告。全量未跑。
 - 未验证：真机。
-- 2026-12-12：阶段 4 完成（版本号 3.1、更新日志、文档），提交见 ③ v3.1。
+- 2026-12-12：阶段 4 完成（版本号 3.1、更新日志、文档），提交 `96ae327`。
 - 下一步：等用户真机验证（见下面清单）；合并 main、打标签、更新 GitHub 都要用户口令。
 
 ### v3.1 真机验证清单（等用户）
@@ -374,7 +374,7 @@
 ## ③ 已完成记录（新 → 旧）
 
 ### v3.1 — 2026-12-12 — 「其他 AI」转录、一条原文记多笔
-- 提交：阶段 1 `03ea6bf`、阶段 2 `6632b90`、阶段 3 `ab7b051`、阶段 4 见 git log（“3.1 stage 4”）；设计稿 `4d8334d`；AGENTS 登记 `5787d91`。分支 `release-3.1`，未合并 main、未打标签、未上传 GitHub。用户要求；不改数据模型。
+- 提交：阶段 1 `03ea6bf`、阶段 2 `6632b90`、阶段 3 `ab7b051`、阶段 4 `96ae327`；设计稿 `4d8334d`；AGENTS 登记 `5787d91`。分支 `release-3.1`，未合并 main、未打标签、未上传 GitHub。用户要求；不改数据模型。
 - 做了：历史记录「其他 AI」按钮复制英文提示词，30 分钟内回到 App 自动读剪贴板里的 CSV 进「待确认」；设置 › 导入加「从剪贴板粘贴」；按原文记账一次记多笔。细节见 ②「v3.1 进度」。
 - 做了：版本号改 3.1（三个 target 的 `MARKETING_VERSION`）；更新日志加 3.1 三条（中英文）；`ChangelogUITests` 版本号改 3.1。
 - 测试：`ChangelogTests` 2 项、`ChangelogUITests` 1 项通过；各阶段测试见 ② v3.1 进度。全量未跑。
