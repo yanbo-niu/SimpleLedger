@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-13
 - Overall status: v3.1 released: user device check passed; merged to main, tagged v3.1, published to GitHub
-- Version / branch / last commit: v3.1 / main (= release-3.1) / see PROGRESS ③ v3.1
+- Version / branch / last commit: v3.1 / main (= release-3.1) / release commit `fd18662` (GitHub `6fb5c63`), tag v3.1
 - Just done: v3.1 = (1) "Other AI": copy a prompt + notes for the user's own AI, paste its CSV back (auto-read on return within 30 min, or Settings › Import › Paste) into To Review; (2) "Log from Note" saves several entries from one note at once
 - Tests run + result: per stage, only related suites (all pass; first-run failures and fixes recorded in PROGRESS); no full suite run; zero new warnings; device check passed (user report)
 - Open bugs that matter: none known
@@ -21,7 +21,7 @@
 ## ① 当前状态
 
 - **当前版本：v3.1（「其他 AI」转录、一条原文记多笔）**，2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`，见 ③ v3.1。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
-- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`、`v3.1`。
+- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.4）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
@@ -373,7 +373,8 @@
 - 做了：版本号改 3.1（三个 target 的 `MARKETING_VERSION`）；更新日志加 3.1 三条（中英文）；`ChangelogUITests` 版本号改 3.1。
 - 测试：`ChangelogTests` 2 项、`ChangelogUITests` 1 项通过；各阶段测试见 ② v3.1 进度。全量未跑。
 - 验收：用户 2026-12-13 告知真机验证通过（清单 5 项：覆盖安装数据保留、其他 AI 往返、错误剪贴板只提示、设置里粘贴、按原文记两笔含英文界面），未逐项说明结果；清单从 ② 删除。
-- 发布：2026-12-13 用户要求，main 快进到 release-3.1 发布提交并打附注标签 `v3.1`；GitHub 结果见下一条。
+- 发布：2026-12-13 用户要求，main 快进到 release-3.1 的发布提交 `fd18662` 并打附注标签 `v3.1`。
+- GitHub：2026-12-13 用 `PUBLISH_BRANCH=main scripts/publish_github.sh` 上传，GitHub `main` 普通快进（`1c0580d..6fb5c63`，不是强推）；用 GitHub 接口建附注标签 `v3.1`，指向 `6fb5c63`（即本地 `fd18662`）；之后又上传了本条记录。上传前查过新增改动里没有 API Key。
 
 
 ### v3.0 — 2026-11-19～12-09 — 多币种与英文界面
