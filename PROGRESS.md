@@ -1,8 +1,8 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
-- Updated: 2026-12-12
+- Updated: 2026-12-13
 - Overall status: v3.1 feature-complete on branch `release-3.1`; not yet tested on device, not merged to main, not tagged, not on GitHub
-- Version / branch / last commit: v3.1 / `release-3.1` / stage 4 commit `96ae327`
+- Version / branch / last commit: v3.1 / `release-3.1` / code done at `96ae327`, then doc-only commits (PROJECT_PLAN 4.4, latest `6efa1e2`)
 - Just done: v3.1 = (1) "Other AI": copy a prompt + notes for the user's own AI, paste its CSV back (auto-read on return within 30 min, or Settings › Import › Paste) into To Review; (2) "Log from Note" saves several entries from one note at once. Version 3.1 + changelog (zh/en)
 - Tests run + result: per stage, only related suites (all pass; first-run failures and fixes recorded in PROGRESS); Changelog unit 2 + UI 1 pass; no full suite run; zero new warnings
 - Open bugs that matter: none known; real "Allow Paste" prompt and real AI CSV untested
