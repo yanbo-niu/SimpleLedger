@@ -23,13 +23,15 @@ enum CandidateReviewValidation {
         }
         // 3.0: a candidate with a currency is a personal expense or income,
         // or (提示词 1.0) a 兑换／转账 or a 资金往来; a balance adjustment is
-        // recorded by hand. Only a 兑换／转账 may have a second currency.
+        // recorded by hand. Only a 兑换／转账, or (3.2) a personal record with
+        // one account change in the account's own currency, has a second currency.
         let hasCurrency = candidate.currency != nil
         let isTransfer = hasCurrency && candidate.type == .internalTransfer
+        let isCrossCurrency = candidate.hasCrossCurrencyMovement
         if hasCurrency {
             guard CurrencyTable.currency(candidate.currency!) != nil, candidate.paymentMethod != .rmb,
                   candidate.type != .balanceAdjustment,
-                  candidate.secondCurrency == nil || (isTransfer && candidate.movements.count == 2
+                  candidate.secondCurrency == nil || ((isTransfer && candidate.movements.count == 2 || isCrossCurrency)
                       && CurrencyTable.currency(candidate.secondCurrency!) != nil
                       && candidate.secondCurrency != candidate.currency)
             else { throw CandidateReviewError.invalidCandidate }
@@ -86,7 +88,8 @@ enum CandidateReviewValidation {
             if isTransfer { continue }
             require(movement.accountID != nil,
                     hasCurrency ? CandidateIssueText.needsAccount : AppText.stored("请确认账户变化对应的真实 SGD 账户。"))
-            require(movement.deltaCents != nil,
+            // 3.2: a cross-currency change may wait after approval (待补充).
+            require(movement.deltaCents != nil || isCrossCurrency,
                     hasCurrency ? CandidateIssueText.needsAccountAmount : AppText.stored("请补充 SGD 账户变化金额。"))
         }
         if isTransfer {
@@ -176,6 +179,8 @@ enum CandidateIssueText {
     static let cashLacksCurrency = AppText.stored("所选账户里没有这个币种，请先记一笔兑换，或换一个账户。")
     static let singleCurrencyAccount = AppText.stored("交通卡和“其他”账户只有一个币种，请换一个账户，或改币种。")
     static let currencyDoubts: Set<String> = [currencyAmbiguous, currencyUnverified]
+    /// 3.2: answered once the account change is in the account's own currency.
+    static let accountCurrencyDoubts: Set<String> = [cashLacksCurrency, singleCurrencyAccount]
     // 提示词 1.0 (2026-12-06, 用户确认). Append only, never reword.
     static let directionGuessed = AppText.stored("收支方向是推测的（先按支出记），请核对；如果是收入，请改成收入。")
     static let recordAdjustmentManually = AppText.stored("余额调整请到账户页手动记；这一笔不入账，可以删掉。")

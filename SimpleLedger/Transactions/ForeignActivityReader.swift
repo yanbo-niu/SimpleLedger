@@ -68,7 +68,10 @@ enum ForeignActivityReader {
                 chargeCents: charge.map { magnitude($0) }, chargeCurrency: crossRow.currencyCode,
                 chargeAccountName: crossRow.name, otherAccountName: nil, chargeIsFrom: true,
                 groupKey: crossRow.groupID.uuidString,
-                groupTitle: String(localized: "\(crossRow.name) · 主币种 \(crossRow.currencyCode)"),
+                // 3.2: a transport card or "other" account has one currency, not a 主币种.
+                groupTitle: crossRow.type.hasPrimaryCurrency
+                    ? String(localized: "\(crossRow.name) · 主币种 \(crossRow.currencyCode)")
+                    : "\(crossRow.name) · \(crossRow.currencyCode)",
                 filledAt: record.crossCurrencyFilledAt)
         }
     }

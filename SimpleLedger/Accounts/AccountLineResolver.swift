@@ -7,7 +7,9 @@ import SwiftData
 /// - money coming in to a cash account → a new line;
 /// - money going out of a cash account → refused (record an exchange first);
 /// - a transport card or "other" account holds one currency only, so any
-///   other currency is refused (2026-11-23);
+///   other currency is refused here (2026-11-23); 3.2: a personal expense or
+///   income in another currency instead moves its one line by the amount in
+///   that line's currency (`chargeLine`), like a bank card's actual charge;
 /// - a bank card without the currency → its actual charge, in the card's
 ///   primary currency, is filled in later (待补充).
 enum AccountLineResolution: Equatable {
@@ -22,6 +24,17 @@ enum AccountLineResolver {
     static func primaryLine(of group: AccountGroupSnapshot) -> UUID? {
         guard let primary = group.primaryCurrency else { return nil }
         return group.lines.first { $0.currency == primary }?.id
+    }
+
+    /// 3.2: where a personal expense or income in a currency the account
+    /// lacks lands, in the account's own currency: a bank card's primary
+    /// line, or the one line of a transport card or "other" account. nil for
+    /// cash (spending is refused, income adds a line).
+    static func chargeLine(of group: AccountGroupSnapshot) -> AccountLineSnapshot? {
+        if group.type.hasPrimaryCurrency {
+            return group.lines.first { $0.currency == group.primaryCurrency }
+        }
+        return group.type.isSingleCurrency ? group.lines.first : nil
     }
 
     static func resolve(_ group: AccountGroupSnapshot, currency: String, incoming: Bool) -> AccountLineResolution {

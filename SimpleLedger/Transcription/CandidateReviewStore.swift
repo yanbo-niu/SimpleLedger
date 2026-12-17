@@ -76,6 +76,11 @@ final class CandidateReviewStore {
             if let old, old.currencyCodeRaw != draft.currency {
                 preserved.removeAll { CandidateIssueText.currencyDoubts.contains($0) }
             }
+            // 3.2: an account change now entered in the account's own currency
+            // answers "this account lacks the currency".
+            if draft.hasCrossCurrencyMovement {
+                preserved.removeAll { CandidateIssueText.accountCurrencyDoubts.contains($0) }
+            }
             let candidate = try CandidateReviewValidation.validate(
                 draft.candidate(preserving: preserved), source: group.source,
                 accountIDs: Set(accounts.map(\.id)))
@@ -377,7 +382,8 @@ final class CandidateReviewStore {
             let candidate = try CandidateReviewValidation.validate(row.snapshot(), source: group.source, accountIDs: accountIDs)
             // 提示词 1.0: a 3.0 兑换／转账 may leave one amount to fill later;
             // CandidateTransactionBuilder checks it by the exchange rules.
-            if candidate.currency != nil && candidate.type == .internalTransfer {
+            // 3.2: so may a personal record's cross-currency change.
+            if candidate.currency != nil && candidate.type == .internalTransfer || candidate.hasCrossCurrencyMovement {
                 guard candidate.ambiguities.isEmpty else { throw CandidateReviewError.unresolved }
             } else {
                 _ = try CandidateReviewValidation.financials(candidate)

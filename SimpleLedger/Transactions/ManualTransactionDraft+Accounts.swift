@@ -9,9 +9,11 @@ extension ManualTransactionDraft {
     func paymentSelection(for group: AccountGroupSnapshot) -> ManualAccountSelection {
         switch AccountLineResolver.resolve(group, currency: currency, incoming: type == .personalIncome) {
         case let .line(id): .account(id)
-        case .bankWithoutCurrency:
-            AccountLineResolver.primaryLine(of: group).map { .cardCharge($0) } ?? .newCurrencyLine(group.id)
-        case .newLine, .blockedNoCurrency: .newCurrencyLine(group.id)
+        case .newLine: .newCurrencyLine(group.id)
+        case .bankWithoutCurrency, .blockedNoCurrency:
+            // 3.2: a transport card or "other" account also takes the amount
+            // in its own currency (实际扣款), like a bank card; cash has none.
+            AccountLineResolver.chargeLine(of: group).map { .cardCharge($0.id) } ?? .newCurrencyLine(group.id)
         }
     }
 
@@ -41,8 +43,9 @@ extension ManualTransactionDraft {
         return group.type.isSingleCurrency || type != .personalIncome
     }
 
-    /// The bank card (and its charge line's currency) when this record waits
-    /// for, or holds, the card's actual charge.
+    /// The account (a bank card, or 3.2 a transport card or "other" account)
+    /// and its charge line's currency when this record waits for, or holds,
+    /// the actual charge in that currency.
     func chargeCard(in groups: [AccountGroupSnapshot]) -> (group: AccountGroupSnapshot, currency: String)? {
         guard case let .cardCharge(line) = accountSelection,
               let group = groups.first(where: { $0.lines.contains { $0.id == line } }),

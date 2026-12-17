@@ -36,7 +36,9 @@ final class PendingTransactionCandidate {
     /// 3.0: currency of the suggested amounts. nil: SGD.
     var currencyCodeRaw: String?
     /// 3.0 提示词 1.0 (schema V3): an exchange's receiving end (second movement)
-    /// in another currency. nil: the same currency as `currencyCodeRaw`.
+    /// in another currency. nil: the same currency as `currencyCodeRaw`. 3.2
+    /// (no schema change): on a personal expense or income with one account
+    /// change, that change's currency (the account's own currency).
     var secondCurrencyCodeRaw: String?
 
     init(parsed: ParsedTransactionCandidate, groupID: UUID, sourceRawEntryID: UUID, position: Int) {
@@ -79,7 +81,9 @@ final class PendingTransactionCandidate {
               paymentMethodRaw == nil || paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)) != nil,
               let basis = CandidateAmountBasis(rawValue: amountBasisRaw),
               currencyCodeRaw == nil || CurrencyTable.currency(currencyCodeRaw!) != nil,
-              secondCurrencyCodeRaw == nil || (currencyCodeRaw != nil && movementCount == 2
+              secondCurrencyCodeRaw == nil || (currencyCodeRaw != nil
+                  && (movementCount == 2 || (movementCount == 1 && (typeRaw == TransactionType.personalExpense.rawValue
+                      || typeRaw == TransactionType.personalIncome.rawValue)))
                   && CurrencyTable.currency(secondCurrencyCodeRaw!) != nil),
               CandidateValidationState.all.contains(validationStatusRaw),
               movementCount >= 1 || (firstAccountID == nil && firstDeltaCents == nil),

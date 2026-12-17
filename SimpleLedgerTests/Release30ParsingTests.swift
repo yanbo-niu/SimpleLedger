@@ -152,8 +152,12 @@ struct Release30ParsingTests {
             row("500", type: "personalIncome", category: "otherIncome", account: card.id,
                 currency: "JPY", currencyText: "日元", excerpt: text)
         ], source(text), accounts: [card]).first)
-        #expect(candidate.ambiguities.contains(CandidateIssueText.singleCurrencyAccount))
+        // 3.2 (用户 2026-12-17): no longer blocked; the card changes in its own
+        // currency and, with only the yen amount known, waits (待补充).
+        #expect(!candidate.ambiguities.contains(CandidateIssueText.singleCurrencyAccount))
         #expect(!candidate.ambiguities.contains(CandidateIssueText.cashLacksCurrency))
+        #expect(candidate.secondCurrency == "SGD")
+        #expect(candidate.movements == [ParsedAccountMovement(accountID: card.id, deltaCents: nil)])
     }
 
     @Test func liveResponsesMustCarryTableCurrencies() throws {

@@ -280,7 +280,10 @@ struct ManualEntrySections: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("实际扣款")
-                Text("\(card.group.name) · 主币种 \(card.currency)")
+                // 3.2: a transport card or "other" account has one currency, not a 主币种.
+                Text(verbatim: card.group.type.hasPrimaryCurrency
+                     ? String(localized: "\(card.group.name) · 主币种 \(card.currency)")
+                     : "\(card.group.name) · \(card.currency)")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)

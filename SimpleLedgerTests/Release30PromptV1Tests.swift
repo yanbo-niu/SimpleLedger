@@ -400,8 +400,8 @@ struct Release30PromptV1Tests {
         let instructions = ParsingContract.instructions
         // 英文本地化阶段 4（2026-12-07，用户确认）：提示词升到 1.1。
         // 1.2（2026-12-09，用户选修法 A）：资金往来没说账户时金额照填。
-        #expect(ParsingContract.promptVersion == "1.2")
-        #expect(instructions.contains("提示词 1.2"))
+        #expect(ParsingContract.promptVersion == "1.3")
+        #expect(instructions.contains("提示词 1.3"))
         #expect(instructions.contains("accountID=null、deltaAmount 照填"))
         #expect(instructions.contains("internalTransfer（兑换／转账）") && instructions.contains("nonPersonalPayment（资金往来）"))
         #expect(instructions.contains("unsupportedCurrencyText"))

@@ -443,10 +443,9 @@ enum CandidatePresentation {
     }
 
     /// The currency of one account change (提示词 1.0: a 兑换／转账's receiving
-    /// end may be in another currency).
+    /// end; 3.2: a personal record's change in the account's own currency).
     static func currency(of candidate: ParsedTransactionCandidate, movement index: Int) -> String {
-        let main = candidate.currency ?? CurrencyTable.legacyCode
-        return index == 1 && candidate.type == .internalTransfer ? (candidate.secondCurrency ?? main) : main
+        candidate.currency(ofMovement: index)
     }
 
     /// The figure on a candidate row: the personal amount, or (提示词 1.0) for a

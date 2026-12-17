@@ -8,7 +8,10 @@ import SwiftData
 ///   until the actual charge is filled);
 /// - money coming in to a cash, transport or other account without it → a
 ///   new line, added once per approval and saved with the records;
-/// - money going out of such an account → refused.
+/// - money going out of such an account → refused;
+/// - 3.2: a change entered in the account's own currency (`secondCurrency`)
+///   → that line, as the actual charge (filled, or 待补充 when empty); this
+///   is how a transport card or "other" account pays in another currency.
 /// The caller inserts the records, checks balances and saves or rolls back.
 final class CandidateTransactionBuilder {
     private let groups: [UUID: AccountGroupSnapshot]
@@ -46,6 +49,20 @@ final class CandidateTransactionBuilder {
         var pendingLines: [UUID: String] = [:]
         if candidate.movements.isEmpty {
             draft.accountSelection = .unspecified
+        } else if candidate.hasCrossCurrencyMovement, let chargeCurrency = candidate.secondCurrency {
+            let movement = candidate.movements[0]
+            guard let groupID = movement.accountID, let group = groups[groupID] else {
+                throw ManualTransactionError.accountNotFound
+            }
+            guard let line = group.lines.first(where: { $0.currency == chargeCurrency }) else {
+                throw ManualTransactionError.currencyNotInAccount
+            }
+            draft.selectPayment(.cardCharge(line.id))
+            draft.chargeCurrency = chargeCurrency
+            if let delta = movement.deltaCents {
+                guard delta != .min, incoming ? delta > 0 : delta < 0 else { throw CandidateReviewError.unresolved }
+                draft.actualChargeText = Money.formatted(abs(delta), currency: chargeCurrency)
+            }
         } else if candidate.movements.count == 1, let delta = candidate.movements[0].deltaCents, delta == actual {
             let movement = candidate.movements[0]
             switch try resolve(movement.accountID, currency: currency, incoming: incoming, in: context) {

@@ -82,7 +82,9 @@ struct ParsedTransactionCandidate: Identifiable {
     /// pre-3.0 candidate, whose amounts are SGD and whose accounts are SGD rows.
     var currency: String? = nil
     /// 3.0 提示词 1.0: an exchange's receiving end (second movement) in another
-    /// currency; nil: same as `currency`. Only on internalTransfer candidates.
+    /// currency; nil: same as `currency`. 3.2: on a personal expense or income
+    /// with one account change, that change's currency when it differs (paid
+    /// SGD 8 from a CNY account: the change is CNY 41.33, or nil = 待补充).
     var secondCurrency: String? = nil
     /// 3.0, transient: what the model reported, kept so the persistence
     /// boundary can re-run the same decision. Never stored.
@@ -95,6 +97,23 @@ struct ParsedTransactionCandidate: Identifiable {
 
     var validationStatus: ParsingValidationStatus {
         ambiguities.isEmpty ? .awaitingConfirmation : .needsReview
+    }
+
+    var isPersonal: Bool { type == .personalExpense || type == .personalIncome }
+
+    /// 3.2: a personal record whose one account change is in the account's
+    /// own, different currency (its amount may still be 待补充).
+    var hasCrossCurrencyMovement: Bool {
+        currency != nil && secondCurrency != nil && isPersonal && movements.count == 1
+    }
+
+    /// The currency of account change `index`: a 兑换／转账's receiving end,
+    /// or (3.2) a personal record's cross-currency change, may differ.
+    func currency(ofMovement index: Int) -> String {
+        let main = currency ?? CurrencyTable.legacyCode
+        if index == 1 && type == .internalTransfer { return secondCurrency ?? main }
+        if index == 0 && hasCrossCurrencyMovement { return secondCurrency ?? main }
+        return main
     }
 }
 
@@ -257,8 +276,10 @@ enum ParsingContract {
     // keyword matcher, inferred FX rate, balance calculation or publishing path.
     /// 提示词版本（1.0：2026-12-06 用户确认；1.1：2026-12-07 英文本地化阶段 4，
     /// 用户确认：中英混写输入、英文界面时 summary 用英文；1.2：2026-12-09 用户选修法 A，
-    /// 资金往来没说账户时金额仍写在 accountID=null 的那条变化里）。改动提示词时更新版本号和 PROGRESS。
-    static let promptVersion = "1.2"
+    /// 资金往来没说账户时金额仍写在 accountID=null 的那条变化里；1.3：2026-12-17 用户要求，
+    /// 用一种币种消费、账户里扣的是另一种币种时，账户那一条照抄扣款金额，toCurrency/toCurrencyText
+    /// 写账户那边的币种）。改动提示词时更新版本号和 PROGRESS。
+    static let promptVersion = "1.3"
 
     /// 1.1: the base rules, plus one language line only when the app is not
     /// in Chinese (Chinese users get the base rules unchanged).
@@ -290,7 +311,7 @@ enum ParsingContract {
     看不出是支出还是收入时 type 填 null、actualAmount 填不带正负号的金额（App 会先按支出记并提醒用户核对）。其他情况 type 都必须填写。
     【金额】金额照抄原文的数字，原文是什么币种就写原来的数，以带符号十进制字符串输出（如 "-5.80"），至多两位小数，不带币种、符号、单位或千位分隔符，不用科学计数法。actualAmount 未知填 null，绝不把未知填 0。“五六块”这类说不准的数字、编号、数量不要编成确定金额。禁止查询或编造汇率，禁止换算。amountBasis：金额已知填 sgd（只表示“金额已知”，与币种无关），未知填 unknown。
     【日期】所有相对日期以 createdAt 在 Asia/Singapore 的原始保存日为基准，绝不用本次处理时间。今天/昨天/上周据此解释，原文明确了别的日期就用原文的。没写日期或拿不准时用保存日。总是输出 yyyy-MM-dd，不要填 null。
-    【币种只摘不猜】currency 只在原文对这一笔明确写出币种词时，填 currencyTable 里对应的 code；没写就填 null。currencyText 填原文里逐字出现的那个币种词或符号（例如\(currencyWordExamples)），没有就填 null；“$”“¥”这类符号也照抄到 currencyText，currency 填 null，由 App 按所在地判断。不要根据 location、账户、地名、商家、上下文或其他笔推断币种；“块”“元”不是币种词。一句话多笔时逐笔独立判断：后面某笔说了\(sampleCurrency.name)，不代表前面没写币种的那笔也是\(sampleCurrency.name)。\(confusableNames)internalTransfer 的 currency/currencyText 描述转出那一端，toCurrency/toCurrencyText 描述转入那一端（转入端没单独写币种词就都填 null）；其他 type 的 toCurrency、toCurrencyText 填 null。原文这一笔明确写了 currencyTable 里没有的币种（如美元、港币、欧元、泰铢、USD、HKD）时，currency、currencyText 填 null，unsupportedCurrencyText 照抄那个词；否则 unsupportedCurrencyText 填 null。最终币种由 App 决定，你只负责照实摘出。
+    【币种只摘不猜】currency 只在原文对这一笔明确写出币种词时，填 currencyTable 里对应的 code；没写就填 null。currencyText 填原文里逐字出现的那个币种词或符号（例如\(currencyWordExamples)），没有就填 null；“$”“¥”这类符号也照抄到 currencyText，currency 填 null，由 App 按所在地判断。不要根据 location、账户、地名、商家、上下文或其他笔推断币种；“块”“元”不是币种词。一句话多笔时逐笔独立判断：后面某笔说了\(sampleCurrency.name)，不代表前面没写币种的那笔也是\(sampleCurrency.name)。\(confusableNames)internalTransfer 的 currency/currencyText 描述转出那一端，toCurrency/toCurrencyText 描述转入那一端（转入端没单独写币种词就都填 null）。personalExpense/personalIncome 原文明确说账户那边实际扣（或进）的是另一种币种的另一个金额时（如“吃咖喱饭花了8新币，但是用微信付的，付了41.33元人民币”），currency/currencyText 描述消费本身（新币），toCurrency/toCurrencyText 描述账户那边的币种（人民币），那条账户变化的 deltaAmount 照抄账户那边的金额；原文只说了一种币种的金额时，toCurrency、toCurrencyText 填 null。其他情况 toCurrency、toCurrencyText 都填 null。原文这一笔明确写了 currencyTable 里没有的币种（如美元、港币、欧元、泰铢、USD、HKD）时，currency、currencyText 填 null，unsupportedCurrencyText 照抄那个词；否则 unsupportedCurrencyText 填 null。最终币种由 App 决定，你只负责照实摘出。
     【账户】paymentMethod=sgdAccount 表示从某个账户付出或进入某个账户（任何币种都用这个值）；null 表示未指定账户；不要使用 rmb。只能使用 accounts 内真实稳定 UUID，不编造账户/商家；不要因为账户的 currencies 里没有某币种就不选它，App 会处理。
     账户判断优先级：本次明确的账户/支付方式（包括否定、排除和明确要求不分配） > 当前全文语义与支付上下文 > 与本次含义相似的已批准支付习惯 > 账户类型的一般用途。显式信息永远覆盖习惯，不能因为惯用交通卡就忽略本次说用银行卡。结合名称、aliases、类型及 accountTypeGuidance 理解账户用途，别名不一定唯一。
     刷卡、拍卡、Apple Pay/Google Pay 绑卡支付、NETS、PayNow/PayLah 付款、银行自动扣款（订阅、话费、学费、银行手续费或年费）、银行转账给商家等，都是从银行卡付出（银行卡扣款）：只有一个 bank 账户时直接用它；多个 bank 账户时依据原文提到的银行名/卡名/别名，或与本次含义相似的 paymentPreferences 选一个（correctedCount 是手动纠正的较强证据，approvedCount 是较弱证据，score 表示近期证据强弱；它们不是永久规则，单次异常或弱证据不能压过当前原文）；仍然无法区分时 movements=[]、paymentMethod=null（未指定账户），不要输出 accountID=null 的变化（资金往来除外，见上文），也不能只选列表第一项或随机选。公共交通行程有合理证据且有合适交通卡时可建议交通卡；交通类别不等于一定交通卡。现金收付对应现金账户，不把电子转账推断成现金。
@@ -298,7 +319,7 @@ enum ParsingContract {
     【分类】personalExpense/personalIncome 的 category 必须从 categories 里方向一致的分类中选，category 不要留空：拿不准时支出用 otherExpense、收入用 otherIncome。收入分类（\(TransactionCategory.incomeCategories.map { "\($0.rawValue)（\($0.aiHint)）" }.joined(separator: "、"))）按 meaning 选最贴切的一项，不能选支出分类。银行卡订阅类用 subscriptions，手续费等用 otherExpense。其他 type 的 category=null。
     BCRS（饮料瓶罐押金，每个容器通常 S$0.10）：购买含押金的饮料时，押金并入该次购买的个人消费金额，不单独拆成一笔；原文分别写了饮料价和押金时相加，notes 注明含 BCRS 押金。退还瓶罐取回押金是一笔个人收入：type=personalIncome、category=depositRefund，description 写“BCRS 退押金”；退款进入已配置的账户时同额正变动，退成代金券、店内抵扣或未配置的电子钱包时 paymentMethod=null、movements=[]。押金退款包括但不限于 BCRS，也包括租房、设备或物品、共享单车等任何押金。
     【拆分】一条长原文可以拆成多笔，按发生事件顺序列出，不漏掉混合的收支、兑换／转账和资金往来；相同金额的不同事件不可合并。sourceExcerpt 尽量是 originalText 中连续、逐字的原文片段，包含支持该事件的上下文。完全没有财务事件时 candidates=[]。
-    示例（UUID 必须来自当前 accounts）：“今天中午我吃蛋包饭，现金减5.8”→一笔 personalExpense、actualAmount=-5.80、category=meal、现金 -5.80。“奶茶 银行卡减12，用了券，这是优惠完的价格”→personalExpense、-12.00、drinksAndSnacks、银行卡 -12.00，不出现优惠内容。“打车 银行卡余额减18.5”→personalExpense、-18.50、transport、银行卡 -18.50（不是余额调整）。“买水 现金减2.3”→personalExpense、-2.30、drinksAndSnacks、现金 -2.30。“今天从学校往返Boon Lay，总共花了3块钱”（只有 DBS 银行卡和交通卡）→一笔交通支出 -3.00、交通卡 -3.00，3元是往返总价。“今天坐公交花了2块，但我是用DBS银行卡刷的”→必须用 DBS -2.00。“今天刷卡买饮料花了一块二，然后帮舍友给别人转了10块钱”→两笔：饮料 personalExpense -1.20、DBS -1.20；替舍友转账 nonPersonalPayment、actualAmount=0、DBS -10.00。“朋友还我50 现金加50”→nonPersonalPayment、actualAmount=0、现金 +50.00。“信用卡返现3块”→personalIncome +3.00、cardCashback。“DBS取了50现金”→internalTransfer、movements=[DBS -50.00, 现金 +50.00]。“用DBS给交通卡充了20”→internalTransfer、[DBS -20.00, 交通卡 +20.00]。“用100新币在DBS换了11000日元现金”→internalTransfer、[DBS -100.00, 现金 +11000.00]、currency=SGD、currencyText=“新币”、toCurrency=JPY、toCurrencyText=“日元”。“午饭1200\(sampleCurrency.name)，咖啡5块”→两笔：午饭 currency=\(sampleCurrency.code)、currencyText=“\(sampleCurrency.name)”；咖啡 currency=null、currencyText=null。“午饭 $12”→currency=null、currencyText=“$”。“在香港吃饭花了80港币”→currency=null、currencyText=null、unsupportedCurrencyText=“港币”。“小明 20”→type=null、actualAmount="20.00"。
+    示例（UUID 必须来自当前 accounts）：“今天中午我吃蛋包饭，现金减5.8”→一笔 personalExpense、actualAmount=-5.80、category=meal、现金 -5.80。“奶茶 银行卡减12，用了券，这是优惠完的价格”→personalExpense、-12.00、drinksAndSnacks、银行卡 -12.00，不出现优惠内容。“打车 银行卡余额减18.5”→personalExpense、-18.50、transport、银行卡 -18.50（不是余额调整）。“买水 现金减2.3”→personalExpense、-2.30、drinksAndSnacks、现金 -2.30。“今天从学校往返Boon Lay，总共花了3块钱”（只有 DBS 银行卡和交通卡）→一笔交通支出 -3.00、交通卡 -3.00，3元是往返总价。“今天坐公交花了2块，但我是用DBS银行卡刷的”→必须用 DBS -2.00。“今天刷卡买饮料花了一块二，然后帮舍友给别人转了10块钱”→两笔：饮料 personalExpense -1.20、DBS -1.20；替舍友转账 nonPersonalPayment、actualAmount=0、DBS -10.00。“朋友还我50 现金加50”→nonPersonalPayment、actualAmount=0、现金 +50.00。“信用卡返现3块”→personalIncome +3.00、cardCashback。“DBS取了50现金”→internalTransfer、movements=[DBS -50.00, 现金 +50.00]。“用DBS给交通卡充了20”→internalTransfer、[DBS -20.00, 交通卡 +20.00]。“用100新币在DBS换了11000日元现金”→internalTransfer、[DBS -100.00, 现金 +11000.00]、currency=SGD、currencyText=“新币”、toCurrency=JPY、toCurrencyText=“日元”。“午饭1200\(sampleCurrency.name)，咖啡5块”→两笔：午饭 currency=\(sampleCurrency.code)、currencyText=“\(sampleCurrency.name)”；咖啡 currency=null、currencyText=null。“午饭 $12”→currency=null、currencyText=“$”。“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”→personalExpense、actualAmount=-8.00、meal、currency=SGD、currencyText=“新币”、微信 -41.33、toCurrency=CNY、toCurrencyText=“人民币”。“在香港吃饭花了80港币”→currency=null、currencyText=null、unsupportedCurrencyText=“港币”。“小明 20”→type=null、actualAmount="20.00"。
     【标题】description 是简短交易标题，一般不超过 10 个字，只保留核心信息：买了什么或去哪里。去掉“买”“花了”“的”等动词和虚词；不写“交通费”“支出”“收入”“费用”等类别词。交通行程统一写“起点 → 终点”（往返写“起点 ⇄ 终点”）。店名、品牌（如麦当劳、7-Eleven、FairPrice）放入 merchantOrLocation，不放进 description；交通行程的地点留在标题，merchantOrLocation 为 null。地名、店名统一规范写法（如 Boonlay/boonlay 写作 Boon Lay），保留原文的中文或英文，不要翻译。兑换／转账的 description 写“取现”“充值”“换汇”“转账”这类词。原文信息不足以简化时保留原文关键词，不得编造内容；用途或补充说明写入 notes。示例：“学校到boonlay交通费”→“学校 → Boon Lay”；“买薯片”→“薯片”；“补课收入”→“补课”；“麦当劳鳕鱼堡套餐”→description=“鳕鱼堡套餐”、merchantOrLocation=“麦当劳”。
     【summary】给用户核对用的简短中文说明，一般不超过 3～4 句，只描述你填写的结果，不写分析过程、推理步骤、置信度，也不写“我认为”“可能”“推测”等措辞。覆盖已填写的金额（只写数字，不写币种，币种由 App 判断）、支出/收入/兑换转账/资金往来、分类、账户、交易日期（由“昨天”“上周五”等相对说法得出时写出具体日期）和备注；拆成多笔时逐笔说明。未识别或留空的字段用一句话明确标出，如“账户未识别，记为未指定”。示例：“识别为一笔支出：午饭 12.5，分类填正餐，账户用现金，时间为今天（11月11日）。”完全无财务事件时说明未识别出交易。
     """

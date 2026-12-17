@@ -17,7 +17,8 @@ struct CandidateEditDraft: Identifiable {
     var ambiguities: [String]
     /// 3.0: the amounts' currency; nil for a pre-3.0 SGD candidate.
     private(set) var currency: String?
-    /// 提示词 1.0: a 兑换／转账's receiving currency when it differs.
+    /// 提示词 1.0: a 兑换／转账's receiving currency when it differs. 3.2: a
+    /// personal record's one account change in the account's own currency.
     private(set) var secondCurrency: String?
 
     init(candidate: ParsedTransactionCandidate) {
@@ -71,10 +72,42 @@ struct CandidateEditDraft: Identifiable {
         ambiguities.removeAll { CandidateIssueText.currencyDoubts.contains($0) }
     }
 
-    /// The currency of movement `index` (a 兑换／转账's receiving end may differ).
+    private var isPersonal: Bool { type == .personalExpense || type == .personalIncome }
+
+    /// 3.2: the one account change is in the account's own, different currency.
+    var hasCrossCurrencyMovement: Bool {
+        currency != nil && secondCurrency != nil && isPersonal && movementDrafts.count == 1
+    }
+
+    /// The currency of movement `index` (a 兑换／转账's receiving end, or 3.2 a
+    /// personal record's cross-currency change, may differ).
     func currency(ofMovement index: Int) -> String {
         let main = currency ?? CurrencyTable.legacyCode
-        return index == 1 && type == .internalTransfer ? (secondCurrency ?? main) : main
+        if index == 1 && type == .internalTransfer { return secondCurrency ?? main }
+        if index == 0 && hasCrossCurrencyMovement { return secondCurrency ?? main }
+        return main
+    }
+
+    /// 3.2 (用户 2026-12-17): a personal record's one account change follows
+    /// the chosen account. The account holds the record's currency → the
+    /// change is in that currency; otherwise a bank card, transport card or
+    /// "other" account changes in its own currency (empty amount = 待补充
+    /// after approval). Cash keeps the record's currency (spending is refused,
+    /// income adds the line). An amount is never carried across currencies.
+    /// Accounts not loaded yet change nothing.
+    mutating func syncAccountCurrency(groups: [AccountGroupSnapshot]) {
+        guard let currency, type != .internalTransfer else { return }
+        var target: String?
+        if isPersonal, movementDrafts.count == 1, let id = movementDrafts[0].accountID {
+            guard let group = groups.first(where: { $0.id == id }) else { return }
+            if !group.lines.contains(where: { $0.currency == currency }) {
+                target = AccountLineResolver.chargeLine(of: group)?.currency
+            }
+        }
+        guard target != secondCurrency else { return }
+        if !movementDrafts.isEmpty { movementDrafts[0].amountText = "" }
+        secondCurrency = target
+        if target != nil { ambiguities.removeAll { CandidateIssueText.accountCurrencyDoubts.contains($0) } }
     }
 
     /// 提示词 1.0: switching a 3.0 candidate to 兑换／转账 or 资金往来 sets what
@@ -132,6 +165,7 @@ struct CandidateEditDraft: Identifiable {
             }, merchantOrLocation: optional(merchantOrLocation), notes: optional(notes),
             sourceExcerpt: sourceExcerpt, ambiguities: resolvesAmbiguities ? [] : reasons,
             currency: currency,
-            secondCurrency: type == .internalTransfer && movementDrafts.count == 2 ? secondCurrency : nil)
+            secondCurrency: type == .internalTransfer && movementDrafts.count == 2 || hasCrossCurrencyMovement
+                ? secondCurrency : nil)
     }
 }

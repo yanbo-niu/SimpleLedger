@@ -12,6 +12,11 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.2", date: "2026-12-17", notes: [
+            String(localized: "用一种币种消费、从另一种币种的账户付款（比如吃饭 8 新币，用人民币的微信付了 41.33 元）现在可以记了：账户变化按账户自己的币种填，支出照常按新币统计。交通卡和“其他”账户也可以这样用，不再被拦下。"),
+            String(localized: "编辑候选时，选了没有这个币种的账户，账户变化会自动换成账户的币种，并关掉“与实际收支同额”；不知道扣了多少可以先空着，确认后进“待补充”，之后再填。"),
+            String(localized: "AI 转录：原文同时写了消费金额和实际扣款时，两个数都会直接填好；只写了一个外币金额时，账户扣款标为“待补充”，不再报错。")
+        ]),
         ChangelogEntry(version: "3.1", date: "2026-12-12", notes: [
             String(localized: "历史记录新增「其他 AI」：一点就把提示词和未转录的原文复制好，粘贴给你常用的 AI（如 ChatGPT、Claude）。复制 AI 回的表格后回到简记，30 分钟内会自动读取并放进「待确认」，确认后才入账；内容不对只会提示，不加任何记录。在选择模式里只发送选中的原文。"),
             String(localized: "设置 › 导入 新增「从剪贴板粘贴」，可以随时手动粘贴 AI 给的表格，结果同样放进「待确认」。"),

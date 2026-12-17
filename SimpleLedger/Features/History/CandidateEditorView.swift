@@ -123,7 +123,9 @@ struct CandidateEditorView: View {
                 if !isPersonal { sameAsActual = false }
                 draft.applyTypeRules()
                 if isTransfer { showsMovements = true }
+                syncAccountCurrency()
             }
+            .onChange(of: draft.movementDrafts.map(\.accountID)) { _, _ in syncAccountCurrency() }
             .onChange(of: draft.actualAmountText) { _, text in
                 if sameAsActual && isPersonal && draft.movementDrafts.count == 1 {
                     draft.movementDrafts[0].amountText = text
@@ -167,7 +169,7 @@ struct CandidateEditorView: View {
             }
             .accessibilityIdentifier("candidateType")
             if hasCurrency {
-                Picker("币种", selection: Binding(get: { code }, set: { draft.setCurrency($0) })) {
+                Picker("币种", selection: Binding(get: { code }, set: { draft.setCurrency($0); syncAccountCurrency() })) {
                     ForEach(CurrencyTable.all) { currency in
                         Text("\(currency.localizedName) \(currency.code)").tag(currency.code)
                     }
@@ -251,7 +253,8 @@ struct CandidateEditorView: View {
             }
             if draft.paymentMethod == .sgdAccount || !draft.movementDrafts.isEmpty {
                 DisclosureGroup("账户变化", isExpanded: $showsMovements) {
-                    if isPersonal && draft.movementDrafts.count == 1 {
+                    // 3.2: amounts in two currencies are never "the same".
+                    if isPersonal && draft.movementDrafts.count == 1 && !draft.hasCrossCurrencyMovement {
                         Toggle("账户变化与实际收支同额", isOn: Binding(
                             get: { sameAsActual },
                             set: { value in
@@ -266,7 +269,7 @@ struct CandidateEditorView: View {
             }
         } footer: {
             Text(hasCurrency
-                 ? "账户里没有这个币种时：银行卡会进“待补充”，之后再填实际扣款；现金账户收入会自动加这个币种，支出不能记；交通卡和“其他”只有一个币种，不能记别的币种。未选择账户时不会自动分配。"
+                 ? "账户里没有这个币种时：银行卡、交通卡和“其他”账户的变化按账户自己的币种填（比如微信是人民币，就填实际扣了多少人民币）；不知道可以先空着，确认后进“待补充”，之后再填。现金账户收入会自动加这个币种，支出不能记。未选择账户时不会自动分配。"
                  : "只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。账户间转账须选择两个不同账户，一减一增且金额相等。未选择账户时不会自动分配。")
         }
     }
@@ -338,8 +341,24 @@ struct CandidateEditorView: View {
             accounts = try AccountStore.load(in: modelContext.container).filter { $0.currency == CurrencyTable.legacyCode }
             groups = try AccountStore.groups(in: modelContext.container)
             accountLoadFailed = false
+            syncAccountCurrency()
         }
         catch { accountLoadFailed = true }
+    }
+
+    /// 3.2: the account change follows the chosen account's currency; going
+    /// cross-currency turns "same amount" off, coming back turns it on.
+    private func syncAccountCurrency() {
+        let wasCross = draft.hasCrossCurrencyMovement
+        let before = draft.secondCurrency
+        draft.syncAccountCurrency(groups: groups)
+        guard draft.secondCurrency != before else { return }
+        if draft.hasCrossCurrencyMovement {
+            sameAsActual = false
+        } else if wasCross, isPersonal, draft.movementDrafts.count == 1 {
+            sameAsActual = true
+            draft.movementDrafts[0].amountText = draft.actualAmountText
+        }
     }
 
     private func removeCandidate() {

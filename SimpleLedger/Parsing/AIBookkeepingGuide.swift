@@ -59,8 +59,9 @@ enum AIBookkeepingGuide {
                 String(localized: "用银行卡付了一笔卡里没有的币种：先按原币金额记下，实际扣款标为“待补充”，卡的余额暂时不变。银行实际扣款后，你在“外币往来”里按账单填上，填了才从卡里扣。"),
                 String(localized: "卡里本来就有这个币种，就直接从这个币种扣。"),
                 String(localized: "现金账户里没有这个币种却要花钱时，确认会被拦下，请先在记账页选「兑换／转账」记一笔兑换。"),
-                String(localized: "交通卡和“其他”账户只有一个币种，别的币种的收支都会被拦下，请换一个账户。"),
-                String(localized: "App 不做汇率换算，也不会自动填实际扣款。")
+                String(localized: "交通卡和“其他”账户只有一个币种：用别的币种消费时，账户按它自己的币种扣（比如微信是人民币），和银行卡一样先标“待补充”，之后在“外币往来”里填。"),
+                String(localized: "原文同时写了消费金额和账户实际扣了多少（比如“花了8新币，微信付了41.33元人民币”），两个数都会直接填好：支出按新币记，微信按人民币扣。"),
+                String(localized: "App 不做汇率换算；实际扣款只用原文写的或你自己填的数。")
             ]),
             AIBookkeepingGuideSection(title: String(localized: "收入、退款、押金和返现"), points: [
                 String(localized: "工资、兼职、奖学金、家里给的钱、红包等算收入，从收入分类里选最贴切的一项（\(incomeCategoryNames)）。"),

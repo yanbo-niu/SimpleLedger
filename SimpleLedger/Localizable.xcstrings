@@ -841,6 +841,16 @@
         }
       }
     },
+    "AI 转录：原文同时写了消费金额和实际扣款时，两个数都会直接填好；只写了一个外币金额时，账户扣款标为“待补充”，不再报错。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI transcription: when the note gives both the price and the actual charge, both are filled in; when it gives only the foreign amount, the account charge is marked Pending instead of showing an error."
+          }
+        }
+      }
+    },
     "AI 转换提示词" : {
       "localizations" : {
         "en" : {
@@ -971,12 +981,12 @@
         }
       }
     },
-    "App 不做汇率换算，也不会自动填实际扣款。" : {
+    "App 不做汇率换算；实际扣款只用原文写的或你自己填的数。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app doesn't convert currencies or fill in the amount charged for you."
+            "value" : "The app doesn't convert currencies; the amount charged is only what the note says or what you enter."
           }
         }
       }
@@ -1701,22 +1711,22 @@
         }
       }
     },
-    "交通卡和“其他”账户只有一个币种，别的币种的收支都会被拦下，请换一个账户。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transit cards and “Other” accounts have one currency; money in any other currency is blocked. Choose another account."
-          }
-        }
-      }
-    },
     "交通卡和“其他”账户只有一个币种，请换一个账户，或改币种。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transit cards and “Other” accounts have one currency. Choose another account or change the currency."
+          }
+        }
+      }
+    },
+    "交通卡和“其他”账户只有一个币种：用别的币种消费时，账户按它自己的币种扣（比如微信是人民币），和银行卡一样先标“待补充”，之后在“外币往来”里填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transit cards and “Other” accounts have one currency: when you spend in another currency, the account is charged in its own currency (e.g. WeChat in yuan). Like a bank card, it's marked Pending first and you fill it in later under Foreign Currency."
           }
         }
       }
@@ -3519,6 +3529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes can be deleted on their own without affecting recorded transactions."
+          }
+        }
+      }
+    },
+    "原文同时写了消费金额和账户实际扣了多少（比如“花了8新币，微信付了41.33元人民币”），两个数都会直接填好：支出按新币记，微信按人民币扣。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the note gives both the price and what the account was actually charged (e.g. “spent 8 SGD, paid 41.33 CNY by WeChat”), both are filled in: the expense is recorded in SGD and WeChat is charged in CNY."
           }
         }
       }
@@ -8657,6 +8677,16 @@
         }
       }
     },
+    "用一种币种消费、从另一种币种的账户付款（比如吃饭 8 新币，用人民币的微信付了 41.33 元）现在可以记了：账户变化按账户自己的币种填，支出照常按新币统计。交通卡和“其他”账户也可以这样用，不再被拦下。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now record a purchase in one currency paid from an account in another (e.g. a meal for 8 SGD paid with 41.33 CNY from WeChat): the account change is entered in the account's own currency, and the expense still counts in SGD. Transit cards and “Other” accounts work this way too instead of being blocked."
+          }
+        }
+      }
+    },
     "用途" : {
       "localizations" : {
         "en" : {
@@ -9243,6 +9273,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit Draft"
+          }
+        }
+      }
+    },
+    "编辑候选时，选了没有这个币种的账户，账户变化会自动换成账户的币种，并关掉“与实际收支同额”；不知道扣了多少可以先空着，确认后进“待补充”，之后再填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When editing a suggestion, choosing an account without that currency switches the account change to the account's currency and turns off “Balance change equals the amount”. If you don't know the charge yet, leave it empty; after you confirm it goes to Pending to fill in later."
           }
         }
       }
@@ -10599,12 +10639,12 @@
         }
       }
     },
-    "账户里没有这个币种时：银行卡会进“待补充”，之后再填实际扣款；现金账户收入会自动加这个币种，支出不能记；交通卡和“其他”只有一个币种，不能记别的币种。未选择账户时不会自动分配。" : {
+    "账户里没有这个币种时：银行卡、交通卡和“其他”账户的变化按账户自己的币种填（比如微信是人民币，就填实际扣了多少人民币）；不知道可以先空着，确认后进“待补充”，之后再填。现金账户收入会自动加这个币种，支出不能记。未选择账户时不会自动分配。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If the account doesn't hold the currency: a bank card goes to Pending to add the amount charged later; a cash account adds the currency for income but can't record spending; transit cards and “Other” have one currency and can't record others. Nothing is assigned automatically if no account is chosen."
+            "value" : "If the account doesn't hold the currency: for a bank card, transit card or “Other” account, enter the change in the account's own currency (e.g. how many yuan WeChat actually took). If you don't know yet, leave it empty; after you confirm it goes to Pending to fill in later. A cash account adds the currency for income but can't record spending. Nothing is assigned automatically if no account is chosen."
           }
         }
       }

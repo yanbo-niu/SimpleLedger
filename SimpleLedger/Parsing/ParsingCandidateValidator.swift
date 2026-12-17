@@ -370,10 +370,15 @@ enum ParsingCandidateValidator {
             statedCurrency: fields.stated, currencyText: fields.text, originalText: source.originalText,
             account: account, location: source.locationCode)
         if let doubt = decision.doubt { issues.append(doubt) }
+        // 3.2 (用户 2026-12-17): a personal record paid from (or into) an
+        // account in another currency changes the account in its own currency.
+        let accountCurrency = crossCurrency(type: type, account: account, movements: &movements,
+                                            recordCurrency: decision.currency, fields: fields,
+                                            source: source, issues: &issues)
         // Money going out of a cash account that does not hold the currency
         // cannot be recorded (3.0 PROPOSAL 3.3); a transport card or "other"
-        // account takes no other currency in either direction (2026-11-23).
-        if let account, !account.currencies.contains(decision.currency) {
+        // account takes no other currency for a 资金往来 (2026-11-23).
+        if accountCurrency == nil, let account, !account.currencies.contains(decision.currency) {
             let outgoing = type == .personalExpense || (movements.first?.deltaCents ?? 0) < 0
             if account.type.isSingleCurrency {
                 issues.append(CandidateIssueText.singleCurrencyAccount)
@@ -383,7 +388,8 @@ enum ParsingCandidateValidator {
         }
         for movement in movements {
             if movement.accountID == nil { issues.append(CandidateIssueText.needsAccount) }
-            if movement.deltaCents == nil { issues.append(CandidateIssueText.needsAccountAmount) }
+            // 3.2: a cross-currency change may wait after approval (待补充).
+            if movement.deltaCents == nil, accountCurrency == nil { issues.append(CandidateIssueText.needsAccountAmount) }
         }
         if type == nil, !issues.contains(CandidateIssueText.recordAdjustmentManually) {
             issues.append(CandidateIssueText.needsType)
@@ -397,7 +403,46 @@ enum ParsingCandidateValidator {
             amountBasis: actual == nil ? .unknown : .sgd, paymentMethod: method, movements: movements,
             merchantOrLocation: title.merchant, notes: row["notes"] as? String,
             sourceExcerpt: excerpt, ambiguities: unique(issues),
-            currency: decision.currency, statedCurrency: fields.stated, currencyText: fields.text)
+            currency: decision.currency, secondCurrency: accountCurrency,
+            statedCurrency: fields.stated, currencyText: fields.text,
+            statedSecondCurrency: fields.toStated, secondCurrencyText: fields.toText)
+    }
+
+    /// 3.2 (提示词 1.3, 用户 2026-12-17): the currency of a personal record's one
+    /// account change when it differs from the record's, or nil.
+    /// - The model reported the account side's currency (toCurrency/Text) and
+    ///   the account holds it → that currency, with the amount it copied
+    ///   (e.g. 8 新币, paid 41.33 元人民币 by 微信 CNY → 微信 -41.33 CNY).
+    /// - Otherwise, when the account lacks the record's currency, a bank card,
+    ///   transport card or "other" account changes in its own currency; only
+    ///   the foreign amount is known, so the change waits (待补充).
+    /// Cash keeps the 3.0 rule (spending refused, income adds a line).
+    private static func crossCurrency(type: TransactionType?, account: ParsingAccount?,
+                                      movements: inout [ParsedAccountMovement], recordCurrency: String,
+                                      fields: CurrencyFields, source: RawEntrySourceSnapshot,
+                                      issues: inout [String]) -> String? {
+        guard type == .personalExpense || type == .personalIncome, movements.count == 1,
+              let account, let accountID = movements[0].accountID else { return nil }
+        let sign: Int64 = type == .personalExpense ? -1 : 1
+        if fields.toStated != nil || fields.toText != nil {
+            let side = CandidateCurrencyDecision.decide(
+                statedCurrency: fields.toStated, currencyText: fields.toText, originalText: source.originalText,
+                account: nil, location: source.locationCode)
+            if side.currency != recordCurrency, account.currencies.contains(side.currency) {
+                if let doubt = side.doubt { issues.append(doubt) }
+                let delta = movements[0].deltaCents.flatMap { $0 == 0 || $0 == .min ? nil : sign * abs($0) }
+                movements[0] = ParsedAccountMovement(accountID: accountID, deltaCents: delta)
+                return side.currency
+            }
+        }
+        guard !account.currencies.contains(recordCurrency) else { return nil }
+        let charge: String?
+        if account.type.hasPrimaryCurrency { charge = account.primaryCurrency }
+        else if account.type.isSingleCurrency { charge = account.currencies.first }
+        else { charge = nil }
+        guard let charge, charge != recordCurrency else { return nil }
+        movements[0] = ParsedAccountMovement(accountID: accountID, deltaCents: nil)
+        return charge
     }
 
     /// 兑换／转账 (提示词 1.0): movements[0] is the sending end, movements[1] the
