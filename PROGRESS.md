@@ -1,26 +1,26 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
-- Updated: 2026-12-13
-- Overall status: v3.1 released: user device check passed; merged to main, tagged v3.1, published to GitHub
-- Version / branch / last commit: v3.1 / main (= release-3.1) / release commit `fd18662` (GitHub `6fb5c63`), tag v3.1
-- Just done: v3.1 = (1) "Other AI": copy a prompt + notes for the user's own AI, paste its CSV back (auto-read on return within 30 min, or Settings › Import › Paste) into To Review; (2) "Log from Note" saves several entries from one note at once
-- Tests run + result: per stage, only related suites (all pass; first-run failures and fixes recorded in PROGRESS); no full suite run; zero new warnings; device check passed (user report)
-- Open bugs that matter: none known
-- Waiting on user: nothing
+- Updated: 2026-12-17
+- Overall status: v3.2 built and tested on simulator; not yet checked on the iPhone, not merged to main
+- Version / branch / last commit: v3.2 / release-3.2 / `2b8325f` (main still v3.1 `28bd342`)
+- Just done: fixed "spend in one currency, pay from an account in another" (e.g. SGD 8 meal paid CNY 41.33 by WeChat). Edit-candidate now uses the account's currency for the account change and drops "same amount"; transit/"Other" accounts no longer block it; AI prompt 1.3 fills both amounts, or marks the charge 待补充 if only the foreign amount is given. No data-model change.
+- Tests run + result: new Release32Tests 11 + 10 related unit suites = 139 pass (Chinese simulator); new Release32CrossCurrencyUITests + 6 related UI tests pass; Release31NoteEntriesUITests fails, but fails the same way on untouched v3.1 (pre-existing)
+- Open bugs that matter: Release31NoteEntriesUITests fails on this simulator (pre-existing, cause not checked)
+- Waiting on user: iPhone check of v3.2; whether to merge to main / publish; whether to update PROJECT_PLAN (rules 14.3/14.4/14.8)
 - Next approved step: none
-- Public-facing changes (GitHub / README / demo): GitHub main updated to v3.1, tag v3.1 on GitHub; README not changed
+- Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-12-12（Asia/Singapore）
+最后更新：2026-12-17（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
 
 ## ① 当前状态
 
-- **当前版本：v3.1（「其他 AI」转录、一条原文记多笔）**，2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`，见 ③ v3.1。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- **当前版本：v3.2（跨币种付款：用一种币种消费、从另一种币种的账户付）**，2026-12-17 在分支 `release-3.2`（从 main `28bd342` 拉出）完成，提交 `2b8325f`，未真机验证、未合并 main，见 ③ v3.2。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`，见 ③ v3.1。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
@@ -29,6 +29,10 @@
 - 手机：2026-12-06 起只有 3.0（正式 ID `com.personal.SimpleLedger`，2.12 和 Beta 已按用户确认删除，从空账本开始）；12-09 覆盖安装了含英文界面的 3.0（`c833650` 的代码）；12-13 前覆盖安装了 3.1 并验证通过；12-14 安装前查手机显示仍是 3.0，用户要求后用 Release 版（`89aa4ba` 的代码）覆盖安装，装后显示 3.1。之后覆盖安装必须保留数据（不先卸载）。
 
 ## ② 待办 / 进行中
+
+- [ ] v3.2 真机验证：覆盖安装后数据保留；编辑候选把一笔新币支出改成用人民币的“其他”账户付、填实际扣款、确认后账户按人民币减少；AI 转录“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”直接得到两个金额（真实 AI，未测）。
+- [ ] v3.2 是否合并 main、打标签、上传 GitHub：等用户决定。
+- [ ] `PROJECT_PLAN.txt` 第十四节第 3、4、8 条与 v3.2 不一致，建议改写（见 ③ v3.2「规则文档」），等用户同意。
 
 ### v3.1 进度
 
@@ -366,6 +370,23 @@
 
 ## ③ 已完成记录（新 → 旧）
 
+### v3.2 — 2026-12-17 — 跨币种付款：用一种币种消费、从另一种币种的账户付
+- 提交：`2b8325f`，分支 `release-3.2`。用户要求（报告的 bug：“其他”账户付外币消费无法记账）；不改数据模型。
+- 做了：编辑候选选了没有这个币种的账户（银行卡、交通卡、“其他”）时，账户变化自动换成账户自己的币种，标题写成“账户 1 变化（CNY）”，“与实际收支同额”隐藏；空着确认后进「待补充」。换回有这个币种的账户就恢复同额。
+- 做了：交通卡和“其他”账户不再拦外币收支，按它唯一的币种扣（和银行卡的实际扣款同一套，记在交易的跨币种那一端）；首页“+”和按原文记账也一样，显示“实际扣款”。现金账户规则不变（没有这个币种不能花）。
+- 做了：AI 提示词 1.2→1.3：原文同时写了消费金额和账户实际扣款时，账户那一条照抄扣款金额，toCurrency/toCurrencyText 写账户的币种；代码判断后直接填好两个金额。只写了外币金额时，账户扣款标“待补充”，不再出“交通卡和‘其他’账户只有一个币种”的提醒。银行卡外币消费也改成这种写法，确认后同样进待补充（结果和以前一样）；v3.2 之前存下的候选照旧走原来的路径。
+- 做了：存储：候选已有的 `secondCurrencyCodeRaw`（原来只给兑换／转账的转入端用）在“个人收支 + 一条账户变化”时表示账户变化的币种；读回检查放宽到这种情况。不改库结构。
+- 做了：旧候选上的“所选账户里没有这个币种”“只有一个币种”两句提醒，在编辑候选改成账户币种并保存后自动去掉。
+- 做了：「外币往来」分组标题和记账页实际扣款行，对交通卡／其他写“微信 · CNY”，不写“主币种”。AI 记账说明（ⓘ）「外币刷卡与待补充」改写 2 条、加 1 条；编辑候选账户变化下的说明改写。以上都有英文。
+- 做了：版本号改 3.2（三个 target 的 `MARKETING_VERSION`）；更新日志加 3.2 三条（中英文）；`ChangelogUITests` 版本号改 3.2。
+- 改动文件：`Accounts/AccountLineResolver.swift`、`Transactions/ManualTransactionDraft+Accounts.swift`、`Transcription/CandidateEditDraft.swift`、`CandidateReviewValidation.swift`、`CandidateReviewStore.swift`、`CandidateTransactionBuilder.swift`、`Parsing/ParsingCandidateValidator.swift`、`ParsingContract.swift`、`AIBookkeepingGuide.swift`、`Models/PendingTransactionCandidate.swift`（只改读回检查和注释）、`Features/History/CandidateEditorView.swift`、`PendingReviewController.swift`、`Features/Transactions/ManualEntrySections.swift`、`Transactions/ForeignActivityReader.swift`、`Localizable.xcstrings`、`ChangelogData.swift`、`project.xcproj`。
+- 测试：新增 `Release32Tests` 11 项（含用户给的验收句子：-8.00 SGD 正餐、微信 -41.33 CNY、无提醒、确认后微信按人民币减少），连同相关旧套件 `Release30PromptV1Tests`、`Release31Tests`、`Release30PendingTests`、`Release30SingleCurrencyTests`、`Release30EntryTests`、`Release30ParsingTests`、`ParsingCandidateTests`、`PendingBatchApprovalTests`、`Release30GuideTests`、`Release30LocalizationTests` 共 139 项通过（中文模拟器）。
+- 测试：首轮测试代码 1 处编译错误；首轮在英文模拟器上跑，几个套件因写死中文失败，改用中文后全部通过；`Release30ParsingTests` 一项原来断言交通卡会被拦，按新规则改了断言；两处断言提示词版本 1.2 改成 1.3。
+- 测试：新增 UI 测试 `Release32CrossCurrencyUITests` 1 项（真实编辑候选页面：“其他”人民币账户、同额开关消失、标题 CNY、确认后人民币余额正确），首轮因测试里输入初始余额的方式不对失败，改测试后通过；`CandidateApprovalUITests` 4 项、`Release30PendingUITests`、`Release30EntryUITests`、`ChangelogUITests` 各 1 项通过。第一次跑 UI 测试时模拟器“加载辅助功能超时”，一项没跑，重启模拟器后重跑。
+- 测试：`Release31NoteEntriesUITests` 1 项失败（选分类那一步找不到按钮）；在未改动的 v3.1 代码上同样失败，不是本次引起的，见 ④。零新增警告。全量未跑。
+- 未验证：真机；真实 AI 是否按提示词 1.3 摘出两个金额（只用模拟响应测了本地处理）。没改：「其他 AI」粘贴（另一套 CSV 格式）仍只在兑换／转账里读 to_currency，外币消费粘贴回来时账户扣款进待补充。
+- 规则文档：与 `PROJECT_PLAN.txt` 第十四节冲突，按本次要求做：第 3 条“交通卡和‘其他’只能有一个币种”仍成立，但不再拦外币收支；第 4 条“外币刷银行卡先进待补充”扩展到交通卡和“其他”；第 8 条提示词新增“账户那边的币种”。建议改写这三条，等用户同意。
+
 ### v3.1 — 2026-12-12 — 「其他 AI」转录、一条原文记多笔
 - 提交：阶段 1 `03ea6bf`、阶段 2 `6632b90`、阶段 3 `ab7b051`、阶段 4 `96ae327`；设计稿 `4d8334d`；AGENTS 登记 `5787d91`。分支 `release-3.1`。用户要求；不改数据模型。
 - 做了：历史记录「其他 AI」按钮复制英文提示词，30 分钟内回到 App 自动读剪贴板里的 CSV 进「待确认」；设置 › 导入加「从剪贴板粘贴」；按原文记账一次记多笔。细节见 ②「v3.1 进度」。
@@ -666,6 +687,7 @@
 
 ## ④ 已知问题 / 遗留 bug
 
+- `Release31NoteEntriesUITests`（按原文记两笔）在 iPhone 17e（iOS 27.2）模拟器上失败：选分类时找不到分类按钮；2026-12-17 在未改动的 v3.1 代码上同样失败，原因没查。v3.1 时这项是通过的，可能和模拟器机型有关。
 
 - 3.0 AI 候选提示过时（提示词 1.0 后只剩旧候选）：提示词 1.0 之前存下的候选上仍可能显示“请到账户页「兑换／转账」手动记”（`CandidateIssueText.recordTransferManually`，已存进候选，不能改句），指向的按钮已移到记账页；新转录的候选不再出现这句。
 - 3.0 启动图缓存：覆盖安装后 iOS 可能继续显示旧的纯黑启动图，直到系统刷新缓存（一般重启手机后正常；不要为此删除 App，会丢数据）；只影响启动那一瞬间的画面，不影响数据。
@@ -688,6 +710,9 @@
 - 从未验证：真机安装、真实 API 语义准确率、实际断网／断电／磁盘耗尽、锁屏 Keychain、通知点击冷启动、完整 VoiceOver、超大账本性能、低于 iOS 27.2 的系统。
 
 ## ⑤ 重要决定与原因
+
+- **v3.2 跨币种账户变化用候选已有的第二币种字段，不改数据模型**（Claude 决定，用户任务说明要求按现有约定做）：候选的 `secondCurrencyCodeRaw` 原来只给兑换／转账用，个人收支上一直是空的，借来表示“账户变化的币种”不会改变任何已存数据的意思；入账用交易已有的跨币种那一端（和银行卡实际扣款同一套），所以「外币往来」、余额、CSV 都不用改。
+- **v3.2 只认一条账户变化**（Claude 决定）：部分承担（自己 10、卡扣 20）这种两条变化的情况仍只用记录本身的币种，避免两条各自换币种的复杂情况。
 
 - **v3.1 粘贴回来的结果进待确认，不直接入账**（用户 2026-12-12 确认任务说明第 8 条）：和 App 内 AI 转录一样，确认后才动余额；所以不用设计稿 03 预览页和 04 标记弹窗。
 - **v3.1 只共用与格式无关的记账习惯 R1、R2**（用户 2026-12-12 选推荐 A）：App 内提示词其余规则写死 JSON 字段名，R6 还要求“不要提问”，与新提示词“先问”相反；只共用 R1、R2 则 App 内提示词不变、不用重新实测，代价是新提示词里另写几条英文说明。
