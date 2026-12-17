@@ -1,7 +1,7 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
-- Updated: 2026-12-17 (PROJECT_PLAN 14.3/14.4/14.8 updated to match v3.2, user approved)
-- Overall status: v3.2 built and tested on simulator; not yet checked on the iPhone, not merged to main
+- Updated: 2026-12-17 (v3.2 installed on iPhone over 3.1, no delete; PROJECT_PLAN 14.3/14.4/14.8 updated, user approved)
+- Overall status: v3.2 built, simulator-tested, installed on the user's iPhone 2026-12-17 (user check pending); not merged to main
 - Version / branch / last commit: v3.2 / release-3.2 / `2b8325f` (main still v3.1 `28bd342`)
 - Just done: fixed "spend in one currency, pay from an account in another" (e.g. SGD 8 meal paid CNY 41.33 by WeChat). Edit-candidate now uses the account's currency for the account change and drops "same amount"; transit/"Other" accounts no longer block it; AI prompt 1.3 fills both amounts, or marks the charge 待补充 if only the foreign amount is given. No data-model change.
 - Tests run + result: new Release32Tests 11 + 10 related unit suites = 139 pass (Chinese simulator); new Release32CrossCurrencyUITests + 6 related UI tests pass; Release31NoteEntriesUITests fails, but fails the same way on untouched v3.1 (pre-existing)
@@ -20,7 +20,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.2（跨币种付款：用一种币种消费、从另一种币种的账户付）**，2026-12-17 在分支 `release-3.2`（从 main `28bd342` 拉出）完成，提交 `2b8325f`，未真机验证、未合并 main，见 ③ v3.2。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`，见 ③ v3.1。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- **当前版本：v3.2（跨币种付款：用一种币种消费、从另一种币种的账户付）**，2026-12-17 在分支 `release-3.2`（从 main `28bd342` 拉出）完成，提交 `2b8325f`，2026-12-17 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.2。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`，见 ③ v3.1。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
@@ -385,7 +385,8 @@
 - 测试：`Release31NoteEntriesUITests` 1 项失败（选分类那一步找不到按钮）；在未改动的 v3.1 代码上同样失败，不是本次引起的，见 ④。零新增警告。全量未跑。
 - 未验证：真机；真实 AI 是否按提示词 1.3 摘出两个金额（只用模拟响应测了本地处理）。没改：「其他 AI」粘贴（另一套 CSV 格式）仍只在兑换／转账里读 to_currency，外币消费粘贴回来时账户扣款进待补充。
 - 规则文档：与 `PROJECT_PLAN.txt` 第十四节冲突，按本次要求做：第 3 条“交通卡和‘其他’只能有一个币种”仍成立，但不再拦外币收支；第 4 条“外币刷银行卡先进待补充”扩展到交通卡和“其他”；第 8 条提示词新增“账户那边的币种”。建议改写这三条，等用户同意。
-- 文档：用户同意后 `PROJECT_PLAN.txt` 升到 4.5：第十四节第 3 条注明单币种账户不再拦外币收支，第 4 条“待补充”扩展到交通卡和“其他”（现金不在此列），第 8 条补提示词 1.3 摘账户那侧币种和金额；开头状态行加 3.2。纯文档，未跑测试。
+- 文档：用户同意后 `PROJECT_PLAN.txt` 升到 4.5：第十四节第 3 条注明单币种账户不再拦外币收支，第 4 条“待补充”扩展到交通卡和“其他”（现金不在此列），第 8 条补提示词 1.3 摘账户那侧币种和金额；开头状态行加 3.2。纯文档，未跑测试。提交 `abb5d84`。
+- 安装：2026-12-17 用户要求，Release 版（`abb5d84` 的代码）签名 `com.personal.SimpleLedger`，用 devicectl 覆盖安装到 iPhone 17 Pro，未先删除；安装前手机显示 3.1、装后 3.2。数据是否完好由用户打开检查。
 
 ### v3.1 — 2026-12-12 — 「其他 AI」转录、一条原文记多笔
 - 提交：阶段 1 `03ea6bf`、阶段 2 `6632b90`、阶段 3 `ab7b051`、阶段 4 `96ae327`；设计稿 `4d8334d`；AGENTS 登记 `5787d91`。分支 `release-3.1`。用户要求；不改数据模型。
