@@ -8,7 +8,7 @@ enum CandidateReviewError: LocalizedError, Equatable {
         switch self {
         case .changed: String(localized: "候选或来源已变化，请重新打开后核对。尚未入账。")
         case .invalidCandidate: String(localized: "日期、分类、金额方向、支付方式或账户变化不一致，请核对后保存。")
-        case .unresolved: String(localized: "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再批准。")
+        case .unresolved: String(localized: "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再入账。")
         case .persistenceFailed: String(localized: "未能确认本机保存结果，请重新读取后重试。原文和已保存的处理结果会保留。")
         case .alreadyCompleted: String(localized: "这组记录已完成处理，不能再次修改候选或入账。")
         case .busy: String(localized: "正在保存这组记录，请稍后重新查看。")

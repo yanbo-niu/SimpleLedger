@@ -184,7 +184,7 @@ struct Release30SingleCurrencyTests {
             Issue.record("expected the import to be refused")
         } catch let LedgerCSVImportFailure.format(issues) {
             #expect(issues.map(\.line) == [2])
-            #expect(issues[0].reason.contains("只能有一个币种"))
+            #expect(issues[0].reason.contains("类账户，只有 "))
         }
     }
 }

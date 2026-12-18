@@ -54,7 +54,7 @@ struct RawEntryHistoryRecord: Identifiable {
 
     var displayStatus: String {
         if hasValidCompletionReceipt {
-            return completedWithoutPosting ? String(localized: "已处理，无需入账") : String(localized: "已批准入账")
+            return completedWithoutPosting ? String(localized: "已处理，无需入账") : String(localized: "已确认入账")
         }
         if hasIncompleteCandidateReferences { return String(localized: "候选来源不完整，已保留待核对") }
         if candidateGroupID != nil { return String(localized: "待确认，尚未入账") }

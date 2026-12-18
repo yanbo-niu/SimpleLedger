@@ -55,7 +55,7 @@ final class Release31NoteEntriesUITests: XCTestCase {
         app.buttons["rawEntryShowApproved"].tap()
         let approved = memoRow(memo, in: app)
         XCTAssertTrue(approved.waitForExistence(timeout: 5))
-        XCTAssertTrue(approved.label.contains("已批准入账"), approved.label)
+        XCTAssertTrue(approved.label.contains("已确认入账"), approved.label)
     }
 
     @MainActor

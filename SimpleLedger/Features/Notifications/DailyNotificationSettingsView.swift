@@ -70,7 +70,7 @@ struct DailyNotificationSettingsView: View {
                 NavigationLink("查看昨天的记录与支出") { DailySpendingReportView() }
                     .accessibilityIdentifier("dailyReportLink")
             } footer: {
-                Text("通知会写出新加坡前一自然日的支出笔数和合计；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI 或自动批准。")
+                Text("通知会写出新加坡前一自然日的支出笔数和合计；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI，也不会自动入账。")
             }
         }
         .navigationTitle("每日提醒")
@@ -90,7 +90,7 @@ struct DailyNotificationSummarySection: View {
 
     var body: some View {
         Section {
-            Toggle("每日收支提醒", isOn: Binding(get: { scheduler.settings.isEnabled }, set: { enabled in
+            Toggle("每日提醒", isOn: Binding(get: { scheduler.settings.isEnabled }, set: { enabled in
                 var settings = scheduler.settings
                 settings.isEnabled = enabled
                 Task { await scheduler.update(settings) }
@@ -103,7 +103,7 @@ struct DailyNotificationSummarySection: View {
             }
             .accessibilityIdentifier("dailyNotificationSettingsLink")
         } header: {
-            Text("每日通知")
+            Text("每日提醒")
         } footer: {
             Text("按新加坡时间，每天最多一条。如有未处理的记录，将优先提醒处理。")
         }

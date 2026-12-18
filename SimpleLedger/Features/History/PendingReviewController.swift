@@ -423,8 +423,8 @@ enum CandidatePresentation {
     static func paymentText(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> String {
         if candidate.paymentMethod == .rmb { return String(localized: "人民币支付") }
         let ids = candidate.movements.compactMap(\.accountID)
-        if ids.isEmpty { return candidate.paymentMethod == .sgdAccount || candidate.movements.contains { $0.accountID == nil }
-            ? String(localized: "账户未知") : String(localized: "未指定账户") }
+        // 3.3: one wording for "no account chosen" (was also 账户未知).
+        if ids.isEmpty { return String(localized: "未指定账户") }
         return ids.map { names[$0] ?? String(localized: "账户不可用") }.joined(separator: AppText.listComma)
     }
 

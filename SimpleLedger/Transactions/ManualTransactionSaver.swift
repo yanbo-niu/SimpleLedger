@@ -30,7 +30,7 @@ enum ManualTransactionError: LocalizedError {
         case .invalidPaymentMethod: String(localized: "人民币支付只用于以前的个人消费记录；记录收入时请选择账户或未指定账户。")
         case .invalidMovementAmount: String(localized: "请输入有效的账户变化，最多保留两位小数；负数表示减少，正数表示增加。")
         case .missingMovementAccount: String(localized: "请为每条账户变化选择一个现有账户。")
-        case .invalidSpecialMovement: String(localized: "非个人收付和余额调整需要一个账户及非零变动，实际个人收支为 0。")
+        case .invalidSpecialMovement: String(localized: "资金往来和余额调整需要选一个账户并填写非零的变化，实际个人收支为 0。")
         case .invalidTransfer: String(localized: "兑换／转账需要两个不同的账户币种，一边转出、一边转入，不算收入也不算支出。")
         case .unresolvedFinancials: String(localized: "该旧交易的收支性质尚未确定，暂不支持在此修改金额或账户，请保留原交易。")
         case .currencyNotInAccount: String(localized: "所选账户里没有这个币种，不能这样记。请换一个账户，或把这笔的币种改成该账户的币种；也可以先记一笔兑换。")

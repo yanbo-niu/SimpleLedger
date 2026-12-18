@@ -166,7 +166,7 @@ enum LedgerCSVImporter {
                         // never gets a second currency.
                         if let group = names[movement.account]?.first, group.type.isSingleCurrency,
                            !group.lines.contains(where: { $0.currency == movement.currency }) {
-                            throw issue(String(localized: "“\(movement.account)”是\(group.type.localizedName)，只能有一个币种，不能导入 \(movement.currency) 的记录。"))
+                            throw issue(String(localized: "“\(movement.account)”是“\(group.type.localizedName)”类账户，只有 \(group.lines.first?.currency ?? "") 一个币种，不能导入 \(movement.currency) 的记录。"))
                         }
                     default: throw issue(String(localized: "账户名“\(movement.account)”有同名的两个账户，请先改名。"))
                     }

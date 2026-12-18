@@ -26,7 +26,8 @@ struct SettingsView: View {
                 NavigationLink {
                     AIKeySettingsView(settings: settings)
                 } label: {
-                    LabeledContent("模型", value: settings.savedModel ?? String(localized: "未配置"))
+                    // 3.3: the AI page preselects a default model; until it is saved, say so.
+                    LabeledContent("模型", value: settings.savedModel ?? String(localized: "未保存"))
                 }
                 .accessibilityIdentifier("openAIModelLink")
                 if settings.isTesting {

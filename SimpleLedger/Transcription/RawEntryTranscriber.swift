@@ -146,7 +146,13 @@ final class RawEntryTranscriber {
             await group.waitForAll()
         }
         guard runID == run else { return }
-        var lines = [String(localized: "已保存 \(saved) 组待确认候选，失败 \(failed) 条，跳过 \(skipped) 条。尚未入账。")]
+        // 3.3: short enough for one line on the smallest iPhone; zero counts are left out.
+        var parts: [String] = []
+        if saved > 0 { parts.append(String(localized: "\(saved) 条已转录，待确认")) }
+        if failed > 0 { parts.append(String(localized: "\(failed) 条失败")) }
+        if skipped > 0 { parts.append(String(localized: "\(skipped) 条已跳过")) }
+        var lines = [parts.isEmpty ? String(localized: "没有转录任何原文。")
+                     : parts.joined(separator: String(localized: "；")) + String(localized: "。尚未入账。")]
         if runPersistenceFailed { lines.append(String(localized: "本机保存失败；部分状态可能仍显示处理中，请重试读取以恢复。原文已保留。")) }
         if runMemoryUnavailable { lines.append(String(localized: "支付习惯暂时无法读取，相关转录仅使用原文和当前账户信息。")) }
         message = lines.joined(separator: "\n")

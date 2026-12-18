@@ -40,7 +40,7 @@ final class Release30AccountEditorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["accountType-transportCard"].isSelected)
         XCTAssertTrue(app.buttons["accountPrimaryCurrency"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["accountAddCurrency"].exists)
-        XCTAssertTrue(app.staticTexts["交通卡只有这一个币种。建好后不能改，选错了请删除账户重建。"].exists)
+        XCTAssertTrue(app.staticTexts["“交通卡”类账户只有这一个币种。建好后不能改，选错了请删除账户重建。"].exists)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '左滑一行直接删除'")).firstMatch.exists)
     }
 

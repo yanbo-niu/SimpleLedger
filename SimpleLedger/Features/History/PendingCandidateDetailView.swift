@@ -44,10 +44,12 @@ struct PendingCandidateDetailView: View {
                     Text("共 \(group.candidates.count) 笔候选")
                         .accessibilityIdentifier("candidateCount")
                 }
-                Section("原始记录") {
+                Section("原文") {
                     Text(verbatim: group.source.originalText).textSelection(.enabled)
-                    Text(RawEntryHistoryPresentation.timestampText(group.source.createdAt))
+                    // 3.3: the friendly time; the exact one stays for VoiceOver.
+                    Text(RawEntryHistoryPresentation.friendlyTimeText(group.source.createdAt))
                         .font(.caption).monospacedDigit()
+                        .accessibilityValue(RawEntryHistoryPresentation.timestampText(group.source.createdAt))
                         .accessibilityIdentifier("candidateSourceTimestamp")
                 }
                 if !group.isCompleted, let summary = aiSummary {
@@ -109,7 +111,7 @@ struct PendingCandidateDetailView: View {
                     }
                 }
             } else if failed {
-                Text("无法读取本机候选，原始记录未被改动。")
+                Text("无法读取本机候选，原文未被改动。")
                 Button("重试读取", action: load)
             }
         }

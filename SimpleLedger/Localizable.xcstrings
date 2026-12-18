@@ -221,16 +221,6 @@
         }
       }
     },
-    "%@只有这一个币种。建好后不能改，选错了请删除账户重建。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A %@ has only this one currency. It can't be changed later; if it's wrong, delete the account and create it again."
-          }
-        }
-      }
-    },
     "%@只能有一个币种，%@ 还有余额，不能切换。" : {
       "localizations" : {
         "en" : {
@@ -301,16 +291,6 @@
         }
       }
     },
-    "%@里没有 %@。照常保存，这笔会放进「待补充」，之后再填实际扣了多少%@。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ has no %2$@. Save as usual: this goes to Pending, and you fill in how much %3$@ was charged later."
-          }
-        }
-      }
-    },
     "%@里没有 %@，不能从这里转出。" : {
       "localizations" : {
         "en" : {
@@ -327,6 +307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ has no %2$@, so this expense can't be recorded. Record an exchange first."
+          }
+        }
+      }
+    },
+    "%@里没有 %@，请在上方填写实际扣了多少%@。暂时不知道可以先空着，这笔会放进「待补充」，之后再填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has no %2$@. Enter above how much %3$@ was charged. If you don't know yet, leave it empty: this goes to Pending and you can fill it in later."
           }
         }
       }
@@ -371,6 +361,16 @@
         }
       }
     },
+    "%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        }
+      }
+    },
     "%lld 条" : {
       "localizations" : {
         "en" : {
@@ -409,6 +409,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld notes not added (currency not supported)"
+          }
+        }
+      }
+    },
+    "%lld 条失败" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld failed"
+          }
+        }
+      }
+    },
+    "%lld 条已跳过" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld skipped"
+          }
+        }
+      }
+    },
+    "%lld 条已转录，待确认" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transcribed, to review"
           }
         }
       }
@@ -615,6 +645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld skipped (note already handled or not found)"
+          }
+        }
+      }
+    },
+    "0.00" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0.00"
           }
         }
       }
@@ -1071,12 +1111,12 @@
         }
       }
     },
-    "UTF-8 CSV 保留中文、个人收支正负金额及最多两个 SGD 账户的独立变化。金额以 SGD 数值输出。" : {
+    "UTF-8 CSV，每笔交易一行。金额按各自币种输出，不同币种不相加；最多两个账户的变化分别列出。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The UTF-8 CSV keeps Chinese text, signed personal amounts and up to two separate SGD balance changes. Amounts are written as SGD numbers."
+            "value" : "UTF-8 CSV, one transaction per row. Amounts are written in each record’s own currency and never added across currencies; changes to up to two accounts are listed separately."
           }
         }
       }
@@ -1281,12 +1321,12 @@
         }
       }
     },
-    "“%@”是%@，只能有一个币种，不能导入 %@ 的记录。" : {
+    "“%@”是“%@”类账户，只有 %@ 一个币种，不能导入 %@ 的记录。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%1$@” is a %2$@ and holds one currency, so a %3$@ record can’t be imported."
+            "value" : "“%1$@” is a %2$@ account and holds only %3$@, so a %4$@ record can’t be imported."
           }
         }
       }
@@ -1297,6 +1337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” is empty."
+          }
+        }
+      }
+    },
+    "“%@”类账户只有这一个币种。建好后不能改，选错了请删除账户重建。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A %@ has only this one currency. It can't be changed later; if it's wrong, delete the account and create it again."
           }
         }
       }
@@ -1351,6 +1401,16 @@
         }
       }
     },
+    "“外币往来”没有记录时会显示说明；CSV 导入遇到没填完的兑换／转账，会告诉你怎么改。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreign Activity now explains what belongs there when it's empty; CSV import tells you how to fix an exchange / transfer with a missing amount."
+          }
+        }
+      }
+    },
     "“现金减 5.8”“银行卡减 12”的意思是账户 X 的余额减少 Y，也就是从这个账户付了 Y；不是减价、满减，也不是余额调整。“扣了”“付了”“花了”“刷了”同理。" : {
       "localizations" : {
         "en" : {
@@ -1377,6 +1437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "•"
+          }
+        }
+      }
+    },
+    "。尚未入账。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ". Nothing recorded yet."
           }
         }
       }
@@ -1601,12 +1671,12 @@
         }
       }
     },
-    "主币种那一行一直在、不能删。新加的币种默认 0，左滑一行直接删除，不弹确认。" : {
+    "主币种这一行不能删除。新添加的币种初始余额为 0，左滑可直接删除。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The primary currency row always stays. New currencies start at 0; swipe left on a row to delete it without confirmation."
+            "value" : "The primary currency row can't be deleted. New currencies start at 0; swipe left on a row to delete it."
           }
         }
       }
@@ -1871,7 +1941,7 @@
         }
       }
     },
-    "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再批准。" : {
+    "仍有缺失信息或未解决的疑问，请逐笔补充并确认后再入账。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2411,12 +2481,12 @@
         }
       }
     },
-    "兑换／转账两端金额都要填（导入的记录不进待补充）。" : {
+    "兑换／转账两端金额都要填，导入的记录不能留待补充。请在文件里补上金额或删掉这一行，再重新导入。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fill in both amounts of an exchange / transfer (imported records can’t be pending)."
+            "value" : "Fill in both amounts of an exchange / transfer; imported records can’t be left pending. Add the amounts in the file or delete this row, then import again."
           }
         }
       }
@@ -2857,7 +2927,7 @@
         }
       }
     },
-    "分类、标题、商家等次要信息，AI 直接给出最合适的一项（拿不准或方向不对时记为“%@”或“%@”），不会为此追问，你可以自己改。" : {
+    "分类、标题、商家等次要信息，AI 直接给出最合适的一项（不确定或方向不对时记为“%@”或“%@”），不会为此追问，你可以自己改。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3051,7 +3121,7 @@
         }
       }
     },
-    "删除后，账户里各币种的钱直接作废，不再计入余额；以前的交易仍然保留并显示账户名。" : {
+    "删除后，账户里各币种的余额不再计入，也不能恢复；以前的交易仍会保留并显示账户名。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3081,7 +3151,7 @@
         }
       }
     },
-    "删除失败，请重试。原始记录将按本机保存的数据重新显示。" : {
+    "删除失败，请重试。原文将按本机保存的数据重新显示。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3423,22 +3493,22 @@
         }
       }
     },
-    "原始记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Original Note"
-          }
-        }
-      }
-    },
     "原始记录或创建时间无效，无法解析。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The note or its creation time is invalid and can't be converted."
+          }
+        }
+      }
+    },
+    "原文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original Note"
           }
         }
       }
@@ -3857,7 +3927,8 @@
             "value" : "Only files in this app's export format can be imported. Imported entries are kept as history only."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "只记录指定账户增加或减少的差额，实际个人收支为 0。保存后可在账本查看、修改或删除，不会更改初始余额。" : {
       "localizations" : {
@@ -3949,7 +4020,7 @@
         }
       }
     },
-    "各币种分开计算，不相加。左滑某个币种可记录余额调整。" : {
+    "各币种分开计算，不相加。左滑一个币种可调整余额。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4015,16 +4086,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sync balances?"
-          }
-        }
-      }
-    },
-    "名称" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
           }
         }
       }
@@ -4299,7 +4360,7 @@
         }
       }
     },
-    "实际个人支出（原金额）" : {
+    "实际个人支出（消费币种）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4319,7 +4380,7 @@
         }
       }
     },
-    "实际个人收入（原金额）" : {
+    "实际个人收入（消费币种）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4405,6 +4466,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charged %@"
+          }
+        }
+      }
+    },
+    "实际扣款未填，保存后放进「待补充」" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge not filled in; this will be saved as Pending"
           }
         }
       }
@@ -4765,16 +4836,6 @@
         }
       }
     },
-    "已保存 %lld 组待确认候选，失败 %lld 条，跳过 %lld 条。尚未入账。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved %1$lld to review, %2$lld failed, %3$lld skipped. Nothing recorded yet."
-          }
-        }
-      }
-    },
     "已保存到本机" : {
       "localizations" : {
         "en" : {
@@ -5045,12 +5106,22 @@
         }
       }
     },
-    "已批准入账" : {
+    "已确认入账" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recorded"
+          }
+        }
+      }
+    },
+    "已确认入账或无需入账的原文会出现在这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes you've recorded or marked Don't Record appear here."
           }
         }
       }
@@ -5549,7 +5620,7 @@
         }
       }
     },
-    "所选交易已变化、缺失或尚未批准，未执行删除。请刷新后重新选择。" : {
+    "所选交易已变化、缺失或尚未入账，未执行删除。请刷新后重新选择。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5649,12 +5720,12 @@
         }
       }
     },
-    "所选账户里没有这个币种，不能这样记。请先记一笔兑换，或换一个账户。" : {
+    "所选账户里没有这个币种，不能这样记。请换一个账户，或把这笔的币种改成该账户的币种；也可以先记一笔兑换。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The selected account doesn't hold this currency, so this can't be recorded. Record an exchange first or choose another account."
+            "value" : "The selected account doesn't hold this currency, so this can't be recorded. Choose another account, or change this record's currency to the account's; you can also record an exchange first."
           }
         }
       }
@@ -5685,6 +5756,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Added manually · %@"
+          }
+        }
+      }
+    },
+    "手动记账选了没有这个币种的账户（比如用人民币的微信付新币）时，可以当场填写实际扣款，不用先保存再去“外币往来”补；暂时不知道可以先空着。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a manual entry is paid from an account that doesn't hold its currency (say, SGD paid with a CNY WeChat account), you can enter the amount charged right away instead of saving first and adding it in Foreign Activity; leave it empty if you don't know yet."
           }
         }
       }
@@ -6179,6 +6260,16 @@
         }
       }
     },
+    "整理中文用词和提示：统一为“确认入账”“原文”“支付方式”“左滑／右滑”“每日提醒”等说法，修正小屏上被遮挡、截断或单字换行的文字。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese wording and hints cleaned up for consistent terms; text that was covered, cut off or badly wrapped on small iPhones is fixed."
+          }
+        }
+      }
+    },
     "整组待补充或复核" : {
       "localizations" : {
         "en" : {
@@ -6639,7 +6730,7 @@
         }
       }
     },
-    "无法读取本机候选，原始记录未被改动。" : {
+    "无法读取本机候选，原文未被改动。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6819,7 +6910,7 @@
         }
       }
     },
-    "日期没写或拿不准时，用这条原文的保存日。" : {
+    "日期没写或不确定时，用这条原文的保存日。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6867,7 +6958,8 @@
             "value" : "The date defaults to the day the note was saved, and the currency follows your region. After saving, the note moves to Recorded and leaves Not Converted, so Convert All skips it."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "日本" : {
       "localizations" : {
@@ -7545,6 +7637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The service's result was in an invalid format. The note is unchanged."
+          }
+        }
+      }
+    },
+    "未保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Saved"
           }
         }
       }
@@ -8317,26 +8419,6 @@
         }
       }
     },
-    "每日收支提醒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily Spending Reminder"
-          }
-        }
-      }
-    },
-    "每日通知" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily Notification"
-          }
-        }
-      }
-    },
     "每次打开 App 将自动安排未来 60 天的提醒；如超过 60 天未打开，提醒将暂停，再次打开即可恢复。iOS 可能延迟或抑制通知，无法保证准时送达。" : {
       "localizations" : {
         "en" : {
@@ -8447,12 +8529,32 @@
         }
       }
     },
+    "没有待补充的交易。用账户里没有的币种付款、还没填实际扣款时，这笔会出现在这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is pending. A payment in a currency the account doesn't hold appears here until you add the amount charged."
+          }
+        }
+      }
+    },
     "没有清空" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing Was Cleared"
+          }
+        }
+      }
+    },
+    "没有转录任何原文。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No notes were transcribed."
           }
         }
       }
@@ -8623,16 +8725,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear payment habits"
-          }
-        }
-      }
-    },
-    "点一条打开编辑交易，补上实际扣款，也可以顺便改日期、内容、付款方式。填好后这笔自动离开这里。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap one to edit it and add the amount charged; you can also change the date, description or payment method. Once filled in, it leaves this list."
           }
         }
       }
@@ -8817,16 +8909,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "确认入账或标为无需入账的原文会出现在这里。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notes you've recorded or marked Don't Record appear here."
           }
         }
       }
@@ -9377,22 +9459,22 @@
         }
       }
     },
+    "至少保留一个币种，余额可以为 0。新添加的币种初始余额为 0，左滑可直接删除。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least one currency is needed; the balance can be 0. New currencies start at 0; swipe left on a row to delete it."
+          }
+        }
+      }
+    },
     "至少要有一个币种。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add at least one currency."
-          }
-        }
-      }
-    },
-    "至少要有一个币种，余额可以是 0。新加的币种默认 0，左滑一行直接删除，不弹确认。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At least one currency is needed; the balance can be 0. New currencies start at 0; swipe left on a row to delete it without confirmation."
           }
         }
       }
@@ -10439,6 +10521,16 @@
         }
       }
     },
+    "账户余额将不再计入，也不能恢复；以前的交易会保留。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The money in the account stops counting and can't be restored. Past transactions are kept."
+          }
+        }
+      }
+    },
     "账户余额或额度不足，请到服务商后台充值后再试。" : {
       "localizations" : {
         "en" : {
@@ -10609,16 +10701,6 @@
         }
       }
     },
-    "账户未知" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account unknown"
-          }
-        }
-      }
-    },
     "账户读取失败，轻点重试" : {
       "localizations" : {
         "en" : {
@@ -10645,16 +10727,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "If the account doesn't hold the currency: for a bank card, transit card or “Other” account, enter the change in the account's own currency (e.g. how many yuan WeChat actually took). If you don't know yet, leave it empty; after you confirm it goes to Pending to fill in later. A cash account adds the currency for income but can't record spending. Nothing is assigned automatically if no account is chosen."
-          }
-        }
-      }
-    },
-    "账户里的钱直接作废，不能恢复；以前的交易会保留。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The money in the account stops counting and can't be restored. Past transactions are kept."
           }
         }
       }
@@ -10805,6 +10877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non-Personal · %@"
+          }
+        }
+      }
+    },
+    "资金往来和余额调整需要选一个账户并填写非零的变化，实际个人收支为 0。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non-personal entries and balance adjustments need one account and a non-zero change; the personal amount is 0."
           }
         }
       }
@@ -11019,6 +11101,16 @@
         }
       }
     },
+    "轻点一条打开编辑，补上实际扣款，也可以顺便修改日期、内容和支付方式。填好后这笔会自动移出这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to edit it and add the amount charged; you can also change the date, description or payment method. Once filled in, it leaves this list."
+          }
+        }
+      }
+    },
     "轻点一条看完整原文 · 左滑可自己填、转录或删除\n点「选择」可批量处理" : {
       "localizations" : {
         "en" : {
@@ -11029,7 +11121,7 @@
         }
       }
     },
-    "轻点任意一行可修改 · 向右轻扫确认 · 向左轻扫编辑或删除" : {
+    "轻点修改 · 右滑确认 · 左滑编辑或删除" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11115,6 +11207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Still needed: %@"
+          }
+        }
+      }
+    },
+    "还没有补过实际扣款的交易。补上实际扣款后，这笔会出现在这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No charges filled in yet. A transaction appears here once you add the amount charged."
           }
         }
       }
@@ -11359,7 +11461,7 @@
         }
       }
     },
-    "通知会写出新加坡前一自然日的支出笔数和合计；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI 或自动批准。" : {
+    "通知会写出新加坡前一自然日的支出笔数和合计；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI，也不会自动入账。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11485,6 +11587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Amount"
+          }
+        }
+      }
+    },
+    "金额为实际个人收支，币种在金额右边选。账户里没有这个币种，账户变化按上方的实际扣款计算。不做任何换算。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The amount is your actual personal income or spending; pick its currency next to it. The account doesn't hold this currency, so its change uses the amount charged above. Nothing is converted."
           }
         }
       }
@@ -11629,16 +11741,6 @@
         }
       }
     },
-    "非个人收付和余额调整需要一个账户及非零变动，实际个人收支为 0。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non-personal entries and balance adjustments need one account and a non-zero change; the personal amount is 0."
-          }
-        }
-      }
-    },
     "食材" : {
       "localizations" : {
         "en" : {
@@ -11739,7 +11841,7 @@
         }
       }
     },
-    "默认保留。导出成功后才能删除，会先确认文件已保存，再二次确认；原始记录不会被删除。" : {
+    "默认保留。导出成功后才能删除，会先确认文件已保存，再二次确认；原文不会被删除。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11755,6 +11857,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Follows your iPhone's language by default. Tap to choose a language for this app in Settings."
+          }
+        }
+      }
+    },
+    "；" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "; "
           }
         }
       }

@@ -80,7 +80,7 @@ struct Stage24TranscriptionRecoveryTests {
             if saves == 2 { throw Failure.injected }
         })
         await transcriber.transcribe(ids: [source.id], in: store)
-        #expect(transcriber.message?.contains("已保存 1 组待确认候选，失败 0 条") == true)
+        #expect(transcriber.message?.contains("1 条已转录，待确认。尚未入账。") == true)
         await transcriber.transcribe(ids: [source.id], in: store)
         #expect(calls == 1)
         let persisted = try #require(try PendingCandidateReader.load(sourceID: source.id, in: store))

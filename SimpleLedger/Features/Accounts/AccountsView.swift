@@ -230,7 +230,7 @@ struct AccountsView: View {
     @ViewBuilder
     private var footer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("各币种分开计算，不相加。左滑某个币种可记录余额调整。")
+            Text("各币种分开计算，不相加。左滑一个币种可调整余额。")
                 .accessibilityIdentifier("accountFooterHelp")
             if let calculation, !calculation.excludedTransactionIDs.isEmpty {
                 Text("另有 \(calculation.excludedTransactionIDs.count) 笔待核对的交易未计入，请在账本中处理；当前余额仅包含已入账交易。")

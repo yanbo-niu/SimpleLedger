@@ -57,11 +57,12 @@ struct AccountEditorView: View {
                     Section {
                         primaryRow
                     } header: {
-                        Text("主币种")
+                        // 3.3: a transport card or "other" account has one currency, not a 主币种.
+                        Text(primaryTitle)
                     } footer: {
                         Text(draft.type.hasPrimaryCurrency
                              ? "建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。"
-                             : "\(draft.type.localizedName)只有这一个币种。建好后不能改，选错了请删除账户重建。")
+                             : "“\(draft.type.localizedName)”类账户只有这一个币种。建好后不能改，选错了请删除账户重建。")
                     }
                 }
 
@@ -91,8 +92,8 @@ struct AccountEditorView: View {
                 } footer: {
                     if !draft.type.isSingleCurrency {
                         Text(draft.type.hasPrimaryCurrency
-                             ? "主币种那一行一直在、不能删。新加的币种默认 0，左滑一行直接删除，不弹确认。"
-                             : "至少要有一个币种，余额可以是 0。新加的币种默认 0，左滑一行直接删除，不弹确认。")
+                             ? "主币种这一行不能删除。新添加的币种初始余额为 0，左滑可直接删除。"
+                             : "至少保留一个币种，余额可以为 0。新添加的币种初始余额为 0，左滑可直接删除。")
                     }
                 }
 
@@ -129,7 +130,7 @@ struct AccountEditorView: View {
                         Button("删除账户", role: .destructive) { focused = false; confirmsDelete = true }
                             .accessibilityIdentifier("accountDelete")
                     } footer: {
-                        Text("删除后，账户里各币种的钱直接作废，不再计入余额；以前的交易仍然保留并显示账户名。")
+                        Text("删除后，账户里各币种的余额不再计入，也不能恢复；以前的交易仍会保留并显示账户名。")
                     }
                 }
             }
@@ -176,7 +177,7 @@ struct AccountEditorView: View {
                 Button("删除账户", role: .destructive, action: deleteAccount)
                     .accessibilityIdentifier("accountConfirmDelete")
             } message: {
-                Text("账户里的钱直接作废，不能恢复；以前的交易会保留。")
+                Text("账户余额将不再计入，也不能恢复；以前的交易会保留。")
             }
         }
         .interactiveDismissDisabled(busy)
@@ -210,11 +211,15 @@ struct AccountEditorView: View {
         .listRowInsets(EdgeInsets())
     }
 
+    private var primaryTitle: String {
+        draft.type.hasPrimaryCurrency ? String(localized: "主币种") : String(localized: "币种")
+    }
+
     @ViewBuilder
     private var primaryRow: some View {
         let label = "\(CurrencyTable.localizedName(draft.primaryCurrency)) \(draft.primaryCurrency)"
         if draft.canPickPrimary {
-            Picker("主币种", selection: Binding(get: { draft.primaryCurrency }, set: { draft.setPrimary($0) })) {
+            Picker(primaryTitle, selection: Binding(get: { draft.primaryCurrency }, set: { draft.setPrimary($0) })) {
                 ForEach(CurrencyTable.all) { currency in
                     Text("\(currency.localizedName) \(currency.code)").tag(currency.code)
                 }
@@ -222,7 +227,7 @@ struct AccountEditorView: View {
             .pickerStyle(.menu)
             .accessibilityIdentifier("accountPrimaryCurrency")
         } else {
-            LabeledContent("主币种", value: label)
+            LabeledContent(primaryTitle, value: label)
                 .accessibilityIdentifier("accountPrimaryCurrency")
         }
     }
@@ -235,7 +240,7 @@ struct AccountEditorView: View {
     private func lineRow(_ line: AccountLineDraft) -> some View {
         HStack(spacing: 6) {
             Text("\(CurrencyTable.localizedName(line.currency)) \(Text(verbatim: line.currency).font(.footnote).foregroundStyle(.secondary))")
-            if draft.isPrimaryLine(line) {
+            if draft.type.hasPrimaryCurrency, draft.isPrimaryLine(line) {
                 Text(String(localized: "badge.primary", defaultValue: "主币种")).font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 5))

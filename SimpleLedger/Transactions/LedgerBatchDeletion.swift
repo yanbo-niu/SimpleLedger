@@ -38,7 +38,7 @@ enum LedgerBatchDeletionError: LocalizedError, Equatable {
         case .confirmationRequired:
             String(localized: "本次删除确认已失效，未执行删除。请重新选择并确认。")
         case .recordsChanged:
-            String(localized: "所选交易已变化、缺失或尚未批准，未执行删除。请刷新后重新选择。")
+            String(localized: "所选交易已变化、缺失或尚未入账，未执行删除。请刷新后重新选择。")
         case .calculationFailed:
             String(localized: "删除后无法正确计算余额，未执行删除。请先核对交易与账户。")
         case .persistenceUncertain:

@@ -219,7 +219,7 @@ enum CandidateIssueText {
         switch text {
         case "请明确交易日期。": String(localized: "日期")
         case "请明确个人收支或资金往来的性质。", checkNature, needsType: String(localized: "收支性质")
-        case "请填写交易描述。": String(localized: "名称")
+        case "请填写交易描述。": String(localized: "内容")
         case "请确认个人收支分类。": String(localized: "分类")
         case "请确认账户变化对应的真实 SGD 账户。", "请确认 SGD 账户及其变化建议。", needsAccount, needsAccountChoice: String(localized: "账户")
         case "请补充 SGD 账户变化金额。", needsAccountAmount: String(localized: "账户变化金额")

@@ -67,7 +67,7 @@ final class CandidateApprovalUITests: XCTestCase {
         XCTAssertTrue(app.buttons["pendingUndoApproval"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["暂无待确认记录"].waitForExistence(timeout: 5))
         openApproved(app)
-        XCTAssertTrue(historyRow(memo, in: app).label.contains("已批准入账"))
+        XCTAssertTrue(historyRow(memo, in: app).label.contains("已确认入账"))
         XCTAssertTrue(app.staticTexts["已入账 2 笔"].exists)
 
         app.terminate()

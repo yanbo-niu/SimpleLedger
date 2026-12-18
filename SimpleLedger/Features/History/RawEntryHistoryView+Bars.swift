@@ -10,7 +10,7 @@ extension RawEntryHistoryView {
         }
         switch currentFilter {
         case .untranscribed: return String(localized: "轻点一条看完整原文 · 左滑可自己填、转录或删除\n点「选择」可批量处理")
-        case .pending: return review.groups.isEmpty ? nil : String(localized: "轻点任意一行可修改 · 向右轻扫确认 · 向左轻扫编辑或删除")
+        case .pending: return review.groups.isEmpty ? nil : String(localized: "轻点修改 · 右滑确认 · 左滑编辑或删除")
         case .approved: return String(localized: "原文可单独删除，不影响账本中已入账的交易。")
         }
     }
@@ -28,7 +28,7 @@ extension RawEntryHistoryView {
                 .accessibilityIdentifier("rawEntryHistoryEmptyState")
         case .approved:
             ContentUnavailableView("暂无已入账记录", systemImage: "doc.text",
-                                   description: Text("确认入账或标为无需入账的原文会出现在这里。"))
+                                   description: Text("已确认入账或无需入账的原文会出现在这里。"))
                 .accessibilityIdentifier("rawEntryHistoryEmptyState")
         }
     }

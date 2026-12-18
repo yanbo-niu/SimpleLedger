@@ -50,11 +50,25 @@ enum TransactionDetailReader {
             category: transaction.category, title: transaction.transactionDescription,
             merchant: transaction.merchantOrLocation, notes: transaction.notes,
             financials: financials, currency: transaction.currencyCode,
-            paymentText: LedgerPresentation.paymentText(for: transaction) ?? String(localized: "未指定"),
+            paymentText: accountPaymentText(transaction, financials: financials, in: container)
+                ?? LedgerPresentation.paymentText(for: transaction) ?? String(localized: "未指定"),
             statusText: LedgerPresentation.financialStatusText(for: transaction),
             sourceText: source.flatMap { $0.isEmpty ? nil : $0 },
             originText: origin,
             canEdit: ManualTransactionDraft.canEditFinancials(transaction))
+    }
+
+    /// 3.3: a personal record paid from accounts names them (was "账户支付").
+    private static func accountPaymentText(_ transaction: LedgerTransaction, financials: TransactionFinancials?,
+                                           in container: ModelContainer) -> String? {
+        guard transaction.paymentMethod == .sgdAccount, let financials, financials.actualAmountCents != 0,
+              !financials.movements.isEmpty, let names = try? AccountStore.names(in: container) else { return nil }
+        var shown: [String] = []
+        for movement in financials.movements {
+            let name = names[movement.accountID] ?? String(localized: "账户不可用")
+            if !shown.contains(name) { shown.append(name) }
+        }
+        return shown.joined(separator: AppText.listComma)
     }
 
     /// The stored transfer as an exchange draft, for the 兑换／转账 sheet.

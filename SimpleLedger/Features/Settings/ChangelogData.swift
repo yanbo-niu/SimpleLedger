@@ -12,6 +12,11 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.3", date: "2026-12-18", notes: [
+            String(localized: "手动记账选了没有这个币种的账户（比如用人民币的微信付新币）时，可以当场填写实际扣款，不用先保存再去“外币往来”补；暂时不知道可以先空着。"),
+            String(localized: "“外币往来”没有记录时会显示说明；CSV 导入遇到没填完的兑换／转账，会告诉你怎么改。"),
+            String(localized: "整理中文用词和提示：统一为“确认入账”“原文”“支付方式”“左滑／右滑”“每日提醒”等说法，修正小屏上被遮挡、截断或单字换行的文字。")
+        ]),
         ChangelogEntry(version: "3.2", date: "2026-12-17", notes: [
             String(localized: "用一种币种消费、从另一种币种的账户付款（比如吃饭 8 新币，用人民币的微信付了 41.33 元）现在可以记了：账户变化按账户自己的币种填，支出照常按新币统计。交通卡和“其他”账户也可以这样用，不再被拦下。"),
             String(localized: "编辑候选时，选了没有这个币种的账户，账户变化会自动换成账户的币种，并关掉“与实际收支同额”；不知道扣了多少可以先空着，确认后进“待补充”，之后再填。"),

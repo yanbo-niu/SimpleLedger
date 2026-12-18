@@ -76,8 +76,8 @@ enum AIBookkeepingGuide {
             AIBookkeepingGuideSection(title: String(localized: "AI 不确定时"), points: [
                 String(localized: "原文里完全没有金额时，金额留空，请你补上；补齐之前不能确认。"),
                 String(localized: "看不出是支出还是收入时，先按支出记，并在卡片上标出来请你核对。"),
-                String(localized: "日期没写或拿不准时，用这条原文的保存日。"),
-                String(localized: "分类、标题、商家等次要信息，AI 直接给出最合适的一项（拿不准或方向不对时记为“\(TransactionCategory.otherExpense.localizedName)”或“\(TransactionCategory.otherIncome.localizedName)”），不会为此追问，你可以自己改。"),
+                String(localized: "日期没写或不确定时，用这条原文的保存日。"),
+                String(localized: "分类、标题、商家等次要信息，AI 直接给出最合适的一项（不确定或方向不对时记为“\(TransactionCategory.otherExpense.localizedName)”或“\(TransactionCategory.otherIncome.localizedName)”），不会为此追问，你可以自己改。"),
                 String(localized: "币种符号对不上所在地、或原文里找不到 AI 说的币种时，会请你确认币种。"),
                 String(localized: "AI 返回的格式对不上时（所有服务商都一样），会自动重发一次；仍不行，这条原文标为转录失败，原文保留，可以稍后重试。网络断开、超时或服务器出错时不自动重试，原文保留，你可以稍后再点转录。"),
                 String(localized: "每组结果附一句“AI 理解”，方便你核对。不管多确定，都要你确认后才入账。")

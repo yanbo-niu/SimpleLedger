@@ -85,10 +85,12 @@ struct CandidateEditorView: View {
                     TextField("备注", text: $draft.notes, axis: .vertical)
                         .lineLimit(2...5).focused($isEditing).accessibilityIdentifier("candidateNotes")
                 }
-                Section("原始记录") {
+                Section("原文") {
                     Text(verbatim: session.source.originalText).textSelection(.enabled)
-                    Text(RawEntryHistoryPresentation.timestampText(session.source.createdAt))
+                    // 3.3: the friendly time; the exact one stays for VoiceOver.
+                    Text(RawEntryHistoryPresentation.friendlyTimeText(session.source.createdAt))
                         .font(.caption).foregroundStyle(.secondary)
+                        .accessibilityValue(RawEntryHistoryPresentation.timestampText(session.source.createdAt))
                 }
                 if !session.isNew {
                     Section {
@@ -403,7 +405,7 @@ private struct CandidateSignedAmountField: View {
     }
 
     var body: some View {
-        LabeledContent(title) {
+        LabeledContent {
             AmountTextField(String(localized: "待补充"), text: Binding(
                 get: { magnitude(text) },
                 set: { value in
@@ -418,6 +420,9 @@ private struct CandidateSignedAmountField: View {
             ), allowsSign: true)
             .multilineTextAlignment(.trailing)
             .focused(isEditing).accessibilityIdentifier(identifier)
+        } label: {
+            // 3.3: the title keeps its full width; the field takes the rest.
+            Text(title).fixedSize(horizontal: true, vertical: false)
         }
         Picker("金额方向", selection: Binding(get: { negative }, set: { value in
             negative = value

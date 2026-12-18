@@ -371,6 +371,10 @@ struct ManualEntrySections: View {
     private var financialHelp: String {
         switch draft.type {
         case .personalExpense, .personalIncome:
+            // 3.3: a cross-currency charge has no "same amount" or custom option.
+            if chargeCard != nil {
+                return String(localized: "金额为实际个人收支，币种在金额右边选。账户里没有这个币种，账户变化按上方的实际扣款计算。不做任何换算。")
+            }
             return String(localized: "金额为实际个人收支，币种在金额右边选。选定账户默认同额增减，可展开单独修改。不做任何换算。")
         case .nonPersonalPayment:
             return String(localized: "实际个人收支为 0，只动你的一个账户：代他人付款时选择账户减少；收到别人的钱或朋友归还代付款时，选择账户增加。钱的两头都是你自己的账户时，请在记账页选“兑换／转账”。")
@@ -448,8 +452,11 @@ struct ManualEntrySections: View {
             Text("原账户影响尚未确定，保留原记录并等待复核。")
                 .font(.footnote).foregroundStyle(.secondary)
         case let .failure(error):
-            Text(error.localizedDescription)
-                .font(.footnote).foregroundStyle(.secondary)
+            // 3.3: no amount error before an amount has been typed.
+            if !draft.isPersonal || !draft.amountText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(error.localizedDescription)
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 }

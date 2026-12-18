@@ -130,7 +130,9 @@ struct HomeView: View {
             .font(.title3)
             .lineLimit(8...14)
             .textFieldStyle(.plain)
-            .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 120 : 260,
+            // 3.3: 200 (was 260) so on the smallest iPhone the 历史记录 count
+            // stays clear of the floating "+" after a save.
+            .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 120 : 200,
                    alignment: .topLeading)
             .contentShape(Rectangle())
             .onTapGesture { isInputFocused = true }
