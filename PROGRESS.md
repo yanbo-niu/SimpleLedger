@@ -1,12 +1,12 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-18
-- Overall status: v3.3 done on the simulator (Chinese UI audit + fixes); not installed on the iPhone, not merged to main
+- Overall status: v3.3 done (Chinese UI audit + fixes), installed on the user's iPhone 2026-12-18 over 3.2 (no delete; user check pending); not merged to main
 - Version / branch / last commit: v3.3 / release-3.3 (from release-3.2) / `1497789` + `f15304f` (main still v3.1)
 - Just done: audited every zh-Hans screen on the smallest iPhone (dark/light); manual entry now takes the actual charge at once when paid from an account lacking the currency (e.g. SGD meal paid by CNY WeChat); fixed covered/truncated texts; unified terms (确认入账, 原文, 支付方式, 左滑/右滑, 每日提醒); 外币往来 empty state; clearer CSV import error. English kept for all changed strings. No data-model or stored-value change.
 - Tests run + result: new Release33UITests pass; 7 related unit suites (63 tests) pass; 21 of 22 related UI tests pass; Release31NoteEntriesUITests fails as before (pre-existing)
 - Open bugs that matter: Release31NoteEntriesUITests fails on the 17e simulator (pre-existing); 其他 AI paste still puts a cross-currency charge into 待补充
-- Waiting on user: iPhone check of v3.2/v3.3; whether to install v3.3, merge to main, publish
+- Waiting on user: iPhone check of v3.3 (data kept, new charge field); whether to merge to main / publish
 - Next approved step: none
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
@@ -20,7 +20,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.3（中文界面审查与修正）**，2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，未装到手机、未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- **当前版本：v3.3（中文界面审查与修正）**，2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
@@ -32,7 +32,7 @@
 
 - [ ] v3.2 真机验证：覆盖安装后数据保留；编辑候选把一笔新币支出改成用人民币的“其他”账户付、填实际扣款、确认后账户按人民币减少；AI 转录“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”直接得到两个金额（真实 AI，未测）。
 - [ ] v3.3 真机验证：手动记账选人民币的“其他”账户付新币、当场填实际扣款，保存后不进待补充、账户按人民币减少；小屏首页“历史记录”一行不被“＋”挡住。
-- [ ] v3.2／v3.3 是否装到手机、合并 main、打标签、上传 GitHub：等用户决定。
+- [ ] v3.2／v3.3 是否合并 main、打标签、上传 GitHub：等用户决定。
 
 ### v3.1 进度
 
@@ -387,6 +387,7 @@
 - 测试：UI 测试 `CandidateApprovalUITests` 4、`ChangelogUITests` 1、`Release30AccountEditorUITests` 2、`Release30EntryUITests` 1、`Release30LocalizationUITests` 4（含英文无中文检查）、`Release30ManualFillUITests` 2、`Release30PendingUITests` 1、`Release32CrossCurrencyUITests` 1、`Release33UITests` 1、`TranscriptionUITests` 4 共 21 项通过；`Release31NoteEntriesUITests` 1 项仍失败，同 ④。按新文字改了 6 个测试文件的断言。零新增警告。全量未跑。
 - 截图复查：改动后用临时截图脚本（不提交）重拍记账页、首页、待确认、外币往来、账户编辑、CSV 导出、编辑候选、交易详情，确认改动生效；脚本在设置页最后一步点不中“所在地”停下，设置页的“未保存”没有截到。
 - 未验证：真机；标准尺寸 iPhone 17 未单独截图；英文界面只靠英文 UI 测试检查没有中文，没有逐页看排版。
+- 安装：2026-12-18 用户要求，Release 版（`7763714` 的代码）签名 `com.personal.SimpleLedger`，用 devicectl 覆盖安装到 iPhone 17 Pro，未先删除；安装前手机显示 3.2、装后 3.3。数据是否完好由用户打开检查。
 - 没做（按用户决定）：「」和“”引号统一；资金往来跨币种的完整处理（只改了提示）。存库的旧提示句（如“请到账户页「兑换／转账」手动记”）没改。
 
 ### v3.2 — 2026-12-17 — 跨币种付款：用一种币种消费、从另一种币种的账户付
