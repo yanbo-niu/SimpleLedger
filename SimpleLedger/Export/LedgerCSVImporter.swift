@@ -264,7 +264,7 @@ enum LedgerCSVImporter {
                                                   (.toAccount, .toAmount, .toCurrency, 1)] {
                 guard let name = text(account) else { throw issue(String(localized: "兑换／转账要有“从账户”和“到账户”。")) }
                 let endCurrency = try currencyCode(code)
-                guard text(amount) != nil else { throw issue(String(localized: "兑换／转账两端金额都要填（导入的记录不进待补充）。")) }
+                guard text(amount) != nil else { throw issue(String(localized: "兑换／转账两端金额都要填，导入的记录不能留待补充。请在文件里补上金额或删掉这一行，再重新导入。")) }
                 let cents = try money(amount, currency: endCurrency)
                 guard cents > 0 else { throw issue(String(localized: "“\(amount.header(.current))”应该是正数。")) }
                 movements.append(Movement(account: name, currency: endCurrency, cents: sign * cents))

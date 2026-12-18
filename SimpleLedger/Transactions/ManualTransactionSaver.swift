@@ -33,7 +33,7 @@ enum ManualTransactionError: LocalizedError {
         case .invalidSpecialMovement: String(localized: "非个人收付和余额调整需要一个账户及非零变动，实际个人收支为 0。")
         case .invalidTransfer: String(localized: "兑换／转账需要两个不同的账户币种，一边转出、一边转入，不算收入也不算支出。")
         case .unresolvedFinancials: String(localized: "该旧交易的收支性质尚未确定，暂不支持在此修改金额或账户，请保留原交易。")
-        case .currencyNotInAccount: String(localized: "所选账户里没有这个币种，不能这样记。请先记一笔兑换，或换一个账户。")
+        case .currencyNotInAccount: String(localized: "所选账户里没有这个币种，不能这样记。请换一个账户，或把这笔的币种改成该账户的币种；也可以先记一笔兑换。")
         case .currencyMismatch: String(localized: "账户变化的币种与这笔交易的币种不同，请重新选择账户。")
         case .invalidCharge: String(localized: "请输入有效的实际扣款，最多两位小数；也可以先空着，之后再补。")
         }

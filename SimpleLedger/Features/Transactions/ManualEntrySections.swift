@@ -105,7 +105,8 @@ struct ManualEntrySections: View {
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
-            if transactionID != nil, let card = chargeCard {
+            // 3.3: a new record can take the actual charge right away too.
+            if let card = chargeCard {
                 chargeRow(card)
             }
         }
@@ -217,7 +218,9 @@ struct ManualEntrySections: View {
                 movementFields
             }
             financialPreview
-            if draft.isPersonal && draft.accountSelection != .rmb {
+            // 3.3: a cross-currency charge has its own field above; the
+            // same-currency movements here cannot reach that account.
+            if draft.isPersonal && draft.accountSelection != .rmb && chargeCard == nil {
                 Toggle("单独填写账户变化", isOn: Binding(
                     get: { draft.usesCustomMovements },
                     set: { draft.setCustomMovements($0) }
@@ -228,7 +231,7 @@ struct ManualEntrySections: View {
             HStack {
                 Text("账户变化")
                 Spacer()
-                if draft.isPersonal && !draft.usesCustomMovements {
+                if draft.isPersonal && !draft.usesCustomMovements && chargeCard == nil {
                     Text("默认与金额相同")
                 }
             }
@@ -248,8 +251,8 @@ struct ManualEntrySections: View {
 
     private var amountTitle: String {
         switch draft.type {
-        case .personalExpense: chargeCard == nil ? String(localized: "实际个人支出") : String(localized: "实际个人支出（原金额）")
-        case .personalIncome: chargeCard == nil ? String(localized: "实际个人收入") : String(localized: "实际个人收入（原金额）")
+        case .personalExpense: chargeCard == nil ? String(localized: "实际个人支出") : String(localized: "实际个人支出（消费币种）")
+        case .personalIncome: chargeCard == nil ? String(localized: "实际个人收入") : String(localized: "实际个人收入（消费币种）")
         default: String(localized: "实际个人收支")
         }
     }
@@ -302,7 +305,7 @@ struct ManualEntrySections: View {
     @ViewBuilder
     private var currencyNotice: some View {
         if transactionID == nil, let card = chargeCard {
-            Text("\(card.group.name)里没有 \(draft.currency)。照常保存，这笔会放进「待补充」，之后再填实际扣了多少\(CurrencyTable.localizedName(card.currency))。")
+            Text("\(card.group.name)里没有 \(draft.currency)，请在上方填写实际扣了多少\(CurrencyTable.localizedName(card.currency))。暂时不知道可以先空着，这笔会放进「待补充」，之后再填。")
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("manualCurrencyNotice")
         }
@@ -412,7 +415,13 @@ struct ManualEntrySections: View {
 
     @ViewBuilder
     private var financialPreview: some View {
-        let result = Result { try draft.financialPreview(accountIDs: Set(accounts.map(\.id))) }
+        // 3.3: preview the charge in the account's own currency, as saving does.
+        let chargeCurrency = chargeCard?.currency
+        let result = Result {
+            var preview = draft
+            preview.chargeCurrency = chargeCurrency
+            return try preview.financialPreview(accountIDs: Set(accounts.map(\.id)))
+        }
         switch result {
         case let .success(.some(values)):
             LabeledContent("实际个人收支") {
@@ -421,12 +430,17 @@ struct ManualEntrySections: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("manualActualPreview")
             if values.movements.isEmpty {
-                Text("无账户变化")
+                // 3.3: an empty 实际扣款 is not "no change"; it is still to fill.
+                Text(values.crossCurrencyAccountID == nil ? "无账户变化" : "实际扣款未填，保存后放进「待补充」")
                     .foregroundStyle(.secondary)
             } else if !draft.usesCustomMovements {
                 ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
                     LabeledContent(accountName(movement.accountID)) {
-                        Text(AmountStyle.compact(movement.deltaCents, currency: draft.currency)).monospacedDigit()
+                        // 3.3: the actual charge is in that account's own currency.
+                        Text(AmountStyle.compact(movement.deltaCents,
+                                                 currency: movement.accountID == values.crossCurrencyAccountID
+                                                     ? (chargeCurrency ?? draft.currency) : draft.currency))
+                            .monospacedDigit()
                     }
                 }
             }

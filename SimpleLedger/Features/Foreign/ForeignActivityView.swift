@@ -42,9 +42,15 @@ struct ForeignActivityView: View {
             .listRowInsets(EdgeInsets())
 
             if segment == .pending {
-                groupedSections(pending, footer: String(localized: "点一条打开编辑交易，补上实际扣款，也可以顺便改日期、内容、付款方式。填好后这笔自动离开这里。"))
+                if pending.isEmpty {
+                    emptySection(String(localized: "没有待补充的交易。用账户里没有的币种付款、还没填实际扣款时，这笔会出现在这里。"))
+                }
+                groupedSections(pending, footer: String(localized: "轻点一条打开编辑，补上实际扣款，也可以顺便修改日期、内容和支付方式。填好后这笔会自动移出这里。"))
             } else {
                 let shown = Array(recent.prefix(recentLimit))
+                if shown.isEmpty {
+                    emptySection(String(localized: "还没有补过实际扣款的交易。补上实际扣款后，这笔会出现在这里。"))
+                }
                 groupedSections(shown, footer: String(localized: "补上实际扣款的交易会出现在这里。没有待补充的时候，点进「外币往来」先看到的就是这一页。"))
                 if recent.count > recentLimit {
                     Section {
@@ -71,6 +77,17 @@ struct ForeignActivityView: View {
                                              set: { if !$0 { errorMessage = nil } })) {
             Button("好", role: .cancel) { errorMessage = nil }
         } message: { Text(errorMessage ?? "") }
+    }
+
+    /// 3.3: an empty list still says what belongs here.
+    private func emptySection(_ text: String) -> some View {
+        Section {
+            Text(text)
+                .font(.footnote).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("foreignEmpty")
+        }
+        .listRowBackground(Color.clear)
     }
 
     @ViewBuilder
