@@ -21,7 +21,9 @@ final class SimpleLedgerUITests: XCTestCase {
         let success = app.descendants(matching: .any)["rawEntrySaveSuccess"]
         let memo = "Stage10-\(UUID().uuidString)\n今天午饭5块8，原文保留。"
         XCTAssertTrue(input.waitForExistence(timeout: 5))
-        XCTAssertEqual(input.placeholderValue, "例如：今天中午吃蛋包饭花了5块8")
+        // 3.4: two-line hint; accessibility reads the line break as a space.
+        XCTAssertEqual(input.placeholderValue?.replacingOccurrences(of: "\n", with: " "),
+                       "请写上：金额、币种、付款账户 买了什么／在哪买 例如：麻辣香锅 9.3新币 DBS卡")
         XCTAssertEqual(save.label, "保存") // 3.0 design 01
         XCTAssertFalse(save.isEnabled)
 

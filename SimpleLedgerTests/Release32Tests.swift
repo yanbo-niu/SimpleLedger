@@ -263,7 +263,7 @@ struct Release32Tests {
     // MARK: Prompt
 
     @Test func prompt13DescribesTheAccountSideCurrency() {
-        #expect(ParsingContract.promptVersion == "1.3")
+        #expect(ParsingContract.promptVersion == "1.4")
         #expect(ParsingContract.instructions.contains("toCurrency/toCurrencyText 描述账户那边的币种"))
         #expect(ParsingContract.instructions.contains("微信 -41.33、toCurrency=CNY"))
     }

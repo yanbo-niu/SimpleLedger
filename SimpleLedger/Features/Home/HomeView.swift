@@ -122,8 +122,9 @@ struct HomeView: View {
     /// Design 01 (方案 B): the save button is a small blue capsule inside the card.
     private var inputCard: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // 3.4: the placeholder says what a record should include, plus one example.
             TextField(
-                "例如：今天中午吃蛋包饭花了5块8",
+                "请写上：金额、币种、付款账户\n买了什么／在哪买\n例如：麻辣香锅 9.3新币 DBS卡",
                 text: $recorder.input,
                 axis: .vertical
             )

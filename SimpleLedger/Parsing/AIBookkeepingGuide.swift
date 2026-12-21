@@ -33,6 +33,7 @@ enum AIBookkeepingGuide {
             ]),
             AIBookkeepingGuideSection(title: String(localized: "金额"), points: [
                 String(localized: "你写的金额就是实际付出或收到的钱，已经扣除了优惠。提到用了券、打折、会员价，也不会再加减或推算原价。"),
+                String(localized: "你写的金额就是从你自己账户出去（或进来）的钱，分摊、AA、请客都已经算好。“两个人吃麻辣香锅花了9.3”就记一笔 9.3 的支出，不会除以人数，也不会问你的份额；别人之后还你钱，由你自己另记。"),
                 String(localized: "金额照抄原文的数字，不查汇率、不换算。"),
                 String(localized: "“五六块”这类说不准的数字不会被编成确定金额，会留空请你补上。"),
                 String(localized: "金额写法有点乱（比如带了“元”“S$”或千位逗号）时，App 会先在本机整理；实在读不出的那一项留空，不影响同一条里的其他内容。")

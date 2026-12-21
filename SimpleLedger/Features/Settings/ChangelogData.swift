@@ -12,6 +12,11 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.4", date: "2026-12-21", notes: [
+            String(localized: "“其他 AI”提示词：你说的金额就是要记的金额，AI 不会再除以人数、扣优惠或问你的份额（“两个人吃麻辣香锅花了9.3”就记 9.3）；只在缺金额、缺账户或看不出哪个数是金额时才问你。App 内的 AI 转录也按同样规则。"),
+            String(localized: "“其他 AI”提示词：遇到不认识的店名、商品、本地说法或缩写，会让 AI 先上网查清楚再选分类；查了还不确定就按最可能的填，并在备注里注明。币种以你写的为准，没写币种才用所在地的默认币种。"),
+            String(localized: "主页输入框的灰色提示改为“该写哪些内容”：金额、币种、付款账户、买了什么／在哪买，并附一个例子，开始输入就消失。只是提示，不是必填。")
+        ]),
         ChangelogEntry(version: "3.3", date: "2026-12-18", notes: [
             String(localized: "手动记账选了没有这个币种的账户（比如用人民币的微信付新币）时，可以当场填写实际扣款，不用先保存再去“外币往来”补；暂时不知道可以先空着。"),
             String(localized: "“外币往来”没有记录时会显示说明；CSV 导入遇到没填完的兑换／转账，会告诉你怎么改。"),

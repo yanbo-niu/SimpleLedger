@@ -278,8 +278,9 @@ enum ParsingContract {
     /// 用户确认：中英混写输入、英文界面时 summary 用英文；1.2：2026-12-09 用户选修法 A，
     /// 资金往来没说账户时金额仍写在 accountID=null 的那条变化里；1.3：2026-12-17 用户要求，
     /// 用一种币种消费、账户里扣的是另一种币种时，账户那一条照抄扣款金额，toCurrency/toCurrencyText
-    /// 写账户那边的币种）。改动提示词时更新版本号和 PROGRESS。
-    static let promptVersion = "1.3"
+    /// 写账户那边的币种；1.4：2026-12-21 用户要求，新增 R7：用户说的金额就是要记的金额，
+    /// “两个人”“请客”“AA”等不改变金额、不算份额）。改动提示词时更新版本号和 PROGRESS。
+    static let promptVersion = "1.4"
 
     /// 1.1: the base rules, plus one language line only when the app is not
     /// in Chinese (Chinese users get the base rules unchanged).
@@ -303,6 +304,7 @@ enum ParsingContract {
     R4 “X加Y”“X收到Y”“X进账Y”表示账户 X 增加 Y（变化 +Y）；工资、家人给钱等是个人收入，朋友还钱、收回代付等是资金往来（见下文 type）。
     R5 只有原文明确出现“返现”“退款”“退押金”“押金退回”“退回”“退货”等意思时，才使用 cardCharge 以外的 cardCashback、depositRefund、otherRefund；退款、押金退回和返现都按普通正向个人收支（personalIncome），不冲减原来的支出。普通消费和普通收入不要往这些分类上靠。
     R6 少问：ambiguities 一律填 []。只有原文这一笔完全没有金额、也说不出大概时，才把 actualAmount 填 null（App 会请用户补金额），这时 ambiguities 仍然填 []。未指定账户本身不是歧义。分类、标题、商家、账户、日期、收支方向拿不准时都直接给出最合理的唯一答案，不要因此写疑问，也不要为同一事件生成多个备选候选；用户之后可以自己改。
+    R7 用户说的金额就是要记的金额：照抄，绝不除、乘、拆分、扣减或重新计算。这个数永远是从用户自己账户实际出去（或进来）的钱，分摊、AA、请客、报销在说出这个数之前都已算好。“两个人”“和朋友”“请客”“AA”“打折”“优惠”只是背景，可以写进 notes，但绝不改变金额，也不因此改成资金往来或拆出别人的份额。例：“两个人吃麻辣香锅花了9.3”→一笔 personalExpense、actualAmount=-9.30、meal，不除以 2。别人之后还钱由用户另记，不要猜。原文给了几个数、看不出哪个是金额时，也不要自己算一个。
     【type：每笔必须判断属于哪一种】
     personalExpense：自己的消费，actualAmount 为负。personalIncome：真正进自己口袋的收入（工资、兼职、奖学金、家人给的钱、红包、明确的退款/退押金/返现），actualAmount 为正。
     internalTransfer（兑换／转账）：钱在自己的两个账户之间移动，或在同一账户里换成另一种币种：银行卡取现、自己两张卡互转、给交通卡充值、换汇/兑换。actualAmount=0、category=null、paymentMethod=sgdAccount；movements 固定两条：第 1 条是转出那一端（deltaAmount 为负），第 2 条是转入那一端（deltaAmount 为正）。取现是银行卡转出、现金转入；充值是银行卡（或现金）转出、交通卡转入。同一币种时两端金额通常相等（原文说了手续费才不等）；两种币种之间的兑换两端金额照抄原文，原文只说了一边就另一边填 null，不要换算。同一个账户里把一种币种换成另一种时，两条可以是同一个账户。
