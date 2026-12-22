@@ -12000,6 +12000,96 @@
           }
         }
       }
+    },
+    "格子比表头多，多半是内容里的逗号没加引号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "more cells than the header, usually an unquoted comma in the text"
+          }
+        }
+      }
+    },
+    "引号没有配对" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a quotation mark is never closed"
+          }
+        }
+      }
+    },
+    "简记不支持这个币种" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SimpleLedger doesn't support this currency"
+          }
+        }
+      }
+    },
+    "内容读不出来" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the content can't be read"
+          }
+        }
+      }
+    },
+    "第 %lld 行（%@）：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Row %1$lld (%2$@): %3$@"
+          }
+        }
+      }
+    },
+    "第 %lld 行：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Row %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "另有 %lld 行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more rows"
+          }
+        }
+      }
+    },
+    "这些原文还在「未转录」，可以重新转录，或请 AI 改好这几行再粘贴。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These notes are still under Not Converted. Convert them again, or ask the AI to fix these rows and paste again."
+          }
+        }
+      }
+    },
+    "有几行没能加入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some rows weren't added"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

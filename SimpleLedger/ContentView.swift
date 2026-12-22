@@ -63,6 +63,10 @@ struct ContentView: View {
                     .padding(.bottom, 24)
             }
         }
+        .alert("有几行没能加入", isPresented: Binding(get: { otherAI.problemReport != nil },
+                                              set: { if !$0 { otherAI.problemReport = nil } })) {
+            Button("好", role: .cancel) { otherAI.problemReport = nil }
+        } message: { Text(otherAI.problemReport ?? "") }
         .sheet(isPresented: $dailyRoute.showsReport) {
             NavigationStack {
                 DailySpendingReportView()

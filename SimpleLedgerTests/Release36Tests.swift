@@ -103,3 +103,68 @@ struct Release36ClockTests {
         #expect(trigger.nextTriggerDate().map(LedgerClock.wall) == fire)
     }
 }
+
+/// 3.6：其他 AI 粘贴时，好的行照收，坏的行说明第几行、为什么。
+@MainActor
+struct Release36PasteTests {
+    private func store(_ notes: [String]) throws -> (ModelContainer, [RawEntry]) {
+        let store = try StoreUpgrader.openContainer(ModelConfiguration(
+            schema: SchemaV3.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let entries = notes.map { RawEntry(originalText: $0) }
+        entries.forEach(store.mainContext.insert)
+        try store.mainContext.save()
+        return (store, entries)
+    }
+
+    private func run(_ rows: [String], notes: [RawEntry], in store: ModelContainer) throws -> OtherAIImport.Result {
+        let all = notes.map(\.id)
+        var csv = "source_id,type,amount,currency,content,note\n" + rows.joined(separator: "\n")
+        for (index, note) in notes.enumerated() {
+            csv = csv.replacingOccurrences(of: "{\(index)}", with: OtherAINoteID.make(for: note.id, among: all))
+        }
+        guard case let .done(result) = try OtherAIImport.run(csv, in: store) else {
+            throw ParsingError.invalidResponse
+        }
+        return result
+    }
+
+    private func isUntranscribed(_ entry: RawEntry, in store: ModelContainer) throws -> Bool {
+        let id = entry.id
+        return try ModelContext(store).fetch(FetchDescriptor<RawEntry>(predicate: #Predicate { $0.id == id }))
+            .first?.status == .notTranscribed
+    }
+
+    @Test func anUnquotedCommaOnlyLeavesOutItsOwnNote() throws {
+        let (store, notes) = try store(["奶茶 5.2", "麻辣香锅 9.3", "地铁 1.8"])
+        let result = try run(["{0},expense,5.2,SGD,奶茶,", "{1},expense,9.3,SGD,麻辣香锅,微辣,少油",
+                              "{2},expense,1.8,SGD,地铁,"], notes: notes, in: store)
+        #expect(result.addedRows == 2 && result.transcribedNotes == 2 && result.unreadableNotes == 1)
+        #expect(result.problems == [.init(row: 2, note: "麻辣香锅 9.3", reason: .extraCells)])
+        #expect(try isUntranscribed(notes[1], in: store))
+        #expect(OtherAITranscription.problemReport(result)?.hasPrefix("第 2 行（麻辣香锅 9.3）：") == true)
+    }
+
+    @Test func anUnclosedQuoteDoesNotSwallowTheRowsAfterIt() throws {
+        let (store, notes) = try store(["奶茶 5.2", "麻辣香锅 9.3", "地铁 1.8"])
+        let result = try run(["{0},expense,5.2,SGD,\"奶茶,", "{1},expense,9.3,SGD,\"麻辣\n香锅\",",
+                              "{2},expense,1.8,SGD,\"地铁\","], notes: notes, in: store)
+        #expect(result.problems == [.init(row: 1, note: "奶茶 5.2", reason: .brokenQuote)])
+        #expect(result.addedRows == 2)
+        #expect(try isUntranscribed(notes[0], in: store))
+    }
+
+    /// Two records in one note: taking the good one alone would lose the other.
+    @Test func aNoteWithOneBadRowStaysWhole() throws {
+        let (store, notes) = try store(["奶茶 5.2，午饭 8"])
+        let result = try run(["{0},expense,5.2,SGD,奶茶,", "{0},expense,8,SGD,午饭,a,b"], notes: notes, in: store)
+        #expect(result.addedRows == 0 && result.problems.map(\.row) == [2])
+        #expect(try isUntranscribed(notes[0], in: store))
+    }
+
+    @Test func extraEmptyCellsAreHarmlessAndCurrenciesNameTheirRow() throws {
+        let (store, notes) = try store(["奶茶 5.2", "吃饭 80 港币"])
+        let result = try run(["{0},expense,5.2,SGD,奶茶,,,", "{1},expense,80,HKD,吃饭,"], notes: notes, in: store)
+        #expect(result.addedRows == 1)
+        #expect(result.problems == [.init(row: 2, note: "吃饭 80 港币", reason: .unsupportedCurrency)])
+    }
+}

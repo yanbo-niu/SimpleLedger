@@ -59,6 +59,27 @@ final class Release31OtherAIUITests: XCTestCase {
         XCTAssertTrue(memoRow(memo, in: app).exists)
     }
 
+    /// 3.6: a broken row is named, and its note stays where it was.
+    @MainActor
+    func testABrokenRowSaysWhichRowAndWhy() {
+        let memo = "OtherAI 香锅 9.3"
+        let app = launchApp(clipboardReturn: "source_id,type,amount,content\\n{NOTE},expense,9.3,香锅,微辣")
+        saveMemo(memo, in: app)
+        app.tapHomeHistory()
+        let button = app.buttons["rawEntryOtherAI"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        let alert = app.alerts["有几行没能加入"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS '第 1 行（OtherAI 香锅 9.3）'")).firstMatch.exists)
+        add(XCTAttachment(screenshot: app.screenshot()))
+        alert.buttons["好"].tap()
+        XCTAssertTrue(memoRow(memo, in: app).waitForExistence(timeout: 3))
+    }
+
     @MainActor
     func testSelectModeHasTheButtonForSelectedNotesOnly() {
         let app = launchApp(clipboardReturn: "x")

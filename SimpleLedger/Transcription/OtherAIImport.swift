@@ -8,6 +8,7 @@ import SwiftData
 /// - 编号找不到、或原文已不在未转录（待确认、已入账、正在转录、已删除）的行跳过；
 /// - 币种不在币种表里的原文整条不加入，留在未转录（3.0 规则：绝不默认成别的币种）；
 /// - 账户、分类对不上：先记为未指定／其他，并提醒核对；日期读不出来：用原文保存日并提醒；
+/// - 有一行写坏了的原文整条不加入，留在未转录，并说明第几行、为什么；其他原文照收（3.6）；
 /// - 一次粘贴要么全部存进去，要么一笔都不存。
 @MainActor
 enum OtherAIImport {
@@ -22,6 +23,17 @@ enum OtherAIImport {
         var unsupportedCurrencyNotes = 0
         /// Notes not added because their rows could not be read.
         var unreadableNotes = 0
+        /// 3.6: which rows were at fault, in paste order.
+        var problems: [Problem] = []
+    }
+
+    /// One row that kept its note (or itself) out, for the user to look at.
+    struct Problem: Equatable {
+        enum Reason: Equatable { case extraCells, brokenQuote, unsupportedCurrency, unreadable }
+        let row: Int
+        /// The start of the note's text; nil when the row names no known note.
+        let note: String?
+        let reason: Reason
     }
 
     enum Outcome: Equatable {
@@ -48,6 +60,9 @@ enum OtherAIImport {
         for row in rows {
             guard let code = OtherAINoteID.code(in: row.sourceID),
                   let id = OtherAINoteID.resolve(code, among: allIDs) else {
+                if let defect = row.defect {
+                    result.problems.append(Problem(row: row.number, note: nil, reason: reason(defect)))
+                }
                 result.skippedRows += 1
                 continue
             }
@@ -63,15 +78,30 @@ enum OtherAIImport {
                 continue
             }
             let source = RawEntrySourceSnapshot(entry)
+            // Adding only the readable rows would mark the note done and lose the rest.
+            if let bad = noteRows.first(where: { $0.defect != nil }), let defect = bad.defect {
+                result.unreadableNotes += 1
+                result.problems.append(Problem(row: bad.number, note: excerpt(entry), reason: reason(defect)))
+                continue
+            }
             do {
                 let parsed = try group(noteRows, source: source, groups: groups, accounts: accounts)
                 prepared.append((entry, try PendingCandidateSafety.validate(parsed, source: source, accounts: accounts)))
             } catch ParsingError.unsupportedCurrency {
                 result.unsupportedCurrencyNotes += 1
+                let bad = noteRows.first { (try? candidate($0, source: source, groups: groups)) == nil }
+                result.problems.append(Problem(row: (bad ?? noteRows[0]).number, note: excerpt(entry),
+                                               reason: .unsupportedCurrency))
             } catch {
                 result.unreadableNotes += 1
+                let bad = noteRows.first {
+                    (try? group([$0], source: source, groups: groups, accounts: accounts)) == nil
+                }
+                result.problems.append(Problem(row: (bad ?? noteRows[0]).number, note: excerpt(entry),
+                                               reason: .unreadable))
             }
         }
+        result.problems.sort { $0.row < $1.row }
 
         guard !prepared.isEmpty else { return .done(result) }
         do {
@@ -93,6 +123,18 @@ enum OtherAIImport {
             throw TranscriptionError.persistenceFailed
         }
         return .done(result)
+    }
+
+    private static func reason(_ defect: OtherAICSVReader.Defect) -> Problem.Reason {
+        switch defect {
+        case .extraCells: .extraCells
+        case .brokenQuote: .brokenQuote
+        }
+    }
+
+    private static func excerpt(_ entry: RawEntry) -> String {
+        let line = entry.originalText.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return line.count > 16 ? line.prefix(16) + "…" : line
     }
 
     /// Same conditions as 按原文自己填 and a new transcription: still in 未转录,

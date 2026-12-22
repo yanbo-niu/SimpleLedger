@@ -22,6 +22,8 @@ final class OtherAITranscription {
 
     /// The latest result to show; the page that shows it clears it.
     var toast: Toast?
+    /// 3.6: which rows could not be added and why; an alert shows it until closed.
+    var problemReport: String?
     /// Set when rows were added: the app opens History › 待确认, then clears it.
     var opensReview = false
     /// The main History page is on screen and shows the toast itself.
@@ -89,11 +91,36 @@ final class OtherAITranscription {
             toast = Toast(message: Self.invalidMessage, isWarning: true)
         case let .done(result):
             toast = Toast(message: Self.message(result), isWarning: result.addedRows == 0)
+            problemReport = Self.problemReport(result)
             if result.addedRows > 0 {
                 waiting.end()
                 opensReview = true
             }
         }
+    }
+
+    /// "第 3 行（麻辣香锅 9.3新币）：……", one line per problem, then what to do.
+    static func problemReport(_ result: OtherAIImport.Result) -> String? {
+        guard !result.problems.isEmpty else { return nil }
+        let shown = 6
+        var lines = result.problems.prefix(shown).map { problem in
+            let reason = switch problem.reason {
+            case .extraCells: String(localized: "格子比表头多，多半是内容里的逗号没加引号")
+            case .brokenQuote: String(localized: "引号没有配对")
+            case .unsupportedCurrency: String(localized: "简记不支持这个币种")
+            case .unreadable: String(localized: "内容读不出来")
+            }
+            return if let note = problem.note {
+                String(localized: "第 \(problem.row) 行（\(note)）：\(reason)")
+            } else {
+                String(localized: "第 \(problem.row) 行：\(reason)")
+            }
+        }
+        if result.problems.count > shown {
+            lines.append(String(localized: "另有 \(result.problems.count - shown) 行"))
+        }
+        lines.append(String(localized: "这些原文还在「未转录」，可以重新转录，或请 AI 改好这几行再粘贴。"))
+        return lines.joined(separator: "\n")
     }
 
     static var invalidMessage: String {
