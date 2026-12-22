@@ -201,6 +201,38 @@ struct Release35Tests {
         #expect(try balance(line(dbs, "CNY"), in: store) == 48_000)
     }
 
+    // MARK: Payment habits
+
+    @Test func habitsAreLearnedForACardsSecondCurrency() throws {
+        let store = try container()
+        let dbs = try account("DBS", .bank, ["SGD", "CNY"], in: store)
+        let memory = PaymentPreferenceStore(settings: PaymentHabitSettings(
+            defaults: try #require(UserDefaults(suiteName: "Release35.\(UUID().uuidString)"))))
+        for currency in ["SGD", "CNY"] {
+            let source = try memo("买饭 \(currency)", in: store)
+            let candidate = ParsedTransactionCandidate(
+                id: UUID(), transactionDate: created, type: .personalExpense,
+                category: currency == "SGD" ? .meal : .transport, transactionDescription: "记录",
+                actualAmountCents: -500, amountBasis: .sgd, paymentMethod: .sgdAccount,
+                movements: [ParsedAccountMovement(accountID: dbs.id, deltaCents: -500)],
+                merchantOrLocation: nil, notes: nil, sourceExcerpt: source.originalText, ambiguities: [],
+                currency: currency)
+            let context = ModelContext(store)
+            let parsed = ParsedCandidateGroup(id: UUID(), source: source, candidates: [candidate], ambiguities: [])
+            context.insert(PendingCandidateGroup(parsed: parsed))
+            context.insert(PendingTransactionCandidate(parsed: candidate, groupID: parsed.id,
+                                                       sourceRawEntryID: source.id, position: 0))
+            let entryID = source.id
+            try context.fetch(FetchDescriptor<RawEntry>(predicate: #Predicate { $0.id == entryID })).first?.status = .needsReview
+            try context.save()
+            let review = CandidateReviewStore(paymentMemory: memory)
+            _ = try review.approve(review.prepareApproval(groupID: parsed.id, expectedRevision: 0, in: store), in: store)
+        }
+        let learned = try memory.summaries(in: store, accounts: AccountStore.groups(in: store).map(ParsingAccount.init))
+        #expect(Set(learned.map(\.category)) == [.meal, .transport])
+        #expect(learned.allSatisfy { $0.accountID == dbs.id })
+    }
+
     // MARK: Speed
 
     @Test func sixtyNotificationTextsReadTheRecordsOnce() throws {

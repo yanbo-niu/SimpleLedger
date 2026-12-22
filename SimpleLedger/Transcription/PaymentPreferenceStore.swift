@@ -117,6 +117,9 @@ final class PaymentPreferenceStore {
         let groups = try context.fetch(groupQuery)
         let rows = try context.fetch(rowQuery)
         let transactions = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
+        // 3.5: a record stores the currency line, a candidate the account.
+        let accountOfLine = Dictionary(try context.fetch(FetchDescriptor<SGDAccount>()).map { ($0.id, $0.groupID) },
+                                       uniquingKeysWith: { first, _ in first })
         let groupMap = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let transactionMap = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let accountMap = Dictionary(accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -146,7 +149,7 @@ final class PaymentPreferenceStore {
                                              baseline: baseline, accounts: [:],
                                              accountType: evidence.accountType),
                   current.sameChoice(as: evidence), current.corrected == evidence.corrected,
-                  Self.matches(transaction, evidence: evidence) else { continue }
+                  Self.matches(transaction, evidence: evidence, accountOfLine: accountOfLine) else { continue }
             samples.append(Sample(groupID: group.id, approvedAt: approvedAt, evidence: evidence))
         }
 
@@ -268,11 +271,12 @@ final class PaymentPreferenceStore {
                                                                   movements: candidate.movements))
     }
 
-    private static func matches(_ transaction: LedgerTransaction, evidence: Evidence) -> Bool {
+    private static func matches(_ transaction: LedgerTransaction, evidence: Evidence,
+                                accountOfLine: [UUID: UUID]) -> Bool {
         guard transaction.type == evidence.transactionType, transaction.category == evidence.category,
               let financials = try? transaction.readFinancials(), financials.paymentMethod == .sgdAccount,
               financials.movements.count == 1, let movement = financials.movements.first else { return false }
-        return movement.accountID == evidence.accountID && direction(movement.deltaCents) == evidence.direction
+        return (accountOfLine[movement.accountID] ?? movement.accountID) == evidence.accountID && direction(movement.deltaCents) == evidence.direction
     }
 
     private nonisolated static func direction(_ delta: Int64?) -> String {
