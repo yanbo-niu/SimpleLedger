@@ -69,12 +69,19 @@ struct ExchangeDraft: Equatable {
 
     mutating func setFromCurrency(_ code: String) {
         from.currency = code
-        if toFollowsFrom && from.currency == to.currency { to.amountText = from.amountText }
+        followCurrencies()
     }
 
     mutating func setToCurrency(_ code: String) {
         to.currency = code
-        if toFollowsFrom && from.currency == to.currency { to.amountText = from.amountText }
+        followCurrencies()
+    }
+
+    /// 3.5: an amount copied while both currencies were the same is dropped once
+    /// they differ (SGD 100 is not JPY 100); one the user typed always stays.
+    private mutating func followCurrencies() {
+        guard toFollowsFrom else { return }
+        to.amountText = from.currency == to.currency ? from.amountText : ""
     }
 
     var hasAnyAmount: Bool {

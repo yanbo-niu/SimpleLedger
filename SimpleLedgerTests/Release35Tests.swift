@@ -161,6 +161,23 @@ struct Release35Tests {
         #expect(try balance(line(wechat, "CNY"), in: store) == 50_000)
     }
 
+    // MARK: 兑换／转账
+
+    @Test func changingACurrencyDropsTheCopiedAmount() {
+        var draft = ExchangeDraft(currency: "SGD")
+        draft.setFromAmount("100")
+        draft.setToCurrency("JPY")
+        #expect(draft.to.amountText.isEmpty) // SGD 100 is not JPY 100
+        draft.setToCurrency("SGD")
+        #expect(draft.to.amountText == "100")
+        draft.setFromCurrency("CNY")
+        #expect(draft.to.amountText.isEmpty)
+        // A figure the user typed stays.
+        draft.setToAmount("88")
+        draft.setToCurrency("JPY")
+        #expect(draft.to.amountText == "88")
+    }
+
     // MARK: Speed
 
     @Test func sixtyNotificationTextsReadTheRecordsOnce() throws {
