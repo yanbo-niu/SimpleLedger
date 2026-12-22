@@ -13,6 +13,8 @@ final class CandidateApprovalUITests: XCTestCase {
         tapVisible(app.buttons["candidateEdit0"], in: app)
         replace(app, field: app.textFields["candidateDescription"], with: "Stage23 取消的修改")
         app.buttons["candidateCancelEdit"].tap()
+        XCTAssertTrue(app.alerts["放弃已填的内容？"].waitForExistence(timeout: 3))
+        app.confirmDiscardIfAsked()
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         tapVisible(app.buttons["candidateEdit0"], in: app)
         XCTAssertEqual(app.textFields["candidateDescription"].value as? String, "Stage22 午饭候选")

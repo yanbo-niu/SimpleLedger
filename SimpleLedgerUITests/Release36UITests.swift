@@ -60,4 +60,51 @@ final class Release36UITests: XCTestCase {
         for _ in 0..<6 { search.typeText(XCUIKeyboardKey.delete.rawValue) }
         XCTAssertTrue(app.staticTexts["summaryPeriodTitle"].waitForExistence(timeout: 3))
     }
+
+    @MainActor
+    func testCancelAsksOnlyWhenSomethingWasTyped() {
+        let app = launch()
+        app.buttons["手动记账"].tap()
+        XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["取消"].tap()
+        XCTAssertTrue(app.textFields["manualAmount"].waitForNonExistence(timeout: 3), "An untouched form closes at once.")
+
+        app.buttons["手动记账"].tap()
+        XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 5))
+        app.textFields["manualAmount"].tap()
+        app.textFields["manualAmount"].typeText("9.30")
+        app.navigationBars.buttons["取消"].tap()
+        let alert = app.alerts["放弃已填的内容？"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 3))
+        shoot(app, "discard")
+        alert.buttons["继续填写"].tap()
+        XCTAssertEqual(app.textFields["manualAmount"].value as? String, "9.30")
+        app.navigationBars.buttons["取消"].tap()
+        alert.buttons["放弃"].tap()
+        XCTAssertTrue(app.textFields["manualAmount"].waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testEditingAsksOnlyWhenSomethingChanged() {
+        let app = launch()
+        addExpense("奶茶", "5.20", in: app)
+        app.navigationBars.buttons["账本"].tap()
+        let row = app.descendants(matching: .any).matching(identifier: "savedTransactionRow").firstMatch
+        XCTAssertTrue(app.staticTexts["summaryPeriodTitle"].waitForExistence(timeout: 5))
+        for _ in 0..<3 where !(row.exists && row.isHittable) { app.swipeUp() }
+        app.openTransactionEditor(row)
+        let amount = app.textFields["manualAmount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 3))
+        app.navigationBars.buttons["取消"].tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 3), "Nothing changed, nothing to ask.")
+        app.buttons["transactionDetailEdit"].tap()
+        XCTAssertTrue(amount.waitForExistence(timeout: 3))
+        // A third decimal is refused, so change the text instead.
+        app.textFields["manualDescription"].tap()
+        app.textFields["manualDescription"].typeText("大杯")
+        app.navigationBars.buttons["取消"].tap()
+        XCTAssertTrue(app.alerts["放弃已填的内容？"].waitForExistence(timeout: 3))
+        app.confirmDiscardIfAsked()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 3))
+    }
 }

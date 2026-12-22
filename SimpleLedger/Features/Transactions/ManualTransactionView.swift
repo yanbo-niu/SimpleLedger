@@ -20,6 +20,9 @@ struct ManualTransactionView: View {
     @State private var exchangeDraft: ExchangeDraft
     @State private var exchangeSaver = ExchangeSaver()
     @State private var notice: String?
+    @State private var confirmsDiscard = false
+    /// How a saved record's draft looked when it opened.
+    @State private var openedState: [String]?
     @FocusState private var isEditing: Bool
 
     let transactionID: UUID?
@@ -43,6 +46,11 @@ struct ManualTransactionView: View {
     private var operationFinishedOrRunning: Bool {
         saver.isSaving || saver.savedID != nil || editor.isSaving || editor.isCompleted
             || exchangeSaver.isSaving || exchangeSaver.isCompleted
+    }
+
+    private var hasUnsavedInput: Bool {
+        if transactionID != nil { return openedState.map { $0 != draft.editState } ?? false }
+        return !draft.typedText.isEmpty || !exchangeDraft.typedText.isEmpty
     }
 
     var body: some View {
@@ -75,7 +83,7 @@ struct ManualTransactionView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("取消", action: cancel)
                         .disabled(operationFinishedOrRunning)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -96,6 +104,7 @@ struct ManualTransactionView: View {
                 TransferView(draft: item.draft, onSaved: { loadAccounts() }, onNotice: { notice = $0 })
             }
             .noticeToast($notice)
+            .discardConfirmation(isPresented: $confirmsDiscard) { dismiss() }
             .alert(errorTitle, isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -113,7 +122,7 @@ struct ManualTransactionView: View {
                 Text("删除后无法恢复。")
             }
         }
-        .interactiveDismissDisabled(operationFinishedOrRunning)
+        .interactiveDismissDisabled(operationFinishedOrRunning || hasUnsavedInput)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
     }
@@ -125,9 +134,15 @@ struct ManualTransactionView: View {
             accountNames = try AccountStore.names(in: modelContext.container)
             accountLoadFailed = false
             draft.remapAccount(accounts: accounts, groups: groups)
+            if openedState == nil { openedState = draft.editState }
         } catch {
             accountLoadFailed = true
         }
+    }
+
+    private func cancel() {
+        isEditing = false
+        if hasUnsavedInput { confirmsDiscard = true } else { dismiss() }
     }
 
     private func save() {

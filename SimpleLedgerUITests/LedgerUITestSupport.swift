@@ -14,6 +14,7 @@ enum LedgerUITestSupport {
     @MainActor
     static func cancelEditor(in app: XCUIApplication) {
         app.navigationBars.buttons["取消"].tap()
+        app.confirmDiscardIfAsked()
         app.returnToLedger()
     }
 
@@ -52,6 +53,13 @@ enum LedgerUITestSupport {
 }
 
 extension XCUIApplication {
+    /// 3.6: closing a form with something typed asks first.
+    @MainActor
+    func confirmDiscardIfAsked() {
+        let alert = alerts["放弃已填的内容？"]
+        if alert.waitForExistence(timeout: 1.5) { alert.buttons["放弃"].tap() }
+    }
+
     /// Ledger row → detail page → 编辑.
     @MainActor
     func openTransactionEditor(_ row: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

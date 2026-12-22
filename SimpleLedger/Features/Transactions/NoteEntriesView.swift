@@ -18,6 +18,7 @@ struct NoteEntriesView: View {
     @State private var exchangeItem: IdentifiedExchange?
     @State private var notice: String?
     @State private var errorMessage: String?
+    @State private var confirmsDiscard = false
     /// 05c: no error look before the first Save.
     @State private var triedSaving = false
     /// Changes on every blocked Save, so the open entry scrolls into view
@@ -39,6 +40,7 @@ struct NoteEntriesView: View {
     }
 
     private var isBusy: Bool { saver.isSaving || saver.isCompleted }
+    private var hasUnsavedInput: Bool { entries.contains { $0.hasTypedText } }
 
     var body: some View {
         NavigationStack {
@@ -79,7 +81,7 @@ struct NoteEntriesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("取消", action: cancel)
                         .disabled(isBusy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -100,6 +102,7 @@ struct NoteEntriesView: View {
                 TransferView(draft: item.draft, onSaved: { loadAccounts() }, onNotice: { notice = $0 })
             }
             .noticeToast($notice)
+            .discardConfirmation(isPresented: $confirmsDiscard) { dismiss() }
             .alert("无法保存", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -109,7 +112,7 @@ struct NoteEntriesView: View {
                 Text(errorMessage ?? String(localized: "请检查输入后重试。"))
             }
         }
-        .interactiveDismissDisabled(isBusy)
+        .interactiveDismissDisabled(isBusy || hasUnsavedInput)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
     }
@@ -303,6 +306,11 @@ struct NoteEntriesView: View {
         } catch {
             accountLoadFailed = true
         }
+    }
+
+    private func cancel() {
+        isEditing = false
+        if hasUnsavedInput { confirmsDiscard = true } else { dismiss() }
     }
 
     private func save() {

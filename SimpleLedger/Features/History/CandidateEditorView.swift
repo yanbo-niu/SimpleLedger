@@ -17,6 +17,9 @@ struct CandidateEditorView: View {
     @State private var saved = false
     @State private var errorMessage: String?
     @State private var confirmsDelete = false
+    @State private var confirmsDiscard = false
+    /// How the draft looked when the form opened.
+    @State private var openedState: [String]?
     @FocusState private var isEditing: Bool
 
     /// Only the AI's doubts need a tick; field reminders clear when filled (2.3).
@@ -108,7 +111,7 @@ struct CandidateEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }.accessibilityIdentifier("candidateCancelEdit")
+                    Button("取消", action: cancel).accessibilityIdentifier("candidateCancelEdit")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存候选", action: save).disabled(saved)
@@ -119,7 +122,11 @@ struct CandidateEditorView: View {
                     Button("完成") { isEditing = false }
                 }
             }
-            .onAppear(perform: loadAccounts)
+            .onAppear {
+                loadAccounts()
+                if openedState == nil { openedState = draft.editState }
+            }
+            .discardConfirmation(isPresented: $confirmsDiscard) { dismiss() }
             .onChange(of: draft.type) { _, _ in
                 if let category = draft.category, !categories.contains(category) { draft.category = nil }
                 if !isPersonal { sameAsActual = false }
@@ -146,8 +153,18 @@ struct CandidateEditorView: View {
                 Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? String(localized: "输入内容已保留，请检查后重试。")) }
         }
+        .interactiveDismissDisabled(hasUnsavedInput)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
+    }
+
+    private var hasUnsavedInput: Bool {
+        !saved && (openedState.map { $0 != draft.editState } ?? false)
+    }
+
+    private func cancel() {
+        isEditing = false
+        if hasUnsavedInput { confirmsDiscard = true } else { dismiss() }
     }
 
     private var transactionFields: some View {

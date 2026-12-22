@@ -222,6 +222,7 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertEqual(amount.value as? String, "0")
         XCTAssertEqual(description.value as? String, "Validation")
         app.navigationBars.buttons["取消"].tap()
+        app.confirmDiscardIfAsked()
 
         // A fresh form makes this independent of the simulator's caret position
         // when refocusing an existing text field.
@@ -235,6 +236,7 @@ final class SimpleLedgerUITests: XCTestCase {
         XCTAssertEqual(amount.value as? String, "5.80")
         XCTAssertTrue(app.navigationBars["手动记账"].exists)
         app.navigationBars.buttons["取消"].tap()
+        app.confirmDiscardIfAsked()
     }
 
     @MainActor

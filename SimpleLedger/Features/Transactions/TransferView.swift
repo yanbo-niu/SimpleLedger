@@ -13,6 +13,8 @@ struct TransferView: View {
     @State private var groups: [AccountGroupSnapshot] = []
     @State private var errorMessage: String?
     @State private var confirmsDelete = false
+    @State private var confirmsDiscard = false
+    private let opened: ExchangeDraft
     @FocusState private var focused: Bool
 
     let transactionID: UUID?
@@ -24,11 +26,16 @@ struct TransferView: View {
          onSaved: @escaping () -> Void = {}, onNotice: @escaping (String) -> Void = { _ in }) {
         self.transactionID = transactionID
         _draft = State(initialValue: draft)
+        opened = draft
         self.onNotice = onNotice
         self.onSaved = onSaved
     }
 
     private var busy: Bool { saver.isSaving || saver.isCompleted || editor.isSaving || editor.isCompleted }
+
+    private var hasUnsavedInput: Bool {
+        transactionID != nil ? draft != opened : draft.typedText != opened.typedText
+    }
 
     var body: some View {
         NavigationStack {
@@ -50,7 +57,7 @@ struct TransferView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }.disabled(busy).accessibilityIdentifier("transferCancel")
+                    Button("取消", action: cancel).disabled(busy).accessibilityIdentifier("transferCancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存", action: save)
@@ -72,15 +79,21 @@ struct TransferView: View {
                 Button("删除", role: .destructive, action: delete)
                     .accessibilityIdentifier("transferConfirmDelete")
             } message: { Text("删除后两个账户的余额都会退回。") }
+            .discardConfirmation(isPresented: $confirmsDiscard) { dismiss() }
             .onAppear(perform: load)
         }
-        .interactiveDismissDisabled(busy)
+        .interactiveDismissDisabled(busy || hasUnsavedInput)
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
     }
 
     private func load() {
         groups = (try? AccountStore.groups(in: modelContext.container)) ?? []
+    }
+
+    private func cancel() {
+        focused = false
+        if hasUnsavedInput { confirmsDiscard = true } else { dismiss() }
     }
 
     private func save() {
