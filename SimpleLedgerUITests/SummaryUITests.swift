@@ -250,8 +250,10 @@ final class SummaryUITests: XCTestCase {
             cell.tap()
         }
         // Compact pickers may remain open after selection; dismiss outside
-        // the popover without navigating away from the summary.
-        app.navigationBars["账本"].tap()
+        // the popover without navigating away from the summary. The bar also
+        // holds the search field (3.6), so its middle can be under the popover.
+        app.navigationBars["账本"].coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: 10)).tap()
     }
 
     @MainActor

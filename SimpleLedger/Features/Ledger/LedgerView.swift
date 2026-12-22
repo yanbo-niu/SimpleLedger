@@ -27,6 +27,8 @@ struct LedgerView: View {
     @State private var detailID: UUID?
     @State private var showsExport = false
     @State private var categoryRoute: CategoryRoute?
+    @State private var searchText = ""
+    @State private var found = LedgerSearch.Result()
 
     var title = String(localized: "账本")
 
@@ -44,7 +46,12 @@ struct LedgerView: View {
         return range.interval(relativeTo: LedgerClock.now)
     }
 
+    /// 3.6: while there is something to search for, the page lists the
+    /// matching records of all dates instead of the chosen range.
+    private var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty }
+
     private var visibleRecords: [LedgerTransaction] {
+        if isSearching { return found.records }
         guard let interval else { return [] }
         return records.filter {
             FinancialSummaryCalendar.contains($0.transactionDate, in: interval)
@@ -53,34 +60,7 @@ struct LedgerView: View {
 
     var body: some View {
         List {
-            Section {
-                Picker("范围", selection: $range) {
-                    ForEach(LedgerRange.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .controlSize(.large)
-                .disabled(selection.isSelecting)
-                .accessibilityIdentifier("summaryPeriod")
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            }
-
-            Section {
-                Text(rangeText).font(.subheadline).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("summaryRangeText")
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-
-            if range == .custom {
-                Section {
-                    dateField(String(localized: "开始"), selection: $startDate, id: "summaryStartDate")
-                    dateField(String(localized: "结束"), selection: $endDate, id: "summaryEndDate")
-                } footer: {
-                    Text("包含开始和结束日期当天。")
-                }
-            }
+            if !isSearching { rangeSections }
 
             if !loadFailed && records.isEmpty {
                 Section {
@@ -109,9 +89,10 @@ struct LedgerView: View {
                     Text("仅可选择已入账的交易。")
                 }
                 .listRowBackground(Color.clear)
-            } else {
+            } else if !isSearching {
                 summarySections
             }
+            if isSearching && !loadFailed && !records.isEmpty { searchSection }
 
             if loadFailed {
                 Section {
@@ -136,6 +117,8 @@ struct LedgerView: View {
             }
             if loadFailed || records.isEmpty {
                 EmptyView()
+            } else if isSearching && visibleRecords.isEmpty {
+                EmptyView()
             } else if visibleRecords.isEmpty {
                 Section {
                     Text("所选时间范围内暂无交易。")
@@ -150,12 +133,13 @@ struct LedgerView: View {
                         }
                     } header: {
                         HStack {
-                            Text(LedgerPresentation.dayTitle(group.date))
+                            Text(isSearching ? LedgerPresentation.dateTitle(group.date) : LedgerPresentation.dayTitle(group.date))
                                 .accessibilityIdentifier("ledgerDateHeader")
                             Spacer()
+                            // Matches are only some of a day's records: no day total.
                             // 3.0: one right-aligned line per currency, never added up.
                             VStack(alignment: .trailing, spacing: 2) {
-                                ForEach(LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
+                                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
                                     Text(Money.display(total.cents, currency: total.currency)).monospacedDigit()
                                 }
                             }
@@ -182,6 +166,9 @@ struct LedgerView: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.large)
+        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "搜内容、商家或金额")
+        .onChange(of: searchText) { _, _ in search() }
         .navigationDestination(item: $detailID) { id in
             TransactionDetailView(transactionID: id)
         }
@@ -247,6 +234,63 @@ struct LedgerView: View {
 
     private var eligibleIDs: Set<UUID> {
         Set(visibleRecords.filter { LedgerBatchDeletionSession.isEligible($0) }.map(\.id))
+    }
+
+    @ViewBuilder
+    private var rangeSections: some View {
+        Section {
+            Picker("范围", selection: $range) {
+                ForEach(LedgerRange.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.large)
+            .disabled(selection.isSelecting)
+            .accessibilityIdentifier("summaryPeriod")
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+
+        Section {
+            Text(rangeText).font(.subheadline).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("summaryRangeText")
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+
+        if range == .custom {
+            Section {
+                dateField(String(localized: "开始"), selection: $startDate, id: "summaryStartDate")
+                dateField(String(localized: "结束"), selection: $endDate, id: "summaryEndDate")
+            } footer: {
+                Text("包含开始和结束日期当天。")
+            }
+        }
+    }
+
+    /// Two lines above the matches: how many, and that all dates are searched.
+    @ViewBuilder
+    private var searchSection: some View {
+        Section {
+            if found.total == 0 {
+                Text("没有找到。可以搜内容、商家或地点、金额。")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("ledgerSearchEmpty")
+            } else {
+                Text(found.total > found.records.count
+                     ? "找到 \(found.total) 笔，显示最近 \(found.records.count) 笔"
+                     : "找到 \(found.total) 笔")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("ledgerSearchCount")
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            }
+        }
+    }
+
+    private func search() {
+        found = LedgerSearch.find(searchText, in: records, currencies: accountCurrencies)
+        selection.reconcile(eligibleIDs: eligibleIDs)
     }
 
     // MARK: Summary card and categories
@@ -534,6 +578,7 @@ struct LedgerView: View {
             foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container)
             readContext = context
             loadFailed = false
+            if isSearching { search() }
             selection.reconcile(eligibleIDs: eligibleIDs)
             loadSummary()
         } catch {

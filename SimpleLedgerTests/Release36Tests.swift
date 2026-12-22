@@ -245,3 +245,53 @@ struct Release36ImportTests {
         #expect(try count(store) == 1)
     }
 }
+
+/// 3.6：账本搜索（内容、商家或地点、金额；所有日期）。
+@MainActor
+struct Release36SearchTests {
+    private func record(_ content: String, _ cents: Int64, merchant: String? = nil, day: Int = 0) throws -> LedgerTransaction {
+        let record = LedgerTransaction(transactionDate: Date(timeIntervalSince1970: 1_790_000_000 - Double(day) * 86400),
+                                       type: .personalExpense, category: .meal, transactionDescription: content,
+                                       merchantOrLocation: merchant, amountCents: abs(cents), originalInput: "")
+        try record.setFinancials(.init(actualAmountCents: cents, movements: [], paymentMethod: nil), state: .approved)
+        return record
+    }
+
+    private func find(_ query: String, _ records: [LedgerTransaction]) -> [String] {
+        LedgerSearch.find(query, in: records, currencies: [:]).records.map(\.transactionDescription)
+    }
+
+    @Test func findsContentMerchantAndAmount() throws {
+        let rows = [try record("麻辣香锅", -930, merchant: "Koufu"), try record("奶茶", -1250), try record("Lunch 711", -120_050)]
+        #expect(find("香锅", rows) == ["麻辣香锅"])
+        #expect(find("koufu", rows) == ["麻辣香锅"])
+        #expect(find("LUNCH", rows) == ["Lunch 711"])
+        #expect(find("9.3", rows) == ["麻辣香锅"])
+        #expect(find("12", rows) == ["奶茶"]) // 12.50, not 1,200.50
+        #expect(find("1,200.5", rows) == ["Lunch 711"])
+        #expect(find("711", rows) == ["Lunch 711"])
+        #expect(find("香锅 9.30", rows) == ["麻辣香锅"])
+        #expect(find("香锅 12", rows).isEmpty)
+        #expect(find("  ", rows).isEmpty && find(".", rows).isEmpty)
+    }
+
+    @Test func findsWhatTheAccountWasCharged() throws {
+        let account = UUID()
+        let row = LedgerTransaction(transactionDate: .now, type: .personalExpense, category: .meal,
+                                    transactionDescription: "咖喱饭", amountCents: 800, originalInput: "")
+        try row.setFinancials(.init(actualAmountCents: -800, movements: [.init(accountID: account, deltaCents: -4133)],
+                                    paymentMethod: .sgdAccount, crossCurrencyAccountID: account), state: .approved)
+        #expect(LedgerSearch.find("41.33", in: [row], currencies: [account: "CNY"]).total == 1)
+    }
+
+    @Test func manyMatchesShowTheNewestAndStayFast() throws {
+        let rows = try (0..<8_800).map { try record("午饭 \($0)", -500, day: $0 % 1000) }
+        let clock = ContinuousClock()
+        var result = LedgerSearch.Result()
+        let time = clock.measure { result = LedgerSearch.find("午饭", in: rows, currencies: [:]) }
+        print("MEASURE search 8,800 records \(time)")
+        #expect(result.total == 8_800 && result.records.count == LedgerSearch.limit)
+        #expect(result.records.first?.transactionDescription == "午饭 0")
+        #expect(time < .seconds(1))
+    }
+}

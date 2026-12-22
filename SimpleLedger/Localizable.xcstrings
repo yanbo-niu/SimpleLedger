@@ -12220,6 +12220,46 @@
           }
         }
       }
+    },
+    "没有找到。可以搜内容、商家或地点、金额。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing found. Search by content, merchant or place, or amount."
+          }
+        }
+      }
+    },
+    "找到 %lld 笔，显示最近 %lld 笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld found, showing the latest %2$lld"
+          }
+        }
+      }
+    },
+    "找到 %lld 笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld found"
+          }
+        }
+      }
+    },
+    "搜内容、商家或金额" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content, merchant or amount"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
