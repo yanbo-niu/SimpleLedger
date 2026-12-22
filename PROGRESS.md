@@ -1,15 +1,15 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-22
-- Overall status: v3.6 (five approved upgrades + dates follow the phone's time) done on branch release-3.6 (from release-3.5); installed over v3.4 on the iPhone, not checked by the user yet; not merged (main still v3.1)
-- Version / branch / last code commit: v3.6 / release-3.6 / `a15f91e`
+- Overall status: v3.6 (five approved upgrades + dates follow the phone's time) released: merged to main, tagged v3.6 and uploaded to GitHub at the user's request; installed over v3.4 on the iPhone, itemised phone checks not reported
+- Version / branch / last code commit: v3.6 / main / `1210e2f`
 - Just done: full backup and restore in one file; ledger search; CSV import skips duplicates and can be undone; one bad row no longer rejects a whole Other AI paste; cancel asks before discarding input; today/yesterday/reminders use the phone's time zone.
 - No data-model change. API keys are never in a backup; the backup file is not encrypted.
 - Tests run + result: full unit run 857 (855 pass, 2 skipped: paid AI); full UI run 92 (89 pass, 3 fail: 1 test script fixed, 2 system save-sheet timeouts passed on rerun)
 - Open bugs that matter: none known that lose data or book wrong money; background transcription never verified on a real device
-- Waiting on user: iPhone checks v3.2-v3.6, then merge / tag / publish together
-- Next approved step: none in the app; after publishing, update the related documents with the user
-- Public-facing changes (GitHub / README / demo): none
+- Waiting on user: results of the iPhone checks v3.2-v3.6; reinstall around 2026-12-29 when the free signature expires
+- Next approved step: none
+- Public-facing changes (GitHub / README / demo): GitHub main and tag v3.6 uploaded, README feature list updated; demo video unchanged
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -21,8 +21,8 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
-- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
+- **当前版本：v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.5）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
@@ -36,7 +36,6 @@
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
 - [ ] v3.5 真机验证：覆盖安装后数据保留；重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
 - [ ] v3.6 真机验证：覆盖安装后数据保留；备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
-- [ ] v3.2～v3.6 合并 main、打标签、上传 GitHub：用户 2026-12-22 决定等真机验证后一起发布。
 
 ### v3.1 进度
 
@@ -387,6 +386,7 @@
 - 测试：新增 `Release36Tests` 5 个套件和 `Release36UITests` 5 项。全量单元 857 项：855 通过、2 跳过（需付费 AI）。
 - 测试：全量 UI 92 项（iPhone 17、17e、18 Pro 同时跑）：89 通过、3 失败。`PaymentHabitUITests` 因设置页多一行、脚本只会往下滑而失败，改脚本后两台通过；`CSVExportUITests`、`ExportDeletionUITests` 各 1 项因系统保存窗口出得慢失败，单独重跑通过。零新增警告。
 - 安装：2026-12-22 用户要求，Release 版（`309cc66` 的代码）覆盖安装到 iPhone 17 Pro，未先删除；安装前手机显示 3.4、装后 3.6。签名沿用原描述文件，有效期仍到 2026-12-29，没有延长。数据是否完好由用户打开检查。
+- 发布：2026-12-22 用户要求，`README.md` 功能列表补上 3.1～3.6 的新功能（`1210e2f`），`release-3.6` 快进合并到 main，打标签 `v3.6`，上传 GitHub 并核对内容与本地一致。真机清单的逐项结果用户未说明。
 - 未验证：真机；真实 AI；真的出国换时区；从真机的「文件」恢复；大账本的备份耗时。
 
 ### v3.5 — 2026-12-22 — 全面检查与修复；主页输入提示常驻
