@@ -360,7 +360,7 @@ final class Release36BackupTests {
         }
         try FileManager.default.removeItem(at: summaries)
         #expect(try inventory(store) != before)
-        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        try StoreRestore.applyPending(to: store, summariesURL: summaries)
         #expect(StoreRestore.lastOutcome == .restored)
         #expect(try inventory(store) == before)
         #expect(CandidateSummaryStore(url: summaries).url == summaries)
@@ -368,7 +368,7 @@ final class Release36BackupTests {
         // Once only: records added after the restore stay.
         try autoreleasepool { try add("恢复后记的", to: open(store)) }
         let later = try inventory(store)
-        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        try StoreRestore.applyPending(to: store, summariesURL: summaries)
         #expect(try inventory(store) == later)
         StoreRestore.lastOutcome = nil
     }
@@ -381,7 +381,7 @@ final class Release36BackupTests {
             try StoreRestore.stage(checked, for: container)
         }
         let before = try inventory(store)
-        StoreRestore.applyPending(to: store, summariesURL: summaries) { $0.counts["LedgerTransaction"] = 99 }
+        try StoreRestore.applyPending(to: store, summariesURL: summaries) { $0.counts["LedgerTransaction"] = 99 }
         #expect(StoreRestore.lastOutcome == .failed)
         #expect(try inventory(store) == before)
         #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent(StoreRestore.folderName).path))
@@ -405,7 +405,7 @@ final class Release36BackupTests {
         for (_, url) in StoreSnapshot.files(of: store) { try? FileManager.default.removeItem(at: url) }
         let staged = try Data(contentsOf: pending.appendingPathComponent("backup.json"))
 
-        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        try StoreRestore.applyPending(to: store, summariesURL: summaries)
         #expect(StoreRestore.lastOutcome == .restored)
         #expect(try inventory(store) == wanted)
 
@@ -414,7 +414,35 @@ final class Release36BackupTests {
         try FileManager.default.createDirectory(at: pending, withIntermediateDirectories: true)
         try staged.write(to: pending.appendingPathComponent("backup.json"))
         try Data(snapshot.folder.lastPathComponent.utf8).write(to: pending.appendingPathComponent("previous.txt"))
-        StoreRestore.applyPending(to: store, summariesURL: summaries) { $0.counts = [:] }
+        try StoreRestore.applyPending(to: store, summariesURL: summaries) { $0.counts = [:] }
+        #expect(StoreRestore.lastOutcome == .failed)
+        #expect(try inventory(store) == old)
+        StoreRestore.lastOutcome = nil
+    }
+
+    /// Killed halfway, and the backup cannot be read any more: the old records
+    /// return. If their copy cannot be read either, nothing is opened or dropped.
+    @Test func anInterruptedRestoreWithADamagedBackupPutsTheOldRecordsBack() throws {
+        let checked = try StoreRestore.check(filledStoreAndBackup())
+        try autoreleasepool {
+            let container = try open(store)
+            try add("备份后记的", to: container)
+            try StoreRestore.stage(checked, for: container)
+        }
+        let old = try inventory(store)
+        let snapshot = try StoreSnapshot.take(of: store, label: "before-restore")
+        let pending = folder.appendingPathComponent(StoreRestore.folderName)
+        try Data(snapshot.folder.lastPathComponent.utf8).write(to: pending.appendingPathComponent("previous.txt"))
+        for (_, url) in StoreSnapshot.files(of: store) { try? FileManager.default.removeItem(at: url) }
+        try Data("broken".utf8).write(to: pending.appendingPathComponent("backup.json"))
+
+        let away = folder.appendingPathComponent("away")
+        try FileManager.default.moveItem(at: snapshot.folder, to: away)
+        #expect(throws: (any Error).self) { try StoreRestore.applyPending(to: self.store, summariesURL: self.summaries) }
+        #expect(FileManager.default.fileExists(atPath: pending.appendingPathComponent("previous.txt").path))
+        try FileManager.default.moveItem(at: away, to: snapshot.folder)
+
+        try StoreRestore.applyPending(to: store, summariesURL: summaries)
         #expect(StoreRestore.lastOutcome == .failed)
         #expect(try inventory(store) == old)
         StoreRestore.lastOutcome = nil
@@ -426,7 +454,7 @@ final class Release36BackupTests {
         let checked = try StoreRestore.check(backup)
         try autoreleasepool { try StoreRestore.stage(checked, for: open(store)) }
         for (_, url) in StoreSnapshot.files(of: store) { try? FileManager.default.removeItem(at: url) }
-        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        try StoreRestore.applyPending(to: store, summariesURL: summaries)
         #expect(StoreRestore.lastOutcome == .restored)
         #expect(try inventory(store) == wanted)
         StoreRestore.lastOutcome = nil

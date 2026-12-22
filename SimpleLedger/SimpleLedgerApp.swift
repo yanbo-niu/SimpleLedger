@@ -72,7 +72,7 @@ struct SimpleLedgerApp: App {
         let configuration = modelConfiguration
         #endif
         // 3.6: a confirmed backup takes the store's place before it is opened.
-        if !configuration.isStoredInMemoryOnly { StoreRestore.applyPending(to: configuration.url) }
+        if !configuration.isStoredInMemoryOnly { try StoreRestore.applyPending(to: configuration.url) }
         let container = try StoreUpgrader.openContainer(configuration)
         #if DEBUG
         if Stage11UITestSupport.isEnabled {

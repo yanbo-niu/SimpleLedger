@@ -74,35 +74,43 @@ enum StoreRestore {
         if let store = storeURL(container) { try? FileManager.default.removeItem(at: folder(store)) }
     }
 
-    /// Called at launch before the store is opened. Never throws: whatever
-    /// happens, the store is left as either the backup or the previous records.
+    /// Called at launch before the store is opened. Afterwards the store is
+    /// either the backup or the previous records. Throws only when the previous
+    /// records could not be put back (such as a full disk): the store must then
+    /// stay closed, and the next launch tries again with the same copy.
     static func applyPending(to store: URL, summariesURL: URL? = nil,
-                             tamper: ((inout StoreInventory) -> Void)? = nil) {
-        guard let file = try? Data(contentsOf: backupURL(store)) else { return }
-        defer { finish(store) }
-        guard let checked = try? check(file) else { lastOutcome = .failed; return }
-        let backup = checked.backup
+                             tamper: ((inout StoreInventory) -> Void)? = nil) throws {
+        guard FileManager.default.fileExists(atPath: backupURL(store).path) else { return }
+        // Present but unreadable: before the first unlock, or an I/O error.
+        let file = try Data(contentsOf: backupURL(store))
+        // Emptied by `finish`: already dealt with.
+        guard !file.isEmpty else { return }
         var saved: StoreSnapshot?
         var touched = false
         do {
+            // First, so an attempt interrupted halfway can always be undone.
             saved = try previousStore(store)
+            let backup = try check(file).backup
             touched = true
             try replace(store, with: backup.store)
             var now = try inventory(store)
             tamper?(&now)
             guard try now == inventoryOfCopy(backup.store) else { throw StoreUpgradeError.verificationFailed }
+            restoreSettings(backup, summariesURL: summariesURL ?? CandidateSummaryStore.shared.url)
+            lastOutcome = .restored
         } catch {
             if let saved {
-                try? saved.restore(to: store)
+                try saved.restore(to: store)
+            } else if FileManager.default.fileExists(atPath: noteURL(store).path) {
+                // Interrupted before, and the first copy cannot be read now.
+                throw error
             } else if touched {
                 // There was no database before: leave none, not a doubtful one.
                 for (_, url) in StoreSnapshot.files(of: store) { try? FileManager.default.removeItem(at: url) }
             }
             lastOutcome = .failed
-            return
         }
-        restoreSettings(backup, summariesURL: summariesURL ?? CandidateSummaryStore.shared.url)
-        lastOutcome = .restored
+        finish(store)
     }
 
     // MARK: Steps
@@ -119,7 +127,7 @@ enum StoreRestore {
     /// The copy of the records being replaced. After an interrupted attempt the
     /// store may already be half replaced, so the first copy is used again.
     private static func previousStore(_ store: URL) throws -> StoreSnapshot? {
-        let note = folder(store).appendingPathComponent("previous.txt")
+        let note = noteURL(store)
         let root = store.deletingLastPathComponent().appendingPathComponent(StoreSnapshot.folderName, isDirectory: true)
         if let name = try? String(contentsOf: note, encoding: .utf8) {
             let folder = root.appendingPathComponent(name, isDirectory: true)
@@ -178,6 +186,9 @@ enum StoreRestore {
     }
 
     private static func backupURL(_ store: URL) -> URL { folder(store).appendingPathComponent("backup.json") }
+
+    /// Names the copy of the previous records, once it is complete.
+    private static func noteURL(_ store: URL) -> URL { folder(store).appendingPathComponent("previous.txt") }
 
     private static func storeURL(_ container: ModelContainer) -> URL? {
         container.configurations.first { !$0.isStoredInMemoryOnly }?.url
