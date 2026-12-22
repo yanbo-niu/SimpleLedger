@@ -180,6 +180,14 @@ enum OtherAIImport {
         let (stated, quoted) = try currency(row.value(.currency), source: source)
         value["currency"] = orNull(stated)
         value["currencyText"] = orNull(quoted)
+        if kind == .expense || kind == .income || kind == nil,
+           let charge = actualCharge(row, stated: stated, quoted: quoted, source: source,
+                                     account: groups.first { $0.id == first }), let first {
+            let delta = kind == .income ? charge.amount : "-" + charge.amount
+            value["movements"] = [["accountID": first.uuidString, "deltaAmount": delta]]
+            value["toCurrency"] = charge.currency
+            value["toCurrencyText"] = orNull(charge.quoted)
+        }
         if kind == .transfer {
             let (toStated, toQuoted) = try currency(row.value(.toCurrency), source: source)
             value["toCurrency"] = orNull(toStated)
@@ -201,6 +209,26 @@ enum OtherAIImport {
         value["sourceExcerpt"] = excerpt
         value["ambiguities"] = doubts
         return value
+    }
+
+    /// 3.5: both amounts in the note (8 新币, 微信 paid 41.33 元人民币): what the
+    /// account was charged. Only when its currency is another one than the
+    /// purchase's and the account holds it; otherwise the row is read as if
+    /// to_amount were empty, so a number is never booked in the wrong currency.
+    private static func actualCharge(_ row: OtherAICSVReader.Row, stated: String?, quoted: String?,
+                                     source: RawEntrySourceSnapshot, account: AccountGroupSnapshot?)
+        -> (amount: String, currency: String, quoted: String?)? {
+        guard let account, let amount = row.value(.toAmount).flatMap(LenientCandidateJSON.cleanMoney).map(unsigned),
+              let cell = row.value(.toCurrency), let (code, word) = try? currency(cell, source: source),
+              let code else { return nil }
+        let purchase = CandidateCurrencyDecision.decide(
+            statedCurrency: stated, currencyText: quoted, originalText: source.originalText,
+            account: ParsingAccount(account), location: source.locationCode).currency
+        let side = CandidateCurrencyDecision.decide(
+            statedCurrency: code, currencyText: word, originalText: source.originalText,
+            account: nil, location: source.locationCode).currency
+        guard side == code, side != purchase, account.lines.contains(where: { $0.currency == side }) else { return nil }
+        return (amount, code, word)
     }
 
     private static func orNull(_ value: String?) -> Any { value ?? NSNull() }

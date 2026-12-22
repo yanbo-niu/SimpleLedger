@@ -42,6 +42,10 @@ enum OtherAIPrompt {
     - If you still can't tell after searching, make your best guess and say so in the note column, rather than leaving the row out.
     """
 
+    /// 3.5: a purchase in one currency charged to an account in another, both amounts in the note
+    /// (`OtherAIImport` reads to_amount as the account's actual charge).
+    static let actualChargeRule = "For expense or income, to_amount and to_currency are only for a note that states two amounts in two currencies: amount and currency = the price, to_amount and to_currency = what my account was actually charged (or received). Example: \"吃咖喱饭花了8新币 用微信付了41.33元人民币\" -> amount = 8, currency = SGD, to_amount = 41.33, to_currency = CNY, to_account empty. Such a note is clear: do not ask which number is the amount. In every other expense or income row leave to_amount and to_currency empty; never fill them by converting."
+
     static func text(notes: [Note], allNoteIDs: [UUID], accounts: [AccountGroupSnapshot],
                      location: String, now: Date = .now) -> String {
         let types = OtherAIRowType.allCases.map(\.rawValue).joined(separator: " | ")
@@ -78,7 +82,7 @@ enum OtherAIPrompt {
            - expense: my own spending. income: money that is really mine (pay, scholarship, money from family, red packets; refunds, deposit returns and cashback only when the note says so).
            - transfer: money between my own accounts, or changed into another currency (cash withdrawal, card top-up, currency exchange). account = where it leaves, to_account = where it arrives, amount = amount sent, to_amount = amount received (empty if the same), to_currency = currency received (empty if the same).
            - fund_out: money that leaves my account but is not my spending (paying for someone else, lending). fund_in: money that comes in but is not my income (a friend paying me back). Use only account for these.
-        5. amount and to_amount: positive numbers, at most 2 decimals, no currency symbol, no thousands separator. Copy the number in the note; never convert currencies or use exchange rates.
+        5. amount and to_amount: positive numbers, at most 2 decimals, no currency symbol, no thousands separator. Copy the number in the note; never convert currencies or use exchange rates. \(actualChargeRule)
         6. currency: \(currencies). The currency I state in a note always wins. Leave it empty when the note names no currency; only then does the app use the default currency of the place the note was saved (a fallback, never a reason to change a currency I stated). If the note uses a currency not in this list, write its 3-letter code.
         7. category: for expense one of: \(expense). For income one of: \(income). Empty for the other types. Use these names exactly.
         8. account: exactly one of my account names below. Never invent an account. If the note does not say which account and you cannot tell from it, ask me (see HOW TO ANSWER).
