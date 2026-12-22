@@ -1,14 +1,14 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-22
-- Overall status: v3.5 (full code review + bug fixes) done on branch release-3.5 (from release-3.4); not installed on the iPhone yet; not merged (main still v3.1)
-- Version / branch / last code commit: v3.5 / release-3.5 / `dbf872e`
-- Just done: read all app code; fixed Other AI paste losing the actual charge of cross-currency purchases, wrong-currency amounts on the review card and exchange form, a multi-second freeze with thousands of records (reminder texts), currency edits, payment habits for multi-currency accounts, wording.
-- Also done (user request same day): home input keeps "what to include" visible while typing; home list lines even on both sides.
-- Tests run + result: full unit run 833 (831 pass, 2 skipped: paid AI); full UI run 85 (83 pass, 2 fail: 1 outdated text assertion fixed, 1 passed on rerun)
+- Overall status: v3.6 (five approved upgrades + dates follow the phone's time) done on branch release-3.6 (from release-3.5); not on the iPhone yet; not merged (main still v3.1)
+- Version / branch / last code commit: v3.6 / release-3.6 / `a15f91e`
+- Just done: full backup and restore in one file; ledger search; CSV import skips duplicates and can be undone; one bad row no longer rejects a whole Other AI paste; cancel asks before discarding input; today/yesterday/reminders use the phone's time zone.
+- No data-model change. API keys are never in a backup; the backup file is not encrypted.
+- Tests run + result: full unit run 857 (855 pass, 2 skipped: paid AI); full UI run 92 (89 pass, 3 fail: 1 test script fixed, 2 system save-sheet timeouts passed on rerun)
 - Open bugs that matter: none known that lose data or book wrong money; background transcription never verified on a real device
-- Waiting on user: iPhone checks v3.2-v3.5; which upgrades to build (Part 2); whether to merge / tag / publish
-- Next approved step: none (Part 2 needs the user's choice)
+- Waiting on user: OK to install v3.6 on the iPhone, then iPhone checks v3.2-v3.6, then merge / tag / publish together
+- Next approved step: none in the app; after publishing, update the related documents with the user
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
@@ -21,7 +21,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.5（全面检查与修复；主页输入提示常驻）**，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- **当前版本：v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，未装到手机，未合并 main，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
@@ -35,8 +35,8 @@
 - [ ] v3.3 真机验证：手动记账选人民币的“其他”账户付新币、当场填实际扣款，保存后不进待补充、账户按人民币减少；小屏首页“历史记录”一行不被“＋”挡住。
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
 - [ ] v3.5 真机验证：覆盖安装后数据保留；重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
-- [ ] 第二部分（升级）：等用户从 v3.5 报告的升级清单里选，未授权。
-- [ ] v3.2／v3.3／v3.4／v3.5 是否合并 main、打标签、上传 GitHub：等用户决定。
+- [ ] v3.6 真机验证：覆盖安装后数据保留；备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
+- [ ] v3.2～v3.6 合并 main、打标签、上传 GitHub：用户 2026-12-22 决定等真机验证后一起发布。
 
 ### v3.1 进度
 
@@ -373,6 +373,20 @@
 - 无。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v3.6 — 2026-12-22 — 备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间
+- 提交：`76218f4`（日期）、`37bb791`（粘贴）、`f24067a`（导入）、`fdc885d`（搜索）、`c1c45b3`（取消）、`a8774a5`、`0b31694`（备份恢复）、`a15f91e`（测试），分支 `release-3.6`。用户从 v3.5 报告的清单里批准；不改数据模型和存库的值。
+- 做了：“今天”“昨天”、AI 的日期基准和每日提醒按手机时间（`Finance/LedgerClock.swift`）；已存记录的日期不变；App 内提示词 1.4→1.5（只改时区）。
+- 做了：「其他 AI」粘贴时坏的一行只影响那条原文（整条留在未转录），其余照常加入，并提示第几行、什么原因；修复了④里“一行坏了整段不加入”。
+- 做了：CSV 导入默认跳过账本里已有的相同记录（可关），设置 › 导入可整批撤销某次导入；修复了④里“CSV 导入不检查重复”。
+- 做了：账本顶部搜索框，按内容、商家、备注、金额查全部日期，最多显示 200 条。
+- 做了：手动记账、按原文记账、兑换／转账、编辑候选，填过内容再取消会先问；有未保存内容时不能下滑关闭。账户编辑和余额调整页没有加。
+- 做了：设置 › 备份和恢复（`Finance/StoreBackup.swift`、`StoreRestore.swift`、`Features/Backup/BackupView.swift`）：整个数据库、AI 理解、所在地、支付习惯开关存成一个文件，不含 API Key，不加密。
+- 做了：恢复前检查文件并显示内容，确认后在下次打开 App 时替换；替换前自动留一份现有数据，核对不一致或中途被中断都会换回。
+- 文档：`PROJECT_PLAN.txt` 升到 4.5，`PROJECT_PLAN.txt`／`AGENTS.md` 的日期、备份、导入规则按本版更新（用户同意）；公开文档删去与项目无关的个人用途说明。
+- 测试：新增 `Release36Tests` 5 个套件和 `Release36UITests` 5 项。全量单元 857 项：855 通过、2 跳过（需付费 AI）。
+- 测试：全量 UI 92 项（iPhone 17、17e、18 Pro 同时跑）：89 通过、3 失败。`PaymentHabitUITests` 因设置页多一行、脚本只会往下滑而失败，改脚本后两台通过；`CSVExportUITests`、`ExportDeletionUITests` 各 1 项因系统保存窗口出得慢失败，单独重跑通过。零新增警告。
+- 未验证：真机；真实 AI；真的出国换时区；从真机的「文件」恢复；大账本的备份耗时。
 
 ### v3.5 — 2026-12-22 — 全面检查与修复；主页输入提示常驻
 - 提交：`c6741a1`、`e03779a`、`86b01e1`、`e9d16a3`、`c1ef725`、`f93c357`、`93d9567`、`a91da8a`（版本号）、`ac93566`（主页）、`dbf872e`（测试），分支 `release-3.5`。用户要求；不改数据模型、CSV 列、存库的值。
@@ -746,8 +760,6 @@
 ## ④ 已知问题 / 遗留 bug
 
 - 记录很多时，算一次余额约 0.4 秒（约 8,800 笔，模拟器），账本、账户、保存前核对都要整本读一遍；数据少时感觉不到。
-- CSV 导入不检查重复：同一个文件导入两次会记两遍，也没有整批撤销。
-- 「其他 AI」粘贴的内容只要有一行格式坏了（引号没闭合、多一格），整段都不加入，提示也不说是哪一行。
 
 - 3.0 AI 候选提示过时（提示词 1.0 后只剩旧候选）：提示词 1.0 之前存下的候选上仍可能显示“请到账户页「兑换／转账」手动记”（`CandidateIssueText.recordTransferManually`，已存进候选，不能改句），指向的按钮已移到记账页；新转录的候选不再出现这句。
 - 3.0 启动图缓存：覆盖安装后 iOS 可能继续显示旧的纯黑启动图，直到系统刷新缓存（一般重启手机后正常；不要为此删除 App，会丢数据）；只影响启动那一瞬间的画面，不影响数据。
@@ -770,6 +782,10 @@
 - 从未验证：真机安装、真实 API 语义准确率、实际断网／断电／磁盘耗尽、锁屏 Keychain、通知点击冷启动、完整 VoiceOver、超大账本性能、低于 iOS 27.2 的系统。
 
 ## ⑤ 重要决定与原因
+
+- **v3.6 日期按手机时间**（用户 2026-12-22 决定）：人在国外时按当地日期记；存库仍用原来的格式，旧记录日期不变。
+- **v3.6 恢复是整体替换，在下次打开 App 时进行**（Claude 决定）：数据库打开时不能安全换掉；不做合并，避免重复记录和余额算错。
+- **v3.6 备份文件不加密**（Claude 决定）：加密要另记密码，忘了就恢复不了；页面上写明要自己保管好。
 
 - **v3.5「其他 AI」的实际扣款沿用 to_amount／to_currency 两列，不加新列**（Claude 决定）：CSV 列不变，旧提示词得到的结果照样能粘贴。
 
