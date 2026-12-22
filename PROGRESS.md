@@ -343,7 +343,7 @@
 
 ### 演示视频录制工具进度（不升版本、不写更新日志）
 
-- 范围：用户 2026-12-09 要求为简历做自动化英文演示视频（竖屏约 45–60 秒）；分镜表用户已确认；只在调试版加演示启动参数时生效，App 功能和界面不变。
+- 范围：用户 2026-12-09 要求做自动化英文演示视频（竖屏约 45–60 秒）；分镜表用户已确认；只在调试版加演示启动参数时生效，App 功能和界面不变。
 - 已做：演示模式 `DebugSupport/DemoRecordingSupport.swift`（`-stage-demo-recording`＋独立 Stage14 测试库：Cash、DBS Debit（SGD＋JPY）、EZ-Link 和 16 笔近两周英文记录；回放真实 AI 返回，只换账户 ID 和日期）、点击圆点 `DebugSupport/DemoTapIndicator.swift`；接入点 `SimpleLedgerApp.swift`、`AppDelegate.swift`、`RawEntryHistoryView.swift`（均在 `#if DEBUG` 内）。
 - 已做：一次性抓取真实 AI 返回 `SimpleLedgerTests/DemoAICaptureTests.swift`＋`scripts/capture_demo_ai.sh`（Key 只在运行时输入，不保存）；演示 UI 测试 `SimpleLedgerUITests/DemoRecordingTests.swift`；配置 `Demo/config/demo_script.json`（字幕、停顿、顺序、片头片尾）；`scripts/record_demo.sh`（一键录制）、`scripts/make_demo_video.py`（ffmpeg 后期）；`.gitignore` 忽略 `Demo/` 下生成的视频等文件。
 - 测试：`DemoRecordingTests` 用临时样例 AI 结果（只在临时目录，不进仓库）在 iPhone 18 Pro 模拟器跑 3 次均通过；首轮 112 秒太长（每次查找元素至少 1 秒、逐字输入、圆点动画让测试等待），改后 App 部分约 53 秒。编译零新增警告。

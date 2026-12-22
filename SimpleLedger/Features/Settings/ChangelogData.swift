@@ -12,6 +12,14 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.6", date: "2026-12-22", notes: [
+            String(localized: "设置新增“备份和恢复”：全部账目、账户、原文和待确认的记录存成一个文件；恢复前先看里面有什么，确认后才替换。备份不含 API Key，文件没有加密，请自己保管好。"),
+            String(localized: "账本顶部可以搜索：按内容、商家、备注或金额找，不受日期范围限制。"),
+            String(localized: "CSV 导入会跳过账本里已有的记录（可以关掉），每次导入都能整批撤销。"),
+            String(localized: "“其他 AI”粘贴：有一行坏了只影响那条原文，其他照常加入，并告诉你是第几行、哪里不对。"),
+            String(localized: "记账、编辑和兑换／转账：填了内容再点取消，会先问一句，不会一下全没了。"),
+            String(localized: "“今天”“昨天”和每日提醒改为按手机时间，出国时跟着当地走；以前记录的日期不变。")
+        ]),
         ChangelogEntry(version: "3.5", date: "2026-12-22", notes: [
             String(localized: "“其他 AI”粘贴：一句话里同时写了价格和实际扣款时（比如“咖喱饭 8 新币，用微信付了 41.33 元人民币”），两个数都会填好，不再进“待补充”。请重新复制一次提示词再用。"),
             String(localized: "“待确认”卡片：直接填金额或选账户时，如果账户是另一种币种，不会再把同一个数字当成实际扣款，而是进“待补充”等你填。"),

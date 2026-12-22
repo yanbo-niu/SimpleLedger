@@ -35,7 +35,7 @@
 - 不修改 SwiftData 数据模型（六个实体：`Item`、`LedgerTransaction`、`RawEntry`、`SGDAccount`、`PendingCandidateGroup`、`PendingTransactionCandidate`）、`ModelContainer` 配置、存储位置和 Bundle Identifier（`com.personal.SimpleLedger`）。确需改模型时先停下询问。模板 `Item` 虽然没用，但仍在库结构里，不能删。
 - 不重建、清空或擦除数据库；迁移必须保守、幂等、可回滚，先用真实旧 schema 的独立测试库验证。
 - 已经写进手机的值不能改：枚举原始值、`Models/CandidateStoredValues.swift` 里的状态字符串、分类代号（只能追加）、存进候选的提示原句（`CandidateIssueText`、`WorkflowRecovery` 的提示）、Keychain 服务名（`com.personal.SimpleLedger.openai`／`.deepseek`／`.anthropic`／`.qwen`／`.custom`）、AI 服务商原始值（`openai`、`deepseek`、`qwen`、`anthropic`、`custom`，只能追加）、UserDefaults 键（`ai.providerID`、各服务商模型键 `openai.supportedModelID`／`ai.model.deepseek`／`ai.model.anthropic`／`ai.model.qwen`／`ai.model.custom`、`ai.qwen.region`、`ai.custom.baseURL`、`accountBalanceLastSyncAt`、`transcription.rememberPaymentHabits`、`otherAI.waiting`（3.1「其他 AI」等待剪贴板：截止时间和剪贴板计数））。改名只能改代码里的名字，不能改这些值。
-- SwiftData 之外还有几个本机小文件，改动时同样要兼容旧内容：`Application Support/CandidateSummaries/summaries.json`（AI 理解）、`Application Support/Transcription/batch.json`（转录批次）、`Application Support/DailyNotifications/state.json`（通知防重）、`Caches/TranscriptionUploads/`（后台上传临时文件）。新增这类文件要在这里登记。
+- SwiftData 之外还有几个本机小文件，改动时同样要兼容旧内容：`Application Support/CandidateSummaries/summaries.json`（AI 理解）、`Application Support/Transcription/batch.json`（转录批次）、`Application Support/DailyNotifications/state.json`（通知防重）、`Caches/TranscriptionUploads/`（后台上传临时文件）、`Application Support/PendingRestore/`（3.6：已确认、等下次打开时替换的备份）；用户保存的备份文件格式 `SimpleLedgerBackup` 第 1 版，以后的版本必须仍能读。新增这类文件要在这里登记。
 - API Key 只存 Keychain（仅本机解锁可访问、不同步），不写进源码、普通偏好、导出文件或日志。
 - 所有金额用 `Int64` 分，任何环节不用 `Float`／`Double` 计算钱，所有求和防溢出。
 - AI 只产生候选；任何 AI 结果都要用户明确确认才入账。余额、汇总、CSV 只由本地确定性代码计算。
@@ -70,7 +70,7 @@
 - **不重复造轮子**，已有的统一入口必须复用：
   - 金额输入解析：`SGDAmount.cents(from:…)`（或 `parse`／`parseSigned`）；
   - 界面上的金额文字：`SGDAmount.display`／`displaySigned`、`AmountStyle.magnitude`／`compact`，统一写成 `SGD 1,226.00`；CSV 和 AI 提示词用纯数字；
-  - 新加坡日历：`LedgerTransaction.transactionCalendar`（`ParsingContract.calendar` 只是它的别名）；
+  - 日期：存库和计算用新加坡日历 `LedgerTransaction.transactionCalendar`（`ParsingContract.calendar` 只是它的别名）；“现在／今天”一律从 `LedgerClock` 取（3.6 起按手机时间）；
   - 交易转核算输入、删除前余额预检：`FinancialLedgerReader.record`／`accounts`／`validateLedger`；
   - 候选状态字符串：`CandidateGroupState`、`CandidateValidationState`。
 - **注释写现状，不写计划**：不写“以后／下一阶段会…”；涉及历史版本的约束写明版本号（如“2.7：…”）。
@@ -94,7 +94,7 @@
 
 - macOS、Mac Catalyst、iPad 专用功能；iCloud／CloudKit／跨设备同步、登录、后端服务器。
 - 图表、AI 财务分析、预算、自动循环订阅跟踪、内置语音识别、投资建议、社交、广告。
-- RMB 账户／余额、自动汇率查询、自动导入支付流水、复杂借贷／押金／AA 管理、完整 JSON 备份恢复、XLSX。
+- RMB 账户／余额、自动汇率查询、自动导入支付流水、复杂借贷／押金／AA 管理、XLSX。（完整备份恢复 3.6 已按用户批准实现。）
 - 保存原文时、后台或联网恢复后自动调用 AI。（多币种在 3.0 规划中，见 `Design/UI-3.0-MultiCurrency/`，未获开发授权前不做。）
 
 ## 九、progress.md 编写规范（2026-11-13 用户要求，长期有效）
@@ -162,7 +162,7 @@
 
 ## 十一、给主对话的交接摘要（2026-12-09 用户要求，长期有效）
 
-用户平时在另一个 Claude 对话（主对话）里讨论简历、实习和本项目，那边看不到本仓库。为了让主对话知道进度：
+用户平时在另一个 Claude 对话（主对话）里讨论本项目，那边看不到本仓库。为了让主对话知道进度：
 
 - 每次完成任务或暂停后，在 `PROGRESS.md` 最顶部（标题行之上）维护下面这段交接摘要。它是第九节“不新增顶层部分”的唯一例外，不属于 ①–⑤。每次整段覆盖，不累积历史。
 - 同时在给用户的汇报最后原样输出这一段，方便用户直接复制给主对话。
