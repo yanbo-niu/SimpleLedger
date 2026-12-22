@@ -122,18 +122,24 @@ struct HomeView: View {
     /// Design 01 (方案 B): the save button is a small blue capsule inside the card.
     private var inputCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // 3.4: the placeholder says what a record should include, plus one example.
+            // 3.5 (user request): what to include stays visible while typing;
+            // only the example is a placeholder and goes away.
+            Text("请写上：消费了什么、金额、币种、付款账户")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("homeInputHint")
             TextField(
-                "请写上：金额、币种、付款账户\n买了什么／在哪买\n例如：麻辣香锅 9.3新币 DBS卡",
+                "例如：麻辣香锅 9.3新币 DBS卡",
                 text: $recorder.input,
                 axis: .vertical
             )
             .font(.title3)
-            .lineLimit(8...14)
+            .lineLimit(6...14)
             .textFieldStyle(.plain)
-            // 3.3: 200 (was 260) so on the smallest iPhone the 历史记录 count
-            // stays clear of the floating "+" after a save.
-            .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 120 : 200,
+            // With the line above, the card keeps its 3.3 height, so on the smallest
+            // iPhone the 历史记录 count stays clear of the floating "+" after a save.
+            .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 120 : 170,
                    alignment: .topLeading)
             .contentShape(Rectangle())
             .onTapGesture { isInputFocused = true }
@@ -188,6 +194,7 @@ struct HomeView: View {
 
     /// Design 01: one grouped list — 昨天 (blue), 外币往来 (orange), 历史记录
     /// (grey). Counts are light grey text on the right, never badges.
+    /// The lines between rows run from the icon to the arrow, equal on both sides (3.5).
     private var shortcutList: some View {
         VStack(spacing: 0) {
             if let yesterday {
@@ -197,7 +204,7 @@ struct HomeView: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("homeYesterdayRow")
-                Divider().padding(.leading, 60)
+                Divider().padding(.horizontal, 16)
             }
             NavigationLink {
                 ForeignActivityView()
@@ -208,7 +215,7 @@ struct HomeView: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("homeForeignRow")
-            Divider().padding(.leading, 60)
+            Divider().padding(.horizontal, 16)
             NavigationLink(value: AppDestination.history) {
                 shortcutRow(icon: "clock", color: .gray, title: String(localized: "历史记录"),
                             trailing: outstandingCount > 0 ? String(localized: "\(outstandingCount) 条待处理") : nil)

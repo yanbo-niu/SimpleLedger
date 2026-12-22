@@ -2191,12 +2191,22 @@
         }
       }
     },
-    "请写上：金额、币种、付款账户\n买了什么／在哪买\n例如：麻辣香锅 9.3新币 DBS卡" : {
+    "请写上：消费了什么、金额、币种、付款账户" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Include: amount, currency, account,\nwhat or where\ne.g. Mala hotpot 9.3 SGD DBS card"
+            "value" : "Include: what, amount, currency, account"
+          }
+        }
+      }
+    },
+    "例如：麻辣香锅 9.3新币 DBS卡" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Mala hotpot 9.3 SGD DBS card"
           }
         }
       }
@@ -11967,6 +11977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "With a lot of records, opening or returning to the app no longer freezes while daily reminders are prepared."
+          }
+        }
+      }
+    },
+    "主页输入框：“请写上：消费了什么、金额、币种、付款账户”会一直显示，开始输入后只隐藏下面的例子；主页列表的分隔线两边对齐。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home input: “Include: what, amount, currency, account” now stays visible, and only the example disappears when you type. The lines in the home list are now even on both sides."
           }
         }
       }

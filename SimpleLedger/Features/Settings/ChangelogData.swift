@@ -18,6 +18,7 @@ enum ChangelogData {
             String(localized: "“兑换／转账”：先填金额再改币种时，“到”那一栏不再留着原来币种的数字。"),
             String(localized: "编辑已有记录：改了币种后，会自动换到同一个账户里对应的币种，不用重新选账户才能保存。"),
             String(localized: "记录很多时，打开和切回 App 不再因为准备每日提醒而卡住。"),
+            String(localized: "主页输入框：“请写上：消费了什么、金额、币种、付款账户”会一直显示，开始输入后只隐藏下面的例子；主页列表的分隔线两边对齐。"),
             String(localized: "AI 会记住多币种账户里每种币种的付款习惯；记录详情会写明是 CSV 导入还是手动记账；修正几处过时的提示和漏翻的英文。")
         ]),
         ChangelogEntry(version: "3.4", date: "2026-12-21", notes: [
