@@ -1,13 +1,14 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-22
-- Overall status: v3.4 done on branch release-3.4 (from release-3.3); installed on the user's iPhone 2026-12-22 over 3.3 (no delete; user check pending; signing expires 2026-12-29); not merged to main (main still v3.1)
-- Version / branch / last commit: v3.4 / release-3.4 / `d009ae3`
-- Just done: AI prompts now say "the amount I state is the amount to record" (no dividing for shared meals, no discount maths); Other AI copy prompt only asks about a missing amount/account or an unclear amount, tells the AI to web-search unknown merchants/terms, and puts the stated currency before the location default; in-app prompt 1.4 has the same amount rule; home input placeholder now lists what to include + one example (zh + en).
-- Tests run + result: Release34Tests 5 + 4 related unit suites (63 total) pass; Release34UITests 2, ChangelogUITests 1, SimpleLedgerUITests home tests pass (first run: 1 version string, 1 placeholder assert and 1 changelog swipe count needed fixing; Release32 failed once on English simulator, passes in Chinese)
-- Open bugs that matter: Release31NoteEntriesUITests fails on the 17e simulator (pre-existing); 其他 AI paste still puts a cross-currency charge into 待补充
-- Waiting on user: iPhone checks of v3.2/v3.3/v3.4; real-AI check of the new prompt (shared-meal sentence); whether to merge to main / publish
-- Next approved step: none
+- Overall status: v3.5 (full code review + bug fixes) done on branch release-3.5 (from release-3.4); not installed on the iPhone yet; not merged (main still v3.1)
+- Version / branch / last code commit: v3.5 / release-3.5 / `dbf872e`
+- Just done: read all app code; fixed Other AI paste losing the actual charge of cross-currency purchases, wrong-currency amounts on the review card and exchange form, a multi-second freeze with thousands of records (reminder texts), currency edits, payment habits for multi-currency accounts, wording.
+- Also done (user request same day): home input keeps "what to include" visible while typing; home list lines even on both sides.
+- Tests run + result: full unit run 833 (831 pass, 2 skipped: paid AI); full UI run 85 (83 pass, 2 fail: 1 outdated text assertion fixed, 1 passed on rerun)
+- Open bugs that matter: none known that lose data or book wrong money; background transcription never verified on a real device
+- Waiting on user: iPhone checks v3.2-v3.5; which upgrades to build (Part 2); whether to merge / tag / publish
+- Next approved step: none (Part 2 needs the user's choice)
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
@@ -20,7 +21,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.4（提示词：说的金额就是要记的金额；主页输入提示）**，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- **当前版本：v3.5（全面检查与修复；主页输入提示常驻）**，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
@@ -33,7 +34,9 @@
 - [ ] v3.2 真机验证：覆盖安装后数据保留；编辑候选把一笔新币支出改成用人民币的“其他”账户付、填实际扣款、确认后账户按人民币减少；AI 转录“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”直接得到两个金额（真实 AI，未测）。
 - [ ] v3.3 真机验证：手动记账选人民币的“其他”账户付新币、当场填实际扣款，保存后不进待补充、账户按人民币减少；小屏首页“历史记录”一行不被“＋”挡住。
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
-- [ ] v3.2／v3.3／v3.4 是否合并 main、打标签、上传 GitHub：等用户决定。
+- [ ] v3.5 真机验证：覆盖安装后数据保留；重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
+- [ ] 第二部分（升级）：等用户从 v3.5 报告的升级清单里选，未授权。
+- [ ] v3.2／v3.3／v3.4／v3.5 是否合并 main、打标签、上传 GitHub：等用户决定。
 
 ### v3.1 进度
 
@@ -370,6 +373,23 @@
 - 无。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v3.5 — 2026-12-22 — 全面检查与修复；主页输入提示常驻
+- 提交：`c6741a1`、`e03779a`、`86b01e1`、`e9d16a3`、`c1ef725`、`f93c357`、`93d9567`、`a91da8a`（版本号）、`ac93566`（主页）、`dbf872e`（测试），分支 `release-3.5`。用户要求；不改数据模型、CSV 列、存库的值。
+- 检查：通读全部 App 代码；扫描全部 Git 历史，没有发现密钥。
+- 做了：修复了④里“其他 AI 粘贴把跨币种扣款放进待补充”：提示词写明两个金额各填哪一列，粘贴时读取实际扣款；账户没有那个币种或与消费同币种时不采用，避免记错币种。
+- 做了：修复待确认卡片：直接填金额不再覆盖另一币种的实际扣款；直接选账户时币种不同就进待补充（原来确认时被拦下）。
+- 做了：修复每日提醒文字每一天都重读全部记录（约 8,800 笔时 1 条 0.19 秒、60 条约 11 秒，按单条推算；修后 60 条共 0.24 秒，模拟器），改为一次读完。
+- 做了：修复兑换／转账先填金额再改币种时，“到”留着旧币种的数字。
+- 做了：修复编辑已有记录改币种后报币种不同、要重新选账户；现在自动换到同一账户的对应币种。
+- 做了：修复支付习惯不认同一账户里第二个及以后的币种。
+- 做了：交易详情区分“CSV 导入”“手动记账”“AI 转录”（按原文记账原来误写成 AI 转录）；两句提示去掉过时的“SGD 账户”；补上 2 处漏翻的英文。
+- 做了：主页“请写上：消费了什么、金额、币种、付款账户”一直显示，输入时只隐藏例子；列表分隔线两边对齐（用户当天要求）。
+- 测试：新增 `Release35Tests` 12 项，修复前 10 项失败，修复后全部通过。
+- 测试：全量单元 833 项：831 通过、2 跳过（需付费 AI）；首轮误用英文环境有 84 项失败（测试写死中文），改用中文重跑通过。
+- 测试：全量 UI 85 项（iPhone 17 和 iPhone Air）：83 通过、2 失败。`SpecialFinancialUITests` 1 项是 v3.3 改了账户页说明而断言没改，改断言后通过；`Stage29AccessibilityUITests` 1 项单独重跑通过（偶发）。
+- 测试：主页改动在全量之后，重跑 `SimpleLedgerUITests`、`Release34UITests`、`ChangelogUITests`、`Release30LocalizationUITests`、`Stage29AccessibilityUITests` 通过；修复了④里 `Release31NoteEntriesUITests` 小屏失败（测试脚本滑错方向，不是 App 问题）。零新增警告。
+- 未验证：真机；真实 AI 是否按新提示词填两个金额。
 
 ### v3.4 — 2026-12-21 — 提示词：说的金额就是要记的金额；主页输入提示
 - 提交：`d009ae3`，分支 `release-3.4`。用户要求；不改数据模型、CSV 格式、存库的值。
@@ -725,7 +745,9 @@
 
 ## ④ 已知问题 / 遗留 bug
 
-- `Release31NoteEntriesUITests`（按原文记两笔）在 iPhone 17e（iOS 27.2）模拟器上失败：选分类时找不到分类按钮；2026-12-17 在未改动的 v3.1 代码上同样失败，原因没查。v3.1 时这项是通过的，可能和模拟器机型有关。
+- 记录很多时，算一次余额约 0.4 秒（约 8,800 笔，模拟器），账本、账户、保存前核对都要整本读一遍；数据少时感觉不到。
+- CSV 导入不检查重复：同一个文件导入两次会记两遍，也没有整批撤销。
+- 「其他 AI」粘贴的内容只要有一行格式坏了（引号没闭合、多一格），整段都不加入，提示也不说是哪一行。
 
 - 3.0 AI 候选提示过时（提示词 1.0 后只剩旧候选）：提示词 1.0 之前存下的候选上仍可能显示“请到账户页「兑换／转账」手动记”（`CandidateIssueText.recordTransferManually`，已存进候选，不能改句），指向的按钮已移到记账页；新转录的候选不再出现这句。
 - 3.0 启动图缓存：覆盖安装后 iOS 可能继续显示旧的纯黑启动图，直到系统刷新缓存（一般重启手机后正常；不要为此删除 App，会丢数据）；只影响启动那一瞬间的画面，不影响数据。
@@ -748,6 +770,8 @@
 - 从未验证：真机安装、真实 API 语义准确率、实际断网／断电／磁盘耗尽、锁屏 Keychain、通知点击冷启动、完整 VoiceOver、超大账本性能、低于 iOS 27.2 的系统。
 
 ## ⑤ 重要决定与原因
+
+- **v3.5「其他 AI」的实际扣款沿用 to_amount／to_currency 两列，不加新列**（Claude 决定）：CSV 列不变，旧提示词得到的结果照样能粘贴。
 
 - **v3.4「其他 AI」缺账户时改为提问**（按用户 2026-12-21 要求“只在缺金额或缺账户时问”）：3.1 写的是“没写账户就留空、不要问”，与本次要求冲突，以本次为准；若嫌问得多，可改回留空。
 - **v3.4 App 内提示词只加 R7，不删“自己承担10而银行扣20”那条**（Claude 决定）：那条要求原文明确写出两个数，不会自己算份额；R7 在最高优先级一组里，冲突时以 R7 为准。
