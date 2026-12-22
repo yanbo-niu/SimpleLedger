@@ -1,7 +1,7 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
-- Updated: 2026-12-21
-- Overall status: v3.4 done on branch release-3.4 (from release-3.3); not installed on the iPhone yet; not merged to main (main still v3.1)
+- Updated: 2026-12-22
+- Overall status: v3.4 done on branch release-3.4 (from release-3.3); installed on the user's iPhone 2026-12-22 over 3.3 (no delete; user check pending; signing expires 2026-12-29); not merged to main (main still v3.1)
 - Version / branch / last commit: v3.4 / release-3.4 / `d009ae3`
 - Just done: AI prompts now say "the amount I state is the amount to record" (no dividing for shared meals, no discount maths); Other AI copy prompt only asks about a missing amount/account or an unclear amount, tells the AI to web-search unknown merchants/terms, and puts the stated currency before the location default; in-app prompt 1.4 has the same amount rule; home input placeholder now lists what to include + one example (zh + en).
 - Tests run + result: Release34Tests 5 + 4 related unit suites (63 total) pass; Release34UITests 2, ChangelogUITests 1, SimpleLedgerUITests home tests pass (first run: 1 version string, 1 placeholder assert and 1 changelog swipe count needed fixing; Release32 failed once on English simulator, passes in Chinese)
@@ -13,14 +13,14 @@
 
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-12-21（Asia/Singapore）
+最后更新：2026-12-22（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
 
 ## ① 当前状态
 
-- **当前版本：v3.4（提示词：说的金额就是要记的金额；主页输入提示）**，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，未装到手机、未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
+- **当前版本：v3.4（提示词：说的金额就是要记的金额；主页输入提示）**，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。main 仍是 v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
@@ -384,6 +384,7 @@
 - 测试：新增 `Release34Tests` 5 项，连同 `Release31Tests`、`Release32Tests`、`Release30PromptV1Tests`、`Release30GuideTests` 共 63 项通过；首轮 `Release30PromptV1Tests` 1 项因漏改“提示词 1.3”失败，`Release32Tests` 1 项因模拟器是英文失败，改后用中文参数重跑通过。
 - 测试：新增 `Release34UITests` 2 项（中、英文占位文字，iPhone 17e 截图确认完整显示、保存按钮仍需输入后才可点）通过；`SimpleLedgerUITests` 13 项中首轮 1 项因占位文字断言（换行读成空格）失败，改断言后通过；`ChangelogUITests` 首轮因多了一版要多滑几下才到 2.0 而失败，改滑动次数后通过。零新增警告。全量未跑。
 - 未验证：真机；真实 AI 是否照做（上网查要看所用 AI 是否开了联网）。
+- 安装：2026-12-22 用户要求，Release 版（`e05fb4f` 的代码）用 devicectl 覆盖安装到 iPhone 17 Pro，未先删除；安装前手机显示 3.3、装后 3.4。首次构建因本机没有可用的签名描述文件失败，用同一 Team 自动重新生成后成功，签名有效到 2026-12-29。数据是否完好由用户打开检查。
 
 ### v3.3 — 2026-12-18 — 中文界面审查与修正
 - 提交：`1497789`（第一批：跨币种记账页、走不通的地方）、`f15304f`（第二批：文字放不下、措辞、版本号），分支 `release-3.3`。用户要求（先审查后按推荐全部修改）；不改数据模型，不改存库的值，英文原文不改。
