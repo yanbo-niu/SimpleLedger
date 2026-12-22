@@ -85,7 +85,7 @@ enum LedgerCSVColumn: String, CaseIterable {
     /// AI prompt.
     var meaning: String {
         switch self {
-        case .date: String(localized: "交易日期，yyyy-MM-dd，新加坡时间。")
+        case .date: String(localized: "交易日期，yyyy-MM-dd。")
         case .kind: String(localized: "支出、收入或资金往来。")
         case .purpose: String(localized: "资金往来时写用途：兑换／转账、代付或非个人收付、余额调整；收支留空。")
         case .category: String(localized: "支出或收入的分类名，资金往来留空。")

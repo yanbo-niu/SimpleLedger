@@ -534,7 +534,7 @@ struct DailyNotificationSchedulerTests {
         let components = trigger.dateComponents
         #expect(!trigger.repeats)
         #expect(components.calendar?.identifier == .gregorian)
-        #expect(components.timeZone?.identifier == "Asia/Singapore")
+        #expect(components.timeZone == nil)
         #expect(components.year == 2027 && components.month == 1 && components.day == 1)
         #expect(components.hour == 8 && components.minute == 0 && components.second == 0)
         #expect(request.identifier == reservation.id)

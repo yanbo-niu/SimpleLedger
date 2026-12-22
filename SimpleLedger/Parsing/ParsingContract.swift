@@ -219,13 +219,13 @@ enum ParsingContract {
                                   preferences: [PaymentPreferenceSummary]) throws -> String {
         try validateInput(source: source, accounts: accounts)
         let timestamp = ISO8601DateFormatter()
-        timestamp.timeZone = calendar.timeZone
+        timestamp.timeZone = LedgerClock.zone
         timestamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let payload: [String: Any] = [
             "rawEntryID": source.id.uuidString,
             "originalText": source.originalText,
             "createdAt": timestamp.string(from: source.createdAt),
-            "timeZone": "Asia/Singapore",
+            "timeZone": LedgerClock.zone.identifier,
             "accounts": accounts.map { ["id": $0.id.uuidString, "name": $0.name,
                                         "type": $0.type.rawValue, "aliases": $0.aliases,
                                         "currencies": $0.currencies] as [String: Any] },
@@ -279,8 +279,9 @@ enum ParsingContract {
     /// 资金往来没说账户时金额仍写在 accountID=null 的那条变化里；1.3：2026-12-17 用户要求，
     /// 用一种币种消费、账户里扣的是另一种币种时，账户那一条照抄扣款金额，toCurrency/toCurrencyText
     /// 写账户那边的币种；1.4：2026-12-21 用户要求，新增 R7：用户说的金额就是要记的金额，
-    /// “两个人”“请客”“AA”等不改变金额、不算份额）。改动提示词时更新版本号和 PROGRESS。
-    static let promptVersion = "1.4"
+    /// “两个人”“请客”“AA”等不改变金额、不算份额；1.5：2026-12-22 用户要求，相对日期按手机
+    /// 当时的时区，不再固定新加坡）。改动提示词时更新版本号和 PROGRESS。
+    static let promptVersion = "1.5"
 
     /// 1.1: the base rules, plus one language line only when the app is not
     /// in Chinese (Chinese users get the base rules unchanged).
@@ -312,7 +313,7 @@ enum ParsingContract {
     balanceAdjustment：只有原文明确说“调整”“校正”“对账”“余额改为/更正为”且没有消费或收入事件时才用；“现金减5.8”“银行卡余额减18.5”这类带购买内容或日常收付的说法按 R3/R4 处理。
     看不出是支出还是收入时 type 填 null、actualAmount 填不带正负号的金额（App 会先按支出记并提醒用户核对）。其他情况 type 都必须填写。
     【金额】金额照抄原文的数字，原文是什么币种就写原来的数，以带符号十进制字符串输出（如 "-5.80"），至多两位小数，不带币种、符号、单位或千位分隔符，不用科学计数法。actualAmount 未知填 null，绝不把未知填 0。“五六块”这类说不准的数字、编号、数量不要编成确定金额。禁止查询或编造汇率，禁止换算。amountBasis：金额已知填 sgd（只表示“金额已知”，与币种无关），未知填 unknown。
-    【日期】所有相对日期以 createdAt 在 Asia/Singapore 的原始保存日为基准，绝不用本次处理时间。今天/昨天/上周据此解释，原文明确了别的日期就用原文的。没写日期或拿不准时用保存日。总是输出 yyyy-MM-dd，不要填 null。
+    【日期】所有相对日期以 createdAt 在 timeZone（用户手机的时区）的原始保存日为基准，绝不用本次处理时间。今天/昨天/上周据此解释，原文明确了别的日期就用原文的。没写日期或拿不准时用保存日。总是输出 yyyy-MM-dd，不要填 null。
     【币种只摘不猜】currency 只在原文对这一笔明确写出币种词时，填 currencyTable 里对应的 code；没写就填 null。currencyText 填原文里逐字出现的那个币种词或符号（例如\(currencyWordExamples)），没有就填 null；“$”“¥”这类符号也照抄到 currencyText，currency 填 null，由 App 按所在地判断。不要根据 location、账户、地名、商家、上下文或其他笔推断币种；“块”“元”不是币种词。一句话多笔时逐笔独立判断：后面某笔说了\(sampleCurrency.name)，不代表前面没写币种的那笔也是\(sampleCurrency.name)。\(confusableNames)internalTransfer 的 currency/currencyText 描述转出那一端，toCurrency/toCurrencyText 描述转入那一端（转入端没单独写币种词就都填 null）。personalExpense/personalIncome 原文明确说账户那边实际扣（或进）的是另一种币种的另一个金额时（如“吃咖喱饭花了8新币，但是用微信付的，付了41.33元人民币”），currency/currencyText 描述消费本身（新币），toCurrency/toCurrencyText 描述账户那边的币种（人民币），那条账户变化的 deltaAmount 照抄账户那边的金额；原文只说了一种币种的金额时，toCurrency、toCurrencyText 填 null。其他情况 toCurrency、toCurrencyText 都填 null。原文这一笔明确写了 currencyTable 里没有的币种（如美元、港币、欧元、泰铢、USD、HKD）时，currency、currencyText 填 null，unsupportedCurrencyText 照抄那个词；否则 unsupportedCurrencyText 填 null。最终币种由 App 决定，你只负责照实摘出。
     【账户】paymentMethod=sgdAccount 表示从某个账户付出或进入某个账户（任何币种都用这个值）；null 表示未指定账户；不要使用 rmb。只能使用 accounts 内真实稳定 UUID，不编造账户/商家；不要因为账户的 currencies 里没有某币种就不选它，App 会处理。
     账户判断优先级：本次明确的账户/支付方式（包括否定、排除和明确要求不分配） > 当前全文语义与支付上下文 > 与本次含义相似的已批准支付习惯 > 账户类型的一般用途。显式信息永远覆盖习惯，不能因为惯用交通卡就忽略本次说用银行卡。结合名称、aliases、类型及 accountTypeGuidance 理解账户用途，别名不一定唯一。

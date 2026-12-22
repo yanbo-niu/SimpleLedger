@@ -39,12 +39,12 @@ enum TransactionDetailReader {
         }
         let origin: String
         if transaction.importBatchID != nil {
-            origin = String(localized: "CSV 导入 · \(Self.format(transaction.createdAt, "M月d日 HH:mm")) 导入")
+            origin = String(localized: "CSV 导入 · \(Self.format(LedgerClock.wall(transaction.createdAt), "M月d日 HH:mm")) 导入")
         // 3.5: 按原文记账 also leaves a completion receipt, but no AI was involved.
         } else if let approvedAt = approval?.approvedAt, transaction.aiProcessingStatus == .succeeded {
-            origin = String(localized: "AI 转录 · \(Self.format(approvedAt, "M月d日 HH:mm")) 确认入账")
+            origin = String(localized: "AI 转录 · \(Self.format(LedgerClock.wall(approvedAt), "M月d日 HH:mm")) 确认入账")
         } else {
-            origin = String(localized: "手动记账 · \(Self.format(transaction.createdAt, "M月d日 HH:mm")) 记录")
+            origin = String(localized: "手动记账 · \(Self.format(LedgerClock.wall(transaction.createdAt), "M月d日 HH:mm")) 记录")
         }
         let source = transaction.rawEntrySource?.originalText
             ?? (approval == nil ? nil : transaction.originalInput)

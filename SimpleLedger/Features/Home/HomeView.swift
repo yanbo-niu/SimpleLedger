@@ -37,11 +37,11 @@ struct HomeView: View {
                         .accessibilityIdentifier("homeTitle")
                     // 3.0 design 01: the location is read-only here (changed in 设置).
                     // One Text so large type wraps like a sentence, not in columns.
-                    Text("\(Self.todayText(.now)) · \(Image(systemName: "mappin")) \(LocationTable.localizedName(location))")
+                    Text("\(Self.todayText(LedgerClock.now)) · \(Image(systemName: "mappin")) \(LocationTable.localizedName(location))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(Self.todayText(.now))，所在地 \(LocationTable.localizedName(location))")
+                    .accessibilityLabel("\(Self.todayText(LedgerClock.now))，所在地 \(LocationTable.localizedName(location))")
                     .accessibilityIdentifier("homeDateLocation")
                 }
                 .padding(.horizontal, 4)
@@ -296,7 +296,7 @@ struct HomeView: View {
             untranscribedCount = nil
             pendingCount = nil
         }
-        yesterday = (try? DailySpendingReportReader.load(in: modelContext.container, relativeTo: .now))
+        yesterday = (try? DailySpendingReportReader.load(in: modelContext.container, relativeTo: LedgerClock.now))
             .map { HomeYesterdaySummary($0) }
         foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container)
         location = LocationSettings().current

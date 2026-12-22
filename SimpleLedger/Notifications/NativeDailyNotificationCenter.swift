@@ -23,14 +23,16 @@ final class NativeDailyNotificationCenter: DailyNotificationCenter {
             $0.identifier.hasPrefix(DailyNotificationPlan.prefix)
         }.map { request in
             let trigger = request.trigger as? UNCalendarNotificationTrigger
-            let fire = trigger?.nextTriggerDate()
+            // 3.6: plans are in the phone's wall clock; so is the time iOS will fire.
+            let fire = trigger?.nextTriggerDate().map(LedgerClock.wall)
             let components = trigger?.dateComponents
             let correct = fire.map { request.identifier == DailyNotificationPlan.dayID($0) } == true
                 && components?.year != nil && components?.month != nil && components?.day != nil
                 && components?.hour != nil && components?.minute != nil && components?.second == 0
                 && components?.calendar?.identifier == .gregorian
                 && trigger?.repeats == false
-                && trigger?.dateComponents.timeZone?.identifier == "Asia/Singapore"
+                // Before 3.6 the time was fixed to Singapore; there it is still the same moment.
+                && (components?.timeZone == nil || components?.timeZone?.identifier == "Asia/Singapore")
             return DailyNotificationPending(id: request.identifier, fireDate: fire,
                 isCurrentGenericRequest: correct,
                 content: DailyNotificationContent(title: request.content.title, body: request.content.body))
@@ -54,14 +56,17 @@ final class NativeDailyNotificationCenter: DailyNotificationCenter {
         content.userInfo = ["dailyFormat": 2]
         var components = LedgerTransaction.transactionCalendar.dateComponents(
             [.year, .month, .day, .hour, .minute, .second], from: reservation.fireDate)
-        components.calendar = LedgerTransaction.transactionCalendar
-        components.timeZone = TimeZone(identifier: "Asia/Singapore")!
+        // No time zone: it fires at this clock time wherever the phone is.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = LedgerClock.zone
+        components.calendar = calendar
+        components.timeZone = nil
         return UNNotificationRequest(identifier: reservation.id, content: content,
             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
     }
     /// Adding with an existing identifier replaces that pending request in place.
     func add(_ reservation: DailyNotificationReservation, content: DailyNotificationContent) async throws {
-        guard reservation.fireDate > Date.now else { throw DailyNotificationError.missedTime }
+        guard reservation.fireDate > LedgerClock.now else { throw DailyNotificationError.missedTime }
         try await center.add(Self.request(reservation, content: content))
     }
 }

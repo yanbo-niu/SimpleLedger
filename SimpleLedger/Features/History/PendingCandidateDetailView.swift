@@ -182,7 +182,7 @@ struct PendingCandidateDetailView: View {
     private func candidateDetails(_ candidate: ParsedTransactionCandidate) -> some View {
         Text(verbatim: candidate.transactionDescription)
         LabeledContent("日期", value: candidate.transactionDate.map {
-            RawEntryHistoryPresentation.timestampText($0).components(separatedBy: " ")[0]
+            LedgerPresentation.dateTitle($0)
         } ?? String(localized: "待补充"))
         let code = candidate.currency ?? CurrencyTable.legacyCode
         LabeledContent("实际个人收支", value: amount(candidate.actualAmountCents, code))

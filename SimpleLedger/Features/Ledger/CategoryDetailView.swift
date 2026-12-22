@@ -31,7 +31,7 @@ struct CategoryDetailView: View {
         if range == .custom {
             return try? FinancialSummaryCalendar.customInterval(startDate: startDate, endDate: endDate)
         }
-        return range.interval(relativeTo: .now)
+        return range.interval(relativeTo: LedgerClock.now)
     }
 
     var body: some View {
@@ -48,7 +48,7 @@ struct CategoryDetailView: View {
                     DatePicker("结束", selection: $endDate, displayedComponents: .date)
                         .accessibilityIdentifier("categoryEndDate")
                 } footer: {
-                    Text("包含开始和结束日期当天，按新加坡自然日统计。")
+                    Text("包含开始和结束日期当天。")
                 }
             }
 
@@ -185,7 +185,7 @@ struct CategoryDetailView: View {
     private var periodText: String {
         guard let interval else { return String(localized: "日期范围无效") }
         let calendar = LedgerTransaction.transactionCalendar
-        let last = min(interval.end.addingTimeInterval(-1), max(interval.start, .now))
+        let last = min(interval.end.addingTimeInterval(-1), max(interval.start, LedgerClock.now))
         let start = TransactionDetailReader.format(interval.start, "M月d日")
         let end = TransactionDetailReader.format(calendar.startOfDay(for: last), "M月d日")
         return start == end ? start : start + "–" + end

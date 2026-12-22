@@ -117,7 +117,7 @@ enum ParsingCandidateValidator {
         if let currencyFields {
             // 提示词 1.0: an unreadable or impossible date is the memo's saved day.
             let date = (row["transactionDate"] as? String).flatMap { try? parseDate($0) }
-                ?? ParsingContract.calendar.startOfDay(for: source.createdAt)
+                ?? LedgerClock.day(of: source.createdAt)
             return try currencyCandidate(row, date: date, description: description, excerpt: excerpt,
                                          issues: issues, movementRows: movementRows, source: source,
                                          accounts: accounts, fields: currencyFields)

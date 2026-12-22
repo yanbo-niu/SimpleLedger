@@ -154,7 +154,7 @@ struct CandidateEditorView: View {
         Section("交易信息") {
             Toggle("日期已确定", isOn: Binding(
                 get: { draft.date != nil },
-                set: { draft.date = $0 ? LedgerTransaction.transactionCalendar.startOfDay(for: session.source.createdAt) : nil }
+                set: { draft.date = $0 ? LedgerClock.day(of: session.source.createdAt) : nil }
             ))
             .accessibilityIdentifier("candidateHasDate")
             if draft.date != nil {

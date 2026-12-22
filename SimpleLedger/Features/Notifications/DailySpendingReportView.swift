@@ -41,7 +41,7 @@ struct DailySpendingReportView: View {
                     Text("昨天的记录与支出")
                 } footer: {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("按新加坡前一自然日统计，各币种分开合计。未指定账户的个人支出计入；兑换／转账和待确认候选不计入。")
+                        Text("统计前一天，各币种分开合计。未指定账户的个人支出计入；兑换／转账和待确认候选不计入。")
                         Text("本次读取：\(report.calculationTimeText)（新加坡）")
                             .accessibilityIdentifier("dailyReportCalculatedAt")
                     }
@@ -77,10 +77,9 @@ struct DailySpendingReportView: View {
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in load() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in load() }
         .task {
-            // A screen left open across Singapore midnight must move to the new
-            // previous day even when the device's own time zone is different.
+            // A screen left open across midnight must move to the new previous day.
             while !Task.isCancelled {
-                let now = Date.now
+                let now = LedgerClock.now
                 let end = FinancialSummaryCalendar.interval(for: .day, containing: now).end
                 do {
                     try await Task.sleep(for: .seconds(max(1, end.timeIntervalSince(now) + 0.1)))
@@ -101,7 +100,7 @@ struct DailySpendingReportView: View {
 
     private func load() {
         do {
-            report = try DailySpendingReportReader.load(in: modelContext.container, relativeTo: .now)
+            report = try DailySpendingReportReader.load(in: modelContext.container, relativeTo: LedgerClock.now)
             failed = false
         } catch {
             report = nil

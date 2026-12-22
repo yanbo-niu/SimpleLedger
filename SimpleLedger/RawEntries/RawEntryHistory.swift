@@ -123,13 +123,14 @@ enum RawEntryHistoryPresentation {
     }()
 
     static func timestampText(_ date: Date) -> String {
-        timestampFormatter.string(from: date)
+        timestampFormatter.string(from: LedgerClock.wall(date))
     }
 
-    /// Short card text in Singapore time ("今天 18:20", "11月10日 21:47").
+    /// Short card text in the phone's time ("今天 18:20", "11月10日 21:47").
     /// The exact millisecond timestamp stays available as the accessibility value.
     static func friendlyTimeText(_ date: Date, now: Date = .now) -> String {
         let calendar = LedgerTransaction.transactionCalendar
+        let date = LedgerClock.wall(date), now = LedgerClock.wall(now)
         if calendar.isDate(date, inSameDayAs: now) {
             return String(localized: "今天 \(AppDateFormat.string(date, "HH:mm"))")
         }

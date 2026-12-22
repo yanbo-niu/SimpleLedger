@@ -44,7 +44,7 @@ struct Release34Tests {
     }
 
     @Test func inAppPromptHasTheStatedAmountRule() {
-        #expect(ParsingContract.promptVersion == "1.4")
+        #expect(ParsingContract.promptVersion == "1.5")
         #expect(ParsingContract.baseInstructions.contains("\nR7 用户说的金额就是要记的金额"))
         #expect(ParsingContract.baseInstructions.contains("“两个人吃麻辣香锅花了9.3”→一笔 personalExpense、actualAmount=-9.30"))
     }

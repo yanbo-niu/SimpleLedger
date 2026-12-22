@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 struct CSVExportView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
-    @State private var startDate = FinancialSummaryCalendar.interval(for: .month, containing: .now).start
-    @State private var endDate = Date.now
+    @State private var startDate = FinancialSummaryCalendar.interval(for: .month, containing: LedgerClock.now).start
+    @State private var endDate = LedgerClock.now
     @State private var snapshot: LedgerCSVSnapshot?
     @State private var isExporting = false
     @State private var errorMessage: String?
@@ -28,7 +28,7 @@ struct CSVExportView: View {
             } header: {
                 Text("日期范围（含首尾两天）")
             } footer: {
-                Text("按新加坡时间（Asia/Singapore）导出。")
+                Text("按记录的日期导出。")
             }
             .disabled(isExporting)
 

@@ -72,7 +72,7 @@ struct Release31Tests {
     }
 
     @Test func inAppPromptKeepsTheSharedRulesWordForWord() {
-        #expect(ParsingContract.promptVersion == "1.4")
+        #expect(ParsingContract.promptVersion == "1.5")
         #expect(ParsingContract.baseInstructions.contains("\nR1 " + BookkeepingConventions.paidAmount + "\n"))
         #expect(ParsingContract.baseInstructions.contains("\nR2 " + BookkeepingConventions.noInferredDiscount + "\n"))
     }

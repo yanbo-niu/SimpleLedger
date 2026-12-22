@@ -1761,12 +1761,12 @@
         }
       }
     },
-    "交易日期，yyyy-MM-dd，新加坡时间。" : {
+    "交易日期，yyyy-MM-dd。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transaction date, yyyy-MM-dd, Singapore time."
+            "value" : "Transaction date, yyyy-MM-dd."
           }
         }
       }
@@ -3463,12 +3463,12 @@
         }
       }
     },
-    "包含开始和结束日期当天，按新加坡自然日统计。" : {
+    "包含开始和结束日期当天。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Includes the start and end dates, counted by Singapore calendar days."
+            "value" : "Includes the start and end dates."
           }
         }
       }
@@ -5920,32 +5920,32 @@
         }
       }
     },
-    "按新加坡前一自然日统计，各币种分开合计。未指定账户的个人支出计入；兑换／转账和待确认候选不计入。" : {
+    "统计前一天，各币种分开合计。未指定账户的个人支出计入；兑换／转账和待确认候选不计入。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Covers the previous Singapore calendar day, with each currency totalled separately. Personal spending with no account is included; Exchange / Transfer and drafts to review aren't."
+            "value" : "Covers the previous day, with each currency totalled separately. Personal spending with no account is included; Exchange / Transfer and drafts to review aren't."
           }
         }
       }
     },
-    "按新加坡时间（Asia/Singapore）导出。" : {
+    "按记录的日期导出。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exported in Singapore time (Asia/Singapore)."
+            "value" : "Exported by each record's date."
           }
         }
       }
     },
-    "按新加坡时间，每天最多一条。如有未处理的记录，将优先提醒处理。" : {
+    "按手机时间，每天最多一条。如有未处理的记录，将优先提醒处理。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "At most one a day, in Singapore time. Notes still to do are reminded first."
+            "value" : "At most one a day, in your phone's time. Notes still to do are reminded first."
           }
         }
       }
@@ -6430,12 +6430,12 @@
         }
       }
     },
-    "新加坡时间" : {
+    "提醒时间" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Singapore time"
+            "value" : "Reminder time"
           }
         }
       }
@@ -11521,12 +11521,12 @@
         }
       }
     },
-    "通知会写出新加坡前一自然日的支出笔数和合计；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI，也不会自动入账。" : {
+    "通知会写出前一天的支出笔数；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI，也不会自动入账。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The notification shows the number and total of the previous Singapore day's expenses, and reminds you first of notes to convert or review. Upcoming notifications update each time you open or leave SimpleLedger. Notifications never use AI or approve anything."
+            "value" : "The notification shows the number of the previous day's expenses, and reminds you first of notes to convert or review. Upcoming notifications update each time you open or leave SimpleLedger. Notifications never use AI or approve anything."
           }
         }
       }
@@ -11881,12 +11881,12 @@
         }
       }
     },
-    "默认 08:00，始终按新加坡时间提醒。当天时间已过或提醒可能已发出时，从次日安排；改时不会补发当天提醒。" : {
+    "默认 08:00，按手机时间提醒。当天时间已过或提醒可能已发出时，从次日安排；改时不会补发当天提醒。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "08:00 by default, always in Singapore time. If today's time has passed or the reminder may have been sent, it starts tomorrow; changing the time doesn't resend today's."
+            "value" : "08:00 by default, in your phone's time. If today's time has passed or the reminder may have been sent, it starts tomorrow; changing the time doesn't resend today's."
           }
         }
       }

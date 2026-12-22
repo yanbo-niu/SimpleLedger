@@ -132,6 +132,6 @@ enum OtherAIPrompt {
         formatter.calendar = LedgerTransaction.transactionCalendar
         formatter.timeZone = LedgerTransaction.transactionCalendar.timeZone
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: date)
+        return formatter.string(from: LedgerClock.wall(date))
     }
 }

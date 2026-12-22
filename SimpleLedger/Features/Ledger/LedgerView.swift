@@ -18,8 +18,8 @@ struct LedgerView: View {
     @State private var deleteError: String?
     @State private var deletionMessage: String?
     @State private var range: LedgerRange
-    @State private var startDate = LedgerTransaction.transactionCalendar.dateInterval(of: .month, for: .now)!.start
-    @State private var endDate = Date.now
+    @State private var startDate = LedgerTransaction.transactionCalendar.dateInterval(of: .month, for: LedgerClock.now)!.start
+    @State private var endDate = LedgerClock.now
     @State private var summaries: CurrencySummaries?
     /// The currency the category lists show (one at a time, design 10).
     @State private var categoryCurrency: String?
@@ -41,7 +41,7 @@ struct LedgerView: View {
         if range == .custom {
             return try? FinancialSummaryCalendar.customInterval(startDate: startDate, endDate: endDate)
         }
-        return range.interval(relativeTo: .now)
+        return range.interval(relativeTo: LedgerClock.now)
     }
 
     private var visibleRecords: [LedgerTransaction] {
@@ -78,7 +78,7 @@ struct LedgerView: View {
                     dateField(String(localized: "开始"), selection: $startDate, id: "summaryStartDate")
                     dateField(String(localized: "结束"), selection: $endDate, id: "summaryEndDate")
                 } footer: {
-                    Text("包含开始和结束日期当天，按新加坡自然日统计。")
+                    Text("包含开始和结束日期当天。")
                 }
             }
 
@@ -355,8 +355,8 @@ struct LedgerView: View {
         switch range {
         case .yesterday: return String(localized: "昨天")
         case .today: return String(localized: "今天")
-        case .month: return TransactionDetailReader.format(.now, "M月")
-        case .year: return TransactionDetailReader.format(.now, "yyyy年")
+        case .month: return TransactionDetailReader.format(LedgerClock.now, "M月")
+        case .year: return TransactionDetailReader.format(LedgerClock.now, "yyyy年")
         case .custom:
             return TransactionDetailReader.format(startDate, "M月d日") + "–" + TransactionDetailReader.format(endDate, "M月d日")
         }

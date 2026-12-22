@@ -27,9 +27,9 @@ enum BalanceSyncSchedule {
         LedgerTransaction.transactionCalendar
     }
 
-    /// "11月8日" in Asia/Singapore.
+    /// "11月8日" on this phone.
     static func dayText(_ date: Date) -> String {
-        AppDateFormat.string(date, "M月d日")
+        AppDateFormat.string(LedgerClock.wall(date), "M月d日")
     }
 }
 

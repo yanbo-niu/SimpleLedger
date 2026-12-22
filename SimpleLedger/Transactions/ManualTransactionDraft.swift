@@ -17,7 +17,7 @@ enum ManualAccountSelection: Codable, Hashable {
 }
 
 struct ManualTransactionDraft: Codable {
-    var date = LedgerTransaction.transactionCalendar.startOfDay(for: .now)
+    var date = LedgerClock.today
     var type: TransactionType = .personalExpense
     var category: TransactionCategory = .meal
     var amountText = ""

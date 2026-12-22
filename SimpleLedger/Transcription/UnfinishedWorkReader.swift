@@ -134,13 +134,13 @@ enum UnfinishedWorkReader {
             } == true
             // A legacy succeeded flag or historical ledger reference is not an
             // approval receipt, including when that referenced row is missing.
-            if !isComplete { includeSource(entry.id, date: entry.createdAt) }
+            if !isComplete { includeSource(entry.id, date: LedgerClock.wall(entry.createdAt)) }
         }
 
         for group in groups where !completed(group) || groupsWithUnfinishedCandidates.contains(group.id)
             || sourcesWithUnfinishedCandidates.contains(group.sourceRawEntryID) {
             // The snapshot remains available when the original is missing.
-            includeSource(group.sourceRawEntryID, date: group.sourceCreatedAt)
+            includeSource(group.sourceRawEntryID, date: LedgerClock.wall(group.sourceCreatedAt))
         }
 
         for candidate in unfinishedCandidates {
@@ -153,7 +153,7 @@ enum UnfinishedWorkReader {
             let sourceDates = (entriesByID[candidate.sourceRawEntryID] ?? []).map(\.createdAt)
                 + (groupsByID[candidate.groupID] ?? []).map(\.sourceCreatedAt)
                 + (groupsBySource[candidate.sourceRawEntryID] ?? []).map(\.sourceCreatedAt)
-            let usableDates = sourceDates.filter { isUsableDate($0) }
+            let usableDates = sourceDates.map(LedgerClock.wall).filter { isUsableDate($0) }
             if usableDates.isEmpty { work.undatedCandidateIDs.insert(candidate.id) }
             else { work.candidates.append((candidate.id, usableDates)) }
         }

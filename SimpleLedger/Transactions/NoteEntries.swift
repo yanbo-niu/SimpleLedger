@@ -15,7 +15,7 @@ struct NoteEntry: Identifiable {
     /// A new entry: expense, location currency, the note's day, nothing chosen.
     init(noteCreatedAt: Date) {
         var draft = ManualTransactionDraft()
-        draft.date = LedgerTransaction.transactionCalendar.startOfDay(for: noteCreatedAt)
+        draft.date = LedgerClock.day(of: noteCreatedAt)
         var exchange = ExchangeDraft()
         exchange.date = draft.date
         self.draft = draft

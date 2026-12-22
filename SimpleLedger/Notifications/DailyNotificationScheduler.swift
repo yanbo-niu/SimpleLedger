@@ -68,7 +68,7 @@ final class DailyNotificationScheduler {
     var contentProvider: @MainActor ([Date]) -> [DailyNotificationContent] = { $0.map { _ in .generic } }
 
     init(store: any DailyNotificationStateStore, center: any DailyNotificationCenter,
-         now: @escaping () -> Date = { .now }) {
+         now: @escaping () -> Date = { LedgerClock.now }) {
         self.store = store
         self.center = center
         self.now = now

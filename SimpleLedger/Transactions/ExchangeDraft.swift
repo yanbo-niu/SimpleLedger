@@ -17,7 +17,7 @@ struct ExchangeEnd: Equatable {
 struct ExchangeDraft: Equatable {
     var from: ExchangeEnd
     var to: ExchangeEnd
-    var date = LedgerTransaction.transactionCalendar.startOfDay(for: .now)
+    var date = LedgerClock.today
     var notes = ""
     /// Same currency: the received amount follows the sent amount until the
     /// user types their own (the difference is the fee).

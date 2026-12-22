@@ -4,7 +4,7 @@ import UIKit
 struct DailyNotificationSettingsView: View {
     @Environment(DailyNotificationScheduler.self) private var scheduler
     @Environment(\.openURL) private var openURL
-    @State private var selectedTime = Date.now
+    @State private var selectedTime = LedgerClock.now
 
     var body: some View {
         Form {
@@ -17,7 +17,7 @@ struct DailyNotificationSettingsView: View {
                 .tint(.green)
                 .accessibilityIdentifier("dailyNotificationEnabled")
                 .disabled(scheduler.isBusy)
-                DatePicker("新加坡时间", selection: $selectedTime, displayedComponents: .hourAndMinute)
+                DatePicker("提醒时间", selection: $selectedTime, displayedComponents: .hourAndMinute)
                     .environment(\.calendar, LedgerTransaction.transactionCalendar)
                     .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
                     .accessibilityIdentifier("dailyNotificationTime")
@@ -34,7 +34,7 @@ struct DailyNotificationSettingsView: View {
                 LabeledContent("已保存时间", value: String(format: "%02d:%02d", scheduler.settings.hour, scheduler.settings.minute))
                     .accessibilityIdentifier("dailyNotificationSavedTime")
             } footer: {
-                Text("默认 08:00，始终按新加坡时间提醒。当天时间已过或提醒可能已发出时，从次日安排；改时不会补发当天提醒。")
+                Text("默认 08:00，按手机时间提醒。当天时间已过或提醒可能已发出时，从次日安排；改时不会补发当天提醒。")
             }
             Section {
                 LabeledContent("通知权限", value: scheduler.permission.label)
@@ -70,7 +70,7 @@ struct DailyNotificationSettingsView: View {
                 NavigationLink("查看昨天的记录与支出") { DailySpendingReportView() }
                     .accessibilityIdentifier("dailyReportLink")
             } footer: {
-                Text("通知会写出新加坡前一自然日的支出笔数和合计；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI，也不会自动入账。")
+                Text("通知会写出前一天的支出笔数；有未转录或待确认记录时先提醒处理。每次打开或离开简记都会按最新账目更新待发通知。通知不会调用 AI，也不会自动入账。")
             }
         }
         .navigationTitle("每日提醒")
@@ -78,7 +78,7 @@ struct DailyNotificationSettingsView: View {
         .task {
             await scheduler.refresh()
             selectedTime = LedgerTransaction.transactionCalendar.date(bySettingHour: scheduler.settings.hour,
-                minute: scheduler.settings.minute, second: 0, of: .now)!
+                minute: scheduler.settings.minute, second: 0, of: LedgerClock.now)!
         }
     }
 }
@@ -105,7 +105,7 @@ struct DailyNotificationSummarySection: View {
         } header: {
             Text("每日提醒")
         } footer: {
-            Text("按新加坡时间，每天最多一条。如有未处理的记录，将优先提醒处理。")
+            Text("按手机时间，每天最多一条。如有未处理的记录，将优先提醒处理。")
         }
     }
 }
