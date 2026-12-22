@@ -178,6 +178,29 @@ struct Release35Tests {
         #expect(draft.to.amountText == "88")
     }
 
+    // MARK: Editing a saved record
+
+    @Test func changingTheCurrencyOfASavedRecordKeepsItsAccount() throws {
+        let store = try container()
+        let dbs = try account("DBS", .bank, ["SGD", "CNY"], in: store)
+        var draft = ManualTransactionDraft()
+        draft.currency = "SGD"
+        draft.amountText = "20"
+        draft.description = "午饭"
+        draft.accountSelection = .account(try line(dbs, "SGD"))
+        let id = try #require(try ManualTransactionSaver().save(draft, in: store))
+
+        var edit = try LedgerReader.loadDraft(id: id, in: store)
+        let accounts = try AccountStore.load(in: store), groups = try AccountStore.groups(in: store)
+        edit.remapAccount(accounts: accounts, groups: groups)
+        #expect(edit.accountSelection == .keepExisting) // opening changes nothing
+        edit.currency = "CNY"
+        edit.remapAccount(accounts: accounts, groups: groups)
+        #expect(try TransactionEditor().update(id: id, draft: edit, in: store))
+        #expect(try balance(line(dbs, "SGD"), in: store) == 50_000)
+        #expect(try balance(line(dbs, "CNY"), in: store) == 48_000)
+    }
+
     // MARK: Speed
 
     @Test func sixtyNotificationTextsReadTheRecordsOnce() throws {

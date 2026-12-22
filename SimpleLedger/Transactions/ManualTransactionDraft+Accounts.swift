@@ -23,6 +23,13 @@ extension ManualTransactionDraft {
         switch accountSelection {
         case let .account(id), let .cardCharge(id): groupID = accounts.first { $0.id == id }?.groupID
         case let .newCurrencyLine(id): groupID = id
+        case .keepExisting:
+            // 3.5: editing a saved record into another currency moves it to the
+            // same account's line in that currency; until then nothing changes.
+            guard isPersonal, !preservesIndependentMovements, let movements = originalFinancials?.movements,
+                  movements.count == 1, let line = accounts.first(where: { $0.id == movements[0].accountID }),
+                  line.currency != currency else { return }
+            groupID = line.groupID
         default: groupID = nil
         }
         guard let groupID, let group = groups.first(where: { $0.id == groupID }) else { return }
