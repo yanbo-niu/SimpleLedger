@@ -8,20 +8,34 @@ import SwiftData
 @MainActor
 enum DailyNotificationContentBuilder {
     static func make(in container: ModelContainer, fireDate: Date) -> DailyNotificationContent {
-        do {
-            return DailyNotificationContent(title: DailyNotificationPlan.title,
-                                            body: try body(in: container, fireDate: fireDate))
-        } catch {
-            return .generic
+        make(in: container, fireDates: [fireDate])[0]
+    }
+
+    /// The texts of one refresh, in order. 3.5: up to 60 days come from one read
+    /// of the saved records; reading everything again per day froze the app for
+    /// seconds once the ledger held a few years.
+    static func make(in container: ModelContainer, fireDates: [Date]) -> [DailyNotificationContent] {
+        let work = Result { try UnfinishedWorkReader.read(in: container) }
+        let ledger = Result { try FinancialSummaryReader.Ledger(in: container) }
+        return fireDates.map { fireDate in
+            do {
+                return DailyNotificationContent(title: DailyNotificationPlan.title,
+                                                body: try body(work: work, ledger: ledger, fireDate: fireDate))
+            } catch {
+                return .generic
+            }
         }
     }
 
-    private static func body(in container: ModelContainer, fireDate: Date) throws -> String {
-        let work = try UnfinishedWorkReader.previousDay(in: container, relativeTo: fireDate)
+    private static func body(work: Result<UnfinishedWorkReader.UnfinishedWork, any Error>,
+                             ledger: Result<FinancialSummaryReader.Ledger, any Error>,
+                             fireDate: Date) throws -> String {
+        let work = try work.get().previousDay(relativeTo: fireDate)
         if work.hasUnfinishedWork {
             return String(localized: "昨天有 \(work.displayCount) 条记录尚未转录或确认，请及时处理，以确保统计准确。")
         }
-        let summary = try FinancialSummaryReader.previousDayAll(in: container, relativeTo: fireDate)
+        let summary = try ledger.get().summaries(
+            interval: FinancialSummaryCalendar.previousDay(relativeTo: fireDate))
         if !summary.excludedTransactionIDs.isEmpty {
             return String(localized: "昨天有 \(summary.excludedTransactionIDs.count) 笔交易待核对，请及时处理，以确保统计准确。")
         }

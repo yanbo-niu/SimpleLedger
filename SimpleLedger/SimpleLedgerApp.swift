@@ -98,9 +98,7 @@ struct SimpleLedgerApp: App {
             .task {
                 BalanceSyncStore().refresh()
                 startup.mark(.balanceSynced)
-                notifications.contentProvider = { fireDate in
-                    DailyNotificationContentBuilder.make(in: container, fireDate: fireDate)
-                }
+                notifications.contentProvider = { DailyNotificationContentBuilder.make(in: container, fireDates: $0) }
                 // 3.0: one screen refresh between launch steps keeps the strokes moving.
                 await FrameClock.nextFrames()
                 await notifications.refresh()

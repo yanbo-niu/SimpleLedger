@@ -62,9 +62,10 @@ final class DailyNotificationScheduler {
     private var queuedSettings: DailyNotificationSettings?
     private var wantsPermission = false
     private var needsRefresh = false
-    /// Builds each notification's text for the day before it fires. Set by the app
-    /// once the model container exists; every refresh rebuilds all pending texts.
-    var contentProvider: @MainActor (Date) -> DailyNotificationContent = { _ in .generic }
+    /// Builds the text for the day before each fire date, in order. Set by the app
+    /// once the model container exists; every refresh rebuilds all pending texts
+    /// (3.5: together, before any system await, so the records are read once).
+    var contentProvider: @MainActor ([Date]) -> [DailyNotificationContent] = { $0.map { _ in .generic } }
 
     init(store: any DailyNotificationStateStore, center: any DailyNotificationCenter,
          now: @escaping () -> Date = { .now }) {
@@ -114,10 +115,10 @@ final class DailyNotificationScheduler {
                 catch { throw DailyNotificationError.persistence }
                 settings = desired
                 await center.remove(ids: plan.removeIDs)
-                for reservation in plan.requests {
+                let texts = plan.requests.isEmpty ? [] : contentProvider(plan.requests.map(\.fireDate))
+                for (reservation, content) in zip(plan.requests, texts) {
                     if queuedSettings != nil { break }
                     guard reservation.fireDate > now() else { continue }
-                    let content = contentProvider(reservation.fireDate)
                     if pending.contains(where: { $0.id == reservation.id && $0.fireDate == reservation.fireDate
                         && $0.isCurrentGenericRequest && ($0.content == nil || $0.content == content) }) { continue }
                     try await center.add(reservation, content: content)

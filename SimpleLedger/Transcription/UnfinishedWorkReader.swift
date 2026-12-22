@@ -47,11 +47,43 @@ enum UnfinishedWorkReader {
     /// Reads committed originals, candidate dates and durable receipts only.
     /// It does not repair storage, invoke AI, approve candidates or read balances.
     static func load(in container: ModelContainer, interval: DateInterval) throws -> UnfinishedWorkSummary {
+        try validate(interval)
+        return try read(in: container).summary(in: interval)
+    }
+
+    private static func validate(_ interval: DateInterval) throws {
         guard isUsableDate(interval.start), interval.end.timeIntervalSinceReferenceDate.isFinite,
               interval.end >= firstSupportedDate, interval.end <= supportedDateEnd else {
             throw FinancialSummaryDateError.invalidDate
         }
         guard interval.start < interval.end else { throw FinancialSummaryDateError.invalidRange }
+    }
+
+    /// Everything unfinished, with the dates that decide its day. 3.5: read
+    /// once, then asked for each notification day.
+    struct UnfinishedWork {
+        fileprivate var sources: [(id: UUID, date: Date)] = []
+        fileprivate var candidates: [(id: UUID, dates: [Date])] = []
+        fileprivate var undatedSourceIDs: Set<UUID> = []
+        fileprivate var undatedCandidateIDs: Set<UUID> = []
+
+        func previousDay(relativeTo date: Date) throws -> UnfinishedWorkSummary {
+            guard isUsableDate(date) else { throw FinancialSummaryDateError.invalidDate }
+            let interval = FinancialSummaryCalendar.previousDay(relativeTo: date)
+            try validate(interval)
+            return summary(in: interval)
+        }
+
+        fileprivate func summary(in interval: DateInterval) -> UnfinishedWorkSummary {
+            func contains(_ date: Date) -> Bool { FinancialSummaryCalendar.contains(date, in: interval) }
+            return UnfinishedWorkSummary(
+                interval: interval, sourceIDs: Set(sources.filter { contains($0.date) }.map(\.id)),
+                candidateIDs: Set(candidates.filter { $0.dates.contains(where: contains) }.map(\.id)),
+                undatedSourceIDs: undatedSourceIDs, undatedCandidateIDs: undatedCandidateIDs)
+        }
+    }
+
+    static func read(in container: ModelContainer) throws -> UnfinishedWork {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         var originals = FetchDescriptor<RawEntry>()
@@ -87,17 +119,11 @@ enum UnfinishedWorkReader {
         let unfinishedCandidates = candidates.filter { !coveredByReceipt($0) }
         let sourcesWithUnfinishedCandidates = Set(unfinishedCandidates.map(\.sourceRawEntryID))
         let groupsWithUnfinishedCandidates = Set(unfinishedCandidates.map(\.groupID))
-        var sourceIDs: Set<UUID> = []
-        var candidateIDs: Set<UUID> = []
-        var undatedSourceIDs: Set<UUID> = []
-        var undatedCandidateIDs: Set<UUID> = []
+        var work = UnfinishedWork()
 
         func includeSource(_ id: UUID, date: Date) {
-            if !isUsableDate(date) {
-                undatedSourceIDs.insert(id)
-            } else if FinancialSummaryCalendar.contains(date, in: interval) {
-                sourceIDs.insert(id)
-            }
+            if isUsableDate(date) { work.sources.append((id, date)) }
+            else { work.undatedSourceIDs.insert(id) }
         }
 
         for entry in entries {
@@ -119,7 +145,7 @@ enum UnfinishedWorkReader {
 
         for candidate in unfinishedCandidates {
             if let date = candidate.transactionDate, isUsableDate(date) {
-                if FinancialSummaryCalendar.contains(date, in: interval) { candidateIDs.insert(candidate.id) }
+                work.candidates.append((candidate.id, [date]))
                 continue
             }
             // Unknown dates use only actual source timestamps. Check all retained
@@ -128,12 +154,9 @@ enum UnfinishedWorkReader {
                 + (groupsByID[candidate.groupID] ?? []).map(\.sourceCreatedAt)
                 + (groupsBySource[candidate.sourceRawEntryID] ?? []).map(\.sourceCreatedAt)
             let usableDates = sourceDates.filter { isUsableDate($0) }
-            if usableDates.isEmpty { undatedCandidateIDs.insert(candidate.id) }
-            else if usableDates.contains(where: { FinancialSummaryCalendar.contains($0, in: interval) }) {
-                candidateIDs.insert(candidate.id)
-            }
+            if usableDates.isEmpty { work.undatedCandidateIDs.insert(candidate.id) }
+            else { work.candidates.append((candidate.id, usableDates)) }
         }
-        return UnfinishedWorkSummary(interval: interval, sourceIDs: sourceIDs, candidateIDs: candidateIDs,
-            undatedSourceIDs: undatedSourceIDs, undatedCandidateIDs: undatedCandidateIDs)
+        return work
     }
 }

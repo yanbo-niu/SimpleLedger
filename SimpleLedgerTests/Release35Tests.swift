@@ -160,4 +160,35 @@ struct Release35Tests {
         #expect(try confirm(group.snapshot.source, in: store).isAwaitingAmount)
         #expect(try balance(line(wechat, "CNY"), in: store) == 50_000)
     }
+
+    // MARK: Speed
+
+    @Test func sixtyNotificationTextsReadTheRecordsOnce() throws {
+        let store = try container()
+        let context = ModelContext(store)
+        for day in 0..<1_100 {
+            for index in 0..<8 {
+                let date = Date.now.addingTimeInterval(-Double(day) * 86_400)
+                var draft = ManualTransactionDraft()
+                draft.currency = "SGD"
+                draft.date = LedgerTransaction.transactionCalendar.startOfDay(for: date)
+                draft.amountText = "\(index + 1)"
+                draft.description = "记录"
+                context.insert(try draft.makeTransaction(id: UUID()))
+            }
+        }
+        try context.save()
+        let clock = ContinuousClock()
+        let one = clock.measure { _ = DailyNotificationContentBuilder.make(in: store, fireDate: .now) }
+        let days = (0..<60).map { Date.now.addingTimeInterval(Double($0 - 5) * 86_400) }
+        var together: [DailyNotificationContent] = []
+        let sixty = clock.measure { together = DailyNotificationContentBuilder.make(in: store, fireDates: days) }
+        #expect(together[5].body.contains("8"))
+        #expect(together[59] != together[5])
+        // One read for all days: nowhere near sixty separate reads.
+        #expect(sixty < one * 20)
+        print("MEASURE sixty texts \(sixty)")
+        let ledger = try clock.measure { _ = try FinancialLedgerReader.load(in: store) }
+        print("MEASURE one text \(one); one full balance calculation \(ledger)")
+    }
 }
