@@ -5,6 +5,12 @@ struct DataSettingsSection: View {
     var body: some View {
         Section("数据") {
             NavigationLink {
+                BackupView()
+            } label: {
+                Text("备份和恢复")
+            }
+            .accessibilityIdentifier("settingsBackup")
+            NavigationLink {
                 CSVExportView()
             } label: {
                 Text("导出 CSV")

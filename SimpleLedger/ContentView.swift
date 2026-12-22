@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var dailyRoute = DailyNotificationRoute.shared
     @State private var otherAI = OtherAITranscription.shared
     @State private var path: [AppDestination] = []
+    @State private var restoreOutcome: StoreRestore.Outcome?
     var body: some View {
         NavigationStack(path: $path) {
             HomeView()
@@ -67,6 +68,17 @@ struct ContentView: View {
                                               set: { if !$0 { otherAI.problemReport = nil } })) {
             Button("好", role: .cancel) { otherAI.problemReport = nil }
         } message: { Text(otherAI.problemReport ?? "") }
+        // 3.6: once after a restore, whatever its result.
+        .onAppear {
+            restoreOutcome = StoreRestore.lastOutcome
+            StoreRestore.lastOutcome = nil
+        }
+        .alert(restoreOutcome == .restored ? "已恢复备份" : "没有恢复",
+               isPresented: Binding(get: { restoreOutcome != nil }, set: { if !$0 { restoreOutcome = nil } })) {
+            Button("好", role: .cancel) { restoreOutcome = nil }
+        } message: {
+            Text(restoreOutcome == .restored ? "现在的记录和备份里的一样。" : "备份没有用上，原来的记录都还在。")
+        }
         .sheet(isPresented: $dailyRoute.showsReport) {
             NavigationStack {
                 DailySpendingReportView()

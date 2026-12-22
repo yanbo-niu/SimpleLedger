@@ -295,3 +295,161 @@ struct Release36SearchTests {
         #expect(time < .seconds(1))
     }
 }
+
+/// 3.6：完整备份和恢复。Real files in a temporary folder, never the app's store.
+@MainActor
+@Suite(.serialized)
+final class Release36BackupTests {
+    private let folder = FileManager.default.temporaryDirectory
+        .appendingPathComponent("Release36Backup-\(UUID().uuidString)", isDirectory: true)
+    private var store: URL { folder.appendingPathComponent("ledger.store") }
+    private var summaries: URL { folder.appendingPathComponent("summaries.json") }
+
+    init() throws { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+    deinit { try? FileManager.default.removeItem(at: folder) }
+
+    private func open(_ url: URL) throws -> ModelContainer {
+        try StoreUpgrader.openContainer(StoreBackupMaker.configuration(url))
+    }
+
+    private func inventory(_ url: URL) throws -> StoreInventory {
+        try autoreleasepool { try StoreInventory.read(current: open(url), includes30Columns: true) }
+    }
+
+    private func add(_ content: String, to container: ModelContainer) throws {
+        var draft = ManualTransactionDraft()
+        draft.amountText = "5.20"
+        draft.description = content
+        _ = try #require(try ManualTransactionSaver().save(draft, in: container))
+    }
+
+    /// An account in two currencies, records, a note and an imported record; returns the backup.
+    private func filledStoreAndBackup() throws -> Data {
+        try autoreleasepool {
+            let container = try open(store)
+            var account = AccountDraft()
+            account.name = "DBS"
+            try account.setType(.bank)
+            account.addLine("CNY")
+            for line in account.lines { account.setBalanceText("100", for: line.id) }
+            _ = try #require(try AccountSaver().save(account, in: container))
+            try add("奶茶", to: container)
+            let context = ModelContext(container)
+            context.insert(RawEntry(originalText: "麻辣香锅 9.3"))
+            let imported = LedgerTransaction(transactionDate: .now, type: .personalExpense, category: .meal,
+                                             transactionDescription: "旧账", amountCents: 100, originalInput: "")
+            try imported.setFinancials(.init(actualAmountCents: -100, movements: [], paymentMethod: nil), state: .approved)
+            imported.markImported(batch: UUID())
+            context.insert(imported)
+            try context.save()
+            try Data(#"{"A":"理解"}"#.utf8).write(to: summaries)
+            return try StoreBackupMaker.make(from: container, summariesURL: summaries)
+        }
+    }
+
+    @Test func aBackupBringsBackEveryValue() throws {
+        let backup = try filledStoreAndBackup()
+        let before = try inventory(store)
+        let checked = try StoreRestore.check(backup)
+        #expect(checked.summary.transactions == 2 && checked.summary.notes == 1 && checked.summary.accounts == 2)
+        try autoreleasepool {
+            let container = try open(store)
+            try add("备份后记的", to: container)
+            try StoreRestore.stage(checked, for: container)
+            #expect(StoreRestore.isPending(for: container))
+        }
+        try FileManager.default.removeItem(at: summaries)
+        #expect(try inventory(store) != before)
+        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        #expect(StoreRestore.lastOutcome == .restored)
+        #expect(try inventory(store) == before)
+        #expect(CandidateSummaryStore(url: summaries).url == summaries)
+        #expect(FileManager.default.fileExists(atPath: summaries.path))
+        // Once only: records added after the restore stay.
+        try autoreleasepool { try add("恢复后记的", to: open(store)) }
+        let later = try inventory(store)
+        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        #expect(try inventory(store) == later)
+        StoreRestore.lastOutcome = nil
+    }
+
+    @Test func aFailedCheckAfterReplacingPutsTheOldRecordsBack() throws {
+        let checked = try StoreRestore.check(filledStoreAndBackup())
+        try autoreleasepool {
+            let container = try open(store)
+            try add("备份后记的", to: container)
+            try StoreRestore.stage(checked, for: container)
+        }
+        let before = try inventory(store)
+        StoreRestore.applyPending(to: store, summariesURL: summaries) { $0.counts["LedgerTransaction"] = 99 }
+        #expect(StoreRestore.lastOutcome == .failed)
+        #expect(try inventory(store) == before)
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent(StoreRestore.folderName).path))
+        StoreRestore.lastOutcome = nil
+    }
+
+    /// Killed after the old files were removed: the next launch finishes, and
+    /// the copy made first is still the old records.
+    @Test func anInterruptedRestoreFinishesAtTheNextLaunch() throws {
+        let checked = try StoreRestore.check(filledStoreAndBackup())
+        let wanted = try inventory(store)
+        try autoreleasepool {
+            let container = try open(store)
+            try add("备份后记的", to: container)
+            try StoreRestore.stage(checked, for: container)
+        }
+        let old = try inventory(store)
+        let snapshot = try StoreSnapshot.take(of: store, label: "before-restore")
+        let pending = folder.appendingPathComponent(StoreRestore.folderName)
+        try Data(snapshot.folder.lastPathComponent.utf8).write(to: pending.appendingPathComponent("previous.txt"))
+        for (_, url) in StoreSnapshot.files(of: store) { try? FileManager.default.removeItem(at: url) }
+        let staged = try Data(contentsOf: pending.appendingPathComponent("backup.json"))
+
+        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        #expect(StoreRestore.lastOutcome == .restored)
+        #expect(try inventory(store) == wanted)
+
+        // The same interruption, but the backup turns out unusable: old records return.
+        for (_, url) in StoreSnapshot.files(of: store) { try? FileManager.default.removeItem(at: url) }
+        try FileManager.default.createDirectory(at: pending, withIntermediateDirectories: true)
+        try staged.write(to: pending.appendingPathComponent("backup.json"))
+        try Data(snapshot.folder.lastPathComponent.utf8).write(to: pending.appendingPathComponent("previous.txt"))
+        StoreRestore.applyPending(to: store, summariesURL: summaries) { $0.counts = [:] }
+        #expect(StoreRestore.lastOutcome == .failed)
+        #expect(try inventory(store) == old)
+        StoreRestore.lastOutcome = nil
+    }
+
+    @Test func aNewPhoneWithoutRecordsCanRestore() throws {
+        let backup = try filledStoreAndBackup()
+        let wanted = try inventory(store)
+        let checked = try StoreRestore.check(backup)
+        try autoreleasepool { try StoreRestore.stage(checked, for: open(store)) }
+        for (_, url) in StoreSnapshot.files(of: store) { try? FileManager.default.removeItem(at: url) }
+        StoreRestore.applyPending(to: store, summariesURL: summaries)
+        #expect(StoreRestore.lastOutcome == .restored)
+        #expect(try inventory(store) == wanted)
+        StoreRestore.lastOutcome = nil
+    }
+
+    @Test func wrongDamagedAndNewerFilesAreRefused() throws {
+        let backup = try filledStoreAndBackup()
+        #expect(throws: StoreBackupError.notABackup) { try StoreRestore.check(Data("日期,类型".utf8)) }
+        #expect(throws: StoreBackupError.notABackup) { try StoreRestore.check(Data(#"{"a":1}"#.utf8)) }
+        var json = try #require(try JSONSerialization.jsonObject(with: backup) as? [String: Any])
+        json["version"] = 2
+        let newer = try JSONSerialization.data(withJSONObject: json)
+        #expect(throws: StoreBackupError.newerVersion) { try StoreRestore.check(newer) }
+        json["version"] = 1
+        json["store"] = Data("broken".utf8).base64EncodedString()
+        let damaged = try JSONSerialization.data(withJSONObject: json)
+        #expect(throws: StoreBackupError.damaged) { try StoreRestore.check(damaged) }
+        #expect(throws: StoreBackupError.self) { try StoreRestore.check(backup.prefix(backup.count / 2)) }
+    }
+
+    @Test func theFileNeverHoldsAKey() throws {
+        let json = try #require(try JSONSerialization.jsonObject(with: filledStoreAndBackup()) as? [String: Any])
+        #expect(Set(json.keys).isSubset(of: ["format", "version", "createdAt", "appVersion", "store", "storeSHA256",
+                                             "summaries", "location", "remembersPaymentHabits", "lastBalanceSync"]))
+    }
+}

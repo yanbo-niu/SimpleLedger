@@ -107,4 +107,73 @@ final class Release36UITests: XCTestCase {
         app.confirmDiscardIfAsked()
         XCTAssertTrue(amount.waitForNonExistence(timeout: 3))
     }
+
+    @MainActor
+    func testBackupBringsBackTheRecordsAfterReopening() {
+        let id = UUID().uuidString
+        var app = launch(["-stage36-backup-test"], store: id)
+        addExpense("奶茶", "5.20", in: app)
+        openBackup(app)
+        app.buttons["backupCreate"].tap()
+        XCTAssertTrue(app.staticTexts["backupSaved"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        addExpense("备份后记的", "8.00", in: app)
+
+        openBackup(app)
+        app.buttons["backupChoose"].tap()
+        let count = app.descendants(matching: .any)["backupTransactions"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertTrue(count.label.contains("1 条"), count.label)
+        shoot(app, "backup page")
+        let restore = app.buttons["backupRestore"]
+        for _ in 0..<3 where !restore.isHittable { app.swipeUp() }
+        restore.tap()
+        app.alerts["用备份替换现在的记录？"].buttons["替换"].tap()
+        XCTAssertTrue(app.buttons["restoreCloseApp"].waitForExistence(timeout: 5))
+        shoot(app, "restore ready")
+        app.buttons["restoreCloseApp"].tap()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
+
+        app = launch(["-stage36-backup-test"], store: id)
+        let done = app.alerts["已恢复备份"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        done.buttons["好"].tap()
+        app.navigationBars.buttons["账本"].tap()
+        let total = app.descendants(matching: .any)["summaryExpense-SGD"]
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertEqual(total.value as? String, "SGD 5.20")
+
+        // Only once: a later launch keeps what is recorded afterwards.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        addExpense("恢复后记的", "1.00", in: app)
+        app.terminate()
+        app = launch(["-stage36-backup-test"], store: id)
+        XCTAssertTrue(app.navigationBars.buttons["账本"].waitForExistence(timeout: 5))
+        XCTAssertFalse(done.exists)
+        app.navigationBars.buttons["账本"].tap()
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertEqual(total.value as? String, "SGD 6.20")
+    }
+
+    /// The real system save sheet, with the dated file name.
+    @MainActor
+    func testBackupOpensTheSystemSaveSheet() {
+        let app = launch()
+        addExpense("奶茶", "5.20", in: app)
+        openBackup(app)
+        app.buttons["backupCreate"].tap()
+        let name = app.textFields.matching(NSPredicate(format: "value BEGINSWITH '简记备份_'")).firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 15))
+        shoot(app, "save sheet")
+    }
+
+    @MainActor
+    private func openBackup(_ app: XCUIApplication) {
+        app.navigationBars.buttons["设置"].tap()
+        let link = app.buttons["settingsBackup"]
+        for _ in 0..<4 where !(link.exists && link.isHittable) { app.swipeUp() }
+        link.tap()
+        XCTAssertTrue(app.buttons["backupCreate"].waitForExistence(timeout: 5))
+    }
 }
