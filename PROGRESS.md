@@ -385,7 +385,7 @@
 - 做了：修复支付习惯不认同一账户里第二个及以后的币种。
 - 做了：交易详情区分“CSV 导入”“手动记账”“AI 转录”（按原文记账原来误写成 AI 转录）；两句提示去掉过时的“SGD 账户”；补上 2 处漏翻的英文。
 - 做了：主页“请写上：消费了什么、金额、币种、付款账户”一直显示，输入时只隐藏例子；列表分隔线两边对齐（用户当天要求）。
-- 测试：新增 `Release35Tests` 12 项，修复前 10 项失败，修复后全部通过。
+- 测试：新增 `Release35Tests` 12 项，修复前 9 项失败（另 2 项是原来就对的行为、1 项测速），修复后全部通过。
 - 测试：全量单元 833 项：831 通过、2 跳过（需付费 AI）；首轮误用英文环境有 84 项失败（测试写死中文），改用中文重跑通过。
 - 测试：全量 UI 85 项（iPhone 17 和 iPhone Air）：83 通过、2 失败。`SpecialFinancialUITests` 1 项是 v3.3 改了账户页说明而断言没改，改断言后通过；`Stage29AccessibilityUITests` 1 项单独重跑通过（偶发）。
 - 测试：主页改动在全量之后，重跑 `SimpleLedgerUITests`、`Release34UITests`、`ChangelogUITests`、`Release30LocalizationUITests`、`Stage29AccessibilityUITests` 通过；修复了④里 `Release31NoteEntriesUITests` 小屏失败（测试脚本滑错方向，不是 App 问题）。零新增警告。
