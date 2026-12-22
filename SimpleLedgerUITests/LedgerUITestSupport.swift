@@ -118,9 +118,11 @@ extension XCUIApplication {
         let card = descendants(matching: .any)["manualSourceText"]
         let underCard = { card.exists && chip.frame.minY < card.frame.maxY + 24 }
         let atBottomEdge = { chip.exists && chip.frame.maxY > height - 40 }
-        for _ in 0..<6 where !(chip.exists && chip.isHittable) || underCard() || atBottomEdge() {
-            // The chips sit mid-form: scroll back up if the form was scrolled past them.
-            if !chip.exists || chip.frame.minY < height / 2 { swipeDown() } else { swipeUp() }
+        for attempt in 0..<10 where !(chip.exists && chip.isHittable) || underCard() || atBottomEdge() {
+            // The chips sit mid-form: scroll back up if the form was scrolled past them. Rows off
+            // the screen do not exist, so on a small iPhone look above first, then below.
+            let above = chip.exists ? chip.frame.minY < height / 2 : attempt < 3
+            if above { swipeDown() } else { swipeUp() }
         }
         XCTAssertTrue(chip.waitForExistence(timeout: 3), file: file, line: line)
         chip.tap()

@@ -22,7 +22,7 @@ final class SpecialFinancialUITests: XCTestCase {
 
         openAccounts(app)
         let adjustmentHelp = app.staticTexts["accountFooterHelp"]
-        XCTAssertTrue(adjustmentHelp.exists && adjustmentHelp.label.contains("左滑某个币种可记录余额调整"))
+        XCTAssertTrue(adjustmentHelp.exists && adjustmentHelp.label.contains("左滑一个币种可调整余额"))
         // 3.0: the adjustment is on the account's SGD line (same ID as the account here).
         let lineID = account(app, name: "Bank A").identifier.replacingOccurrences(of: "accountRow-", with: "")
         app.descendants(matching: .any)["accountLine-\(lineID)"].swipeLeft()
