@@ -213,7 +213,8 @@ final class PendingReviewController {
             let signed = draft.type == .personalIncome ? magnitude : -magnitude
             let code = candidate.currency ?? CurrencyTable.legacyCode
             draft.actualAmountText = Money.formatted(signed, currency: code)
-            if draft.movementDrafts.count == 1, draft.type == .personalExpense || draft.type == .personalIncome {
+            // 3.5: an account in another currency keeps its own amount (实际扣款).
+            if draft.movementDrafts.count == 1, !draft.hasCrossCurrencyMovement, draft.type == .personalExpense || draft.type == .personalIncome {
                 draft.movementDrafts[0].amountText = Money.formatted(signed, currency: code)
             }
             try save(draft, group: group, in: container)
@@ -229,7 +230,11 @@ final class PendingReviewController {
         var draft = CandidateEditDraft(candidate: candidate)
         if let accountID {
             draft.paymentMethod = .sgdAccount
-            draft.movementDrafts = [ManualMovementDraft(accountID: accountID, amountText: draft.actualAmountText)]
+            draft.movementDrafts = [ManualMovementDraft(accountID: accountID)]
+            // 3.5: as in the editor, an account without the record's currency
+            // changes in its own currency and waits for the amount (待补充).
+            draft.syncAccountCurrency(groups: (try? AccountStore.groups(in: container)) ?? [])
+            if !draft.hasCrossCurrencyMovement { draft.movementDrafts[0].amountText = draft.actualAmountText }
         } else {
             draft.paymentMethod = nil
             draft.movementDrafts = []

@@ -110,4 +110,54 @@ struct Release35Tests {
         let text = OtherAIPrompt.text(notes: [note], allNoteIDs: [id], accounts: [], location: "SG")
         #expect(text.contains("to_amount = 41.33, to_currency = CNY"))
     }
+
+    // MARK: 待确认 card, quick fixes
+
+    /// A pending candidate whose amount or account is still missing.
+    private func pending(currency: String, second: String?, amount: Int64?, account: UUID?,
+                         ambiguities: [String], in store: ModelContainer) throws
+        -> (controller: PendingReviewController, group: PendingReviewGroup, candidateID: UUID) {
+        let source = try memo("微信买饭", in: store)
+        let candidate = ParsedTransactionCandidate(
+            id: UUID(), transactionDate: created, type: .personalExpense, category: .meal,
+            transactionDescription: "买饭", actualAmountCents: amount, amountBasis: amount == nil ? .unknown : .sgd,
+            paymentMethod: account == nil ? nil : .sgdAccount,
+            movements: account.map { [ParsedAccountMovement(accountID: $0, deltaCents: nil)] } ?? [],
+            merchantOrLocation: nil, notes: nil, sourceExcerpt: source.originalText, ambiguities: ambiguities,
+            currency: currency, secondCurrency: second)
+        let context = ModelContext(store)
+        let parsed = ParsedCandidateGroup(id: UUID(), source: source, candidates: [candidate], ambiguities: [])
+        context.insert(PendingCandidateGroup(parsed: parsed))
+        context.insert(PendingTransactionCandidate(parsed: candidate, groupID: parsed.id,
+                                                   sourceRawEntryID: source.id, position: 0))
+        let entryID = source.id
+        try context.fetch(FetchDescriptor<RawEntry>(predicate: #Predicate { $0.id == entryID })).first?.status = .needsReview
+        try context.save()
+        let controller = PendingReviewController()
+        controller.load(sourceIDs: [source.id], in: store)
+        return (controller, try #require(controller.group(for: source.id)), candidate.id)
+    }
+
+    @Test func fillingTheAmountOnTheCardNeverBecomesTheChargeInAnotherCurrency() throws {
+        let store = try container()
+        let dbs = try account("DBS", .bank, ["SGD"], in: store)
+        let (controller, group, id) = try pending(currency: "JPY", second: "SGD", amount: nil, account: dbs.id,
+                                                  ambiguities: [CandidateIssueText.needsAmount], in: store)
+        controller.fillAmount("480", candidateID: id, in: group, container: store)
+        #expect(controller.errorMessage == nil)
+        // ¥480 must not take SGD 480 off the card: the charge waits.
+        #expect(try confirm(group.snapshot.source, in: store).isAwaitingAmount)
+        #expect(try balance(line(dbs, "SGD"), in: store) == 50_000)
+    }
+
+    @Test func choosingAnAccountInAnotherCurrencyOnTheCardWaitsForItsCharge() throws {
+        let store = try container()
+        let wechat = try account("微信", .other, ["CNY"], in: store)
+        let (controller, group, id) = try pending(currency: "SGD", second: nil, amount: -930, account: nil,
+                                                  ambiguities: [CandidateIssueText.needsAccountChoice], in: store)
+        controller.chooseAccount(wechat.id, candidateID: id, in: group, container: store)
+        #expect(controller.errorMessage == nil)
+        #expect(try confirm(group.snapshot.source, in: store).isAwaitingAmount)
+        #expect(try balance(line(wechat, "CNY"), in: store) == 50_000)
+    }
 }
