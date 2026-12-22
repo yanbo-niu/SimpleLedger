@@ -12,6 +12,14 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.5", date: "2026-12-22", notes: [
+            String(localized: "“其他 AI”粘贴：一句话里同时写了价格和实际扣款时（比如“咖喱饭 8 新币，用微信付了 41.33 元人民币”），两个数都会填好，不再进“待补充”。请重新复制一次提示词再用。"),
+            String(localized: "“待确认”卡片：直接填金额或选账户时，如果账户是另一种币种，不会再把同一个数字当成实际扣款，而是进“待补充”等你填。"),
+            String(localized: "“兑换／转账”：先填金额再改币种时，“到”那一栏不再留着原来币种的数字。"),
+            String(localized: "编辑已有记录：改了币种后，会自动换到同一个账户里对应的币种，不用重新选账户才能保存。"),
+            String(localized: "记录很多时，打开和切回 App 不再因为准备每日提醒而卡住。"),
+            String(localized: "AI 会记住多币种账户里每种币种的付款习惯；记录详情会写明是 CSV 导入还是手动记账；修正几处过时的提示和漏翻的英文。")
+        ]),
         ChangelogEntry(version: "3.4", date: "2026-12-21", notes: [
             String(localized: "“其他 AI”提示词：你说的金额就是要记的金额，AI 不会再除以人数、扣优惠或问你的份额（“两个人吃麻辣香锅花了9.3”就记 9.3）；只在缺金额、缺账户或看不出哪个数是金额时才问你。App 内的 AI 转录也按同样规则。"),
             String(localized: "“其他 AI”提示词：遇到不认识的店名、商品、本地说法或缩写，会让 AI 先上网查清楚再选分类；查了还不确定就按最可能的填，并在备注里注明。币种以你写的为准，没写币种才用所在地的默认币种。"),

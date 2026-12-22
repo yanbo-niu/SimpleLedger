@@ -25,15 +25,15 @@ final class ChangelogUITests: XCTestCase {
         let version = app.descendants(matching: .any).matching(identifier: "appVersion").firstMatch
         XCTAssertTrue(version.exists)
         let shown = version.label + " " + String(describing: version.value ?? "")
-        XCTAssertTrue(shown.contains("3.4"), shown)
+        XCTAssertTrue(shown.contains("3.5"), shown)
 
         link.tap()
         XCTAssertTrue(app.navigationBars["更新日志"].waitForExistence(timeout: 5))
-        let newest = app.descendants(matching: .any)["changelogVersion-3.4"]
+        let newest = app.descendants(matching: .any)["changelogVersion-3.5"]
         XCTAssertTrue(newest.waitForExistence(timeout: 3))
         let newestTop = newest.frame.minY
         let older = app.descendants(matching: .any)["changelogVersion-2.0"]
-        for _ in 0..<12 where !older.exists { app.swipeUp() }
+        for _ in 0..<14 where !older.exists { app.swipeUp() }
         XCTAssertTrue(older.exists)
         XCTAssertLessThan(newestTop, older.frame.minY)
 

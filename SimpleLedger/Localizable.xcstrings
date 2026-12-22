@@ -11920,6 +11920,66 @@
           }
         }
       }
+    },
+    "“其他 AI”粘贴：一句话里同时写了价格和实际扣款时（比如“咖喱饭 8 新币，用微信付了 41.33 元人民币”），两个数都会填好，不再进“待补充”。请重新复制一次提示词再用。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other AI paste: when a note gives both the price and the actual charge (for example, 8 SGD for curry, paid as 41.33 CNY from WeChat), both amounts are now filled in instead of waiting under “Pending”. Copy the prompt again before using it."
+          }
+        }
+      }
+    },
+    "“待确认”卡片：直接填金额或选账户时，如果账户是另一种币种，不会再把同一个数字当成实际扣款，而是进“待补充”等你填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review cards: when you fill in an amount or pick an account that uses another currency, the same number is no longer taken as the actual charge. It waits under “Pending” for you."
+          }
+        }
+      }
+    },
+    "“兑换／转账”：先填金额再改币种时，“到”那一栏不再留着原来币种的数字。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exchange / Transfer: if you enter an amount and then change a currency, the “To” side no longer keeps the number from the old currency."
+          }
+        }
+      }
+    },
+    "编辑已有记录：改了币种后，会自动换到同一个账户里对应的币种，不用重新选账户才能保存。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing a record: after you change its currency, it moves to that currency in the same account, so you no longer have to pick the account again before saving."
+          }
+        }
+      }
+    },
+    "记录很多时，打开和切回 App 不再因为准备每日提醒而卡住。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a lot of records, opening or returning to the app no longer freezes while daily reminders are prepared."
+          }
+        }
+      }
+    },
+    "AI 会记住多币种账户里每种币种的付款习惯；记录详情会写明是 CSV 导入还是手动记账；修正几处过时的提示和漏翻的英文。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment habits now work for every currency in an account; record details say whether a record came from a CSV import or was entered by hand; a few outdated messages and missing English translations are fixed."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
