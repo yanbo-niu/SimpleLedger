@@ -59,7 +59,8 @@ final class PaymentHabitUITests: XCTestCase {
     @MainActor private func reveal(_ element: XCUIElement, app: XCUIApplication) {
         for _ in 0..<5 {
             if element.exists && element.isHittable && element.frame.minY > 140 && element.frame.maxY < app.frame.maxY - 70 { return }
-            app.swipeUp()
+            // Already scrolled past it (under the navigation bar): go back.
+            if element.exists && element.frame.minY <= 140 { app.swipeDown(velocity: .slow) } else { app.swipeUp() }
         }
         XCTAssertTrue(element.isHittable)
     }
