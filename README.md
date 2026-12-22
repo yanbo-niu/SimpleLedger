@@ -11,11 +11,14 @@ Type a note the way you'd text a friend — *"Chicken rice at canteen 5.5 cash"*
 ## Features
 
 - **AI entry from plain-language notes.** Works with OpenAI, DeepSeek, Qwen, Claude or any OpenAI-compatible endpoint. One note can hold several transactions.
+- **Or use your own AI chat, no API key needed.** Copy a ready-made prompt with your notes into ChatGPT, Claude or another assistant, then paste its answer back to review.
 - **You stay in control.** AI results are only suggestions; each one is reviewed and confirmed before it is recorded.
 - **Quick manual entry** for when you'd rather type it yourself.
-- **Accounts with multiple currencies** (SGD, JPY, CNY, MYR and TWD), with balance sync and adjustments.
+- **Accounts with multiple currencies** (SGD, JPY, CNY, MYR and TWD), with balance sync and adjustments. Pay in one currency from an account in another; no exchange rates are guessed.
 - **Spending by period and category:** today, month, year or a custom range, with a detail view per category.
-- **CSV export and import.**
+- **Ledger search** by content, merchant, notes or amount, across all dates.
+- **CSV export and import.** Import skips records already in the ledger, and a whole import can be undone.
+- **Full backup and restore** in one file. It is checked before anything is replaced, and never contains API keys.
 - **Daily reminder** with the number of expenses recorded yesterday.
 - **English and Chinese** interface.
 
