@@ -168,3 +168,80 @@ struct Release36PasteTests {
         #expect(result.problems == [.init(row: 2, note: "吃饭 80 港币", reason: .unsupportedCurrency)])
     }
 }
+
+/// 3.6：CSV 导入认出已有的记录，可以整批撤销。
+@MainActor
+struct Release36ImportTests {
+    private func container() throws -> ModelContainer {
+        try StoreUpgrader.openContainer(ModelConfiguration(schema: SchemaV3.schema, isStoredInMemoryOnly: true,
+                                                           cloudKitDatabase: .none))
+    }
+
+    private func row(_ day: String, _ content: String, _ amount: String) -> [LedgerCSVColumn: String] {
+        [.date: day, .kind: "支出", .category: "正餐", .description: content, .actual: amount, .currency: "SGD"]
+    }
+
+    private func file(_ rows: [[LedgerCSVColumn: String]]) -> Data {
+        let lines = [LedgerCSVFormat.headers(.chinese)] + rows.map { row in LedgerCSVColumn.allCases.map { row[$0] ?? "" } }
+        return Data(lines.map { $0.map { "\"\($0)\"" }.joined(separator: ",") }.joined(separator: "\r\n").utf8)
+    }
+
+    private func count(_ store: ModelContainer) throws -> Int {
+        try ModelContext(store).fetchCount(FetchDescriptor<LedgerTransaction>())
+    }
+
+    @Test func rowsAlreadyThereAreCountedAndSkippedOneForOne() throws {
+        let store = try container()
+        let coffee = row("2026-03-02", "咖啡", "-1.80")
+        try LedgerCSVImporter.commit(file([coffee, coffee]), expectedCount: 2, in: store)
+        // Three equal coffees against two recorded: one is new. A different amount or day is new.
+        let next = file([coffee, coffee, coffee, row("2026-03-02", "咖啡", "-1.90"), row("2026-03-03", "咖啡", "-1.80")])
+        let preview = try LedgerCSVImporter.preview(next, skippingDuplicates: true, in: store)
+        #expect(preview.duplicateCount == 2 && preview.rowCount == 3)
+        #expect(try LedgerCSVImporter.preview(next, in: store).rowCount == 5)
+        try LedgerCSVImporter.commit(next, expectedCount: 3, skippingDuplicates: true, in: store)
+        #expect(try count(store) == 5)
+    }
+
+    @Test func aRecordMadeInTheAppIsRecognisedInItsOwnExport() throws {
+        let store = try container()
+        var draft = ManualTransactionDraft()
+        draft.amountText = "12.50"
+        draft.description = "午饭"
+        _ = try #require(try ManualTransactionSaver().save(draft, in: store))
+        let exported = try LedgerCSVExporter.generate(in: store, startDate: draft.date, endDate: draft.date).data
+        let preview = try LedgerCSVImporter.preview(exported, skippingDuplicates: true, in: store)
+        #expect(preview.duplicateCount == 1 && preview.rowCount == 0)
+    }
+
+    @Test func undoRemovesOnlyThatImport() throws {
+        let store = try container()
+        try LedgerCSVImporter.commit(file([row("2026-03-02", "拉面", "-12.00"), row("2026-03-05", "鸡饭", "-5.00")]),
+                                     expectedCount: 2, in: store)
+        try LedgerCSVImporter.commit(file([row("2026-04-01", "奶茶", "-5.20")]), expectedCount: 1, in: store)
+        var own = ManualTransactionDraft()
+        own.amountText = "3"
+        own.description = "自己记的"
+        _ = try #require(try ManualTransactionSaver().save(own, in: store))
+
+        let batches = try LedgerCSVImportBatches.load(in: store)
+        #expect(batches.count == 2)
+        let march = try #require(batches.first { $0.count == 2 })
+        #expect(march.editedCount == 0)
+        #expect(march.lastDate.timeIntervalSince(march.firstDate) == 3 * 86400)
+        try LedgerCSVImportBatches.undo(march, in: store)
+        #expect(try LedgerCSVImportBatches.load(in: store).map(\.count) == [1])
+        #expect(try count(store) == 2)
+        // The same confirmation cannot run twice.
+        #expect(throws: LedgerBatchDeletionError.recordsChanged) { try LedgerCSVImportBatches.undo(march, in: store) }
+    }
+
+    @Test func aFailedUndoKeepsEverything() throws {
+        struct Broken: Error {}
+        let store = try container()
+        try LedgerCSVImporter.commit(file([row("2026-03-02", "拉面", "-12.00")]), expectedCount: 1, in: store)
+        let batch = try #require(try LedgerCSVImportBatches.load(in: store).first)
+        #expect(throws: Broken.self) { try LedgerCSVImportBatches.undo(batch, in: store, persist: { _ in throw Broken() }) }
+        #expect(try count(store) == 1)
+    }
+}

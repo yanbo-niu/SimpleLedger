@@ -17,7 +17,10 @@ nonisolated enum LedgerCSVImportFailure: Error, Equatable {
 
 /// What the confirmation step shows before anything is written.
 struct LedgerCSVImportPreview: Equatable {
+    /// Rows that will be written.
     let rowCount: Int
+    /// Rows of the file the ledger already has, written or not (3.6).
+    let duplicateCount: Int
     let firstDate: Date
     let lastDate: Date
     /// Personal spending / income per currency, table order; never added up.
@@ -25,7 +28,8 @@ struct LedgerCSVImportPreview: Equatable {
     let incomes: [(currency: String, cents: Int64)]
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.rowCount == rhs.rowCount && lhs.firstDate == rhs.firstDate && lhs.lastDate == rhs.lastDate
+        lhs.rowCount == rhs.rowCount && lhs.duplicateCount == rhs.duplicateCount
+            && lhs.firstDate == rhs.firstDate && lhs.lastDate == rhs.lastDate
             && lhs.expenses.map(\.currency) == rhs.expenses.map(\.currency)
             && lhs.expenses.map(\.cents) == rhs.expenses.map(\.cents)
             && lhs.incomes.map(\.currency) == rhs.incomes.map(\.currency)
@@ -42,8 +46,8 @@ struct LedgerCSVImportResult: Equatable {
 /// 3.0 stage 6 (PROPOSAL 3.13, 用户确认): imports only the 3.0 export format
 /// (`LedgerCSVFormat`). The whole file goes in or nothing does. Imported
 /// records are history: they count in totals, never move a balance (also after
-/// later edits), never wait for 待补充, and carry one batch ID. Duplicates are
-/// not checked. An account named in the file must exist; a currency it does
+/// later edits), never wait for 待补充, and carry one batch ID. Rows the
+/// ledger already has are counted and can be skipped (3.6). An account named in the file must exist; a currency it does
 /// not hold yet is added with a 0 opening balance (用户 2026-11-21).
 enum LedgerCSVImporter {
     fileprivate struct Movement {
@@ -68,18 +72,66 @@ enum LedgerCSVImporter {
         let settlement: SettlementStatus?
     }
 
-    static func preview(_ data: Data, in container: ModelContainer) throws -> LedgerCSVImportPreview {
+    static func preview(_ data: Data, skippingDuplicates: Bool = false,
+                        in container: ModelContainer) throws -> LedgerCSVImportPreview {
         let rows = try parse(data, groups: AccountStore.groups(in: container))
-        return try summary(rows)
+        let duplicates = try duplicateLines(rows, in: container)
+        return try summary(skippingDuplicates ? rows.filter { !duplicates.contains($0.line) } : rows,
+                           duplicateCount: duplicates.count)
+    }
+
+    /// The same day, type, content and amount. A transfer has no personal
+    /// amount, so its account changes count instead. Each ledger record answers
+    /// for one row: three equal coffees against two recorded leave one new.
+    private struct DuplicateKey: Hashable {
+        let day: Date
+        let type: TransactionType
+        let description: String
+        let currency: String
+        let actual: Int64
+        let changes: [String]
+    }
+
+    private static func duplicateLines(_ rows: [Row], in container: ModelContainer) throws -> Set<Int> {
+        let context = ModelContext(container)
+        let currencies = Dictionary(try context.fetch(FetchDescriptor<SGDAccount>()).map { ($0.id, $0.currencyCode) },
+                                    uniquingKeysWith: { first, _ in first })
+        var known: [DuplicateKey: Int] = [:]
+        for record in try context.fetch(FetchDescriptor<LedgerTransaction>()) {
+            guard let actual = record.actualAmountCents else { continue }
+            let changes = [(record.movement1AccountID, record.movement1DeltaCents),
+                           (record.movement2AccountID, record.movement2DeltaCents)]
+                .compactMap { id, cents in id.flatMap { id in cents.map { "\(currencies[id] ?? "") \($0)" } } }
+            known[DuplicateKey(day: record.transactionDate, type: record.type,
+                               description: record.transactionDescription.trimmingCharacters(in: .whitespaces),
+                               currency: record.currencyCode, actual: actual,
+                               changes: actual == 0 ? changes.sorted() : []), default: 0] += 1
+        }
+        var result: Set<Int> = []
+        for row in rows {
+            let key = DuplicateKey(day: row.date, type: row.type, description: row.description,
+                                   currency: row.currency, actual: row.actual,
+                                   changes: row.actual == 0 ? row.movements.map { "\($0.currency) \($0.cents)" }.sorted() : [])
+            if let left = known[key], left > 0 {
+                known[key] = left - 1
+                result.insert(row.line)
+            }
+        }
+        return result
     }
 
     /// Re-reads the file and writes every record in one save. `expectedCount`
     /// is the count the user confirmed; a different file is refused.
     @discardableResult
-    static func commit(_ data: Data, expectedCount: Int, in container: ModelContainer,
+    static func commit(_ data: Data, expectedCount: Int, skippingDuplicates: Bool = false,
+                       in container: ModelContainer,
                        batch: UUID = UUID()) throws -> LedgerCSVImportResult {
         let groups = try AccountStore.groups(in: container)
-        let rows = try parse(data, groups: groups)
+        var rows = try parse(data, groups: groups)
+        if skippingDuplicates {
+            let duplicates = try duplicateLines(rows, in: container)
+            rows.removeAll { duplicates.contains($0.line) }
+        }
         guard rows.count == expectedCount, !rows.isEmpty else {
             throw LedgerCSVImportFailure.format([LedgerCSVImportIssue(line: 1, reason: String(localized: "文件和确认时不一样，请重新选择文件。"))])
         }
@@ -317,7 +369,7 @@ enum LedgerCSVImporter {
         return date
     }
 
-    private static func summary(_ rows: [Row]) throws -> LedgerCSVImportPreview {
+    private static func summary(_ rows: [Row], duplicateCount: Int = 0) throws -> LedgerCSVImportPreview {
         var expenses: [String: Int64] = [:], incomes: [String: Int64] = [:]
         for row in rows where row.type == .personalExpense || row.type == .personalIncome {
             let income = row.type == .personalIncome
@@ -332,7 +384,8 @@ enum LedgerCSVImporter {
             totals.keys.sorted { CurrencyTable.order($0) < CurrencyTable.order($1) }.map { ($0, totals[$0]!) }
         }
         let dates = rows.map(\.date)
-        return LedgerCSVImportPreview(rowCount: rows.count, firstDate: dates.min() ?? .now, lastDate: dates.max() ?? .now,
+        return LedgerCSVImportPreview(rowCount: rows.count, duplicateCount: duplicateCount,
+                                      firstDate: dates.min() ?? .now, lastDate: dates.max() ?? .now,
                                       expenses: order(expenses), incomes: order(incomes))
     }
 }

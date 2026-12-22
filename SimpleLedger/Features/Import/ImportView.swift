@@ -20,12 +20,15 @@ struct ImportView: View {
     @State private var promptExpanded = false
     @State private var copied = false
     @State private var errorMessage: String?
+    @State private var skipsDuplicates = true
+    @State private var batches: [LedgerCSVImportBatch] = []
 
     var body: some View {
         List {
             switch phase {
             case .idle:
                 chooseSection
+                if !batches.isEmpty { ImportBatchesSection(batches: batches, reload: loadBatches) }
                 promptSection
             case let .ready(name, data, preview):
                 fileSection(name: name, detail: String(localized: "已读取，格式没问题"))
@@ -38,6 +41,7 @@ struct ImportView: View {
                 doneSections(result)
             }
         }
+        .onAppear(perform: loadBatches)
         .navigationTitle("导入")
         .navigationBarTitleDisplayMode(.large)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
@@ -146,10 +150,22 @@ struct ImportView: View {
     @ViewBuilder
     private func readySections(data: Data, preview: LedgerCSVImportPreview) -> some View {
         Section("导入前确认") {
-            LabeledContent("行数", value: String(localized: "\(preview.rowCount) 条"))
+            LabeledContent("行数", value: String(localized: "\(preview.rowCount + (skipsDuplicates ? preview.duplicateCount : 0)) 条"))
                 .accessibilityIdentifier("importRowCount")
-            LabeledContent("日期范围", value: range(preview.firstDate, preview.lastDate))
+            LabeledContent("日期范围", value: preview.rowCount == 0
+                           ? String(localized: "没有新的记录") : Self.range(preview.firstDate, preview.lastDate))
                 .accessibilityIdentifier("importDateRange")
+        }
+        if preview.duplicateCount > 0 {
+            Section {
+                Toggle("跳过账本里已有的 \(preview.duplicateCount) 条", isOn: Binding(
+                    get: { skipsDuplicates },
+                    set: { skipsDuplicates = $0; refreshPreview(data) }))
+                    .tint(.green)
+                    .accessibilityIdentifier("importSkipDuplicates")
+            } footer: {
+                Text("日期、类型、内容和金额都一样的，算已有的记录。")
+            }
         }
         if !preview.expenses.isEmpty {
             Section("支出合计") {
@@ -172,6 +188,7 @@ struct ImportView: View {
                 Text("确认导入 \(preview.rowCount) 条").primaryLabelFrame()
             }
             .primaryActionStyle()
+            .disabled(preview.rowCount == 0)
             .accessibilityIdentifier("importConfirm")
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
@@ -252,9 +269,9 @@ struct ImportView: View {
         }
         Section {
             LabeledContent("导入条数", value: String(localized: "\(result.count) 条"))
-            LabeledContent("日期范围", value: range(result.firstDate, result.lastDate))
+            LabeledContent("日期范围", value: Self.range(result.firstDate, result.lastDate))
         } footer: {
-            Text("这些记录只作历史，账户余额没有变化。")
+            Text("这些记录只作历史，账户余额没有变化。导错了，可以回到导入页整批撤销。")
         }
         Section {
             Button { dismiss() } label: { Text("完成").primaryLabelFrame() }
@@ -269,6 +286,10 @@ struct ImportView: View {
 
     private var accountNames: [String] {
         ((try? AccountStore.groups(in: modelContext.container)) ?? []).map(\.name)
+    }
+
+    private func loadBatches() {
+        batches = (try? LedgerCSVImportBatches.load(in: modelContext.container)) ?? []
     }
 
     private func chooseFile() {
@@ -292,10 +313,12 @@ struct ImportView: View {
     }
 
     private func load(name: String, data: Data) {
+        skipsDuplicates = true
         let rows = max(0, ((try? LedgerCSVFormat.rows(data)) ?? []).count - 1)
         do {
             phase = .ready(name: name, data: data,
-                           preview: try LedgerCSVImporter.preview(data, in: modelContext.container))
+                           preview: try LedgerCSVImporter.preview(data, skippingDuplicates: true,
+                                                                  in: modelContext.container))
         } catch let failure as LedgerCSVImportFailure {
             phase = .failed(name: name, rows: rows, failure: failure)
         } catch {
@@ -303,9 +326,17 @@ struct ImportView: View {
         }
     }
 
+    private func refreshPreview(_ data: Data) {
+        guard case let .ready(name, _, _) = phase,
+              let preview = try? LedgerCSVImporter.preview(data, skippingDuplicates: skipsDuplicates,
+                                                           in: modelContext.container) else { return }
+        phase = .ready(name: name, data: data, preview: preview)
+    }
+
     private func commit(_ data: Data, count: Int) {
         do {
-            phase = .done(try LedgerCSVImporter.commit(data, expectedCount: count, in: modelContext.container))
+            phase = .done(try LedgerCSVImporter.commit(data, expectedCount: count,
+                                                         skippingDuplicates: skipsDuplicates, in: modelContext.container))
         } catch let failure as LedgerCSVImportFailure {
             phase = .failed(name: "", rows: count, failure: failure)
         } catch {
@@ -320,7 +351,7 @@ struct ImportView: View {
         }
     }
 
-    private func range(_ first: Date, _ last: Date) -> String {
+    static func range(_ first: Date, _ last: Date) -> String {
         let a = TransactionDetailReader.format(first, "yyyy年M月d日")
         let b = TransactionDetailReader.format(last, "yyyy年M月d日")
         return a == b ? a : "\(a)–\(b)"

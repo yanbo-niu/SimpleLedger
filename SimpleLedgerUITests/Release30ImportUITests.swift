@@ -69,6 +69,47 @@ final class Release30ImportUITests: XCTestCase {
         XCTAssertEqual(jpy.value as? String, "JPY 1,480.00")
     }
 
+    /// 3.6: the same file again is all duplicates; the first import can be undone.
+    @MainActor
+    func testASecondImportSkipsWhatIsThereAndAnImportCanBeUndone() {
+        let app = launch(file: csv([
+            ["日期": "2026-03-02", "类型": "支出", "分类": "正餐", "内容": "拉面", "实际个人收支": "-12.00", "币种": "SGD"],
+            ["日期": "2026-03-03", "类型": "支出", "分类": "正餐", "内容": "鸡饭", "实际个人收支": "-5.00", "币种": "SGD"],
+        ]), name: "三月.csv")
+        app.buttons["importChooseFile"].tap()
+        let confirm = app.buttons["importConfirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["importSkipDuplicates"].exists)
+        for _ in 0..<3 where !confirm.isHittable { app.swipeUp() }
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["importDone"].waitForExistence(timeout: 5))
+        app.buttons["importFinish"].tap()
+
+        app.buttons["settingsImportCSV"].tap()
+        let undo = app.buttons["importBatchUndo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        add(XCTAttachment(screenshot: app.screenshot()))
+        app.buttons["importChooseFile"].tap()
+        let skip = app.switches["importSkipDuplicates"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        XCTAssertTrue(skip.label.contains("跳过账本里已有的 2 条"), skip.label)
+        add(XCTAttachment(screenshot: app.screenshot()))
+        for _ in 0..<3 where !confirm.isHittable { app.swipeUp() }
+        XCTAssertFalse(confirm.isEnabled)
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["settingsImportCSV"].tap()
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        undo.tap()
+        let alert = app.alerts["撤销这次导入？"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 3))
+        alert.buttons["取消"].tap()
+        XCTAssertTrue(undo.exists)
+        undo.tap()
+        alert.buttons["删除 2 条记录"].tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testABrokenFileIsRefusedWithLineReasonsAndNoConfirmButton() {
         let app = launch(file: csv([

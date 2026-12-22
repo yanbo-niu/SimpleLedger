@@ -11301,12 +11301,12 @@
         }
       }
     },
-    "这些记录只作历史，账户余额没有变化。" : {
+    "这些记录只作历史，账户余额没有变化。导错了，可以回到导入页整批撤销。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "These entries are history only; account balances didn't change."
+            "value" : "These records are history only; account balances haven't changed. If this was a mistake, undo the whole import on the Import page."
           }
         }
       }
@@ -12087,6 +12087,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Some rows weren't added"
+          }
+        }
+      }
+    },
+    "%lld 条 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld records · %2$@"
+          }
+        }
+      }
+    },
+    "%@ 导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %@"
+          }
+        }
+      }
+    },
+    "导入过的记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier imports"
+          }
+        }
+      }
+    },
+    "撤销会删掉那一次导入的全部记录，其他记录和账户余额不变。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo deletes every record of that import. Other records and account balances don't change."
+          }
+        }
+      }
+    },
+    "撤销这次导入？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo this import?"
+          }
+        }
+      }
+    },
+    "删除 %lld 条记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld records"
+          }
+        }
+      }
+    },
+    "会删掉这次导入的 %lld 条记录，其中 %lld 条导入后改过。删除后不能恢复。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes the %1$lld records of this import, including %2$lld you edited afterwards. It can't be undone."
+          }
+        }
+      }
+    },
+    "会删掉这次导入的 %lld 条记录。删除后不能恢复。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes the %lld records of this import. It can't be undone."
+          }
+        }
+      }
+    },
+    "没有撤销" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not undone"
+          }
+        }
+      }
+    },
+    "这次导入的记录没有删掉，请再试一次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The records of this import weren't deleted. Try again."
+          }
+        }
+      }
+    },
+    "跳过账本里已有的 %lld 条" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip %lld already in the ledger"
+          }
+        }
+      }
+    },
+    "日期、类型、内容和金额都一样的，算已有的记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records with the same date, type, content and amount count as already there."
+          }
+        }
+      }
+    },
+    "没有新的记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No new records"
           }
         }
       }
