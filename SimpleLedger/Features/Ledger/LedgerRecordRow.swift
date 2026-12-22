@@ -45,7 +45,7 @@ struct LedgerRecordRow: View {
             if let values = try? record.readFinancials(),
                values.actualAmountCents == 0 || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
                 ForEach(Array(values.movements.enumerated()), id: \.offset) { _, movement in
-                    Text("\(accountNames[movement.accountID] ?? "账户不可用") \(Self.compact(movement.deltaCents, currency: accountCurrencies[movement.accountID] ?? CurrencyTable.legacyCode))")
+                    Text("\(accountNames[movement.accountID] ?? String(localized: "账户不可用")) \(Self.compact(movement.deltaCents, currency: accountCurrencies[movement.accountID] ?? CurrencyTable.legacyCode))")
                         .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
                 }
             }

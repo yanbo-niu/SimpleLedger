@@ -851,6 +851,16 @@
         }
       }
     },
+    "CSV 导入 · %@ 导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV import · imported %@"
+          }
+        }
+      }
+    },
     "AI 转录 · %@ 确认入账" : {
       "localizations" : {
         "en" : {
@@ -1731,12 +1741,12 @@
         }
       }
     },
-    "交易关联的 SGD 账户不存在，暂时无法计算余额。" : {
+    "交易关联的账户不存在，暂时无法计算余额。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A transaction's SGD account no longer exists, so balances can't be calculated."
+            "value" : "A transaction's account no longer exists, so balances can't be calculated."
           }
         }
       }
@@ -8469,12 +8479,12 @@
         }
       }
     },
-    "每笔交易最多关联两个不同的 SGD 账户，请核对账户变化。" : {
+    "每笔交易最多关联两个不同的账户，请核对账户变化。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each transaction can link at most two different SGD accounts. Check the balance changes."
+            "value" : "Each transaction can link at most two different accounts. Check the balance changes."
           }
         }
       }

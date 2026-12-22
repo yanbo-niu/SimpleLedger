@@ -233,6 +233,33 @@ struct Release35Tests {
         #expect(learned.allSatisfy { $0.accountID == dbs.id })
     }
 
+    // MARK: Where a record came from
+
+    @Test func originTellsImportedAndManuallyFilledRecordsApart() throws {
+        let store = try container()
+        var draft = ManualTransactionDraft()
+        draft.currency = "SGD"
+        draft.amountText = "12"
+        draft.description = "午饭"
+        let source = try memo("午饭 12", in: store)
+        let filled = try #require(try ManualTransactionSaver().save(draft, source: source, in: store))
+        #expect(try #require(try TransactionDetailReader.load(id: filled, in: store)).originText.hasPrefix("手动记账"))
+
+        let file = try LedgerCSVExporter.generate(in: store, startDate: .now, endDate: .now).data
+        let target = try container()
+        _ = try LedgerCSVImporter.commit(file, expectedCount: 1, in: target)
+        let imported = try #require(try transactions(target).first)
+        #expect(try #require(try TransactionDetailReader.load(id: imported.id, in: target)).originText.hasPrefix("CSV 导入"))
+    }
+
+    // MARK: Wording
+
+    @Test func balanceErrorsDoNotCallEveryAccountAnSGDAccount() {
+        for error in [FinancialError.invalidMovements, .accountNotFound] {
+            #expect(error.localizedDescription.contains("SGD") == false)
+        }
+    }
+
     // MARK: Speed
 
     @Test func sixtyNotificationTextsReadTheRecordsOnce() throws {

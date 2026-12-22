@@ -186,7 +186,7 @@ struct PendingCandidateDetailView: View {
         } ?? String(localized: "待补充"))
         let code = candidate.currency ?? CurrencyTable.legacyCode
         LabeledContent("实际个人收支", value: amount(candidate.actualAmountCents, code))
-        LabeledContent("类型／用途", value: candidate.type.map { LedgerPresentation.typeName($0) } ?? "待确认")
+        LabeledContent("类型／用途", value: candidate.type.map { LedgerPresentation.typeName($0) } ?? String(localized: "待确认"))
         LabeledContent("分类", value: candidate.category?.localizedName ?? String(localized: "未指定／不适用"))
         LabeledContent("支付方式", value: paymentText(candidate.paymentMethod, hasCurrency: candidate.currency != nil))
         if candidate.movements.isEmpty {
