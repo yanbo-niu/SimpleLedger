@@ -344,8 +344,9 @@ final class SpecialFinancialUITests: XCTestCase {
         let current = value == field.placeholderValue && !containsOpeningBalance ? "" : value
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
-        if !current.isEmpty && field.identifier == "manualAmount" {
-            // The large centred amount: put the caret at the end and delete.
+        if !current.isEmpty && ["manualAmount", "transferFromAmount", "transferToAmount"].contains(field.identifier) {
+            // The large amounts: put the caret at the end and delete. On a small
+            // screen a long press does not bring up "Select All" here.
             field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
         } else if !current.isEmpty {
