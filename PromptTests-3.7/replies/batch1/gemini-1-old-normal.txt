@@ -1,0 +1,55 @@
+All of the notes have clear amounts and accounts (and N73359F is a reminder with no transaction), so no questions are needed.
+
+source_id,type,amount,currency,category,account,to_account,to_amount,to_currency,date,content,merchant,note
+N123E8E,expense,5.8,SGD,正餐 (Meals),现金,,,,,,午饭,,
+NBCF60F,expense,1480,JPY,正餐 (Meals),日元现金,,,,,,在日本吃拉面,,
+NAD57B7,expense,1480,,正餐 (Meals),DBS,,,,,,拉面,,
+N3DF3FE,expense,20,SGD,正餐 (Meals),DBS,,,,,,在日本吃饭,,
+N880387,expense,500,JPY,饮料零食 (Drinks & Snacks),DBS,,,,,,便利店,,
+NA22B28,expense,12,SGD,正餐 (Meals),DBS,,,,,,lunch,,
+NF3C618,expense,300,TWD,正餐 (Meals),DBS,,,,,,台北夜市,,
+N1B7153,expense,1200,TWD,交通 (Transport),OCBC,,,,,,坐高铁,,
+N3AADC3,expense,25,MYR,交通 (Transport),DBS,,,,,,吉隆坡打车,,
+N7D5469,expense,50,MYR,日常购物 (Shopping),DBS,,,,,,纪念品,,
+N47412C,expense,1200,JPY,正餐 (Meals),日元现金,,,,,,午饭,,
+N47412C,expense,5,,饮料零食 (Drinks & Snacks),现金,,,,,,咖啡,,
+NDF4A1D,expense,18,CNY,饮料零食 (Drinks & Snacks),微信,,,,,,奶茶,,
+N1BDF29,expense,30,CNY,学习费用 (Education),微信,,,,,,买书,,
+ND56B83,expense,5.8,,正餐 (Meals),现金,,,,,,午饭,现金减5.8
+N7C6794,expense,150,,饮料零食 (Drinks & Snacks),日元现金,,,,,,买水,,
+N087C49,transfer,100,SGD,,,DBS,现金,,,,从DBS取现金,,
+N73400C,fund_out,20,,,,DBS,,,,,,帮舍友付房租,,
+NF59320,income,2000,,其他收入 (Other Income),DBS,,,,,,工资到账,,
+N5C71D3,expense,3,,正餐 (Meals),DBS,,,,,,早餐,,
+N5C71D3,expense,15,MYR,正餐 (Meals),DBS,,,,,,新山消费,,
+N6A30CE,expense,10,SGD,饮料零食 (Drinks & Snacks),DBS,,,,,,咖啡,,
+N6A30CE,expense,500,JPY,饮料零食 (Drinks & Snacks),DBS,,,,,,饭团,,
+N046071,expense,42.6,,正餐 (Meals),DBS,,,,,,酸菜鱼,三个人吃
+N75D9A2,expense,90,,正餐 (Meals),DBS,,,,,,火锅,和朋友AA
+NFD4029,expense,15.6,,饮料零食 (Drinks & Snacks),现金,,,,,,奶茶,请同学喝
+NACE4C8,expense,64,,日常购物 (Shopping),OCBC,,,,,,买鞋,原价80用券后付64
+NFA266C,expense,10.4,,娱乐 (Entertainment),DBS,,,,,,看电影,和朋友看电影打8折
+NBE3420,expense,18.5,,食材 (Groceries),OCBC,,,,,,超市买菜,OCBC减18.5
+N565EFF,expense,12.5,SGD,交通 (Transport),微信,,64.8,CNY,,,打车,,
+N215114,income,25.9,,其他退款 (Other Refund),DBS,,,,,,Shopee退货,,
+N120659,income,3.2,,银行卡返现 (Card Cashback),OCBC,,,,,,信用卡返现,,
+N7722F5,income,0.6,,押金退款 (Deposit Refund),现金,,,,,,退BCRS瓶子,,
+N666803,expense,1.8,,饮料零食 (Drinks & Snacks),现金,,,,,,可乐,,
+N666803,fund_out,0.1,,,,现金,,,,,,BCRS押金,,
+N9845B0,fund_in,20,,,,DBS,,,,,,小王还饭钱,,
+N18E96E,fund_out,12.5,,,,DBS,,,,,,还室友垫付,,
+N24834B,transfer,20,,,DBS,EZ-Link,,,,给EZ-Link充值,,
+N537181,transfer,88,SGD,,,DBS,日元现金,10000,JPY,,,换日元现金,,
+ND30E6B,expense,6.8,,正餐 (Meals),现金,,2026-12-14 19:15,,,,午饭,昨天
+ND30E6B,expense,3.2,,正餐 (Meals),现金,,,,,,早餐,今天
+N2CA1A7,expense,4.5,,正餐 (Meals),现金,,,,,,lunch with Alex 鸡饭,,
+N7BE426,expense,6.9,,日常购物 (Shopping),DBS,,,,,,Bought printer paper,,
+N88C74B,expense,45.9,,学习费用 (Education),DBS,,,,,,"教材""Signals, Systems""",Popular,
+N8934EF,expense,4.2,,饮料零食 (Drinks & Snacks),现金,,,,,,奶茶,,
+N64374D,expense,80,HKD,正餐 (Meals),DBS,,,,,,在香港吃饭,,
+NF0EFEE,expense,12,SGD,饮料零食 (Drinks & Snacks),DBS,,,,,,snacks,,
+N9AC1A6,expense,3.4,,正餐 (Meals),OCBC,,,,,,早餐,,
+N9AC1A6,expense,1.8,,饮料零食 (Drinks & Snacks),OCBC,,,,,,咖啡,,
+N9AC1A6,expense,6.5,,日常购物 (Shopping),OCBC,,,,,,文具,,
+NE15F52,expense,7.9,,正餐 (Meals),DBS,,,,,,Stuff'd,Stuff'd,
+ND2601E,income,500,CNY,家庭转账 (Family Transfer),微信,,,,,,妈妈转账,,

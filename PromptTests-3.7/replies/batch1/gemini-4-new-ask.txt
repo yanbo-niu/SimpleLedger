@@ -1,0 +1,11 @@
+source_id,type,amount,currency,category,account,to_account,to_amount,to_currency,date,content,merchant,note
+N283FE9,expense,4.5,,正餐,现金,,,,,午饭吃了鸡饭,,
+NC1E824,expense,23.4,,食材,DBS,,,,,超市买菜,,
+NB8F465,expense,59,,日常购物,OCBC,,,,,买耳机,,
+N672FA0,expense,40,,交通,OCBC,,,,,加油,,
+N93F1E6,expense,8.2,,正餐,DBS,,,,,晚饭,,
+N3F9C8D,expense,3.5,,饮料零食,现金,,,,,早餐,,
+N3F9C8D,expense,12,,其他,OCBC,,,,,理发,,
+N3F9C8D,expense,9,,正餐,DBS,,,,,宵夜,,
+N96049D,expense,14.6,,交通,DBS,,,,,打车回家,,
+NAD5715,expense,3.6,,医疗健康,,,,,,药店买创可贴,,

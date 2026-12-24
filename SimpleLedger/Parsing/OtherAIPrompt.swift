@@ -34,11 +34,11 @@ enum OtherAIPrompt {
         - Record exactly the number I state as paid or received. Never split, multiply, discount or convert it. Company ("两个人", "和朋友"), sharing ("AA"), treating ("请客") and discounts ("打折", "优惠", "券") never change it.
         - If a note gives an original price and the price I paid, record the price I paid.
         - The only addition allowed: a drink's price and its BCRS bottle deposit, when stated separately, become one expense with their sum.
-        - One purchase or income stated in two currencies: amount and currency = the price; to_amount and to_currency = what my account was actually charged or received; to_account stays empty.
+        - One purchase or income stated in two currencies: amount and currency = the price; to_amount and to_currency = what my account was actually charged or received.
 
         WHEN TO ASK
         - Ask only when a transaction's amount is missing, it is unclear which number is the amount, or its account is missing or does not match exactly one of MY ACCOUNTS.
-        - If a note names only one account, it covers every transaction in that note. A general word such as "cash" or "刷卡" is enough when only one account fits its type and currency.
+        - If a note names only one account, it covers every transaction in that note. If it names several, ask about each transaction that has none of its own. A general word such as "cash" or "刷卡" is enough when only one account fits its type and currency.
         - If anything must be asked, reply with only those short questions, no CSV, and wait. If I cannot answer, leave that cell empty.
         - Decide everything else yourself. A note without a transaction gets no row and no question.
 
@@ -56,16 +56,22 @@ enum OtherAIPrompt {
 
         CSV
         - First line, exactly: \(OtherAICSVColumn.header)
-        - One row per transaction, in the note's order. Quote a cell that contains a comma, a quote or a line break, and double any quote inside it.
+        - One row per transaction, in the note's order. Every row has all 13 cells, each in double quotes; an empty cell is "". Double any quote inside a cell.
+        - Row shapes. The three cells after account always come before date; a shop never goes there:
+          expense, income: "source_id","type","amount","currency","category","account","","","","date","content","merchant","note"
+          the same in two currencies: "source_id","type","amount","currency","category","account","","to_amount","to_currency","date","content","merchant","note"
+          transfer: "source_id","type","amount","currency","","account","to_account","to_amount","to_currency","date","content","merchant","note"
+          fund_out, fund_in: "source_id","type","amount","currency","","account","","","","date","content","merchant","note"
+          Example with a shop: "N000000","expense","12.5","","\(TransactionCategory.shopping.displayName)","My Card","","","","2026-01-31","牙膏","Watsons",""
         - source_id: the id in brackets before the note.
         - type: \(OtherAIRowType.allCases.map(\.rawValue).joined(separator: ", ")).
         - amount, to_amount: plain positive numbers, no symbol or thousands separator.
-        - category: only for expense and income; write just the Chinese name before "=".
+        - category: write just the Chinese name before "=".
           expense: \(categoryList(TransactionCategory.expenseCategories))
           income: \(categoryList(TransactionCategory.incomeCategories))
         - account, to_account: names exactly as in MY ACCOUNTS.
-        - date: YYYY-MM-DD. Count "昨天" or "yesterday" from the day the note was saved. Empty means that day.
-        - content: a title of a few words. merchant: shop or place, if any. note: other useful context, if any, but nothing about discounts.
+        - date: YYYY-MM-DD. Always fill it in: the day the note was saved, or the day the note says, counting "昨天" or "yesterday" back from the saved day.
+        - content: a title of a few words. merchant (after content): shop or place, if any. note: other useful context, if any, but nothing about discounts.
         - Keep content, merchant and note in the note's own language; never translate them.
         - Search the web only for a shop, product or word you do not know. If it stays unclear, make your best guess and say so in note.
 

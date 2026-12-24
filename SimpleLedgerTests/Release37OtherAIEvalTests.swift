@@ -14,7 +14,8 @@ import Testing
 /// Scoring: a note passes only when the number and order of rows, type, amount,
 /// currency, account(s), actual charge and day are all right, the title keeps the
 /// note's language, and no discount word is in the note field where that is checked.
-/// Category is scored on its own and never decides a pass.
+/// Category is scored on its own and never decides a pass. So are misplaced titles:
+/// rows whose content cell is empty or holds a date because the AI miscounted cells.
 @MainActor
 struct Release37OtherAIEvalTests {
     nonisolated private static let environment = ProcessInfo.processInfo.environment
@@ -50,6 +51,8 @@ struct Release37OtherAIEvalTests {
         var problems: [String: [String]] = [:]
         var categoryRight = 0, categoryTotal = 0
         var categoryMisses: [String] = []
+        var misplacedTitles: [String] = []
+        var rowCount = 0
     }
 
     private static func fixture() throws -> Fixture {
@@ -100,7 +103,13 @@ struct Release37OtherAIEvalTests {
             for item in cases { score.problems[item.id] = ["整份回复读不出 CSV"] }
             return score
         }
-        let written = Set((OtherAICSVReader.read(reply) ?? []).map { $0.sourceID.uppercased() })
+        let csvRows = OtherAICSVReader.read(reply) ?? []
+        let written = Set(csvRows.map { $0.sourceID.uppercased() })
+        score.rowCount = csvRows.count
+        score.misplacedTitles = csvRows.filter { row in
+            let title = row.value(.content) ?? ""
+            return title.isEmpty || title.range(of: "^\\d{4}-\\d{2}-\\d{2}", options: .regularExpression) != nil
+        }.map { "\($0.sourceID)#\($0.number)" }
         for item in cases {
             var problems: [String] = []
             let group = try PendingCandidateReader.load(sourceID: item.uuid, in: store)
@@ -241,6 +250,20 @@ struct Release37OtherAIEvalTests {
         }
     }
 
+    /// One cell too few or too many moves the title out of its column.
+    @Test func theScorerCountsMisplacedTitles() throws {
+        try LedgerClock.$testZone.withValue(Self.singapore) {
+            let fixture = try Self.fixture()
+            let one = Array(fixture.normal.prefix(1))
+            let id = one[0].sourceID
+            for (row, misplaced) in [("5.8,,正餐,现金,,,,2026-12-07,午饭,,", 0), ("5.8,,正餐,现金,,,,,2026-12-07,午饭,", 1),
+                                     ("5.8,,正餐,现金,,,,,,午饭,", 1)] {
+                let score = try Self.score("\(OtherAICSVColumn.header)\n\(id),expense,\(row)", fixture, one)
+                #expect(score.misplacedTitles.count == misplaced, "\(row)")
+            }
+        }
+    }
+
     // MARK: Real replies brought back by the user
 
     /// TEST_RUNNER_SL_OTHER_AI_REPLIES=/path: every .txt there is one unedited final
@@ -255,7 +278,7 @@ struct Release37OtherAIEvalTests {
             for file in files {
                 let cases = file.lastPathComponent.contains("ask") ? fixture.ask : fixture.normal
                 let score = try Self.score(String(contentsOf: file, encoding: .utf8), fixture, cases)
-                print("REPLY \(file.lastPathComponent) 通过 \(cases.count - score.problems.count)/\(cases.count) 分类 \(score.categoryRight)/\(score.categoryTotal) \(score.categoryMisses)")
+                print("REPLY \(file.lastPathComponent) 通过 \(cases.count - score.problems.count)/\(cases.count) 分类 \(score.categoryRight)/\(score.categoryTotal) \(score.categoryMisses) 标题错位 \(score.misplacedTitles.count)/\(score.rowCount) \(score.misplacedTitles.prefix(5))")
                 for item in cases {
                     guard let problems = score.problems[item.id] else { continue }
                     print("REPLY   \(item.id) \(item.text)：\(problems.joined(separator: "；"))")
