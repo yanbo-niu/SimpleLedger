@@ -1,17 +1,16 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-25
-- Overall status: v3.6 released; v3.7 ("Other AI" copy-prompt cleanup) development finished on a local branch; not merged, tagged, uploaded or installed
-- Version / branch / last code commit: 3.7 / `release-3.7` / `f1401cb`
-- Just done: stage 3: version 3.7, Chinese + English changelog, related tests
-- Prompt result, old -> new on Gemini (Auto): normal notes 35/46 -> 46/46; asking notes 7/8 -> 8/8; category 48/50 -> 48/50; misplaced titles 51/62 -> 0/61; fixed part 6,170 -> 5,390 characters
-- New prompt on Claude (Opus 5.6 Medium): 46/46, 8/8, category 50/50, misplaced titles 0/61
-- Tests run + result: 81 related unit tests in 12 suites and 5 UI tests pass (simulator). Full suite not run
-- Not verified: ChatGPT; old prompt on Claude; iPhone; only one round per prompt
+- Overall status: v3.7 ("Other AI" copy-prompt cleanup) released: merged to main, tagged v3.7, uploaded to GitHub. NOT installed on the iPhone (still v3.6)
+- Version / branch / last commit: 3.7 / `main` / `ab665d0` (GitHub `a6cd864`), plus this PROGRESS entry
+- Just done: full test run; one UI test script fixed for small screens; README, plan status and résumé updated
+- Prompt result, old -> new on Gemini (Auto): normal notes 35/46 -> 46/46; asking notes 7/8 -> 8/8; misplaced titles 51/62 -> 0/61. New prompt on Claude (Opus 5.6 Medium): 46/46, 8/8
+- Tests run + result: unit 861: 857 passed, 4 skipped by design. UI 92: 89 passed, 3 failed at first; 2 passed on rerun, 1 passed after the test script fix (no app bug)
+- Not verified: iPhone; ChatGPT; only one round per prompt
 - Open bugs that matter: none new
-- Waiting on user: install v3.7 / merge + tag + upload decisions; iPhone checks v3.2-v3.7; signing expires 2026-12-29
+- Waiting on user: connect the iPhone to install v3.7 (signing expires 2026-12-29); iPhone checks v3.2-v3.7
 - Next approved step: none
-- Public-facing changes (GitHub / README / demo): none
+- Public-facing changes (GitHub / README / demo): v3.7 code and tag; README "Other AI" line updated
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -23,7 +22,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，最新代码提交 `f1401cb`，未合并 main、未打标签、未上传、未装手机，见 ③ v3.7。
+- **当前版本：v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）。
 - 正在做：无。下一已批准阶段：无。
@@ -39,6 +38,7 @@
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
 - [ ] v3.5 真机验证：覆盖安装后数据保留；重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
 - [ ] v3.6 真机验证：覆盖安装后数据保留；备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
+- [ ] v3.7 装到手机（用户 2026-12-25 说手机没连电脑，先不装）：签名 2026-12-29 到期，到期后 App 打不开，需在那之前连电脑覆盖安装，不删除旧版。
 - [ ] v3.7 真机验证：重新复制「其他 AI」提示词交给 Gemini，粘贴回来后日期、标题、店名都在对的位置；一条原文写几笔、用不同账户、其中一笔没写账户时会问；更新日志显示 3.7。
 
 ### v3.7 进度
@@ -408,7 +408,11 @@
 - 做了：一条原文写了几个账户时，没写账户的那笔要问；饮料和 BCRS 押金分开写时合成一笔；备注不写打折、优惠券。
 - 真实 AI：Gemini（Auto）普通题旧 35/46→新 46/46，追问题 7/8→8/8，分类都是 48/50，标题错位 51/62→0/61；Claude（Opus 5.6 中等，只测新版）46/46、8/8、50/50、0/61。
 - 测试：新增 `Release37OtherAIEvalTests`、`Release37OtherAIPromptTests`；相关单元 12 个套件 81 项通过（3.6 的 5 个套件首次漏跑，补跑通过）。
-- 测试：`ChangelogUITests` 1 项、`Release31OtherAIUITests` 4 项通过。全量未跑；没有新增警告。
+- 测试：`ChangelogUITests` 1 项、`Release31OtherAIUITests` 4 项通过；没有新增警告。
+- 测试：之后用户要求跑全量。单元 861 项：857 通过、4 跳过（需付费 AI 或手动触发的工具项）。
+- 测试：全量 UI 92 项（iPhone 17、17e、18 Pro 同时跑）：89 通过、3 失败。`FinancialUITests`、`ExportDeletionUITests` 各 1 项单独重跑两遍都通过（偶发）。
+- 测试：`SpecialFinancialUITests` 兑换／转账 1 项在小屏 17e 上连续失败：长按不弹“全选”，是测试脚本问题，不是 App 问题；改用删除键清空（`0d9e22f`）后，该套件 4 项在 17e 和 18 Pro 上都通过。
+- 发布：2026-12-25 用户要求，`README.md`「其他 AI」一条和 `PROJECT_PLAN.txt` 状态行（4.6）更新（`ab665d0`），`release-3.7` 快进合并到 main，打标签 `v3.7`，上传 GitHub（`a01d05b..a6cd864`，普通快进）并核对内容与本地一致。
 - 未验证：真机；ChatGPT；旧提示词在 Claude 上的结果；每版只跑一轮。
 
 ### v3.6 — 2026-12-22 — 备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间
