@@ -71,7 +71,7 @@ struct Release36ClockTests {
             #expect(RawEntryHistoryPresentation.friendlyTimeText(moment, now: moment.addingTimeInterval(60)) == "今天 00:30")
             let id = UUID()
             let prompt = OtherAIPrompt.text(notes: [.init(id: id, text: "面 5", createdAt: moment, location: nil)],
-                                            allNoteIDs: [id], accounts: [], location: "SG", now: moment)
+                                            allNoteIDs: [id], accounts: [])
             #expect(prompt.contains("saved 2026-12-23 00:30"))
         }
     }

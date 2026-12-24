@@ -1,5 +1,4 @@
 {
- "promptDate": "2026-12-20T10:00:00+08:00",
  "accounts": [
   {"name": "DBS", "type": "bank", "currency": "SGD"},
   {"name": "OCBC", "type": "bank", "currency": "SGD"},

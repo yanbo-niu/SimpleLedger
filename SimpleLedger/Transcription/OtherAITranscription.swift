@@ -53,8 +53,7 @@ final class OtherAITranscription {
             .map { OtherAIPrompt.Note(id: $0.id, text: $0.originalText, createdAt: $0.createdAt,
                                       location: $0.locationCodeRaw) }
         guard !notes.isEmpty else { return false }
-        let prompt = OtherAIPrompt.text(notes: notes, allNoteIDs: entries.map(\.id), accounts: groups,
-                                        location: LocationSettings().current, now: now)
+        let prompt = OtherAIPrompt.text(notes: notes, allNoteIDs: entries.map(\.id), accounts: groups)
         clipboard.write(prompt)
         waiting.start(changeCount: clipboard.changeCount, now: now)
         return true

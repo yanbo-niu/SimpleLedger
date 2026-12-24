@@ -22,7 +22,6 @@ struct Release37OtherAIEvalTests {
 
     struct Fixture: Decodable {
         struct Account: Decodable { let name, type, currency: String }
-        let promptDate: String
         let accounts: [Account]
         let normal, ask: [Case]
     }
@@ -85,8 +84,7 @@ struct Release37OtherAIEvalTests {
         let store = try store(fixture, cases)
         return OtherAIPrompt.text(
             notes: cases.map { .init(id: $0.uuid, text: $0.text, createdAt: $0.saved, location: $0.location) },
-            allNoteIDs: cases.map(\.uuid), accounts: try AccountStore.groups(in: store), location: "SG",
-            now: ISO8601DateFormatter().date(from: fixture.promptDate)!)
+            allNoteIDs: cases.map(\.uuid), accounts: try AccountStore.groups(in: store))
     }
 
     // MARK: Scoring
@@ -239,6 +237,29 @@ struct Release37OtherAIEvalTests {
                 let failed = try Self.score(bad, fixture, fixture.normal).problems.keys.sorted()
                 let expected = fixture.normal.filter { $0.text.hasPrefix(mistake.note) }.map(\.id)
                 #expect(failed == expected, "\(mistake.note)")
+            }
+        }
+    }
+
+    // MARK: Real replies brought back by the user
+
+    /// TEST_RUNNER_SL_OTHER_AI_REPLIES=/path: every .txt there is one unedited final
+    /// reply; "ask" in the file name picks the asking notes. Prints one report per file.
+    @Test(.enabled(if: environment["SL_OTHER_AI_REPLIES"] != nil))
+    func scoreReplies() throws {
+        try LedgerClock.$testZone.withValue(Self.singapore) {
+            let folder = URL(fileURLWithPath: try #require(Self.environment["SL_OTHER_AI_REPLIES"]))
+            let fixture = try Self.fixture()
+            let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension == "txt" }.sorted { $0.path < $1.path }
+            for file in files {
+                let cases = file.lastPathComponent.contains("ask") ? fixture.ask : fixture.normal
+                let score = try Self.score(String(contentsOf: file, encoding: .utf8), fixture, cases)
+                print("REPLY \(file.lastPathComponent) 通过 \(cases.count - score.problems.count)/\(cases.count) 分类 \(score.categoryRight)/\(score.categoryTotal) \(score.categoryMisses)")
+                for item in cases {
+                    guard let problems = score.problems[item.id] else { continue }
+                    print("REPLY   \(item.id) \(item.text)：\(problems.joined(separator: "；"))")
+                }
             }
         }
     }

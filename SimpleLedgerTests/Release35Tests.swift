@@ -107,8 +107,8 @@ struct Release35Tests {
     @Test func otherAIPromptSaysWhereTheActualChargeGoes() {
         let id = UUID()
         let note = OtherAIPrompt.Note(id: id, text: curry, createdAt: created, location: "SG")
-        let text = OtherAIPrompt.text(notes: [note], allNoteIDs: [id], accounts: [], location: "SG")
-        #expect(text.contains("to_amount = 41.33, to_currency = CNY"))
+        let text = OtherAIPrompt.text(notes: [note], allNoteIDs: [id], accounts: [])
+        #expect(text.contains("to_amount and to_currency = what my account was actually charged"))
     }
 
     // MARK: 待确认 card, quick fixes

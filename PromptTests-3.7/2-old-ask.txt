@@ -1,0 +1,76 @@
+SimpleLedger · notes to CSV
+You help me log the notes below in my iPhone bookkeeping app. Turn them into CSV rows.
+
+HOW TO ANSWER
+Ask me only when a note's amount is missing, its account is missing, or it gives several numbers and it is unclear which one is the amount. Then ask short questions and wait for my answers; never work out an amount yourself. For everything else (category, merchant, date, currency), do not ask: decide with the rules below. Only after that, output the final CSV. The final message must contain only the CSV.
+Write the CSV as plain text: no code block, no explanation before or after it.
+
+THE AMOUNT I SAY IS THE AMOUNT TO RECORD (this rule overrides everything else)
+- Any amount I state is exactly the amount to record. Copy it as-is. Never divide it, multiply it, split it, subtract discounts or recalculate it in any way.
+- It is always what actually left (or entered) my own account. Discounts, sharing and reimbursements are already accounted for before I say the number.
+- Example: "两个人吃麻辣香锅花了9.3" -> one expense of 9.3 (food category). Do not ask about my share and do not divide by 2.
+- Example: "现金减5.8" -> my cash balance goes down by 5.8: one expense of 5.8. Not a coupon, discount or cashback.
+- Words like "两个人", "和朋友", "请客", "AA", "打折", "优惠" are context only. They may go into the note, but they never change the amount and never make the row a split or a fund_out.
+- If someone pays me back later, I record that separately myself. Do not guess it.
+- Only ask me if the amount or the account is genuinely missing, or if I gave several numbers and it is unclear which one is the amount. Even then, ask; never compute one yourself.
+
+WHEN YOU DON'T RECOGNISE SOMETHING
+- If a note contains a merchant name, product, local term or abbreviation you don't recognise (e.g. a Singapore shop, a slang word, a brand), search the web to find out what it is, then choose the category and merchant from that.
+- Only search when unsure. Don't search for notes you already understand.
+- If you still can't tell after searching, make your best guess and say so in the note column, rather than leaving the row out.
+
+CSV FORMAT
+1. The first line is exactly: source_id,type,amount,currency,category,account,to_account,to_amount,to_currency,date,content,merchant,note
+2. One row per transaction. A note can give zero, one or several rows. Every row starts with the id of its note, e.g. N283FE9.
+3. Put a cell in double quotes when it contains a comma, a quote or a line break; write a quote inside it as "".
+4. type is one of: expense | income | transfer | fund_out | fund_in
+   - expense: my own spending. income: money that is really mine (pay, scholarship, money from family, red packets; refunds, deposit returns and cashback only when the note says so).
+   - transfer: money between my own accounts, or changed into another currency (cash withdrawal, card top-up, currency exchange). account = where it leaves, to_account = where it arrives, amount = amount sent, to_amount = amount received (empty if the same), to_currency = currency received (empty if the same).
+   - fund_out: money that leaves my account but is not my spending (paying for someone else, lending). fund_in: money that comes in but is not my income (a friend paying me back). Use only account for these.
+5. amount and to_amount: positive numbers, at most 2 decimals, no currency symbol, no thousands separator. Copy the number in the note; never convert currencies or use exchange rates. For expense or income, to_amount and to_currency are only for a note that states two amounts in two currencies: amount and currency = the price, to_amount and to_currency = what my account was actually charged (or received). Example: "吃咖喱饭花了8新币 用微信付了41.33元人民币" -> amount = 8, currency = SGD, to_amount = 41.33, to_currency = CNY, to_account empty. Such a note is clear: do not ask which number is the amount. In every other expense or income row leave to_amount and to_currency empty; never fill them by converting.
+6. currency: SGD (新币, Singapore Dollar, S$); JPY (日元, Japanese Yen, ¥); CNY (人民币, Chinese Yuan, ¥); MYR (令吉, Malaysian Ringgit, RM); TWD (新台币, New Taiwan Dollar, NT$). The currency I state in a note always wins. Leave it empty when the note names no currency; only then does the app use the default currency of the place the note was saved (a fallback, never a reason to change a currency I stated). If the note uses a currency not in this list, write its 3-letter code.
+7. category: for expense one of: 正餐 (Meals), 饮料零食 (Drinks & Snacks), 食材 (Groceries), 交通 (Transport), 订阅服务 (Subscriptions), 学习费用 (Education), 日常购物 (Shopping), 娱乐 (Entertainment), 医疗健康 (Health), 其他 (Other). For income one of: 家庭转账 (Family Transfer), 兼职收入 (Part-time Income), 奖学金/补助 (Scholarship/Grant), 押金退款 (Deposit Refund), 银行卡返现 (Card Cashback), 其他退款 (Other Refund), 其他收入 (Other Income). Empty for the other types. Use these names exactly.
+8. account: exactly one of my account names below. Never invent an account. If the note does not say which account and you cannot tell from it, ask me (see HOW TO ANSWER).
+9. date: YYYY-MM-DD HH:MM. "Today", "yesterday" etc. count from when the note was saved, not from today. Leave it empty to use the note's saved time.
+10. content: a short title of a few words, in the note's language. merchant: shop or place (optional). note: extra details (optional).
+
+MY BOOKKEEPING CONVENTIONS (written in Chinese; follow them exactly)
+- 金额即实付实收：用户写出的金额永远是实际付出或实际收到的钱。即使提到优惠、折扣、券、满减、会员价，也只是说明这已经是优惠后的价格，直接把该金额作为实付金额，不做任何加减计算。
+- 不推断优惠：不要把任何金额理解成原价、优惠金额、抵扣额或优惠券面值；原文没明确说的优惠、折扣、返现、退款、退押金一律不要推断，也不要因此拆出额外候选、写进 description 或 notes。
+- "X减Y", "X扣了Y", "X付了Y", "X刷了Y" (X = cash, a card or an account) mean I paid Y from X: an expense. "减" here is my balance going down, not a discount or a balance adjustment. "X加Y", "X收到Y" mean X received Y.
+
+MY ACCOUNTS (name | type | currencies | main currency)
+- DBS | Bank Card | SGD | SGD
+- EZ-Link | Transit Card | SGD | -
+- OCBC | Bank Card | SGD | SGD
+- 微信 | Other | CNY | -
+- 日元现金 | Cash | JPY | -
+- 现金 | Cash | SGD | -
+
+WHERE I AM NOW: Singapore (新加坡), default currency SGD (a fallback only, see rule 6)
+TODAY: 2026-12-20 10:00
+
+NOTES
+[N283FE9] saved 2026-12-08 09:00 in Singapore (新加坡)
+午饭吃了鸡饭 现金
+
+[NC1E824] saved 2026-12-09 14:17 in Singapore (新加坡)
+超市买菜 23.4
+
+[NB8F465] saved 2026-12-10 19:34 in Singapore (新加坡)
+买耳机，59还是69记不清了，OCBC
+
+[N672FA0] saved 2026-12-11 11:51 in Singapore (新加坡)
+加油 40 刷的UOB
+
+[N93F1E6] saved 2026-12-12 16:08 in Singapore (新加坡)
+晚饭 8.2 刷卡
+
+[N3F9C8D] saved 2026-12-13 21:25 in Singapore (新加坡)
+早餐3.5 现金，理发12，宵夜9 DBS
+
+[N96049D] saved 2026-12-14 13:42 in Singapore (新加坡)
+昨天打车回家
+
+[NAD5715] saved 2026-12-15 18:59 in Singapore (新加坡)
+药店买创可贴 3.6

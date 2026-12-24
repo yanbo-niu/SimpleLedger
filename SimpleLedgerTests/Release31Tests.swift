@@ -54,13 +54,9 @@ struct Release31Tests {
         let dbs = try account("DBS 卡", .bank, balance: "1234.56", in: store)
         let source = try memo("午饭 6.5 刷卡，顺便买了瓶水 1.2 现金", in: store)
         let note = OtherAIPrompt.Note(id: source.id, text: source.originalText, createdAt: savedAt, location: "JP")
-        let prompt = OtherAIPrompt.text(notes: [note], allNoteIDs: [source.id], accounts: [dbs], location: "SG",
-                                        now: savedAt)
+        let prompt = OtherAIPrompt.text(notes: [note], allNoteIDs: [source.id], accounts: [dbs])
         #expect(!prompt.contains("1234.56") && !prompt.contains("1,234.56") && !prompt.contains("123456"))
-        #expect(prompt.contains(OtherAIPrompt.askFirstRule))
         #expect(prompt.contains(OtherAICSVColumn.header))
-        #expect(prompt.contains(BookkeepingConventions.paidAmount))
-        #expect(prompt.contains(BookkeepingConventions.noInferredDiscount))
         #expect(prompt.contains("- DBS 卡 |"))
         #expect(prompt.contains(OtherAINoteID.make(for: source.id, among: [source.id])))
         #expect(prompt.contains(source.originalText))
@@ -71,7 +67,7 @@ struct Release31Tests {
         for type in OtherAIRowType.allCases { #expect(prompt.contains(type.rawValue)) }
     }
 
-    @Test func inAppPromptKeepsTheSharedRulesWordForWord() {
+    @Test func inAppPromptKeepsItsConventionsWordForWord() {
         #expect(ParsingContract.promptVersion == "1.5")
         #expect(ParsingContract.baseInstructions.contains("\nR1 " + BookkeepingConventions.paidAmount + "\n"))
         #expect(ParsingContract.baseInstructions.contains("\nR2 " + BookkeepingConventions.noInferredDiscount + "\n"))
@@ -121,7 +117,7 @@ struct Release31Tests {
         let source = try memo("奶茶 5.2 现金", in: store)
         let prompt = OtherAIPrompt.text(
             notes: [.init(id: source.id, text: source.originalText, createdAt: savedAt, location: nil)],
-            allNoteIDs: [source.id], accounts: [], location: "SG")
+            allNoteIDs: [source.id], accounts: [])
         #expect(OtherAICSVReader.read(prompt) == nil) // the clipboard still holds our prompt
     }
 
