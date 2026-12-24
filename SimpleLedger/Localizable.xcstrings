@@ -12680,6 +12680,36 @@
           }
         }
       }
+    },
+    "“其他 AI”提示词重写：说明更短、更清楚，每条规则只写一次。标题、商家和备注仍用你原文的语言。请重新复制一次提示词再用。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Other AI prompt is rewritten: shorter, clearer, each rule stated once. Titles, merchants and notes stay in the language you wrote. Please copy the prompt again before using it."
+          }
+        }
+      }
+    },
+    "“其他 AI”表格：规定了每种记录每一格放什么，减少日期、标题和店名放错列的情况。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other AI table: every type of record now has a fixed layout, so dates, titles and shop names are less likely to land in the wrong column."
+          }
+        }
+      }
+    },
+    "“其他 AI”追问：一条原文里有好几笔、用了不同账户时，没写账户的那一笔会问你。饮料和 BCRS 押金分开写时合成一笔；备注不再写打折、优惠券。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other AI questions: when one note has several records paid from different accounts, the AI asks about any record without an account. A drink and its BCRS deposit written separately become one record, and discounts and coupons are left out of the note."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

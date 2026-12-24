@@ -12,6 +12,11 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.7", date: "2026-12-25", notes: [
+            String(localized: "“其他 AI”提示词重写：说明更短、更清楚，每条规则只写一次。标题、商家和备注仍用你原文的语言。请重新复制一次提示词再用。"),
+            String(localized: "“其他 AI”表格：规定了每种记录每一格放什么，减少日期、标题和店名放错列的情况。"),
+            String(localized: "“其他 AI”追问：一条原文里有好几笔、用了不同账户时，没写账户的那一笔会问你。饮料和 BCRS 押金分开写时合成一笔；备注不再写打折、优惠券。")
+        ]),
         ChangelogEntry(version: "3.6", date: "2026-12-22", notes: [
             String(localized: "设置新增“备份和恢复”：全部账目、账户、原文和待确认的记录存成一个文件；恢复前先看里面有什么，确认后才替换。备份不含 API Key，文件没有加密，请自己保管好。"),
             String(localized: "账本顶部可以搜索：按内容、商家、备注或金额找，不受日期范围限制。"),
