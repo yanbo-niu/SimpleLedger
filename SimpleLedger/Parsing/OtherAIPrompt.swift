@@ -23,7 +23,7 @@ enum OtherAIPrompt {
             : accounts.map { accountLine($0) }.joined(separator: "\n")
         let noteBlocks = notes.map { note in
             let place = locationName(note.location ?? LocationTable.legacyCode)
-            return "[\(OtherAINoteID.make(for: note.id, among: allNoteIDs))] saved \(timestamp(note.createdAt)) in \(place)\n\(note.text)"
+            return "[\(OtherAINoteID.make(for: note.id, text: note.text, among: allNoteIDs))] saved \(timestamp(note.createdAt)) in \(place)\n\(note.text)"
         }.joined(separator: "\n\n")
 
         return """
@@ -62,8 +62,8 @@ enum OtherAIPrompt {
           the same in two currencies: "source_id","type","amount","currency","category","account","","to_amount","to_currency","date","content","merchant","note"
           transfer: "source_id","type","amount","currency","","account","to_account","to_amount","to_currency","date","content","merchant","note"
           fund_out, fund_in: "source_id","type","amount","currency","","account","","","","date","content","merchant","note"
-          Example with a shop: "N000000","expense","12.5","","\(TransactionCategory.shopping.displayName)","My Card","","","","2026-01-31","牙膏","Watsons",""
-        - source_id: the id in brackets before the note.
+          Example with a shop: "N000000-0000","expense","12.5","","\(TransactionCategory.shopping.displayName)","My Card","","","","2026-01-31","牙膏","Watsons",""
+        - source_id: the whole id in brackets before the note, including the part after "-".
         - type: \(OtherAIRowType.allCases.map(\.rawValue).joined(separator: ", ")).
         - amount, to_amount: plain positive numbers, no symbol or thousands separator.
         - category: write just the Chinese name before "=".

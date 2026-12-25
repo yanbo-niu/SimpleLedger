@@ -242,7 +242,8 @@ struct RawEntryHistoryView: View {
         }
         .sheet(item: $recordSheet, onDismiss: runRecordSheetAction) { record in
             RawEntryRecordSheet(record: record,
-                                actionsEnabled: record.canTranscribe && !isTranscribing && !deleter.isDeleting) {
+                                actionsEnabled: record.canTranscribe && !isTranscribing && !deleter.isDeleting,
+                                onEdited: loadRecords) {
                 recordSheetAction = (record, $0)
             }
         }
@@ -334,7 +335,8 @@ struct RawEntryHistoryView: View {
         recordSheetAction = nil
         switch pending.action {
         case .transcribe: startTranscription([pending.record.id])
-        case .fillManually: manualFillRecord = pending.record
+        // The text may have been edited in the card (3.8): use the stored one.
+        case .fillManually: manualFillRecord = records.first { $0.id == pending.record.id }
         case .delete: prepareDeletion(of: pending.record.id)
         }
     }

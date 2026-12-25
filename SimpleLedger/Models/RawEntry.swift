@@ -56,4 +56,13 @@ final class RawEntry {
         self.updatedAt = updatedAt ?? createdAt
         self.transcriptionAttemptID = nil
     }
+
+    /// 3.8: only `RawEntryTextEditor` calls this, after checking the memo is
+    /// still untranscribed. An earlier failure was about the old text.
+    func replaceText(_ text: String, now: Date) {
+        originalText = text
+        status = .notTranscribed
+        errorMessage = nil
+        updatedAt = now
+    }
 }

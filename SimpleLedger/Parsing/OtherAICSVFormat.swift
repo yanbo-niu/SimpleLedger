@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// 3.1「其他 AI」：用户把提示词交给自己的 AI，AI 回一段 CSV，App 读回来放进待确认。
@@ -61,6 +62,8 @@ enum OtherAIRowType: String, CaseIterable {
 /// A short, stable id for a note in the prompt: "N" plus the start of its UUID.
 /// Derived from the note itself, so a CSV pasted any time later (even from
 /// Settings) still finds its note; no mapping is stored.
+/// 3.8: the prompt adds "-" and a 4-character check of the text ("N3F9A2C-1B4E"),
+/// so an answer to a text that was edited since is recognised.
 nonisolated enum OtherAINoteID {
     static let minimumLength = 6
 
@@ -77,13 +80,34 @@ nonisolated enum OtherAINoteID {
         return "N" + mine.prefix(length)
     }
 
+    /// The id written in the prompt: `make` plus the check of the note's text.
+    static func make(for id: UUID, text: String, among all: [UUID]) -> String {
+        make(for: id, among: all) + "-" + textCheck(for: text)
+    }
+
+    static func textCheck(for text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).prefix(2).map { String(format: "%02X", $0) }.joined()
+    }
+
+    /// The check in a cell's id; nil when the id has none.
+    static func textCheck(in cell: String) -> String? { parts(cell)?.check }
+
     /// The hex part of a cell that looks like one of these ids, or nil.
-    static func code(in cell: String) -> String? {
+    static func code(in cell: String) -> String? { parts(cell)?.code }
+
+    private static func parts(_ cell: String) -> (code: String, check: String?)? {
         var text = cell.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "[]")))
             .uppercased()
         if text.hasPrefix("N") { text.removeFirst() }
+        var check: String?
+        if let dash = text.firstIndex(of: "-") {
+            let tail = String(text[text.index(after: dash)...])
+            guard !tail.isEmpty, tail.allSatisfy(\.isHexDigit) else { return nil }
+            check = tail
+            text = String(text[..<dash])
+        }
         guard text.count >= minimumLength, text.count <= 32, text.allSatisfy(\.isHexDigit) else { return nil }
-        return text
+        return (text, check)
     }
 
     /// The one note whose id starts with the code; nil if none or several.

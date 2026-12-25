@@ -32,7 +32,7 @@ enum Stage32OtherAITestSupport {
 
         func string() -> String? {
             guard answered, let written else { return written }
-            let note = written.range(of: "\\[N[0-9A-F]+\\]", options: .regularExpression)
+            let note = written.range(of: "\\[N[0-9A-F-]+\\]", options: .regularExpression)
                 .map { String(written[$0].dropFirst().dropLast()) } ?? ""
             return returnText.replacingOccurrences(of: "{NOTE}", with: note)
                 .replacingOccurrences(of: "\\n", with: "\n")

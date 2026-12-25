@@ -67,7 +67,7 @@ final class Release30ManualFillUITests: XCTestCase {
         app.navigationBars["按原文记账"].buttons["取消"].tap()
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         XCTAssertTrue(memoRow(memo, in: app).waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["轻点一条看完整原文 · 左滑可自己填、转录或删除\n点「选择」可批量处理"].exists)
+        XCTAssertTrue(app.staticTexts["轻点看全文或修改 · 左滑可自己填、转录或删除\n点「选择」可批量处理"].exists)
     }
 
     @MainActor

@@ -11171,16 +11171,6 @@
         }
       }
     },
-    "轻点一条看完整原文 · 左滑可自己填、转录或删除\n点「选择」可批量处理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap a note to see it in full · Swipe left to enter manually, convert or delete\nTap Select to handle several"
-          }
-        }
-      }
-    },
     "轻点修改 · 右滑确认 · 左滑编辑或删除" : {
       "localizations" : {
         "en" : {
@@ -12707,6 +12697,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Other AI questions: when one note has several records paid from different accounts, the AI asks about any record without an account. A drink and its BCRS deposit written separately become one record, and discounts and coupons are left out of the note."
+          }
+        }
+      }
+    },
+    "轻点看全文或修改 · 左滑可自己填、转录或删除\n点「选择」可批量处理" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to view or edit · Swipe left for Manual, Convert or Delete\nTap Select to handle several"
+          }
+        }
+      }
+    },
+    "修改原文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit note"
+          }
+        }
+      }
+    },
+    "记录时间不变，保存后不会自动转录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved time stays the same. Saving doesn't convert the note."
+          }
+        }
+      }
+    },
+    "原文在复制提示词之后改过" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the note was edited after the prompt was copied"
+          }
+        }
+      }
+    },
+    "改过的原文还在「未转录」，请重新点「其他 AI」复制提示词。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edited notes are still under Not Converted. Tap Other AI to copy the prompt again."
+          }
+        }
+      }
+    },
+    "%lld 条原文没加入（原文改过）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld notes not added (edited since)"
+          }
+        }
+      }
+    },
+    "未转录的原文可以修改：轻点一条，在卡片里点“修改”。只改文字，记录时间不变，保存后不会自动转录；转录失败的记录也能改。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes under Not Converted can be edited: tap one, then tap Edit on the card. Only the text changes; the saved time stays, and saving doesn't convert it. Notes that failed to convert can be edited too."
+          }
+        }
+      }
+    },
+    "“其他 AI”粘贴：复制提示词之后又改过的原文，旧结果不会加入，会提示你重新复制提示词。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasting from Other AI: if you edited a note after copying the prompt, the old result isn't added, and you're asked to copy the prompt again."
           }
         }
       }

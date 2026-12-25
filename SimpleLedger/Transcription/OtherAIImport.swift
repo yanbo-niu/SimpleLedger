@@ -8,6 +8,7 @@ import SwiftData
 /// - 编号找不到、或原文已不在未转录（待确认、已入账、正在转录、已删除）的行跳过；
 /// - 币种不在币种表里的原文整条不加入，留在未转录（3.0 规则：绝不默认成别的币种）；
 /// - 账户、分类对不上：先记为未指定／其他，并提醒核对；日期读不出来：用原文保存日并提醒；
+/// - 复制提示词之后改过文字的原文整条不加入，留在未转录，请用户重新复制（3.8）；
 /// - 有一行写坏了的原文整条不加入，留在未转录，并说明第几行、为什么；其他原文照收（3.6）；
 /// - 一次粘贴要么全部存进去，要么一笔都不存。
 @MainActor
@@ -23,13 +24,15 @@ enum OtherAIImport {
         var unsupportedCurrencyNotes = 0
         /// Notes not added because their rows could not be read.
         var unreadableNotes = 0
+        /// 3.8: notes not added because their text was edited after the prompt was copied.
+        var editedNotes = 0
         /// 3.6: which rows were at fault, in paste order.
         var problems: [Problem] = []
     }
 
     /// One row that kept its note (or itself) out, for the user to look at.
     struct Problem: Equatable {
-        enum Reason: Equatable { case extraCells, brokenQuote, unsupportedCurrency, unreadable }
+        enum Reason: Equatable { case extraCells, brokenQuote, unsupportedCurrency, unreadable, noteEdited }
         let row: Int
         /// The start of the note's text; nil when the row names no known note.
         let note: String?
@@ -78,6 +81,15 @@ enum OtherAIImport {
                 continue
             }
             let source = RawEntrySourceSnapshot(entry)
+            // The answer describes the old text; an id without a check (copied
+            // before 3.8, or shortened by the AI) cannot be compared.
+            if let old = noteRows.first(where: { row in
+                OtherAINoteID.textCheck(in: row.sourceID).map { $0 != OtherAINoteID.textCheck(for: entry.originalText) } ?? false
+            }) {
+                result.editedNotes += 1
+                result.problems.append(Problem(row: old.number, note: excerpt(entry), reason: .noteEdited))
+                continue
+            }
             // Adding only the readable rows would mark the note done and lose the rest.
             if let bad = noteRows.first(where: { $0.defect != nil }), let defect = bad.defect {
                 result.unreadableNotes += 1
@@ -137,9 +149,9 @@ enum OtherAIImport {
         return line.count > 16 ? line.prefix(16) + "…" : line
     }
 
-    /// Same conditions as 按原文自己填 and a new transcription: still in 未转录,
+    /// Same conditions as 按原文自己填, 修改原文 and a new transcription: still in 未转录,
     /// not being transcribed, and nothing (group, candidate, posting) attached.
-    private static func isUntranscribed(_ entry: RawEntry, in context: ModelContext) throws -> Bool {
+    static func isUntranscribed(_ entry: RawEntry, in context: ModelContext) throws -> Bool {
         guard entry.status == .notTranscribed || entry.status == .failed,
               entry.transcriptionAttemptID == nil, entry.linkedTransactionIDs.isEmpty else { return false }
         let sourceID = entry.id

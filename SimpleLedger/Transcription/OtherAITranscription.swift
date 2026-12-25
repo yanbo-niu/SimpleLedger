@@ -108,6 +108,7 @@ final class OtherAITranscription {
             case .brokenQuote: String(localized: "引号没有配对")
             case .unsupportedCurrency: String(localized: "简记不支持这个币种")
             case .unreadable: String(localized: "内容读不出来")
+            case .noteEdited: String(localized: "原文在复制提示词之后改过")
             }
             return if let note = problem.note {
                 String(localized: "第 \(problem.row) 行（\(note)）：\(reason)")
@@ -118,7 +119,12 @@ final class OtherAITranscription {
         if result.problems.count > shown {
             lines.append(String(localized: "另有 \(result.problems.count - shown) 行"))
         }
-        lines.append(String(localized: "这些原文还在「未转录」，可以重新转录，或请 AI 改好这几行再粘贴。"))
+        if result.editedNotes > 0 {
+            lines.append(String(localized: "改过的原文还在「未转录」，请重新点「其他 AI」复制提示词。"))
+        }
+        if result.problems.contains(where: { $0.reason != .noteEdited }) {
+            lines.append(String(localized: "这些原文还在「未转录」，可以重新转录，或请 AI 改好这几行再粘贴。"))
+        }
         return lines.joined(separator: "\n")
     }
 
@@ -142,6 +148,9 @@ final class OtherAITranscription {
         }
         if result.unreadableNotes > 0 {
             parts.append(String(localized: "\(result.unreadableNotes) 条原文没加入（内容读不出来）"))
+        }
+        if result.editedNotes > 0 {
+            parts.append(String(localized: "\(result.editedNotes) 条原文没加入（原文改过）"))
         }
         return parts.joined(separator: AppText.comma)
     }
