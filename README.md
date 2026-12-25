@@ -13,6 +13,7 @@ Type a note the way you'd text a friend — *"Chicken rice at canteen 5.5 cash"*
 - **AI entry from plain-language notes.** Works with OpenAI, DeepSeek, Qwen, Claude or any OpenAI-compatible endpoint. One note can hold several transactions.
 - **Or use your own AI chat, no API key needed.** Copy a ready-made prompt with your notes into an assistant such as Gemini or Claude, then paste its answer back to review. If an amount or account is missing, the prompt has the assistant ask you first.
 - **You stay in control.** AI results are only suggestions; each one is reviewed and confirmed before it is recorded.
+- **Fix a note before converting it.** Edit its text in place; an AI chat answer based on the old text is skipped, not recorded.
 - **Quick manual entry** for when you'd rather type it yourself.
 - **Accounts with multiple currencies** (SGD, JPY, CNY, MYR and TWD), with balance sync and adjustments. Pay in one currency from an account in another; no exchange rates are guessed.
 - **Spending by period and category:** today, month, year or a custom range, with a detail view per category.
