@@ -75,6 +75,49 @@ final class Release30InputUITests: XCTestCase {
                     replacing: true) // it has followed "from" until now
     }
 
+    /// On a small screen the keyboard's floating 完成 covered the opening balance.
+    @MainActor
+    func testKeyboardDoneDoesNotCoverOpeningBalance() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-skip-splash", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG",
+                               "-stage14-account-test"]
+        app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
+        app.launch()
+        app.navigationBars.buttons["账户"].tap()
+        app.buttons["accountAdd"].tap()
+        for type in ["cash", "bank", "transportCard", "other"] {
+            let chip = app.buttons["accountType-\(type)"]
+            XCTAssertTrue(chip.waitForExistence(timeout: 3), type)
+            chip.tap()
+            checkNotCovered(app, app.textFields["accountInitialBalance"], type)
+        }
+        // The last of several currency lines, lower on the page.
+        app.buttons["accountType-cash"].tap()
+        for currency in ["日元 JPY", "人民币 CNY"] {
+            app.buttons["accountAddCurrency"].tap()
+            app.buttons[currency].tap()
+        }
+        checkNotCovered(app, app.textFields["accountInitialBalance-CNY"], "cash-third-line")
+    }
+
+    @MainActor
+    private func checkNotCovered(_ app: XCUIApplication, _ field: XCUIElement, _ name: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 3), name)
+        field.tap()
+        let done = app.toolbars.buttons["完成"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 3), name)
+        let clear = expectation(for: NSPredicate { _, _ in field.frame.maxY <= done.frame.minY }, evaluatedWith: nil)
+        let result = XCTWaiter().wait(for: [clear], timeout: 4)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "opening-balance-\(name)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertEqual(result, .completed, "\(name): amount \(field.frame), 完成 \(done.frame)")
+        done.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+    }
+
     @MainActor
     private func addCash(_ app: XCUIApplication, typedBalance: String?, expected: String?) {
         app.buttons["accountAdd"].tap()

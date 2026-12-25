@@ -17,7 +17,13 @@ struct AccountEditorView: View {
     @State private var confirmsDelete = false
     @State private var typeMessage: String?
     @FocusState private var focused: Bool
+    /// The currency line whose opening balance is being typed.
+    @FocusState private var focusedLine: AccountLineDraft.ID?
+    @State private var amountFrames = AmountFrames()
     private let group: AccountGroupSnapshot?
+
+    /// Where the amounts are on screen; a class so scrolling redraws nothing.
+    private final class AmountFrames { var bottom: [AccountLineDraft.ID: CGFloat] = [:] }
 
     init(group: AccountGroupSnapshot? = nil) {
         self.group = group
@@ -31,6 +37,7 @@ struct AccountEditorView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { scroller in
             Form {
                 Section {
                     VStack(spacing: 14) {
@@ -136,6 +143,17 @@ struct AccountEditorView: View {
             }
             .disabled(busy)
             .scrollDismissesKeyboard(.interactively)
+            // Room for the keyboard's floating 完成, which the system does not
+            // count as part of the keyboard. Usually the system then keeps the
+            // amount clear of it by itself; if not, scroll once more.
+            .safeAreaPadding(.bottom, 72)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+                guard let focusedLine, let bottom = amountFrames.bottom[focusedLine],
+                      let keyboard = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                      bottom > keyboard.minY - 48 else { return }
+                withAnimation { scroller.scrollTo(focusedLine, anchor: .bottom) }
+            }
+            }
             .navigationTitle(group == nil ? "新建账户" : "编辑账户")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -251,6 +269,8 @@ struct AccountEditorView: View {
                 .multilineTextAlignment(.trailing)
                 .font(.body.weight(.semibold)).monospacedDigit()
                 .focused($focused)
+                .focused($focusedLine, equals: line.id)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { amountFrames.bottom[line.id] = $0 }
                 .accessibilityLabel("\(CurrencyTable.localizedName(line.currency))初始余额")
                 .accessibilityIdentifier(line.id == draft.lines.first?.id
                                          ? "accountInitialBalance" : "accountInitialBalance-\(line.currency)")
