@@ -1,16 +1,16 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-25
-- Overall status: v3.7 ("Other AI" copy-prompt cleanup) released: merged to main, tagged v3.7, uploaded to GitHub. NOT installed on the iPhone (still v3.6)
-- Version / branch / last commit: 3.7 / `main` / `ab665d0` (GitHub `a6cd864`), plus this PROGRESS entry
-- Just done: full test run; one UI test script fixed for small screens; README, plan status and résumé updated
-- Prompt result, old -> new on Gemini (Auto): normal notes 35/46 -> 46/46; asking notes 7/8 -> 8/8; misplaced titles 51/62 -> 0/61. New prompt on Claude (Opus 5.6 Medium): 46/46, 8/8
-- Tests run + result: unit 861: 857 passed, 4 skipped by design. UI 92: 89 passed, 3 failed at first; 2 passed on rerun, 1 passed after the test script fix (no app bug)
-- Not verified: iPhone; ChatGPT; only one round per prompt
-- Open bugs that matter: none new
-- Waiting on user: connect the iPhone to install v3.7 (signing expires 2026-12-29); iPhone checks v3.2-v3.7
+- Overall status: v3.8 (edit the raw text of untranscribed notes) finished on its branch; NOT merged, NOT on GitHub, NOT installed on the iPhone (still v3.6)
+- Version / branch / last commit: 3.8 / `release-3.8` / `84087ed`, plus this PROGRESS entry
+- Just done: tap an untranscribed note -> card -> "修改 / Edit" -> Cancel / Save. Only the text changes (same record, time, location); saving never starts transcription; a failed note loses its old error; Edit is grey while transcribing
+- Just done: "Other AI" note ids now carry a short check of the text; a result for a note edited after copying is skipped with a message, other notes are still added
+- Tests run + result: related unit 188 passed (first run: 10 failed because the simulator was in English; all passed in Chinese). Related UI 16 passed (1 failed first: test script used a Chinese title on the English screen). Full suite not run
+- Not verified: iPhone; whether real AIs copy the longer id correctly
+- Open bugs that matter: if an AI drops the check from the id, or the prompt was copied before v3.8, an old result is still accepted into review
+- Waiting on user: OK for one line in PROJECT_PLAN.txt; merge/upload decision; connect the iPhone to install (signing expires 2026-12-29); iPhone checks v3.2-v3.8
 - Next approved step: none
-- Public-facing changes (GitHub / README / demo): v3.7 code and tag; README "Other AI" line updated
+- Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -22,7 +22,8 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
+- **当前版本：v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，提交 `84087ed`；未合并 main、未上传 GitHub、未装手机（手机上仍是 3.6），见 ③ v3.8。
+- **上一版 v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）。
 - 正在做：无。下一已批准阶段：无。
@@ -38,7 +39,9 @@
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
 - [ ] v3.5 真机验证：覆盖安装后数据保留；重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
 - [ ] v3.6 真机验证：覆盖安装后数据保留；备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
-- [ ] v3.7 装到手机（用户 2026-12-25 说手机没连电脑，先不装）：签名 2026-12-29 到期，到期后 App 打不开，需在那之前连电脑覆盖安装，不删除旧版。
+- [ ] v3.8 合并 main、上传 GitHub（未授权）。
+- [ ] v3.8 真机验证：覆盖安装后数据保留；修改一条原文后保存、取消；改失败的记录后红字消失、能转录；复制「其他 AI」提示词后改原文，旧结果被跳过并有提示；重新复制后能正常加入（真实 AI 是否照抄变长的编号，未测）。
+- [ ] v3.7 装到手机（现在直接装 3.8 即可；用户 2026-12-25 说手机没连电脑，先不装）：签名 2026-12-29 到期，到期后 App 打不开，需在那之前连电脑覆盖安装，不删除旧版。
 - [ ] v3.7 真机验证：重新复制「其他 AI」提示词交给 Gemini，粘贴回来后日期、标题、店名都在对的位置；一条原文写几笔、用不同账户、其中一笔没写账户时会问；更新日志显示 3.7。
 
 ### v3.7 进度
@@ -400,6 +403,20 @@
 - 无。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v3.8 — 2026-12-25 — 修改未转录的原文
+- 提交：`84087ed`，分支 `release-3.8`。用户要求，先给方案、用户选推荐方案 A；不改数据模型。
+- 做了：轻点未转录记录弹出的原文卡片里加「修改」，在同一张卡片里改文字，有取消和保存；空白或没改过时不能保存。
+- 做了：只换文字，仍是同一条记录，记录时间和所在地不变；保存后不自动转录；失败的记录改完变回普通未转录，旧错误消失。
+- 做了：正在转录时「修改」变灰；保存前再核对一次，已被转录、处理或删除的不保存，打的字留着。
+- 做了：改了内容再点取消会先问一句（沿用 3.6 的做法）。
+- 做了：「其他 AI」提示词的原文编号后加 4 位文字校验（如 `N3F9A2C-1B4E`）；复制后改过的原文，旧结果跳过并提示重新复制，其他原文照常加入。
+- 做了：未转录列表底部提示改为“轻点看全文或修改 · 左滑可自己填、转录或删除”；新文字都有中英文。
+- 改动文件：新增 `RawEntries/RawEntryTextEditor.swift`；改 `RawEntryRecordSheet`、`RawEntryHistoryView`、`RawEntry`（只加方法）、`OtherAICSVFormat`、`OtherAIPrompt`、`OtherAIImport`、`OtherAITranscription`、更新日志和版本号。
+- 测试：新增 `Release38Tests` 9 项；相关单元 24 个套件 188 项通过。首轮有 10 项失败，都是模拟器用英文跑、测试写死中文，改用中文重跑后通过。
+- 测试：新增 `Release38EditNoteUITests` 4 项；相关 UI 6 个套件共 16 项通过，其中英文截图 1 项首轮失败（测试脚本按中文标题找页面），改后通过。
+- 测试：小屏 17e 截图看过中文、英文的卡片和修改页，放得下；没有新增警告。全量未跑。
+- 未验证：真机；真实 AI 是否照抄变长的编号。
 
 ### v3.7 — 2026-12-25 — 「其他 AI」提示词整理
 - 提交：`a49f1a2`（测试题）、`37b5742`、`b936557`（提示词和评分）、`f1401cb`（版本号、更新日志），分支 `release-3.7`。用户要求；不改数据模型、CSV 列、粘贴读取、App 内提示词。
@@ -802,6 +819,7 @@
 
 ## ④ 已知问题 / 遗留 bug
 
+- v3.8「其他 AI」：AI 漏抄编号里的校验部分，或提示词是 3.8 之前复制的，改过的原文仍会收下旧结果进「待确认」，要靠用户核对。
 - 记录很多时，算一次余额约 0.4 秒（约 8,800 笔，模拟器），账本、账户、保存前核对都要整本读一遍；数据少时感觉不到。
 
 - 3.0 AI 候选提示过时（提示词 1.0 后只剩旧候选）：提示词 1.0 之前存下的候选上仍可能显示“请到账户页「兑换／转账」手动记”（`CandidateIssueText.recordTransferManually`，已存进候选，不能改句），指向的按钮已移到记账页；新转录的候选不再出现这句。
@@ -825,6 +843,9 @@
 - 从未验证：真机安装、真实 API 语义准确率、实际断网／断电／磁盘耗尽、锁屏 Keychain、通知点击冷启动、完整 VoiceOver、超大账本性能、低于 iOS 27.2 的系统。
 
 ## ⑤ 重要决定与原因
+
+- **v3.8「修改」放在原文卡片里，不放左滑或右滑**（用户 2026-12-25 选推荐）：左滑 4 个太挤，右滑在「待确认」里是确认入账，容易滑错。
+- **v3.8 原文改过后，旧的「其他 AI」结果跳过，不加提醒收下**（用户 2026-12-25 选推荐）：避免旧金额配上新原文；校验码由文字算出，不用另存数据。
 
 - **v3.7「其他 AI」表格每格都加引号并给固定行样式**（Claude 决定）：Gemini 数不准连续的空逗号，日期和标题会错列；代价是提示词比最短的写法长约 900 字符，仍比旧版短。
 - **v3.7 测试题标准答案和 6 个记法**（用户 2026-12-25 暂按推荐接受）：实际使用发现不对再调整，内容见 ②「v3.7 进度」。
