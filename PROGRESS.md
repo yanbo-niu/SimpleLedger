@@ -8,7 +8,8 @@
 - Tests run + result: related unit 188 passed (first run: 10 failed because the simulator was in English; all passed in Chinese). Related UI 16 passed (1 failed first: test script used a Chinese title on the English screen). Full suite not run
 - Not verified: iPhone; whether real AIs copy the longer id correctly
 - Open bugs that matter: if an AI drops the check from the id, or the prompt was copied before v3.8, an old result is still accepted into review
-- Waiting on user: OK for one line in PROJECT_PLAN.txt; merge/upload decision; connect the iPhone to install (signing expires 2026-12-29); iPhone checks v3.2-v3.8
+- Just done: with user's OK, added one v3.8 sentence to PROJECT_PLAN.txt section 14 item 12 (docs only, no tests run)
+- Waiting on user: merge/upload decision; connect the iPhone to install (signing expires 2026-12-29); iPhone checks v3.2-v3.8
 - Next approved step: none
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
@@ -417,6 +418,7 @@
 - 测试：新增 `Release38EditNoteUITests` 4 项；相关 UI 6 个套件共 16 项通过，其中英文截图 1 项首轮失败（测试脚本按中文标题找页面），改后通过。
 - 测试：小屏 17e 截图看过中文、英文的卡片和修改页，放得下；没有新增警告。全量未跑。
 - 未验证：真机；真实 AI 是否照抄变长的编号。
+- 文档：用户同意后，`PROJECT_PLAN.txt` 第十四节第 12 条末尾加一句 v3.8 修改原文的规则。纯文档，未跑测试；提交见本条所在提交。
 
 ### v3.7 — 2026-12-25 — 「其他 AI」提示词整理
 - 提交：`a49f1a2`（测试题）、`37b5742`、`b936557`（提示词和评分）、`f1401cb`（版本号、更新日志），分支 `release-3.7`。用户要求；不改数据模型、CSV 列、粘贴读取、App 内提示词。
