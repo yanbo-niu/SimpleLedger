@@ -1,17 +1,16 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-25
-- Overall status: v3.8 (edit the raw text of untranscribed notes) finished on its branch; NOT merged, NOT on GitHub, NOT installed on the iPhone (still v3.6)
-- Version / branch / last commit: 3.8 / `release-3.8` / `84087ed`, plus this PROGRESS entry
-- Just done: tap an untranscribed note -> card -> "修改 / Edit" -> Cancel / Save. Only the text changes (same record, time, location); saving never starts transcription; a failed note loses its old error; Edit is grey while transcribing
-- Just done: "Other AI" note ids now carry a short check of the text; a result for a note edited after copying is skipped with a message, other notes are still added
-- Tests run + result: related unit 188 passed (first run: 10 failed because the simulator was in English; all passed in Chinese). Related UI 16 passed (1 failed first: test script used a Chinese title on the English screen). Full suite not run
-- Not verified: iPhone; whether real AIs copy the longer id correctly
-- Open bugs that matter: if an AI drops the check from the id, or the prompt was copied before v3.8, an old result is still accepted into review
-- Just done: with user's OK, added one v3.8 sentence to PROJECT_PLAN.txt section 14 item 12 (docs only, no tests run)
-- Waiting on user: merge/upload decision; connect the iPhone to install (signing expires 2026-12-29); iPhone checks v3.2-v3.8
+- Overall status: v3.8 released: merged to main, tagged v3.8, uploaded to GitHub. NOT installed on the iPhone (still v3.6; user chose to skip the install for now)
+- Version / branch / last commit: 3.8 / `main` / `e605c00` (GitHub `ea0c7c6`), plus this PROGRESS entry
+- v3.8: edit the raw text of an untranscribed note in its card (same record and time, never auto-converts); "Other AI" results for a note edited after copying are skipped with a message
+- Tests run + result: full unit 870 = 866 passed, 4 skipped (need a paid AI key or manual start). Full UI 96 = 95 passed, 1 failed
+- The 1 failure repeats on the small iPhone 17e only (passes on 17 and 18 Pro): when adding an account, the keyboard's Done button covers the opening balance. Not from v3.8, no data risk, NOT fixed
+- Other open bug that matters: if an AI drops the check from the note id, or the prompt was copied before v3.8, an old result is still accepted into review
+- Not verified: iPhone; whether real AIs copy the longer note id correctly
+- Waiting on user: fix the covered balance field or not; connect the iPhone to install before signing expires 2026-12-29; iPhone checks v3.2-v3.8
 - Next approved step: none
-- Public-facing changes (GitHub / README / demo): none
+- Public-facing changes: GitHub main + tag v3.8, README feature line on editing notes. Demo unchanged
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -23,13 +22,13 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，提交 `84087ed`；未合并 main、未上传 GitHub、未装手机（手机上仍是 3.6），见 ③ v3.8。
+- **当前版本：v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，同日全量测试后合并 main（`e605c00`）、打标签 `v3.8`、上传 GitHub；用户要求暂不装手机（手机上仍是 3.6），见 ③ v3.8。
 - **上一版 v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
-- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）。
+- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
-- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.5）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
+- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.7）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
 - 手机：2026-12-06 起只有 3.0（正式 ID `com.personal.SimpleLedger`，2.12 和 Beta 已按用户确认删除，从空账本开始）；12-09 覆盖安装了含英文界面的 3.0（`c833650` 的代码）；12-13 前覆盖安装了 3.1 并验证通过；12-14 安装前查手机显示仍是 3.0，用户要求后用 Release 版（`89aa4ba` 的代码）覆盖安装，装后显示 3.1。之后覆盖安装必须保留数据（不先卸载）。
 
@@ -40,7 +39,7 @@
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
 - [ ] v3.5 真机验证：覆盖安装后数据保留；重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
 - [ ] v3.6 真机验证：覆盖安装后数据保留；备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
-- [ ] v3.8 合并 main、上传 GitHub（未授权）。
+- [ ] 小屏新建账户时「完成」盖住初始余额（见 ④）：是否修，未授权。
 - [ ] v3.8 真机验证：覆盖安装后数据保留；修改一条原文后保存、取消；改失败的记录后红字消失、能转录；复制「其他 AI」提示词后改原文，旧结果被跳过并有提示；重新复制后能正常加入（真实 AI 是否照抄变长的编号，未测）。
 - [ ] v3.7 装到手机（现在直接装 3.8 即可；用户 2026-12-25 说手机没连电脑，先不装）：签名 2026-12-29 到期，到期后 App 打不开，需在那之前连电脑覆盖安装，不删除旧版。
 - [ ] v3.7 真机验证：重新复制「其他 AI」提示词交给 Gemini，粘贴回来后日期、标题、店名都在对的位置；一条原文写几笔、用不同账户、其中一笔没写账户时会问；更新日志显示 3.7。
@@ -418,7 +417,10 @@
 - 测试：新增 `Release38EditNoteUITests` 4 项；相关 UI 6 个套件共 16 项通过，其中英文截图 1 项首轮失败（测试脚本按中文标题找页面），改后通过。
 - 测试：小屏 17e 截图看过中文、英文的卡片和修改页，放得下；没有新增警告。全量未跑。
 - 未验证：真机；真实 AI 是否照抄变长的编号。
-- 文档：用户同意后，`PROJECT_PLAN.txt` 第十四节第 12 条末尾加一句 v3.8 修改原文的规则。纯文档，未跑测试；提交见本条所在提交。
+- 文档：用户同意后，`PROJECT_PLAN.txt` 第十四节第 12 条末尾加一句 v3.8 修改原文的规则。纯文档，未跑测试；提交 `4e9ce07`。
+- 测试：之后用户要求跑全量。单元 870 项：866 通过、4 跳过（需付费 AI 或手动触发的工具项）。
+- 测试：全量 UI 96 项（iPhone 17、17e、18 Pro 同时跑）：95 通过、1 失败。`Release30InputUITests` 在小屏 17e 上单独重跑两遍仍失败，在 17 和 18 Pro 上通过；原因是「完成」按钮盖住初始余额，不是 3.8 引入的，未修，见 ④。
+- 发布：2026-12-25 用户要求，`README.md` 加一条修改原文、`PROJECT_PLAN.txt` 状态行（4.7）更新（`e605c00`），`release-3.8` 快进合并到 main，打标签 `v3.8`，上传 GitHub（`9d54741..ea0c7c6`，普通快进）并核对内容与本地一致。
 
 ### v3.7 — 2026-12-25 — 「其他 AI」提示词整理
 - 提交：`a49f1a2`（测试题）、`37b5742`、`b936557`（提示词和评分）、`f1401cb`（版本号、更新日志），分支 `release-3.7`。用户要求；不改数据模型、CSV 列、粘贴读取、App 内提示词。
@@ -821,6 +823,7 @@
 
 ## ④ 已知问题 / 遗留 bug
 
+- 小屏（iPhone 17e）新建账户、点初始余额时，键盘上方的「完成」按钮盖住金额，看不清正在输入的数字；向上滑页面能否避开未试。不影响保存的数据；`Release30InputUITests` 因此在 17e 上失败（2026-12-25 发现，3.8 之前就有）。
 - v3.8「其他 AI」：AI 漏抄编号里的校验部分，或提示词是 3.8 之前复制的，改过的原文仍会收下旧结果进「待确认」，要靠用户核对。
 - 记录很多时，算一次余额约 0.4 秒（约 8,800 笔，模拟器），账本、账户、保存前核对都要整本读一遍；数据少时感觉不到。
 
