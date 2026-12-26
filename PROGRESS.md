@@ -7,9 +7,9 @@
 - Tests run + result: account and update-log UI 10 passed, update-log and translation unit tests 13 passed. Full suite not rerun since v3.8
 - Open bug that matters: if an AI drops the check from the note id, or the prompt was copied before v3.8, an old result is still accepted into review
 - Not verified: most of the v3.2-v3.8 iPhone checks; whether real AIs copy the longer note id correctly
-- Waiting on user: iPhone checks v3.2-v3.8; reinstall before signing expires 2027-01-02 (it will then show 3.9)
+- Waiting on user: whether to upload the PROJECT_PLAN status line; iPhone checks v3.2-v3.8; reinstall before signing expires 2027-01-02 (it will then show 3.9)
 - Next approved step: none
-- Public-facing changes (GitHub / README / demo): v3.9 code and tag; README and demo unchanged
+- Public-facing changes (GitHub / README / demo): v3.9 code and tag; README and demo unchanged. The PROJECT_PLAN status line (3.9, installed on the iPhone) is updated locally, not uploaded yet
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -411,6 +411,7 @@
 - 测试：账户和更新日志相关 UI 10 项通过（17、17e、18 Pro 分开跑），更新日志和翻译单元 13 项通过；没有新增警告。全量未跑。
 - 验收：带此修复的版本（显示 3.8）装到手机后，用户 2026-12-26 告知“数据都在”；没有说明其他检查结果。
 - 发布：2026-12-26 用户要求，快进合并到 main，打标签 `v3.9`，上传 GitHub（`4389d87..628cfa3`，普通快进）并核对内容与本地一致。
+- 文档：用户同意后，`PROJECT_PLAN.txt` 开头状态行补上 3.9 和已装到手机。纯文档，未跑测试；未上传 GitHub。
 
 ### v3.8 — 2026-12-25 — 修改未转录的原文
 - 提交：`84087ed`，分支 `release-3.8`。用户要求，先给方案、用户选推荐方案 A；不改数据模型。
