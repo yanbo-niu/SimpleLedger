@@ -1,15 +1,15 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-26
-- Overall status: v3.8 is released (main, tag v3.8, GitHub). A small fix on top of it is done on a local branch, NOT merged and NOT on GitHub (user asked not to release yet). iPhone now runs v3.8 with this fix
-- Version / branch / last commit: 3.8 (number not raised) / `fix-account-keyboard` / `825a32a`, plus this PROGRESS entry
-- Just done: installed v3.8 plus the fix over v3.6 on the iPhone 17 Pro (no uninstall); signing renewed to 2027-01-02. The fix: on the new/edit account page the keyboard's Done button no longer covers the opening balance being typed (all 4 account types, and the last of several currencies)
-- Tests run + result: account-related UI 9 passed on the final code (iPhone 17e, 17, 18 Pro), including the one that failed in the v3.8 full run. Two earlier attempts at the fix failed tests and were replaced. Full suite not rerun
+- Overall status: v3.9 is released (main, tag v3.9, GitHub). The iPhone runs the same fix but was installed before the version number was raised, so it shows 3.8
+- Version / branch / last commit: 3.9 / `main` / `6319644`, plus this PROGRESS entry
+- Just done: v3.9 = on the new/edit account page the keyboard's Done button no longer covers the opening balance being typed. Installed on the iPhone over v3.6 without uninstalling; user checked that the data is all there
+- Tests run + result: account and update-log UI 10 passed, update-log and translation unit tests 13 passed. Full suite not rerun since v3.8
 - Open bug that matters: if an AI drops the check from the note id, or the prompt was copied before v3.8, an old result is still accepted into review
-- Not verified: anything inside the app on the iPhone (version is 3.8 and data file sizes/dates were unchanged right after install, app not opened yet); whether real AIs copy the longer note id correctly
-- Waiting on user: when to release this fix; open the iPhone app and check the data; iPhone checks v3.2-v3.8; reinstall before signing expires 2027-01-02
+- Not verified: most of the v3.2-v3.8 iPhone checks; whether real AIs copy the longer note id correctly
+- Waiting on user: iPhone checks v3.2-v3.8; reinstall before signing expires 2027-01-02 (it will then show 3.9)
 - Next approved step: none
-- Public-facing changes (GitHub / README / demo): none since v3.8
+- Public-facing changes (GitHub / README / demo): v3.9 code and tag; README and demo unchanged
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -21,8 +21,9 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，同日全量测试后合并 main（`e605c00`）、打标签 `v3.8`、上传 GitHub；见 ③ v3.8。之后在分支 `fix-account-keyboard` 修了新建账户页的遮挡（`825a32a`），未合并、未上传；2026-12-26 已把带修复的 3.8 覆盖安装到用户 iPhone，等用户检查。
-- **上一版 v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
+- **当前版本：v3.9（账户页遮挡修复）**，2026-12-26 完成（分支 `fix-account-keyboard`，从 main `08ba6d0` 拉出），同日合并 main（`6319644`）、打标签 `v3.9`、上传 GitHub；手机上装的是同一修复、版本号仍显示 3.8，见 ③ v3.9。
+- **上一版 v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，同日全量测试后合并 main（`e605c00`）、打标签 `v3.8`、上传 GitHub；见 ③ v3.8。之后在分支 `fix-account-keyboard` 修了新建账户页的遮挡（`825a32a`），2026-12-26 覆盖安装到用户 iPhone，用户确认数据都在；后来作为 v3.9 发布。
+- 更早 **v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）。
 - 正在做：无。下一已批准阶段：无。
@@ -33,14 +34,13 @@
 
 ## ② 待办 / 进行中
 
-- [ ] v3.2 真机验证：覆盖安装后数据保留；编辑候选把一笔新币支出改成用人民币的“其他”账户付、填实际扣款、确认后账户按人民币减少；AI 转录“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”直接得到两个金额（真实 AI，未测）。
+- [ ] v3.2 真机验证：编辑候选把一笔新币支出改成用人民币的“其他”账户付、填实际扣款、确认后账户按人民币减少；AI 转录“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”直接得到两个金额（真实 AI，未测）。
 - [ ] v3.3 真机验证：手动记账选人民币的“其他”账户付新币、当场填实际扣款，保存后不进待补充、账户按人民币减少；小屏首页“历史记录”一行不被“＋”挡住。
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
-- [ ] v3.5 真机验证：覆盖安装后数据保留；重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
-- [ ] v3.6 真机验证：覆盖安装后数据保留；备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
-- [ ] 新建账户页遮挡修复（分支 `fix-account-keyboard`）合并 main、上传 GitHub（未授权；发布时再定版本号和更新日志）。
-- [ ] v3.8 真机验证：覆盖安装后数据保留；修改一条原文后保存、取消；改失败的记录后红字消失、能转录；复制「其他 AI」提示词后改原文，旧结果被跳过并有提示；重新复制后能正常加入（真实 AI 是否照抄变长的编号，未测）。
-- [ ] 手机签名 2027-01-02 到期，到期后 App 打不开，需在那之前连电脑再覆盖安装一次，不删除旧版。
+- [ ] v3.5 真机验证：重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
+- [ ] v3.6 真机验证：备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
+- [ ] v3.8 真机验证：修改一条原文后保存、取消；改失败的记录后红字消失、能转录；复制「其他 AI」提示词后改原文，旧结果被跳过并有提示；重新复制后能正常加入（真实 AI 是否照抄变长的编号，未测）。
+- [ ] 手机签名 2027-01-02 到期，到期后 App 打不开，需在那之前连电脑再覆盖安装一次（装后显示 3.9），不删除旧版。
 - [ ] v3.7 真机验证：重新复制「其他 AI」提示词交给 Gemini，粘贴回来后日期、标题、店名都在对的位置；一条原文写几笔、用不同账户、其中一笔没写账户时会问；更新日志显示 3.7。
 
 ### v3.7 进度
@@ -402,6 +402,15 @@
 - 无。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v3.9 — 2026-12-26 — 账户页「完成」不再挡住初始余额
+- 提交：`825a32a`（修复和测试）、`6319644`（版本号、更新日志），分支 `fix-account-keyboard`。用户要求；不改数据模型。
+- 做了：修复了新建、编辑账户时键盘上方的「完成」盖住正在填的初始余额；修复经过见 v3.8 的“发布后修复”。
+- 做了：版本号升到 3.9，更新日志加一条（中英文）。
+- 改动文件：`Features/Accounts/AccountEditorView.swift`、`ChangelogData.swift`、`Localizable.xcstrings`、`project.xcproj`、`Release30InputUITests`、`ChangelogUITests`。
+- 测试：账户和更新日志相关 UI 10 项通过（17、17e、18 Pro 分开跑），更新日志和翻译单元 13 项通过；没有新增警告。全量未跑。
+- 验收：带此修复的版本（显示 3.8）装到手机后，用户 2026-12-26 告知“数据都在”；没有说明其他检查结果。
+- 发布：2026-12-26 用户要求，快进合并到 main，打标签 `v3.9`，上传 GitHub（`4389d87..628cfa3`，普通快进）并核对内容与本地一致。
 
 ### v3.8 — 2026-12-25 — 修改未转录的原文
 - 提交：`84087ed`，分支 `release-3.8`。用户要求，先给方案、用户选推荐方案 A；不改数据模型。
