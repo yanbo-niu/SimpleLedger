@@ -6590,6 +6590,16 @@
         }
       }
     },
+    "新建和编辑账户：填初始余额时，正在输入的金额不会再被键盘上方的“完成”按钮挡住。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding and editing accounts: the opening balance you're typing is no longer covered by the Done button above the keyboard."
+          }
+        }
+      }
+    },
     "新建账户" : {
       "localizations" : {
         "en" : {
