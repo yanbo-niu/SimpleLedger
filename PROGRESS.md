@@ -1,14 +1,15 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
-- Overall status: v3.10 released (iPhone, main, tag, GitHub); user wants a full UI redesign, design not started
-- Version / branch / last commit: 3.10 / `main` / the docs commit adding the file below (parent `52f2493`)
-- Just done: wrote Design/FEATURES_3.10_for-design.md, a complete feature list of v3.10 for the design AI (pages, states, actions, fixed rules, checklist); no app code changed
-- Tests run + result: none needed (docs only); contents checked against the v3.10 screen code
+- Overall status: v3.10 released; chat-style redesign (Design/UI-Chat-2026-12) at stage 0 of 4, no app code changed
+- Version / branch / last commit: 3.10 / `main` / docs commit recording stage 0 (parent `3fa523f`)
+- Just done: read-only check of the chat design against the code; most logic is reusable, no data model change needed
+- Findings: missing account is not flagged today (saved as unspecified), so asking about it is a new rule; undo is limited to 10 s; "back to untranscribed" does not exist yet
+- Tests run + result: none (read-only check)
 - Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
-- Waiting on user: give that file to the design AI; set the reminder back to 22:00 and delete test records; iPhone checks v3.2-v3.8; reinstall over the app around 2027-01-02 (signing expires)
-- Next approved step: none
-- Public-facing changes (GitHub / README / demo): none (not pushed)
+- Waiting on user: 6 decisions from the stage 0 report, then a go-ahead for stage 1; reminder time back to 22:00 and delete test records; reinstall before 2027-01-02 (signing expires)
+- Next approved step: none (stage 1 needs the user's OK)
+- Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -26,7 +27,7 @@
 - 更早 **v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）。
-- 正在做：无。下一已批准阶段：无。
+- 正在做：聊天界面改版，阶段 0（只读检查）完成，等用户决定；见 ②「聊天界面进度」。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.8）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -43,6 +44,15 @@
 - [ ] v3.8 真机验证：修改一条原文后保存、取消；改失败的记录后红字消失、能转录；复制「其他 AI」提示词后改原文，旧结果被跳过并有提示；重新复制后能正常加入（真实 AI 是否照抄变长的编号，未测）。
 - [ ] 手机签名 2027-01-02 到期，到期后 App 打不开，需在那之前连电脑再覆盖安装一次，不删除旧版。手机上现在是 3.10，用同一签名，也是 2027-01-02 到期。
 - [ ] v3.7 真机验证：重新复制「其他 AI」提示词交给 Gemini，粘贴回来后日期、标题、店名都在对的位置；一条原文写几笔、用不同账户、其中一笔没写账户时会问；更新日志显示 3.7。
+
+### 聊天界面进度（版本号由用户定）
+
+- 范围：`Design/UI-Chat-2026-12/DESIGN_CHAT.md`：记录页改成聊天、底部四个入口；分阶段 0～4，每阶段做完停下等用户确认。
+- 2026-12-27：阶段 0 只读检查完成并汇报，没有改代码，没有跑测试。
+- 结论：不需要改数据模型；问答、回复关系和卡片分组另存本机小文件，并加进备份和恢复。
+- 结论：现在没写账户不算缺项、直接记“未指定”，设计稿要问账户是新规则，和 `PROJECT_PLAN.txt` 第八节不同，等用户决定。
+- 结论：长按撤回要放开 10 秒限制，“退回未转录”要新写；都和 `PROJECT_PLAN.txt` 的撤销规则不同，等用户决定。
+- 下一步：等用户回答 6 项决定，同意后新建分支做阶段 1。
 
 ### v3.10 进度
 
