@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
 - Overall status: v3.9 released; v3.10 (evening transport-fare reminder + home backfill card) in development, stages 1 and 2 of 3 done, waiting for the user's go-ahead
-- Version / branch / last commit: still shows 3.9 / `release-3.10` / STAGE2HASH
+- Version / branch / last commit: still shows 3.9 / `release-3.10` / `5d50bf8`
 - Just done: home card at the very bottom of the home page (oldest missing day first, one at a time) and a small entry sheet (amount, account, date, "no transport that day"); tapping a notification opens the same sheet. No data model change
 - Tests run + result: 111 related unit tests passed; 8 UI tests passed (2 of the 3 new card tests failed first because of how the tests typed, fixed and rerun). Existing home controls did not move. Full suite not run
 - Open bugs that matter: none new
@@ -57,7 +57,7 @@
 - 阶段 1 测试：相关单元测试 13 个套件 150 项通过（含新的 `Release310Tests`、每日提醒、备份恢复、英文翻译）；正式版编译通过，零新增警告。首轮 2 项失败，都是测试写法问题（一项仍按 60 天算，一项拿空文字比较），改后通过。
 - 阶段 1 测试：界面测试 7 项最后都通过；其中 `testDefaultEnableChangeTimeDisableAndRelaunch` 和新的 `testDeniedPermissionIsExplained` 各失败过 1 次（点开关没点上），前者重跑 2 次通过，后者改成等列表停稳再点后重跑 2 次通过。
 - 阶段 1 测试：模拟器里关掉 App 后真实回复通知：3,2 入账 SGD 3.20；abc 和余额不足不入账并发提醒，点开金额已填好；“今天没坐车”不入账。全量未跑。
-- 2026-12-27：阶段 2 完成（首页补记卡片和小补记页），提交 STAGE2HASH。
+- 2026-12-27：阶段 2 完成（首页补记卡片和小补记页），提交 `5d50bf8`。
 - 阶段 2 做了：首页最底部新增卡片（如“昨天的交通费还没记”），从最早的漏记日开始、一次一天；右侧避开“＋”，大字号时排在“＋”下面。
 - 阶段 2 做了：小补记页 `Features/Home/TransportFareEntryView.swift`：金额、账户、日期、“那天没坐车”，保存和检查与通知回复同一套代码；点通知也打开它。
 - 阶段 2 做了：当天已有交通费时先问是否再记一笔；填了金额没保存就关闭或点“没坐车”，先问是否放弃。
