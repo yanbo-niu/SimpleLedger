@@ -59,7 +59,8 @@ struct ChatInputBar: View {
             TextField("新的内容", text: $chat.fixText, axis: .vertical).lineLimit(1...4)
         } else {
             @Bindable var recorder = chat.recorder
-            TextField("花了什么", text: $recorder.input, axis: .vertical).lineLimit(1...5)
+            TextField(chat.isWaitingForAnswer ? "粘贴回答，或继续记账" : "花了什么", text: $recorder.input, axis: .vertical)
+                .lineLimit(1...5)
         }
     }
 
@@ -68,12 +69,12 @@ struct ChatInputBar: View {
     @ViewBuilder
     private var trailingButton: some View {
         let count = chat.timeline.untranscribedIDs.count
-        if !canSend, !chat.isTypingFix, !chat.isTranscribing, count > 0 {
-            // Blue belongs to 同意 while a card is waiting.
-            let isNext = chat.review.groups.isEmpty
+        if !canSend, !chat.isTypingFix, !chat.isTranscribing, !chat.isAsking, count > 0 {
+            // Blue belongs to 同意 while a card is waiting, and to 粘贴.
+            let isNext = chat.review.groups.isEmpty && !chat.isWaitingForAnswer
             Button {
                 isTyping = false
-                chat.transcribe(in: container)
+                chat.askHowToTranscribe()
             } label: {
                 Text("转录 \(count) 条").chatFont(16, .semibold)
                     .foregroundStyle(isNext ? Color.white : Color.primary)

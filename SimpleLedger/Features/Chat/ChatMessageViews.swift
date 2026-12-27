@@ -6,10 +6,7 @@ struct ChatBubble: View {
     let message: ChatMessage
     let isPending: Bool
 
-    private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 7,
-                               topTrailingRadius: 22, style: .continuous)
-    }
+    private var shape: UnevenRoundedRectangle { ChatStyle.bubbleShape }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {

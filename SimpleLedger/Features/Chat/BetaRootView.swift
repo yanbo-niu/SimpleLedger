@@ -57,6 +57,11 @@ struct BetaRootView: View {
             otherAI.opensReview = false
             openChat()
         }
+        .onChange(of: chat.opensSettings) { _, opens in
+            guard opens else { return }
+            chat.opensSettings = false
+            tab = .settings
+        }
         .onChange(of: route.opensChat, initial: true) { _, opens in
             guard opens else { return }
             route.opensChat = false

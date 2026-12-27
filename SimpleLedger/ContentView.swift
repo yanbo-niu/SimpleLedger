@@ -24,9 +24,10 @@ struct ContentView: View {
     var body: some View {
         root
         // 3.1「其他 AI」：回到前台时看一次剪贴板；加入了记录就打开历史记录 › 待确认。
-        .onAppear { otherAI.checkClipboard(in: modelContext.container) }
+        // Beta 版不自动读，用聊天里的「粘贴」。
+        .onAppear { checkClipboard() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { otherAI.checkClipboard(in: modelContext.container) }
+            if phase == .active { checkClipboard() }
         }
         .onChange(of: otherAI.opensReview) { _, opens in
             if interface.style == .classic, opens, path.last != .history { path = [.history] }
@@ -74,6 +75,10 @@ struct ContentView: View {
             if Stage28NotificationTestSupport.opensReport { dailyRoute.showsReport = true }
         }
         #endif
+    }
+
+    private func checkClipboard() {
+        if interface.style == .classic { otherAI.checkClipboard(in: modelContext.container) }
     }
 
     @ViewBuilder

@@ -35,10 +35,13 @@ struct ChatTimeline {
     var untranscribedIDs: Set<UUID> = []
     /// Every original with results waiting for 同意, oldest first.
     var pendingIDs: [UUID] = []
+    /// What was said about transcribing, oldest first.
+    var talk: [ChatTalkLine] = []
 
     enum Item: Identifiable, Equatable {
         case day(Date)
         case message(ChatMessage)
+        case talk(ChatTalkLine)
         /// "已记 N 笔" under the last of the originals approved together.
         case posted(id: UUID, postings: [ChatPosting])
         case card
@@ -47,6 +50,7 @@ struct ChatTimeline {
             switch self {
             case .day(let day): "day-\(day.timeIntervalSinceReferenceDate)"
             case .message(let message): message.id.uuidString
+            case .talk(let line): line.id.uuidString
             case .posted(let id, _): "posted-\(id)"
             case .card: "card"
             }
@@ -56,31 +60,60 @@ struct ChatTimeline {
     /// Originals approved by one tap have receipts moments apart.
     static let sameApproval: TimeInterval = 3
 
-    /// The card follows the newest original it is about; when that one is not
-    /// loaded yet, it closes the list so it is never out of reach.
+    /// The card follows the newest original it is about, or the line of the
+    /// talk that brought its results; when neither is loaded, it closes the
+    /// list so it is never out of reach.
     func items(today: Date = LedgerClock.today) -> [Item] {
+        let results = resultItems()
         var items: [Item] = []
         var day: Date?
-        let lastPending = messages.last { pendingIDs.contains($0.id) }?.id
-        var batch: [ChatPosting] = []
-        for (index, message) in messages.enumerated() {
-            let messageDay = LedgerClock.day(of: message.record.createdAt)
-            if messageDay != day {
-                items.append(.day(messageDay))
-                day = messageDay
+        func add(_ item: Item, id: UUID, at date: Date) {
+            let itemDay = LedgerClock.day(of: date)
+            if itemDay != day {
+                items.append(.day(itemDay))
+                day = itemDay
             }
-            items.append(.message(message))
+            items.append(item)
+            items += results.after[id] ?? []
+        }
+        var lines = talk[...]
+        for message in messages {
+            while let line = lines.first, line.date < message.record.createdAt {
+                add(.talk(line), id: line.id, at: line.date)
+                lines.removeFirst()
+            }
+            add(.message(message), id: message.id, at: message.record.createdAt)
+        }
+        for line in lines { add(.talk(line), id: line.id, at: line.date) }
+        if day == nil { items.append(.day(today)) }
+        return items + results.last
+    }
+
+    /// "已记 N 笔" and the card, by the message or line they come after.
+    private func resultItems() -> (after: [UUID: [Item]], last: [Item]) {
+        func place(_ ids: Set<UUID>) -> UUID? {
+            talk.last { $0.bringsResults && !$0.noteIDs.isDisjoint(with: ids) }?.id
+        }
+        var after: [UUID: [Item]] = [:]
+        var batch: [ChatPosting] = [], batchIDs: Set<UUID> = []
+        for (index, message) in messages.enumerated() {
             batch += message.postings
+            batchIDs.insert(message.id)
             let next = index + 1 < messages.count ? messages[index + 1] : nil
             if !Self.approvedTogether(message, next) {
-                if !batch.isEmpty { items.append(.posted(id: message.id, postings: batch)) }
+                if !batch.isEmpty {
+                    after[place(batchIDs) ?? message.id, default: []].append(.posted(id: message.id, postings: batch))
+                }
                 batch = []
+                batchIDs = []
             }
-            if message.id == lastPending { items.append(.card) }
         }
-        if day == nil { items.append(.day(today)) }
-        if lastPending == nil, !pendingIDs.isEmpty { items.append(.card) }
-        return items
+        guard !pendingIDs.isEmpty else { return (after, []) }
+        guard let place = place(Set(pendingIDs)) ?? messages.last(where: { pendingIDs.contains($0.id) })?.id else {
+            return (after, [.card])
+        }
+        after[place, default: []].append(.card)
+        return (after, [])
     }
 
     /// The items of one day.

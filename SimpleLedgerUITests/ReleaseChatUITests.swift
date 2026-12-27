@@ -41,6 +41,14 @@ final class ReleaseChatUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 5))
     }
 
+    /// 「转录 N 条」, then 用 API 转录.
+    @MainActor
+    private func transcribeWithAPI(_ app: XCUIApplication) {
+        app.buttons["chatTranscribe"].tap()
+        XCTAssertTrue(app.buttons["chatWay-api"].waitForExistence(timeout: 5))
+        app.buttons["chatWay-api"].tap()
+    }
+
     @MainActor
     func testSwitchingStaysInSettingsBothWays() {
         let app = launch(beta: false)
@@ -71,7 +79,7 @@ final class ReleaseChatUITests: XCTestCase {
         send("中午鸡饭 5.8，饮料 2", in: app)
         XCTAssertFalse(app.tabBars.buttons["账本"].isHittable, "The keyboard covers the entries.")
         attach(app, "2 typing")
-        app.buttons["chatTranscribe"].tap()
+        transcribeWithAPI(app)
 
         let title = app.staticTexts["chatCardTitle"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
@@ -120,7 +128,7 @@ final class ReleaseChatUITests: XCTestCase {
         let app = launch(environment: ["STAGE22_DELAY_SECONDS": "3"])
         send("Stage22 网络失败", in: app)
         send("超市 23.4", in: app)
-        app.buttons["chatTranscribe"].tap()
+        transcribeWithAPI(app)
         XCTAssertTrue(app.descendants(matching: .any)["chatTranscribing"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["chatStop"].exists)
         attach(app, "transcribing")
@@ -210,7 +218,7 @@ final class ReleaseChatUITests: XCTestCase {
                              english: true)
             send("Chicken rice 5.8", in: app)
             attach(app, large ? "large typing" : "english typing")
-            app.buttons["chatTranscribe"].tap()
+            transcribeWithAPI(app)
             XCTAssertTrue(app.buttons["chatDisagree"].waitForExistence(timeout: 10))
             app.swipeUp()
             attach(app, large ? "large card" : "english card")
@@ -242,5 +250,96 @@ final class ReleaseChatUITests: XCTestCase {
         open.tap()
         XCTAssertTrue(open.waitForNonExistence(timeout: 5))
         XCTAssertTrue(input(app).isHittable)
+    }
+
+    /// 用外部 AI 转录: copy, paste the answer, agree. The stand-in clipboard
+    /// "gets" the answer a second after the prompt was copied.
+    @MainActor
+    func testAnswerOfAnotherAIBecomesTheCard() {
+        let app = launch(extra: ["-stage32-clipboard-return",
+                                 "Here:\\nsource_id,type,amount,content\\n{NOTE},expense,9.5,鸡饭"])
+        send("中午鸡饭 9.5", in: app)
+        app.buttons["chatTranscribe"].tap()
+        XCTAssertTrue(app.staticTexts["这 1 条怎么转录？"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        attach(app, "ask")
+        XCTAssertFalse(app.buttons["chatTranscribe"].exists)
+        app.buttons["chatWay-later"].tap()
+        XCTAssertTrue(app.buttons["chatTranscribe"].waitForExistence(timeout: 5))
+        app.buttons["chatTranscribe"].tap()
+        XCTAssertTrue(app.buttons["chatWay-otherAI"].waitForExistence(timeout: 5))
+        app.buttons["chatWay-otherAI"].tap()
+        XCTAssertTrue(app.staticTexts["提示词已经复制好了。"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["chatTranscribe"].exists)
+        Thread.sleep(forTimeInterval: 1.5)
+        attach(app, "copied")
+        app.buttons["chatPaste"].tap()
+        XCTAssertTrue(app.staticTexts["chatCardTitle"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'source_id'")).firstMatch.exists)
+        Thread.sleep(forTimeInterval: 1)
+        attach(app, "answer card")
+        app.buttons["chatAgree"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].waitForExistence(timeout: 5))
+        attach(app, "answer posted")
+    }
+
+    /// The system's own paste button and the real (simulator) clipboard.
+    @MainActor
+    func testSystemPasteButtonAndAnUnreadableAnswer() {
+        let app = launch()
+        send("中午鸡饭 9.5", in: app)
+        app.buttons["chatTranscribe"].tap()
+        app.buttons["chatWay-otherAI"].tap()
+        XCTAssertTrue(app.staticTexts["提示词已经复制好了。"].waitForExistence(timeout: 5))
+        let paste = app.buttons["粘贴"].firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        attach(app, "system paste")
+        paste.tap()
+        XCTAssertTrue(app.staticTexts["这还是提示词，什么都没记。"].waitForExistence(timeout: 5))
+        UIPasteboard.general.string = "好的，这是你要的账目整理，请问还需要别的吗"
+        app.buttons["粘贴"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["这段里找不到账目，什么都没记。"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        attach(app, "unreadable")
+        UIPasteboard.general.string = "source_id,type,amount,content\nN000000,expense,9.5,鸡饭"
+        app.buttons["粘贴"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["没有加入任何记录"].waitForExistence(timeout: 5))
+        attach(app, "nothing added")
+        XCTAssertEqual(app.buttons["chatTranscribe"].label, "转录 1 条")
+    }
+
+    @MainActor
+    func testWithoutAKeyTheChatLeadsToSettings() {
+        let app = launch(extra: ["-stage-chat-no-key"])
+        send("中午鸡饭 9.5", in: app)
+        transcribeWithAPI(app)
+        XCTAssertTrue(app.buttons["chatOpenSettings"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["chatFailure"].exists)
+        attach(app, "no key")
+        app.buttons["chatOpenSettings"].tap()
+        XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAskingInEnglishAndLargestText() {
+        for large in [false, true] {
+            let app = launch(extra: ["-stage32-clipboard-return", "x"]
+                             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : []),
+                             english: true)
+            send("Chicken rice 5.8", in: app)
+            app.buttons["chatTranscribe"].tap()
+            XCTAssertTrue(app.buttons["chatWay-otherAI"].waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1)
+            attach(app, large ? "large ask" : "english ask")
+            app.buttons["chatWay-otherAI"].tap()
+            XCTAssertTrue(app.buttons["chatPaste"].waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.5)
+            attach(app, large ? "large copied" : "english copied")
+            app.buttons["chatPaste"].tap()
+            Thread.sleep(forTimeInterval: 1)
+            attach(app, large ? "large unreadable" : "english unreadable")
+            app.terminate()
+        }
     }
 }

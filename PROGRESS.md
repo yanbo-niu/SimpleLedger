@@ -1,13 +1,14 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
-- Overall status: v3.10 released; chat-style redesign in progress, stage 1 accepted by the user, not merged
-- Version / branch / last commit: 3.10 (no bump) / `chat-interface` / "Beta: system tab bar and endless chat history"
-- Just done (DESIGN_CHAT_MORE section 00, Beta only): native TabView with icon-only entries, separate glass input bar, chat history kept forever and loaded while scrolling up without jumps; installed over the app on the user's iPhone
-- Tests run + result: 8 chat UI tests and 32 related unit tests pass (1 UI test failed first, fixed); 3000 test notes load about 0.1 s per page in the simulator; classic UI tests and full suite not run this time
+- Overall status: v3.10 released; chat-style redesign in progress, stage 1 and section 00 accepted by the user, not merged
+- Version / branch / last commit: 3.10 (no bump) / `chat-interface` / "Beta: ask how to transcribe"
+- Just done (DESIGN_CHAT_MORE section 0, Beta only): tapping Transcribe asks API / external AI / not now; the external AI's answer is pasted back in the chat and becomes the confirm card; built but NOT yet on the iPhone (phone was not reachable)
+- Limits: the system paste button always reads "Paste"; the talk is in memory only until the chat file is approved; no multi-select entry yet
+- Tests run + result: 12 chat UI and 74 related unit tests pass; all 101 classic UI tests: 98 passed first, 3 failed and passed on rerun (cause of one not found); full unit suite not run
 - Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
-- Waiting on user: check glass, sliding and scrolling on the iPhone (Settings > 界面 > Beta 版); approve the proposed wording for PROJECT_PLAN.txt and AGENTS.md; reinstall before 2027-01-02 (signing expires)
-- Next approved step: section 0 (ask how to transcribe: API / external AI / wait), only after the user accepts section 00
+- Waiting on user: connect and unlock the iPhone to install; look at section 0; decide on the wording for PROJECT_PLAN.txt and AGENTS.md; reinstall before 2027-01-02 (signing expires)
+- Next approved step: none
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
@@ -26,7 +27,7 @@
 - 更早 **v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）。
-- 正在做：聊天界面改版，分支 `chat-interface`（未合并），阶段 1 用户已确认，补充设计第 00 节完成、2026-12-27 已覆盖安装到用户 iPhone，等用户看；见 ②「聊天界面进度」。下一已批准阶段：补充设计第 0 节（用户确认第 00 节后才做）。
+- 正在做：聊天界面改版，分支 `chat-interface`（未合并），补充设计第 00 节用户已确认，第 0 节完成、还没装到手机（2026-12-27 手机没连上），等连上后覆盖安装；见 ②「聊天界面进度」。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.8）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -71,7 +72,17 @@
 - 第 00 节没跑：经典版界面测试（没改经典版的页面）、全量测试。
 - 第 00 节未验证：真机上的玻璃折射、左右划手感、往上滑是否流畅。
 - 问答还没保存，要等做提问时先给用户说方案。
-- 下一步：等用户在手机上看第 00 节；确认后做第 0 节（点「转录」先问用哪种方式）。`PROJECT_PLAN.txt` 和 `AGENTS.md` 的文字建议已列给用户，未改。
+- 2026-12-27：用户在手机上看过第 00 节并确认；同日做完补充设计第 0 节（点「转录」先问用哪种方式），只改 Beta 版。
+- 第 0 节做了：聊天里问“这 N 条怎么转录？”，可选用 API、用外部 AI、先等等；没填 API Key 时说明原因并可去设置，不会标成转录失败。
+- 第 0 节做了：外部 AI 一点就复制提示词；回答用系统的粘贴按钮或直接粘贴到输入框发送；聊天里只显示“外部 AI 的回答”，结果进同意卡片，同意才入账。
+- 第 0 节做了：读不出账目、粘贴的还是提示词、部分行有问题、原文改过，都在聊天里说明，什么都不会误记。
+- 第 0 节做了：Beta 版不再自动读剪贴板；经典版仍是 30 分钟自动检测。复制后 30 分钟内重开 App，粘贴按钮会回来（沿用 `otherAI.waiting`，没有新增存储）。
+- 第 0 节限制：系统粘贴按钮的文字固定是“粘贴”，不能写成“粘贴并发送”；选择多条还没有入口，所以“只转选中的”还用不上。
+- 第 0 节限制：这些问答只在内存里，关掉 App 就没有了；原文和账不受影响。长期保存要等 `chat.json` 方案由用户同意。
+- 第 0 节测试：聊天界面测试 12 项（新增 4 项）通过；相关单元测试 74 项（新增 `ReleaseChatTalkTests` 7 项）通过。
+- 第 0 节测试：经典版全部界面测试 101 项，首轮 98 项通过、3 项失败，单独重跑都通过；2 项是系统保存窗口没出现文件名栏，1 项（`SummaryUITests` 自定义日期）是输入框当时点不到，原因没查清。全量单元测试未跑。
+- 第 0 节未验证：真机上的系统粘贴按钮、真实的外部 AI 回答、真实 API。
+- 下一步：手机连上后覆盖安装，等用户看第 0 节，并决定 `PROJECT_PLAN.txt` 和 `AGENTS.md` 的文字（2026-12-27 重新列过，未改）。
 
 ### v3.10 进度
 
@@ -936,6 +947,7 @@
 
 ## ⑤ 重要决定与原因
 
+- **聊天界面 点「转录」先问用 API、外部 AI 还是先等等**（用户 2026-12-27 提出，只在 Beta 版）：外部 AI 不用填 Key，也不用再去别的页面找；经典版不变。
 - **聊天界面 设置里长期保留「界面」，经典版和 Beta 版并存，默认经典版**（用户 2026-12-27）：可以随时退回；新功能只加在 Beta 版，经典版样子和规则不变，以后留哪个由用户定。
 - **聊天界面 AI 判断不出账户时才问，可选“未指定”**（用户 2026-12-27 选推荐，只在 Beta 版，阶段 2）：不漏账户，又不多问。
 - **聊天界面 长按撤回不限时间**（用户 2026-12-27 选推荐，只在 Beta 版，阶段 3）：经典版仍是 10 秒；其余检查都保留。

@@ -15,6 +15,8 @@ enum ChatStyle {
     static let sendOff = color(dark: 0x3A3A3E, light: .systemGray4)
     static let danger = color(dark: 0xFF6961, light: .systemRed)
     static let background = Color(.systemBackground)
+    static let bubbleShape = UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 7,
+                                                    topTrailingRadius: 22, style: .continuous)
 
     private static func color(dark: Int, light: UIColor) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color(hex: dark)) : light })

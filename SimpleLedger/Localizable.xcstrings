@@ -13528,6 +13528,270 @@
           }
         }
       }
+    },
+    "这 %lld 条怎么转录？" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "How should I transcribe this note?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "How should I transcribe these %lld notes?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 条原话的结果" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Results for %lld note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Results for %lld notes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "外部 AI 的回答" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer from the other AI"
+          }
+        }
+      }
+    },
+    "还没填 API Key，不能用 API 转录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s no API key yet, so I can’t use the API."
+          }
+        }
+      }
+    },
+    "去设置里填好再来，或者用外部 AI 转录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add one in Settings, or use another AI."
+          }
+        }
+      }
+    },
+    "去设置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "提示词已经复制好了。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prompt is copied."
+          }
+        }
+      }
+    },
+    "发给你常用的 AI，再把它的回答粘贴到下面，发给我。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send it to your AI, then paste its answer below for me."
+          }
+        }
+      }
+    },
+    "这段里找不到账目，什么都没记。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I found no entries in this. Nothing was added."
+          }
+        }
+      }
+    },
+    "让它只输出表格，再把回答整段复制给我。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask it for the table only, then copy me the whole answer."
+          }
+        }
+      }
+    },
+    "这还是提示词，什么都没记。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is still the prompt. Nothing was added."
+          }
+        }
+      }
+    },
+    "先把提示词发给你常用的 AI，再复制它的回答。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the prompt to your AI first, then copy its answer."
+          }
+        }
+      }
+    },
+    "粘贴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        }
+      }
+    },
+    "再复制一次" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Again"
+          }
+        }
+      }
+    },
+    "用 API 转录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the API"
+          }
+        }
+      }
+    },
+    "用外部 AI 转录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use another AI"
+          }
+        }
+      }
+    },
+    "先等等" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "简记自己转，按次计费" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done in the app, charged per use"
+          }
+        }
+      }
+    },
+    "复制给你的 AI，再贴回来" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy to your AI, then paste back"
+          }
+        }
+      }
+    },
+    "先不转，之后再说" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave them for later"
+          }
+        }
+      }
+    },
+    "粘贴回答，或继续记账" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the answer, or add a note"
+          }
+        }
+      }
+    },
+    "没能复制提示词，请再试一次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prompt couldn’t be copied. Please try again."
+          }
+        }
+      }
+    },
+    "改过的原文还没转录，点「再复制一次」拿新的提示词。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edited notes are not transcribed yet. Tap Copy Again for a new prompt."
+          }
+        }
+      }
+    },
+    "没加入的原文还没转录，可以重新转录，或请 AI 改好再粘贴。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes left out are not transcribed yet. Transcribe them again, or have the AI fix the rows and paste again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

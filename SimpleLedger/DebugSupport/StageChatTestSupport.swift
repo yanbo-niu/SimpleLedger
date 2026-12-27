@@ -4,7 +4,10 @@ import SwiftData
 
 /// "STAGE_CHAT_OLD_NOTES": that many already posted notes, one every 6 hours
 /// before now, only in the isolated UI-test store.
+/// "-stage-chat-no-key": the chat behaves as if no API Key were saved.
 enum StageChatTestSupport {
+    static var hasNoKey: Bool { ProcessInfo.processInfo.arguments.contains("-stage-chat-no-key") }
+
     @MainActor
     static func seed(in container: ModelContainer) throws {
         guard ProcessInfo.processInfo.arguments.contains("-stage14-account-test"),

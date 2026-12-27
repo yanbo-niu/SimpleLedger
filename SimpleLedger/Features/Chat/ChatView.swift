@@ -171,6 +171,8 @@ struct ChatView: View {
                 .accessibilityAddTraits(.isHeader)
         case .message(let message):
             ChatBubble(message: message, isPending: chat.timeline.pendingIDs.contains(message.id))
+        case .talk(let line):
+            ChatTalkView(line: line, chat: chat).padding(.vertical, 4)
         case .posted(_, let postings):
             ChatPostedBlock(postings: postings).padding(.vertical, 6)
         case .card:

@@ -101,6 +101,18 @@ final class OtherAITranscription {
     /// "第 3 行（麻辣香锅 9.3新币）：……", one line per problem, then what to do.
     static func problemReport(_ result: OtherAIImport.Result) -> String? {
         guard !result.problems.isEmpty else { return nil }
+        var lines = problemLines(result)
+        if result.editedNotes > 0 {
+            lines.append(String(localized: "改过的原文还在「未转录」，请重新点「其他 AI」复制提示词。"))
+        }
+        if result.problems.contains(where: { $0.reason != .noteEdited }) {
+            lines.append(String(localized: "这些原文还在「未转录」，可以重新转录，或请 AI 改好这几行再粘贴。"))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// One line per problem, without what to do; also shown in Beta 版's chat.
+    static func problemLines(_ result: OtherAIImport.Result) -> [String] {
         let shown = 6
         var lines = result.problems.prefix(shown).map { problem in
             let reason = switch problem.reason {
@@ -119,13 +131,7 @@ final class OtherAITranscription {
         if result.problems.count > shown {
             lines.append(String(localized: "另有 \(result.problems.count - shown) 行"))
         }
-        if result.editedNotes > 0 {
-            lines.append(String(localized: "改过的原文还在「未转录」，请重新点「其他 AI」复制提示词。"))
-        }
-        if result.problems.contains(where: { $0.reason != .noteEdited }) {
-            lines.append(String(localized: "这些原文还在「未转录」，可以重新转录，或请 AI 改好这几行再粘贴。"))
-        }
-        return lines.joined(separator: "\n")
+        return lines
     }
 
     static var invalidMessage: String {
