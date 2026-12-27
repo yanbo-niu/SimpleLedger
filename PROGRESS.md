@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
 - Overall status: v3.10 (evening transport-fare reminder + home backfill card) feature-complete, not yet installed on the iPhone, not merged, tagged or pushed
-- Version / branch / last commit: 3.10 / `release-3.10` / STAGE3HASH
+- Version / branch / last commit: 3.10 / `release-3.10` / `60d3c70`
 - Just done: version 3.10, Chinese and English changelog, signed Release build ready to install over the existing app
 - Tests run + result: 98 related unit tests and 6 UI tests passed first time; Release build OK, no new warnings. Full suite not run
 - Open bugs that matter: at the largest accessibility text size the date in the entry sheet runs past the screen edge
@@ -70,7 +70,7 @@
 - 阶段 2 测试：界面测试 8 项最后都通过（新增 `Release310TransportCardUITests` 3 项，另有设置 2 项、首页布局、手动记账、最大字号各 1 项）；新增的首轮有 2 项失败，都是测试输入方式问题（光标位置、软键盘没弹出），改后重跑通过。
 - 阶段 2 测试：逐一比对原有首页控件的位置，有无卡片完全一致；中文、英文、最大字号截图已看。全量未跑。
 - 未验证：真机、手机锁定时回复、最小尺寸 iPhone。
-- 2026-12-27：阶段 3 的版本号、更新日志和安装包完成，提交 STAGE3HASH；真机检查待做，清单见上面 ②。
+- 2026-12-27：阶段 3 的版本号、更新日志和安装包完成，提交 `60d3c70`；真机检查待做，清单见上面 ②。
 - 待登记到 AGENTS 第四节（未改，待用户同意）：UserDefaults 键 `transportReminder.state`。
 
 ### v3.7 进度
@@ -434,7 +434,7 @@
 ## ③ 已完成记录（新 → 旧）
 
 ### v3.10 — 2026-12-27 — 晚间交通费提醒和首页补记卡片
-- 提交：`3de7437`（提醒、设置）、`5d50bf8`（首页卡片、补记页）、STAGE3HASH（版本号、更新日志），分支 `release-3.10`。用户要求；不改数据模型。
+- 提交：`3de7437`（提醒、设置）、`5d50bf8`（首页卡片、补记页）、`60d3c70`（版本号、更新日志），分支 `release-3.10`。用户要求；不改数据模型。
 - 做了：设置新增「交通费提醒」（默认关闭、22:00、可选默认账户）；到点发通知，可直接填金额入账或点“今天没坐车”。
 - 做了：没存成功会马上再发提醒说明原因，填过的内容留着；同一次回复只存一笔。
 - 做了：首页最下面的卡片提醒最近 3 天漏记的交通费，点开小补记页填写或选“那天没坐车”。
