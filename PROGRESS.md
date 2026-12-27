@@ -2,7 +2,7 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
 - Overall status: v3.9 released; v3.10 (evening transport-fare reminder + home backfill card) in development, stage 1 of 3 done, waiting for the user's go-ahead
-- Version / branch / last commit: still shows 3.9 / `release-3.10` / STAGE1HASH
+- Version / branch / last commit: still shows 3.9 / `release-3.10` / `3de7437`
 - Just done: missing-day check, strict amount reading, saving, Settings section, nightly notification with "enter amount" and "no transport today"; replies work with the app closed. The 8:00 reminder is now scheduled 45 days ahead (was 60) to stay under the iOS limit of 64. No data model change
 - Tests run + result: related unit tests 150 passed (2 test-side failures fixed first); UI 7 passed, two of them only on rerun (a switch tap did not register). Real notification replies checked on a simulator: valid, unreadable, insufficient balance, no transport. Full suite not run
 - Open bugs that matter: none new
@@ -47,7 +47,7 @@
 
 - 范围：用户 2026-12-26 的任务说明：晚间交通费通知、首页补记卡片、设置区块；不改数据模型。分 3 阶段，每阶段完成后停下等用户确认。
 - 2026-12-26：阶段 0 只读检查完成并汇报，4 项决定用户全部按推荐（见 ⑤ v3.10）。
-- 2026-12-27：阶段 1 完成（逻辑、设置、通知；首页未动），提交 STAGE1HASH。
+- 2026-12-27：阶段 1 完成（逻辑、设置、通知；首页未动），提交 `3de7437`。
 - 阶段 1 做了：漏记判断 `Transactions/TransportFareDays.swift`（有“交通”个人支出即算已记；往前看 3 天，不早于开启那天）。
 - 阶段 1 做了：通知金额识别 `TransportFareAmount.swift`（只认数字和该账户币种的叫法，看不准就拒绝）和保存 `TransportFareSaver.swift`（沿用 `ManualTransactionSaver` 和余额检查，同一次回复只存一笔）。
 - 阶段 1 做了：`Notifications/TransportReminder*.swift`：提前排 14 天，已记或“没坐车”的日子取消；回复时 App 没开也能打开同一个数据库保存；没存成功会发提醒并保留填写的内容。
