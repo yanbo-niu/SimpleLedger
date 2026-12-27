@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var yesterday: HomeYesterdaySummary?
     @State private var foreignPending = 0
     @State private var location = LocationSettings().current
+    @State private var transport = TransportReminder.shared
     @FocusState private var isInputFocused: Bool
 
     /// Room kept below the content so the floating button never covers the list.
@@ -72,6 +73,11 @@ struct HomeView: View {
                         .padding(.horizontal, 4)
                         .accessibilityIdentifier("manualSaveSuccess")
                 }
+
+                // 3.10: always the last item, so nothing above it ever moves.
+                if let day = transport.missingDays.first {
+                    transportFareCard(day)
+                }
             }
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
@@ -117,6 +123,8 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshUntranscribedCount() }
         }
+        // A fare saved from the card or a notification may change the 昨天 row.
+        .onChange(of: transport.missingDays) { refreshUntranscribedCount() }
     }
 
     /// Design 01 (方案 B): the save button is a small blue capsule inside the card.
@@ -228,6 +236,29 @@ struct HomeView: View {
             .accessibilityIdentifier("homeHistoryButton")
         }
         .cardBackground(radius: 28)
+    }
+
+    /// 3.10: one day at a time, oldest first. It stays clear of the floating "+".
+    private func transportFareCard(_ day: Date) -> some View {
+        Button {
+            isInputFocused = false
+            transport.openEntry(for: day)
+        } label: {
+            shortcutRow(icon: "tram.fill", color: .green, title: Self.transportFareTitle(day), trailing: nil)
+                .cardBackground(radius: 28)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, floatsManualEntry ? 84 : 0)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("homeTransportFareCard")
+    }
+
+    private static func transportFareTitle(_ day: Date) -> String {
+        switch day {
+        case LedgerClock.today: String(localized: "今天的交通费还没记")
+        case TransportFareDays.offset(-1, from: LedgerClock.today): String(localized: "昨天的交通费还没记")
+        default: String(localized: "\(AppDateFormat.string(day, "M月d日"))的交通费还没记")
+        }
     }
 
     private func shortcutRow(icon: String, color: Color, title: String, trailing: String?) -> some View {

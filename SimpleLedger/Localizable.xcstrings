@@ -12980,6 +12980,96 @@
           }
         }
       }
+    },
+    "今天的交通费还没记" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's fare not recorded"
+          }
+        }
+      }
+    },
+    "昨天的交通费还没记" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday's fare not recorded"
+          }
+        }
+      }
+    },
+    "%@的交通费还没记" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fare for %@ not recorded"
+          }
+        }
+      }
+    },
+    "补记交通费" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Transport Fare"
+          }
+        }
+      }
+    },
+    "那天没坐车" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Transport That Day"
+          }
+        }
+      }
+    },
+    "当天已有交通费" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fare Already Recorded"
+          }
+        }
+      }
+    },
+    "再记一笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Another"
+          }
+        }
+      }
+    },
+    "保存后，当天会有两笔或更多交通费。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That day will then have more than one transport fare."
+          }
+        }
+      }
+    },
+    "通知里填写的内容：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You entered in the notification: %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

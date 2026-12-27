@@ -147,10 +147,10 @@ struct Release310Tests {
         #expect(world.center.followUps.first?.body.contains("交通卡") == true)
         await world.reply("2026-12-26", .open)
         let entry = try #require(world.reminder.entry)
-        let draft = world.reminder.draft(for: entry, in: world.container)
-        #expect(draft.amountText == "3.20" && draft.accountSelection == .account(world.card))
-        #expect(TransportFareDays.key(draft.date) == "2026-12-26" && draft.category == .transport)
-        world.reminder.entrySaved(entry)
+        let prefill = world.reminder.prefill(for: entry, in: world.container)
+        #expect(prefill.amountText == "3.20" && prefill.accountID == world.card)
+        #expect(TransportFareDays.key(entry.day) == "2026-12-26" && entry.typed == "3.2")
+        world.reminder.entrySaved(entry, savedDay: entry.day)
         #expect(world.reminder.state.unsavedReplies.isEmpty)
     }
 
@@ -248,6 +248,56 @@ struct Release310Tests {
         #expect(world.center.requests.isEmpty)
         await world.turnOn()
         #expect(try world.missing() == ["2026-12-26"])
+    }
+
+    @Test func theHomeCardAsksAboutOneDayAtATime() async throws {
+        let world = try World(now: "2026-12-23 12:00")
+        await world.turnOn()
+        #expect(world.reminder.missingDays.isEmpty)
+        world.clock.value = wall("2026-12-25 12:00")
+        await world.reminder.refresh(in: world.container)
+        #expect(world.reminder.missingDays.map(TransportFareDays.key) == ["2026-12-23", "2026-12-24"])
+        // 没坐车 in the app settles the day without a record.
+        await world.reminder.skip(wall("2026-12-23 00:00"), in: world.container)
+        #expect(world.reminder.missingDays.map(TransportFareDays.key) == ["2026-12-24"])
+        #expect(try world.records().isEmpty)
+        // Saving settles the day; deleting the record asks again.
+        world.reminder.openEntry(for: world.reminder.missingDays[0])
+        let entry = try #require(world.reminder.entry)
+        try TransportFareSaver.save(id: UUID(), day: entry.day, text: "3.2", accountID: world.card, in: world.container)
+        world.reminder.entrySaved(entry, savedDay: entry.day)
+        await world.reminder.refresh(in: world.container)
+        #expect(world.reminder.missingDays.isEmpty)
+        _ = try TransactionEditor().delete(id: try world.records()[0].id, in: world.container)
+        await world.reminder.refresh(in: world.container)
+        #expect(world.reminder.missingDays.count == 1)
+        await world.reminder.setEnabled(false, in: world.container)
+        #expect(world.reminder.missingDays.isEmpty)
+    }
+
+    @Test func todaysCardAppearsWhenTheTimePassesWithTheAppOpen() async throws {
+        let world = try World(now: "2026-12-26 21:00")
+        world.clock.value = wall("2026-12-26 22:00").addingTimeInterval(-0.3)
+        await world.turnOn()
+        #expect(world.reminder.missingDays.isEmpty)
+        world.clock.value = wall("2026-12-26 22:00")
+        for _ in 0..<50 where world.reminder.missingDays.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(world.reminder.missingDays.map(TransportFareDays.key) == ["2026-12-26"])
+    }
+
+    @Test func anotherFareOnTheSameDayNeedsTheUsersYes() async throws {
+        let world = try World(now: "2026-12-26 22:05")
+        await world.turnOn()
+        try world.addFare("2026-12-26")
+        let day = wall("2026-12-26 00:00"), id = UUID()
+        #expect(throws: TransportFareError.alreadyRecorded) {
+            try TransportFareSaver.save(id: id, day: day, text: "3.2", accountID: world.card, in: world.container)
+        }
+        for _ in 0..<2 {
+            try TransportFareSaver.save(id: id, day: day, text: "3.2", accountID: world.card, allowsAnother: true,
+                                        in: world.container)
+        }
+        #expect(try world.records().count == 2)
     }
 
     @Test func offByDefaultAndDeniedPermissionSchedulesNothing() async throws {

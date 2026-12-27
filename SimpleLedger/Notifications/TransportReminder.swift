@@ -3,7 +3,7 @@ import Foundation
 import Observation
 import SwiftData
 
-/// The fare entry to open: from a tapped notification.
+/// The fare entry to open: from a tapped notification or the home card.
 struct TransportFareEntry: Identifiable, Equatable {
     let day: Date
     /// What an unsaved reply said, exactly as typed.
@@ -20,7 +20,9 @@ final class TransportReminder {
     private(set) var state: TransportReminderState
     private(set) var permission = DailyNotificationPermission.notDetermined
     private(set) var schedulingFailed = false
-    /// Set by tapping a notification; the app shows the entry and clears it.
+    /// Days still without a fare, oldest first. The home card asks about the first.
+    private(set) var missingDays: [Date] = []
+    /// Set by tapping a notification or the home card; the app shows the entry and clears it.
     var entry: TransportFareEntry?
 
     private let store: TransportReminderStore
@@ -29,6 +31,8 @@ final class TransportReminder {
     private var isRefreshing = false
     private var needsRefresh = false
     private var wantsPermission = false
+    /// Brings up today's card when the reminder time passes while the app is open.
+    private var wake: Task<Void, Never>?
 
     init(store: TransportReminderStore, center: any TransportReminderCenter,
          now: @escaping () -> Date = { LedgerClock.now }) {
@@ -100,6 +104,8 @@ final class TransportReminder {
             let oldest = TransportFareDays.offset(-30, from: LedgerTransaction.transactionCalendar.startOfDay(for: time))
             // Unreadable records: leave what is scheduled instead of guessing.
             guard let recorded = try? TransportFareDays.recorded(from: oldest, in: container) else { continue }
+            missingDays = TransportFareDays.missing(state, recorded: recorded, now: time)
+            wakeAtReminderTime(from: time, in: container)
             let oldestKey = TransportFareDays.key(oldest)
             let tidy = state.skippedDays.filter { $0 >= oldestKey }
             let unsaved = state.unsavedReplies.filter { $0.key >= oldestKey }
@@ -117,6 +123,19 @@ final class TransportReminder {
                 do { try await center.add(request) } catch { failed = true }
             }
             schedulingFailed = failed
+        }
+    }
+
+    private func wakeAtReminderTime(from time: Date, in container: ModelContainer) {
+        wake?.cancel()
+        wake = nil
+        let wait = state.fireDate(on: LedgerTransaction.transactionCalendar.startOfDay(for: time)).timeIntervalSince(time)
+        guard state.isEnabled, wait > 0 else { return }
+        wake = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            // Not awaited here: refresh replaces this very task.
+            Task { await self?.refresh(in: container) }
         }
     }
 
@@ -154,7 +173,7 @@ final class TransportReminder {
         guard let day = TransportFareDays.day(reply.day) else { return }
         switch reply.action {
         case .open:
-            entry = TransportFareEntry(day: day, typed: state.unsavedReplies[reply.day] ?? "")
+            openEntry(for: day)
         case .skip:
             change { $0.skippedDays.insert(reply.day); $0.unsavedReplies[reply.day] = nil }
         case .amount(let text):
@@ -180,20 +199,34 @@ final class TransportReminder {
         }
     }
 
-    /// The entry form for a tapped notification: the default account when it can
-    /// be used, and the typed amount when it can be read.
-    func draft(for entry: TransportFareEntry, in container: ModelContainer) -> ManualTransactionDraft {
-        let line = try? TransportFareAccount.resolve(state.accountID, in: container).line
-        var draft = TransportFareSaver.draft(day: entry.day, amountText: "", line: line)
-        if let cents = try? TransportFareAmount.cents(from: entry.typed, currency: draft.currency) {
-            draft.amountText = Money.formatted(cents, currency: draft.currency)
-        }
-        return draft
+    // MARK: Entry sheet
+
+    func openEntry(for day: Date) {
+        entry = TransportFareEntry(day: day, typed: state.unsavedReplies[TransportFareDays.key(day)] ?? "")
     }
 
-    func entrySaved(_ entry: TransportFareEntry) {
-        let day = TransportFareDays.key(entry.day)
-        change { $0.unsavedReplies[day] = nil; $0.skippedDays.remove(day) }
+    /// What the entry sheet starts with: the default account when it can be
+    /// used, and the typed amount when it can be read.
+    func prefill(for entry: TransportFareEntry, in container: ModelContainer) -> (accountID: UUID?, amountText: String) {
+        let account = try? TransportFareAccount.resolve(state.accountID, in: container)
+        let currency = account?.line.currency ?? ManualTransactionDraft().currency
+        let cents = try? TransportFareAmount.cents(from: entry.typed, currency: currency)
+        return (account?.group.id, cents.map { Money.formatted($0, currency: currency) } ?? "")
+    }
+
+    /// `savedDay` differs from the entry's day when the user changed the date.
+    func entrySaved(_ entry: TransportFareEntry, savedDay: Date) {
+        change {
+            $0.unsavedReplies[TransportFareDays.key(entry.day)] = nil
+            $0.skippedDays.remove(TransportFareDays.key(savedDay))
+        }
+    }
+
+    /// 没坐车, chosen inside the app.
+    func skip(_ day: Date, in container: ModelContainer) async {
+        let key = TransportFareDays.key(day)
+        change { $0.skippedDays.insert(key); $0.unsavedReplies[key] = nil }
+        await refresh(in: container)
     }
 
     private func announce(_ error: Error, day: Date, text: String) async {

@@ -90,10 +90,9 @@ struct ContentView: View {
                     }
             }
         }
-        // 3.10: a tapped transport reminder opens the entry for the day it asked about.
+        // 3.10: a tapped transport reminder or the home card opens that day's fare.
         .sheet(item: $transport.entry) { entry in
-            ManualTransactionView(draft: transport.draft(for: entry, in: modelContext.container),
-                                  onSaved: { transport.entrySaved(entry) })
+            TransportFareEntryView(entry: entry, reminder: transport, container: modelContext.container)
         }
         #if DEBUG
         .task {
