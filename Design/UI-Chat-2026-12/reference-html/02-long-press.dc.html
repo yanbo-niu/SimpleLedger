@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>聊天 长按菜单</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@200;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes pop{from{transform:scale(0.92)}}
+.pop{transform-origin:top;animation:pop 0.16s ease-out}
+@media (prefers-reduced-motion: reduce){.pop{animation:none}}
+a{color:#409CFF;text-decoration:none}a:hover{color:#6BB3FF}
+button,input,select{font-family:inherit}
+input::placeholder{color:#98989F}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #409CFF;outline-offset:2px}
+</style>
+</helmet>
+<div data-phone style="width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; position: relative; background: #000000; color: #F5F5F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse"><div style="margin-bottom: auto; padding: 116px 20px {{ pad }}; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ blocks }}" as="b" hint-placeholder-count="4"><div style="display: flex; flex-direction: column">
+<sc-if value="{{ b.isDate }}" hint-placeholder-val="{{ false }}"><span style="align-self: center; padding: 10px 0 6px; font-size: 13px; font-weight: 500; color: #98989F">{{ b.text }}</span></sc-if>
+<sc-if value="{{ b.isMe }}" hint-placeholder-val="{{ true }}"><button type="button" onPointerDown="{{ b.down }}" onPointerUp="{{ b.up }}" onPointerLeave="{{ b.up }}" onPointerCancel="{{ b.up }}" onContextMenu="{{ b.menu }}" onKeyDown="{{ b.key }}" aria-label="{{ b.aria }}" style="align-self: flex-end; max-width: 290px; box-sizing: border-box; border-radius: 22px 22px 7px 22px; border: 0.5px solid {{ b.line }}; background: {{ b.bg }}; padding: 10px 16px; font-size: 17px; line-height: 1.42; color: {{ b.ink }}; text-align: left; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation"><sc-if value="{{ b.quote }}" hint-placeholder-val="{{ false }}"><span style="display: block; padding-bottom: 6px; margin-bottom: 7px; border-bottom: 0.5px solid rgba(255,255,255,0.16); font-size: 13px; line-height: 1.4; color: #A9A9B0">{{ b.quote }}</span></sc-if>{{ b.text }}</button></sc-if>
+<sc-if value="{{ b.isNote }}" hint-placeholder-val="{{ false }}"><span style="padding: 6px 0; max-width: 300px; font-size: 17px; line-height: 1.5; color: {{ b.ink }}">{{ b.text }}</span></sc-if>
+<sc-if value="{{ b.isAsk }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; padding: 8px 0"><button type="button" onPointerDown="{{ b.down }}" onPointerUp="{{ b.up }}" onPointerLeave="{{ b.up }}" onPointerCancel="{{ b.up }}" onContextMenu="{{ b.menu }}" onKeyDown="{{ b.key }}" style="align-self: flex-start; max-width: 310px; padding: 4px 0; border: 0; background: transparent; text-align: left; font-size: 18px; font-weight: 500; line-height: 1.45; color: {{ b.ink }}; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation">{{ b.text }}</button><sc-if value="{{ b.open }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ b.options }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.pick }}" style="height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; font-weight: 500; border: 0.5px solid {{ c.line }}; color: {{ c.color }}; background: {{ c.bg }}">{{ c.name }}</button></sc-for></div></sc-if></div></sc-if>
+<sc-if value="{{ b.isCard }}" hint-placeholder-val="{{ false }}"><div style="margin: 6px 0; border-radius: 28px; border: 0.5px solid rgba(255,255,255,0.12); background: #17171A; padding: 18px 18px 16px; display: flex; flex-direction: column"><span style="font-size: 18px; font-weight: 600; padding-bottom: 8px">{{ b.title }}</span>
+<sc-for list="{{ b.rows }}" as="r" hint-placeholder-count="3"><div style="border-top: 0.5px solid rgba(255,255,255,0.12); display: flex; flex-direction: column"><button type="button" onClick="{{ r.open }}" style="min-height: 60px; border: 0; background: transparent; padding: 8px 0; color: #F5F5F7; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 17px; font-weight: 500">{{ r.name }}</span><span style="font-size: 13px; color: #98989F">{{ r.sub }}</span></span><span style="flex: none; font-size: 22px; font-weight: 500; letter-spacing: -0.2px"><span style="font-size: 12px; font-weight: 500; letter-spacing: 0.2px; color: #98989F">SGD</span> {{ r.amt }}</span></button>
+<sc-if value="{{ r.editing }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 14px; padding: 2px 0 16px"><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ r.fields }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.pick }}" style="height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; font-weight: 500; border: 0.5px solid {{ c.line }}; color: {{ c.color }}; background: {{ c.bg }}">{{ c.name }}</button></sc-for></div><sc-if value="{{ r.hasOptions }}" hint-placeholder-val="{{ false }}"><div style="border-top: 0.5px solid rgba(255,255,255,0.12); padding-top: 14px"><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ r.options }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.pick }}" style="height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; font-weight: 500; border: 0.5px solid {{ c.line }}; color: {{ c.color }}; background: {{ c.bg }}">{{ c.name }}</button></sc-for></div></div></sc-if></div></sc-if></div></sc-for>
+<div style="border-top: 0.5px solid rgba(255,255,255,0.12); padding-top: 14px"><sc-if value="{{ b.review }}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button type="button" onClick="{{ b.no }}" style="height: 48px; border-radius: 24px; font-size: 17px; border: 0.5px solid rgba(255,255,255,0.24); background: transparent; color: #F5F5F7; font-weight: 500">不同意</button><button type="button" onClick="{{ b.yes }}" style="height: 48px; border-radius: 24px; font-size: 17px; border: 0; background: #0A84FF; color: #FFFFFF; font-weight: 600">同意</button></div></sc-if><sc-if value="{{ b.fixing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ b.fixed }}" style="width: 100%; height: 48px; border-radius: 24px; font-size: 17px; border: 0; background: #0A84FF; color: #FFFFFF; font-weight: 600">改好了</button></sc-if></div></div></sc-if>
+<sc-if value="{{ b.isDone }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; padding: 8px 0"><button type="button" onPointerDown="{{ b.down }}" onPointerUp="{{ b.up }}" onPointerLeave="{{ b.up }}" onPointerCancel="{{ b.up }}" onContextMenu="{{ b.menu }}" onKeyDown="{{ b.key }}" style="border: 0; padding: 0; background: transparent; color: #F5F5F7; text-align: left; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation"><span style="display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 15px; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="11" fill="#F9B63F"></circle><circle cx="12" cy="12" r="6.6" fill="none" stroke="#C77D0A" stroke-width="2.4"></circle></svg>{{ b.title }}</span>
+<sc-for list="{{ b.rows }}" as="r" hint-placeholder-count="2"><span style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding-left: 26px"><span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 16px">{{ r.name }}</span><span style="font-size: 13px; color: #98989F">{{ r.sub }}</span></span><span style="flex: none; font-size: 18px; font-weight: 500; letter-spacing: -0.2px"><span style="font-size: 12px; font-weight: 500; letter-spacing: 0.2px; color: #98989F">SGD</span> {{ r.amt }}</span></span></sc-for></button><sc-if value="{{ b.last }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ b.undo }}" style="align-self: flex-start; margin-left: 26px; height: 44px; padding: 0; border: 0; background: transparent; color: #409CFF; font-size: 16px; font-weight: 500">撤销</button></sc-if></div></sc-if>
+</div></sc-for></div></div>
+<header style="position: absolute; left: 0; right: 0; top: 0; height: 124px; box-sizing: border-box; padding: 54px 20px 0; background: linear-gradient(#000000 82%, rgba(0,0,0,0)); display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start"><span></span><div style="display: flex; flex-direction: column; align-items: center; gap: 1px"><h1 style="margin: 0; font-size: 18px; font-weight: 600; line-height: 1.35">简记</h1><span style="font-size: 13px; color: #98989F">新加坡</span></div><button type="button" aria-label="更多" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #F5F5F7; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"></path></svg></button></header>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 20px; border-radius: 32px; background: rgba(30,30,33,0.92); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 12px 32px rgba(0,0,0,0.55), inset 0 0.5px 0 rgba(255,255,255,0.16); display: flex; flex-direction: column">
+<sc-if value="{{ strip }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 6px 0 20px; border-bottom: 0.5px solid rgba(255,255,255,0.12)"><span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13px; font-weight: 600; color: #409CFF">{{ stripLabel }}</span><span style="font-size: 14px; color: #C7C7CC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ stripText }}</span></span><button type="button" onClick="{{ clear }}" aria-label="取消" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #98989F; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-if>
+<div style="display: flex; align-items: center; height: 56px; padding: 0 6px 0 8px"><a href="Main2Form.dc.html" aria-label="手动记账" style="flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #98989F"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg></a><input aria-label="说一句" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" placeholder="{{ hint }}" style="flex: 1 1 auto; min-width: 0; height: 44px; border: 0; outline: none; padding: 0 4px; background: transparent; color: #F5F5F7; font-size: 17px"><sc-if value="{{ showRun }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ run }}" style="flex: none; height: 44px; padding: 0 18px; border-radius: 22px; font-size: 16px; border: 0; background: #0A84FF; color: #FFFFFF; font-weight: 600">{{ runLabel }}</button></sc-if><sc-if value="{{ showSend }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ send }}" aria-label="发送" style="flex: none; width: 44px; height: 44px; padding: 0; border-radius: 22px; border: 0; background: {{ sendBg }}; color: {{ sendInk }}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></sc-if></div>
+<div aria-hidden="true" style="height: 0.5px; margin: 0 20px; background: rgba(255,255,255,0.1)"></div><nav aria-label="底部导航" style="display: flex; align-items: center; height: 54px; padding: 0 8px"><a href="Chat1Say.dc.html" style="flex: 1 1 0; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: #F5F5F7"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"></path></svg>记录</a><a href="Main2Ledger.dc.html" style="flex: 1 1 0; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: #8E8E95"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"></path><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"></path></svg>账本</a><a href="Main2Accounts.dc.html" style="flex: 1 1 0; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: #8E8E95"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10.5h18"></path></svg>账户</a><a href="Settings3.dc.html" style="flex: 1 1 0; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; color: #8E8E95"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"></path></svg>设置</a></nav></div>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; z-index: 5"><button type="button" onClick="{{ closeMenu }}" aria-label="关闭菜单" style="position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(0,0,0,0.44); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px)"></button>
+<div style="position: absolute; left: 20px; right: 20px; top: {{ menuTop }}; display: flex; flex-direction: column; gap: 10px; align-items: {{ menuSide }}; pointer-events: none"><span style="max-width: 290px; box-sizing: border-box; border-radius: 22px; background: #2E2E34; padding: 10px 16px; font-size: 17px; line-height: 1.42; box-shadow: 0 16px 40px rgba(0,0,0,0.5)">{{ menuText }}</span>
+<div role="menu" class="pop" style="pointer-events: auto; width: 248px; border-radius: 26px; overflow: hidden; background: rgba(30,30,33,0.92); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 0.5px solid rgba(255,255,255,0.14); box-shadow: 0 12px 32px rgba(0,0,0,0.55), inset 0 0.5px 0 rgba(255,255,255,0.16)"><sc-for list="{{ menuItems }}" as="m" hint-placeholder-count="4"><button type="button" role="menuitem" onClick="{{ m.pick }}" style="width: 100%; min-height: 54px; padding: 8px 20px; border: 0; border-top: {{ m.top }}; background: transparent; color: {{ m.color }}; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 17px">{{ m.name }}</span><sc-if value="{{ m.note }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #98989F">{{ m.note }}</span></sc-if></span><sc-if value="{{ m.isReply }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9.5 6L4 11.5l5.5 5.5M4 11.5h9.5a6.5 6.5 0 0 1 6.5 6.5v1"></path></svg></sc-if><sc-if value="{{ m.isEdit }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"></path></svg></sc-if><sc-if value="{{ m.isBack }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M8.5 13.5L4 9l4.5-4.5M4 9h10a5.5 5.5 0 0 1 0 11h-3"></path></svg></sc-if><sc-if value="{{ m.isDel }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"></path></svg></sc-if></button></sc-for></div></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const TODAY = '12月27日', YDAY = '12月26日';
+const ACCTS = ['DBS', '现金', '交通卡', '微信', '未指定'];
+const CATS = ['正餐', '饮料零食', '食材', '交通', '订阅服务', '学习费用', '日常购物', '娱乐', '医疗健康', '其他'];
+const GUESS = [['食材', /水果|菜|超市/], ['交通', /车|地铁|巴士/], ['学习费用', /书|讲义|打印/], ['正餐', /饭|面|火锅|餐|粥|食堂/], ['饮料零食', /咖啡|奶茶|水|零食/]];
+let uid = 100;
+const mk = (type, more) => ({ id: ++uid, type, ...more });
+const say = (text, more) => mk('me', { text, state: 'wait', ...more });
+const num = (t) => { const m = t.match(/\d+(\.\d+)?/); return m ? Number(m[0]) : null; };
+const parse = (k, t) => (k === 'amt' ? num(t) : ACCTS.find((a) => t.toUpperCase().includes(a)) || null);
+const plain = (k, t) => (k === 'amt' ? /^\s*(SGD)?\s*\d+(\.\d+)?\s*(SGD|块|新币|元)?\s*$/i.test(t) : ACCTS.includes(t.trim().toUpperCase()) || ACCTS.includes(t.trim()));
+const read = (msg, today) => msg.text.split(/[，,]/).filter((t) => t.trim()).map((t) => {
+  const name = t.replace(/\d+(\.\d+)?/, '').replace(/DBS|现金|交通卡|微信|新币|SGD|昨晚|昨天|今天|中午|晚上|付的|付|刷|用|块|买/gi, '').trim() || '这一笔';
+  const hit = GUESS.find(([, re]) => re.test(name));
+  return { id: ++uid, src: msg.id, name, amt: num(t), acct: parse('acct', t), cat: hit ? hit[0] : '其他', day: /昨/.test(msg.text) ? YDAY : today };
+});
+const setIn = (s, eid, k, v) => {
+  const fix = (es) => es.map((e) => (e.id === eid ? { ...e, [k]: v } : e));
+  return { ...s, jobs: Object.fromEntries(Object.entries(s.jobs).map(([j, es]) => [j, fix(es)])), blocks: s.blocks.map((b) => (b.type === 'result' ? { ...b, entries: fix(b.entries) } : b)) };
+};
+const push = (s, ...b) => ({ ...s, blocks: [...s.blocks, ...b] });
+const advance = (s, j) => {
+  const es = s.jobs[j];
+  if (!es || !es.length) return s;
+  if (s.blocks.some((b) => b.type === 'ask' && b.open && b.job === j)) return s;
+  for (const e of es) {
+    if (e.amt === null) return push(s, mk('ask', { job: j, e: e.id, k: 'amt', open: true, text: e.day + '的' + e.name + '花了多少？' }));
+    if (e.acct === null) return push(s, mk('ask', { job: j, e: e.id, k: 'acct', open: true, text: e.day + '的' + e.name + '，用什么付的？' }));
+  }
+  return s.blocks.some((b) => b.type === 'result' && b.job === j) ? s : push(s, mk('result', { job: j, entries: es, status: 'review' }));
+};
+const begin = (s, today) => {
+  const j = 'j' + ++uid, waiting = s.blocks.filter((b) => b.state === 'wait');
+  const next = { ...s, jobs: { ...s.jobs, [j]: waiting.flatMap((b) => read(b, today)) }, blocks: s.blocks.filter((b) => b.type !== 'busy').map((b) => (b.state === 'wait' ? { ...b, state: 'sent' } : b)) };
+  return advance(next, j);
+};
+const answer = (s, id, raw, quoted) => {
+  const ask = s.blocks.find((b) => b.id === id);
+  const me = say(raw, { state: 'answer', ans: id, quote: quoted ? ask.text : '' });
+  const base = { ...s, draft: '', reply: null };
+  if (ask.fare && raw === '没坐车') return push({ ...base, blocks: s.blocks.map((b) => (b.id === id ? { ...b, open: false } : b)) }, me, mk('note', { text: '好，' + YDAY + '不记交通费。' }));
+  const v = parse(ask.k, raw);
+  if (v === null) return push(base, { ...me, ans: null }, mk('note', { text: ask.k === 'amt' ? '没看到金额，写个数字就行。' : '没有这个账户，从上面选一个。' }));
+  let n = { ...base, blocks: s.blocks.map((b) => (b.id === id ? { ...b, open: false } : b)) };
+  n = push(n, me);
+  if (ask.fare) {
+    if (n.blocks.some((b) => b.fareResult)) return setIn(n, 'fare', 'amt', v);
+    return push(n, mk('result', { fareResult: true, status: 'done', entries: [{ id: 'fare', name: '交通费', amt: v, acct: '交通卡', cat: '交通', day: YDAY }] }));
+  }
+  return advance(setIn(n, ask.e, ask.k, v), ask.job);
+};
+const withdraw = (s, id) => {
+  const m = s.blocks.find((b) => b.id === id);
+  if (m.state === 'answer' && m.ans) {
+    const ask = s.blocks.find((b) => b.id === m.ans);
+    let n = { ...s, blocks: s.blocks.filter((b) => b.id !== id && !(ask.fare ? b.fareResult || (b.type === 'note' && /不记交通费/.test(b.text)) : b.type === 'result' && b.job === ask.job)).map((b) => (b.id === ask.id ? { ...b, open: true } : b)) };
+    return ask.fare ? n : setIn(n, ask.e, ask.k, null);
+  }
+  const mine = (e) => e.src === id;
+  const gone = Object.values(s.jobs).flat().filter(mine).map((e) => e.id);
+  let n = { ...s, jobs: Object.fromEntries(Object.entries(s.jobs).map(([j, es]) => [j, es.filter((e) => !mine(e))])),
+    blocks: s.blocks.map((b) => (b.id === id ? { ...b, state: 'wait' } : b.type === 'result' ? { ...b, entries: b.entries.filter((e) => !mine(e)) } : b)).filter((b) => !(b.type === 'result' && !b.entries.length) && !(b.type === 'ask' && gone.includes(b.e))) };
+  Object.keys(n.jobs).forEach((j) => { n = advance(n, j); });
+  return n;
+};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    let s = { draft: '', reply: null, editing: null, fix: null, menu: null, jobs: {}, blocks: [mk('date', { text: '12月26日 星期六' }), ...["超市 23.4 DBS，奶茶 4.2 现金"].map((t) => say(t))] };
+    s = begin(s, YDAY); s.blocks[s.blocks.length - 1].status = 'done';
+    const fare = mk('ask', { fare: true, k: 'amt', open: true, text: YDAY + '的交通费花了多少？' });
+    s = push(s, mk('date', { text: '12月27日 星期日' }), fare, ...["中午鸡饭 9.5 刷 DBS", "昨晚火锅 DBS 付的，水果 6.8", "打车去学校 15.5 DBS"].map((t) => say(t)));
+    const scene = 'menu', live = () => s.blocks.filter((b) => b.type === 'ask' && b.open && !b.fare)[0];
+    if (scene !== 'day') s = begin(s, TODAY);
+    if (scene === 'menu') s.menu = { id: s.blocks.filter((b) => b.state === 'sent')[1].id, y: 236 };
+    if (scene === 'reply') { s.reply = fare.id; s.draft = '3.6'; }
+    if (['agree', 'fix', 'done'].includes(scene)) { s = answer(s, fare.id, '3.6', true); s = answer(s, live().id, '48', true); s = answer(s, live().id, '现金', false); }
+    if (scene === 'fix') { const r = s.blocks[s.blocks.length - 1]; r.status = 'fix'; s.fix = { e: r.entries[3].id, k: 'acct' }; }
+    if (scene === 'done') { s.blocks[s.blocks.length - 1].status = 'done'; s = push(s, say('奶茶 4.5 现金')); }
+    this.state = s;
+  }
+  patch(id, change) { this.setState((s) => ({ blocks: s.blocks.map((b) => (b.id === id ? { ...b, ...change } : b)) })); }
+  setField(k, v) { this.setState((s) => ({ ...setIn(s, s.fix.e, k, v), draft: '', fix: { e: s.fix.e, k: null } })); }
+  run() {
+    this.setState((s) => push(s, mk('busy', { text: '正在转录 ' + s.blocks.filter((b) => b.state === 'wait').length + ' 条' })));
+    setTimeout(() => this.setState((s) => begin(s, TODAY)), 900);
+  }
+  send() {
+    const s = this.state, text = s.draft.trim();
+    if (!text) return;
+    if (s.editing) {
+      const m = s.blocks.find((b) => b.id === s.editing);
+      this.setState((x) => {
+        const done = { draft: '', editing: null };
+        if (m.state === 'answer' && m.ans) {
+          const ask = x.blocks.find((b) => b.id === m.ans), v = parse(ask.k, text);
+          if (v === null) return {};
+          return { ...setIn({ ...x, blocks: x.blocks.map((b) => (b.id === m.id ? { ...b, text } : b)) }, ask.fare ? 'fare' : ask.e, ask.k, v), ...done };
+        }
+        const n = m.state === 'sent' ? withdraw(x, m.id) : x;
+        return { ...n, ...done, blocks: n.blocks.map((b) => (b.id === m.id ? { ...b, text } : b)) };
+      });
+      return;
+    }
+    if (s.fix && s.fix.k === 'amt') { if (num(text) !== null) this.setField('amt', num(text)); return; }
+    if (s.fix && s.fix.k === 'name') { this.setField('name', text); return; }
+    if (s.reply) {
+      const t = s.blocks.find((b) => b.id === s.reply);
+      this.setState((x) => (t.type === 'ask' ? answer(x, t.id, text, true) : { ...push(x, say(text, { quote: t.text || '那几笔账' })), draft: '', reply: null }));
+      return;
+    }
+    const last = s.blocks[s.blocks.length - 1];
+    this.setState((x) => (last.type === 'ask' && last.open && plain(last.k, text) ? answer(x, last.id, text, false) : { ...push(x, say(text)), draft: '' }));
+  }
+  openMenu(id, el) {
+    const root = el.closest('[data-phone]') || el.ownerDocument.body, a = root.getBoundingClientRect(), r = el.getBoundingClientRect(), z = a.width / 390 || 1;
+    this.setState({ menu: { id, y: (r.top - a.top) / z, sure: false } });
+  }
+  items(b) {
+    const close = (more) => this.setState({ menu: null, ...more });
+    const reply = { name: '回复', isReply: true, pick: () => close({ reply: b.id, editing: null, draft: '' }) };
+    const edit = { name: '编辑', isEdit: true, note: b.state === 'sent' ? '改完要重新转录' : '', pick: () => (b.type === 'result' ? (this.patch(b.id, { status: 'fix' }), close({ fix: null })) : close({ editing: b.id, reply: null, draft: b.text })) };
+    const back = { name: '撤回', isBack: true, note: b.type === 'result' ? '这几笔不算，回到待同意' : b.state === 'answer' ? '重新回答这个问题' : '记的账一起撤掉', pick: () => (b.type === 'result' ? (this.patch(b.id, { status: 'review' }), close()) : this.setState((s) => ({ ...withdraw(s, b.id), menu: null }))) };
+    const sure = this.state.menu.sure;
+    const del = { name: sure ? '再点一次，确认删除' : '删除', isDel: true, color: '#FF6961', note: sure || b.state === 'wait' ? '' : '只删这句话，账还在', pick: () => (sure ? this.setState((s) => ({ menu: null, blocks: s.blocks.filter((x) => x.id !== b.id) })) : this.setState((s) => ({ menu: { ...s.menu, sure: true } }))) };
+    const list = b.type === 'ask' ? [reply] : b.type === 'result' ? [edit, back] : b.state === 'wait' ? [reply, edit, del] : [reply, edit, back, del];
+    return list.map((m, i) => ({ color: '#F5F5F7', ...m, top: i ? '0.5px solid rgba(255,255,255,0.1)' : '0' }));
+  }
+  renderVals() {
+    const s = this.state, waiting = s.blocks.filter((b) => b.state === 'wait').length, busy = s.blocks.some((b) => b.type === 'busy');
+    const chip = (name, on, pick, color) => ({ name, pick, bg: on ? '#F5F5F7' : 'transparent', line: on ? '#F5F5F7' : 'rgba(255,255,255,0.24)', color: on ? '#111113' : color || '#F5F5F7' });
+    const last = s.blocks[s.blocks.length - 1], lists = { cat: CATS, acct: ACCTS, day: [TODAY, YDAY, '选日期'] };
+    const typing = !!s.draft || !!s.reply || !!s.editing || !!(s.fix && ['amt', 'name'].includes(s.fix.k));
+    const target = s.blocks.find((b) => b.id === (s.reply || s.editing)), held = s.menu && s.blocks.find((b) => b.id === s.menu.id);
+    const run = waiting > 0 && !busy && !typing;
+    return {
+      draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
+      onKey: (e) => { if (e.key === 'Enter' && !(e.nativeEvent && e.nativeEvent.isComposing)) this.send(); },
+      send: () => this.send(), sendBg: s.draft ? '#0A84FF' : '#3A3A3E', sendInk: s.draft ? '#FFFFFF' : '#98989F',
+      hint: s.reply ? '回复' : s.fix && s.fix.k === 'amt' ? '新的金额' : s.fix && s.fix.k === 'name' ? '新的内容' : last.type === 'ask' && last.open ? (last.k === 'amt' ? '写金额' : '选一个，或自己写') : '花了什么',
+      showRun: run, showSend: !run, runLabel: '转录 ' + waiting + ' 条', run: () => this.run(),
+      strip: !!target, pad: target ? '218px' : '164px', stripLabel: s.editing ? '编辑' : '回复', stripText: target ? target.text || '' : '', clear: () => this.setState({ reply: null, editing: null, draft: '' }),
+      menuOpen: !!held, closeMenu: () => this.setState({ menu: null }), menuText: held ? held.text || '已记 ' + held.entries.length + ' 笔' : '',
+      menuTop: held ? Math.round(Math.max(110, Math.min(s.menu.y, 844 - 30 - 80 - this.items(held).length * 62))) + 'px' : '0px', menuSide: held && held.type === 'me' ? 'flex-end' : 'flex-start', menuItems: held ? this.items(held) : [],
+      blocks: s.blocks.map((b) => ({ ...b,
+        isDate: b.type === 'date', isMe: b.type === 'me', isNote: b.type === 'note' || b.type === 'busy', isAsk: b.type === 'ask', isCard: b.type === 'result' && b.status !== 'done', isDone: b.type === 'result' && b.status === 'done',
+        quote: b.quote || '', aria: (b.text || '') + (b.state === 'wait' ? '，还没转录' : '') + '。长按有更多操作',
+        bg: b.state === 'wait' ? '#2E2E34' : 'transparent', line: b.state === 'wait' ? 'transparent' : 'rgba(255,255,255,0.2)',
+        ink: b.type === 'me' ? (b.state === 'wait' ? '#FFFFFF' : '#C9C9CF') : b.type === 'ask' ? (b.open ? '#F5F5F7' : '#98989F') : '#98989F',
+        down: (e) => { const el = e.currentTarget; clearTimeout(this.hold); this.hold = setTimeout(() => this.openMenu(b.id, el), 420); }, up: () => clearTimeout(this.hold),
+        menu: (e) => { e.preventDefault(); clearTimeout(this.hold); this.openMenu(b.id, e.currentTarget); }, key: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.openMenu(b.id, e.currentTarget); } },
+        options: b.type !== 'ask' ? [] : (b.fare ? ['没坐车'] : b.k === 'acct' ? ACCTS : []).map((a) => chip(a, false, () => this.setState((x) => answer(x, b.id, a, x.blocks[x.blocks.length - 1].id !== b.id)))),
+        review: b.status === 'review', fixing: b.status === 'fix', last: b === last,
+        title: b.type !== 'result' ? '' : b.status === 'done' ? '已记 ' + b.entries.length + ' 笔' : b.status === 'fix' ? (s.fix ? '改哪里？' : '哪一笔不对？点它') : '一共 ' + b.entries.length + ' 笔，对吗？',
+        yes: () => this.patch(b.id, { status: 'done' }), no: () => { this.patch(b.id, { status: 'fix' }); this.setState({ fix: null }); },
+        fixed: () => { this.patch(b.id, { status: 'review' }); this.setState({ fix: null, draft: '' }); }, undo: () => this.patch(b.id, { status: 'review' }),
+        rows: (b.entries || []).map((e) => {
+          const on = b.status === 'fix' && s.fix && s.fix.e === e.id, k = on ? s.fix.k : null;
+          const field = (key, label) => chip(label, k === key, () => this.setState({ fix: { e: e.id, k: key }, draft: '' }));
+          return { name: e.name, amt: e.amt.toFixed(2), sub: e.day + '，' + e.cat + '，' + (e.acct === '未指定' ? '没写账户' : e.acct),
+            open: () => { if (b.status === 'fix') this.setState({ fix: { e: e.id, k: null } }); }, editing: !!on, hasOptions: !!(k && lists[k]),
+            fields: [field('amt', '金额'), field('cat', '分类'), field('acct', '账户'), field('day', '日期'), field('name', '内容'), chip('删掉', false, () => { this.patch(b.id, { entries: b.entries.filter((x) => x.id !== e.id) }); this.setState({ fix: null }); }, '#FF6961')],
+            options: k && lists[k] ? lists[k].map((v) => chip(v, e[k] === v, () => this.setField(k, v))) : [] };
+        }) })),
+    };
+  }
+}
+
+</script>
+</body>
+</html>
