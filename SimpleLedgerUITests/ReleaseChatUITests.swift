@@ -51,12 +51,12 @@ final class ReleaseChatUITests: XCTestCase {
         XCTAssertTrue(classic.isSelected)
         attach(app, "settings classic")
         beta.tap()
-        XCTAssertTrue(app.buttons["chatTab-settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["chatTab-settings"].isSelected)
+        XCTAssertTrue(app.tabBars.buttons["设置"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["设置"].isSelected)
         XCTAssertTrue(beta.isSelected)
         attach(app, "settings beta")
         classic.tap()
-        XCTAssertTrue(app.buttons["chatTab-settings"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["设置"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["设置"].exists)
         XCTAssertTrue(classic.isSelected)
         app.navigationBars.buttons.firstMatch.tap()
@@ -69,7 +69,7 @@ final class ReleaseChatUITests: XCTestCase {
         XCTAssertTrue(input(app).waitForExistence(timeout: 15))
         attach(app, "1 empty")
         send("中午鸡饭 5.8，饮料 2", in: app)
-        XCTAssertFalse(app.buttons["chatTab-ledger"].exists, "The entries fold away while typing.")
+        XCTAssertFalse(app.tabBars.buttons["账本"].isHittable, "The keyboard covers the entries.")
         attach(app, "2 typing")
         app.buttons["chatTranscribe"].tap()
 
@@ -103,15 +103,15 @@ final class ReleaseChatUITests: XCTestCase {
         app.buttons["chatAgree"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].waitForExistence(timeout: 5))
 
-        app.buttons["chatTab-ledger"].tap()
+        app.tabBars.buttons["账本"].tap()
         let rows = app.descendants(matching: .any).matching(identifier: "savedTransactionRow")
         if !rows.firstMatch.waitForExistence(timeout: 3) { app.swipeUp() }
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         attach(app, "7 ledger")
         XCTAssertEqual(rows.count, 2)
-        app.buttons["chatTab-accounts"].tap()
+        app.tabBars.buttons["账户"].tap()
         attach(app, "8 accounts")
-        app.buttons["chatTab-record"].tap()
+        app.tabBars.buttons["记录"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].waitForExistence(timeout: 5))
     }
 
@@ -140,9 +140,65 @@ final class ReleaseChatUITests: XCTestCase {
         for _ in 0..<40 where !app.staticTexts["旧记录 1"].exists { app.swipeDown(velocity: 4000) }
         XCTAssertTrue(app.staticTexts["旧记录 1"].waitForExistence(timeout: 5))
         attach(app, "old oldest")
+        // 更早的记录 is gone once everything is read.
+        XCTAssertFalse(app.descendants(matching: .any)["chatOlder"].exists)
         // Sending returns to the end.
         send("奶茶 4.5", in: app)
         XCTAssertTrue(app.staticTexts["奶茶 4.5"].isHittable)
+    }
+
+    /// What is on screen follows the finger while an older page is added above.
+    @MainActor
+    func testAddingOlderNotesDoesNotMoveTheScreen() {
+        // The page before 21 is read while dragging through the notes above it.
+        let app = launch(environment: ["STAGE_CHAT_OLD_NOTES": "60"])
+        XCTAssertTrue(app.staticTexts["旧记录 60"].waitForExistence(timeout: 30))
+        let window = app.windows.firstMatch
+        func topNote() -> XCUIElement? {
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '旧记录 '")).allElementsBoundByIndex
+                .first { $0.frame.minY > 130 && $0.frame.minY < 330 }
+        }
+        func number(_ label: String) -> Int { Int(label.split(separator: " ").last ?? "") ?? 0 }
+        for _ in 0..<12 where (topNote().map { number($0.label) } ?? 60) > 36 { app.swipeDown() }
+        XCTAssertFalse(app.staticTexts["旧记录 20"].exists)
+
+        var usual: CGFloat?, last = 60
+        for _ in 0..<20 where last > 17 {
+            guard let row = topNote() else { return XCTFail("No note near the top.") }
+            let label = row.label, before = row.frame.minY
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.65)),
+                       withVelocity: 500, thenHoldForDuration: 0.4)
+            let moved = app.staticTexts[label].frame.minY - before
+            XCTAssertEqual(moved, usual ?? moved, accuracy: 10, label)
+            usual = usual ?? moved
+            last = number(label)
+        }
+        XCTAssertLessThanOrEqual(last, 17)
+    }
+
+    /// The system bar: a held finger slides from entry to entry, and a page
+    /// is where it was left.
+    @MainActor
+    func testSlidingAlongTheEntriesAndComingBack() {
+        let app = launch(environment: ["STAGE_CHAT_OLD_NOTES": "60"])
+        XCTAssertTrue(app.staticTexts["旧记录 60"].waitForExistence(timeout: 30))
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 2)
+        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '旧记录 '")).allElementsBoundByIndex
+            .first { $0.frame.minY > 200 && $0.frame.minY < 500 }
+        guard let row else { return XCTFail("No note on screen.") }
+        let label = row.label, place = row.frame.minY
+        XCTAssertNotEqual(label, "旧记录 60")
+
+        let entries = app.tabBars.buttons
+        entries["记录"].press(forDuration: 0.3, thenDragTo: entries["账户"], withVelocity: 200, thenHoldForDuration: 0.3)
+        XCTAssertTrue(entries["账户"].isSelected)
+        entries["账户"].press(forDuration: 0.3, thenDragTo: entries["记录"], withVelocity: 200, thenHoldForDuration: 0.3)
+        XCTAssertTrue(entries["记录"].isSelected)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(app.staticTexts[label].frame.minY, place, accuracy: 2)
     }
 
     /// Accounts to choose from, in English and at the largest text size.

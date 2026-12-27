@@ -24,7 +24,7 @@ enum RawEntryHistoryFilter: String, CaseIterable, Identifiable {
 }
 
 /// Immutable snapshots keep history browsing independent of model mutations.
-struct RawEntryHistoryRecord: Identifiable {
+struct RawEntryHistoryRecord: Identifiable, Equatable {
     let id: UUID
     let originalText: String
     let createdAt: Date

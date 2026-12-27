@@ -16,34 +16,27 @@ enum StageChatTestSupport {
     static func seedNotes(_ count: Int, in container: ModelContainer) throws {
         let context = ModelContext(container)
         guard try context.fetchCount(FetchDescriptor<RawEntry>()) == 0 else { return }
-        for number in 1...max(1, count) {
-            let created = Date.now.addingTimeInterval(-Double(count - number + 1) * 6 * 3_600)
-            let entry = RawEntry(originalText: "旧记录 \(number)", createdAt: created)
-            context.insert(entry)
-            let record = ParsedTransactionCandidate(
-                id: UUID(), transactionDate: LedgerClock.day(of: created), type: .personalExpense, category: .meal,
-                transactionDescription: "午饭 \(number)", actualAmountCents: -Int64(500 + number), amountBasis: .sgd,
-                paymentMethod: nil, movements: [], merchantOrLocation: nil, notes: nil,
-                sourceExcerpt: entry.originalText, ambiguities: [], currency: "SGD")
-            let parsed = ParsedCandidateGroup(id: UUID(), source: RawEntrySourceSnapshot(entry), candidates: [record],
-                                              ambiguities: [])
-            entry.status = .needsReview
-            context.insert(PendingCandidateGroup(parsed: parsed, createdAt: created))
-            context.insert(PendingTransactionCandidate(parsed: record, groupID: parsed.id,
-                                                       sourceRawEntryID: entry.id, position: 0))
+        context.autosaveEnabled = false
+        let entries = (1...max(1, count)).map { number in
+            RawEntry(originalText: "旧记录 \(number)",
+                     createdAt: Date.now.addingTimeInterval(-Double(count - number + 1) * 6 * 3_600))
+        }
+        entries.forEach(context.insert)
+        try context.save()
+        for (index, entry) in entries.enumerated() {
+            var draft = ManualTransactionDraft()
+            draft.date = LedgerClock.day(of: entry.createdAt)
+            draft.category = .meal
+            draft.currency = "SGD"
+            draft.amountText = Money.formatted(Int64(501 + index))
+            draft.description = "午饭 \(index + 1)"
+            let record = try draft.makeTransaction(id: UUID(), originalInput: entry.originalText)
+            context.insert(record)
+            // As if each had been recorded a minute after it was written.
+            try RawEntryManualPosting.attach(record, source: RawEntrySourceSnapshot(entry), in: context,
+                                             now: entry.createdAt.addingTimeInterval(60))
         }
         try context.save()
-        let store = CandidateReviewStore()
-        for group in try PendingCandidateReader.loadAll(in: container) {
-            let request = try store.prepareApproval(groupID: group.id, expectedRevision: group.revision, in: container)
-            _ = try store.approve(request, in: container)
-        }
-        // As if each had been agreed to a minute after it was written.
-        let approved = ModelContext(container)
-        for group in try approved.fetch(FetchDescriptor<PendingCandidateGroup>()) {
-            group.approvedAt = group.source.createdAt.addingTimeInterval(60)
-        }
-        try approved.save()
     }
 }
 #endif

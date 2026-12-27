@@ -15,7 +15,8 @@ final class ChatController {
     }
     enum FixField: CaseIterable { case amount, category, account, date, description }
 
-    private(set) var timeline = ChatTimeline()
+    private(set) var timeline = ChatTimeline() { didSet { sections = timeline.sections() } }
+    private(set) var sections = ChatTimeline().sections()
     private(set) var loadFailed = false
     /// A run the system continues for an earlier process: how many are left.
     private(set) var backgroundRemaining: Int?
@@ -76,9 +77,14 @@ final class ChatController {
 
     func loadOlder(in container: ModelContainer) {
         guard timeline.hasOlder else { return }
-        limit += ChatTimelineReader.pageSize
-        load(in: container)
+        do {
+            try ChatTimelineReader.addOlder(to: &timeline, in: container)
+            limit = max(limit, timeline.messages.count)
+        } catch { loadFailed = true }
     }
+
+    /// The next read starts from the newest page again.
+    func forgetOlder() { limit = ChatTimelineReader.pageSize }
 
     func showEnd() { scrollRequest += 1 }
 
@@ -94,6 +100,8 @@ final class ChatController {
         guard recorder.canSave else { return }
         do {
             guard try recorder.save(in: container) != nil else { return }
+            // The chat goes to its end; older pages are read again on the way up.
+            limit = ChatTimelineReader.pageSize
             load(in: container)
             showEnd()
         } catch { errorMessage = error.localizedDescription }

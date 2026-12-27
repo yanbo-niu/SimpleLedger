@@ -13518,6 +13518,16 @@
           }
         }
       }
+    },
+    "更早的记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier notes"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

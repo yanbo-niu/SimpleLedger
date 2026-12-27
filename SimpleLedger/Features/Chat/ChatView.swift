@@ -7,36 +7,96 @@ struct ChatView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @State private var position = ScrollPosition(edge: .bottom)
-    @State private var isScrolledByHand = false
+    @State private var isNearTop = false
+    @State private var isScrolling = false
+    /// The chat stays at its end until it is scrolled up by hand.
+    @State private var followsEnd = true
+    /// While an older page is being added: how far the top of the screen is
+    /// from the end of the content, which that page does not change.
+    @State private var distanceFromEnd: CGFloat?
+    /// The days drawn: those within two screens of what is shown.
+    @State private var drawnDays: ClosedRange<Date>?
+    @State private var heights = ChatSectionHeights()
+    @State private var width: CGFloat = 0
     @State private var location = LocationSettings().current
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private static let spacing: CGFloat = 10
 
     private var container: ModelContainer { modelContext.container }
 
     var body: some View {
         ScrollView {
             // Not lazy: the rows' heights differ too much for a lazy stack to
-            // open at the end reliably, and only loaded pages are in here.
-            VStack(spacing: 10) {
-                ForEach(chat.timeline.items()) { item in
-                    row(item).id(item.id)
+            // open at the end reliably. Days far from the screen are left out
+            // as empty space of their exact height, so a long history stays fast.
+            VStack(spacing: Self.spacing) {
+                if chat.timeline.hasOlder { olderRow }
+                ForEach(chat.sections) { section in
+                    if let height = hiddenHeight(section) {
+                        Color.clear.frame(height: height).accessibilityHidden(true)
+                    } else {
+                        VStack(spacing: Self.spacing) {
+                            ForEach(section.items) { row($0) }
+                        }
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                            heights.set($0, for: section, dynamicTypeSize)
+                        }
+                    }
                 }
                 statusLines
             }
-            .scrollTargetLayout()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
         }
         .scrollPosition($position)
         .defaultScrollAnchor(.bottom)
         .scrollDismissesKeyboard(.interactively)
-        .onScrollPhaseChange { _, phase in isScrolledByHand = phase == .interacting || phase == .decelerating }
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 60 } action: { _, atTop in
-            if atTop && isScrolledByHand { loadOlder() }
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top < 3 * $0.containerSize.height
+        } action: { _, near in isNearTop = near }
+        .onScrollGeometryChange(for: ClosedRange<Date>?.self) { [heights, sections = chat.sections] geometry in
+            let end = geometry.contentSize.height, margin = 2 * geometry.containerSize.height
+            return heights.days(of: sections, from: end - geometry.visibleRect.maxY - margin,
+                                to: end - geometry.visibleRect.minY + margin, spacing: Self.spacing)
+        } action: { _, days in if let days { drawnDays = days } }
+        // What is on screen stays in place when older notes are added above it.
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, height in
+            guard let distance = distanceFromEnd else { return }
+            distanceFromEnd = nil
+            position.scrollTo(y: height - distance)
+        }
+        // The keyboard and a growing input bar take room from the bottom.
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.bottom } action: { _, _ in
+            if followsEnd && !isScrolling { scrollToEnd() }
+        }
+        .onScrollPhaseChange { old, phase, context in
+            isScrolling = phase == .tracking || phase == .interacting || phase == .decelerating
+            if phase == .interacting { followsEnd = false }
+            if phase == .idle && old != .animating {
+                let geometry = context.geometry
+                followsEnd = geometry.contentOffset.y + geometry.containerSize.height
+                    >= geometry.contentSize.height + geometry.contentInsets.bottom - 40
+            }
+            // Older notes are read well before the top, once the scrolling has
+            // stopped: added under a moving finger they would make it jump.
+            if phase == .idle && isNearTop && chat.timeline.hasOlder {
+                let geometry = context.geometry
+                distanceFromEnd = geometry.contentSize.height - geometry.contentOffset.y - geometry.contentInsets.top
+                chat.loadOlder(in: container)
+                if chat.loadFailed { distanceFromEnd = nil }
+            }
         }
         .background(ChatStyle.background)
         .safeAreaInset(edge: .top, spacing: 0) { header }
+        .safeAreaInset(edge: .bottom, spacing: 0) { ChatInputBar(chat: chat) }
         .toolbarVisibility(.hidden, for: .navigationBar)
-        .onChange(of: chat.scrollRequest) { scrollToEnd() }
+        .onChange(of: chat.scrollRequest) {
+            followsEnd = true
+            // One turn later, so the new rows are laid out.
+            Task { scrollToEnd() }
+        }
         .task { await refresh() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refresh() } }
@@ -55,13 +115,14 @@ struct ChatView: View {
 
     private func refresh() async {
         location = LocationSettings().current
+        if followsEnd { chat.forgetOlder() }
         await chat.recoverAndLoad(in: container)
     }
 
-    private func loadOlder() {
-        guard chat.timeline.hasOlder, let first = chat.timeline.messages.first?.id.uuidString else { return }
-        chat.loadOlder(in: container)
-        position.scrollTo(id: first, anchor: .top)
+    /// Only a day that is far away and unchanged since it was measured is left out.
+    private func hiddenHeight(_ section: ChatTimeline.Section) -> CGFloat? {
+        guard let drawnDays, !drawnDays.contains(section.id) else { return nil }
+        return heights.height(of: section, dynamicTypeSize, width: width)
     }
 
     private func scrollToEnd() {
@@ -89,6 +150,16 @@ struct ChatView: View {
     }
 
     // MARK: Rows
+
+    private var olderRow: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text("更早的记录").chatFont(13).foregroundStyle(ChatStyle.note)
+        }
+        .frame(maxWidth: .infinity, minHeight: 32)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("chatOlder")
+    }
 
     @ViewBuilder
     private func row(_ item: ChatTimeline.Item) -> some View {
@@ -138,6 +209,46 @@ struct ChatView: View {
             }
             .chatFont(15)
         }
+    }
+}
+
+/// Measured heights of the chat's days.
+@MainActor
+private final class ChatSectionHeights {
+    private struct Entry {
+        let section: ChatTimeline.Section
+        let textSize: DynamicTypeSize
+        let size: CGSize
+    }
+    private var entries: [Date: Entry] = [:]
+
+    func set(_ size: CGSize, for section: ChatTimeline.Section, _ textSize: DynamicTypeSize) {
+        entries[section.id] = Entry(section: section, textSize: textSize, size: size)
+    }
+
+    func height(of section: ChatTimeline.Section, _ textSize: DynamicTypeSize, width: CGFloat) -> CGFloat? {
+        guard let entry = entries[section.id], entry.textSize == textSize, abs(entry.size.width - width) < 1,
+              entry.section == section else { return nil }
+        return entry.size.height
+    }
+
+    /// The days between two distances from the end of the content. Counted
+    /// from the end, where every day is measured; days just added at the top
+    /// are not yet, and a day without a height is always drawn.
+    func days(of sections: [ChatTimeline.Section], from near: CGFloat, to far: CGFloat,
+              spacing: CGFloat) -> ClosedRange<Date>? {
+        var distance: CGFloat = 0
+        var first: Date?, last: Date?
+        for section in sections.reversed() {
+            guard distance <= far, let entry = entries[section.id] else { break }
+            distance += entry.size.height + spacing
+            if distance >= near {
+                first = section.id
+                last = last ?? section.id
+            }
+        }
+        guard let first, let last else { return nil }
+        return first...last
     }
 }
 

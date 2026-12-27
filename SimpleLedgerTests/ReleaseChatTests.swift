@@ -101,6 +101,26 @@ struct ReleaseChatTests {
         #expect(try !ChatTimelineReader.load(limit: 9, in: store).hasOlder)
     }
 
+    /// Page after page gives the same chat as reading it all at once, also
+    /// when notes saved at the same instant fall on both sides of a page.
+    @Test func olderPagesAddUpWithoutGapsOrRepeats() throws {
+        let store = try container()
+        let context = ModelContext(store)
+        let now = Date.now
+        for index in 0..<100 {
+            context.insert(RawEntry(originalText: "n\(index)", createdAt: now.addingTimeInterval(-Double(index / 7) * 40_000)))
+        }
+        try context.save()
+        let all = try ChatTimelineReader.load(limit: 200, in: store)
+        var paged = try ChatTimelineReader.load(limit: ChatTimelineReader.pageSize, in: store)
+        while paged.hasOlder { try ChatTimelineReader.addOlder(to: &paged, in: store) }
+        #expect(paged.messages.count == 100)
+        #expect(Set(paged.messages.map(\.id)) == Set(all.messages.map(\.id)))
+        #expect(paged.messages.map(\.record.createdAt) == all.messages.map(\.record.createdAt))
+        #expect(paged.sections().map(\.id) == all.sections().map(\.id))
+        #expect(all.sections().flatMap(\.items).map(\.id) == all.items().map(\.id))
+    }
+
     @Test func theCardFollowsItsNewestNoteAndIsNeverOutOfReach() throws {
         let store = try container()
         try pending("午饭", amounts: [-950], minutes: 1, in: store)

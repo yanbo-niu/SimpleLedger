@@ -15,7 +15,7 @@ struct ChatPosting: Identifiable, Equatable {
 }
 
 /// One original and what became of it.
-struct ChatMessage: Identifiable {
+struct ChatMessage: Identifiable, Equatable {
     let record: RawEntryHistoryRecord
     /// Its posted records still in the ledger, in posting order.
     var postings: [ChatPosting] = []
@@ -36,7 +36,7 @@ struct ChatTimeline {
     /// Every original with results waiting for 同意, oldest first.
     var pendingIDs: [UUID] = []
 
-    enum Item: Identifiable {
+    enum Item: Identifiable, Equatable {
         case day(Date)
         case message(ChatMessage)
         /// "已记 N 笔" under the last of the originals approved together.
@@ -83,6 +83,24 @@ struct ChatTimeline {
         return items
     }
 
+    /// The items of one day.
+    struct Section: Identifiable, Equatable {
+        let id: Date
+        var items: [Item]
+    }
+
+    func sections(today: Date = LedgerClock.today) -> [Section] {
+        var sections: [Section] = []
+        for item in items(today: today) {
+            if case .day(let day) = item {
+                sections.append(Section(id: day, items: [item]))
+            } else {
+                sections[sections.count - 1].items.append(item)
+            }
+        }
+        return sections
+    }
+
     private static func approvedTogether(_ message: ChatMessage, _ next: ChatMessage?) -> Bool {
         guard let approved = message.approvedAt, let nextApproved = next?.approvedAt else { return false }
         return abs(approved.timeIntervalSince(nextApproved)) < sameApproval
@@ -100,7 +118,37 @@ enum ChatTimelineReader {
         page.fetchLimit = limit + 1
         page.includePendingChanges = false
         let found = try context.fetch(page)
-        let entries = Array(found.prefix(limit).reversed())
+        let messages = try messages(found.prefix(limit).reversed(), in: context, container: container)
+
+        let pendingState = CandidateGroupState.pending
+        let pending = try context.fetch(FetchDescriptor<PendingCandidateGroup>(
+            predicate: #Predicate { $0.stateRaw == pendingState }, sortBy: [SortDescriptor(\.sourceCreatedAt)]))
+        return ChatTimeline(messages: messages, hasOlder: found.count > limit,
+                            untranscribedIDs: try untranscribed(in: context),
+                            pendingIDs: pending.map(\.sourceRawEntryID))
+    }
+
+    /// Puts the page before the oldest loaded original in front. Only that
+    /// page is read, however much is loaded already.
+    static func addOlder(to timeline: inout ChatTimeline, in container: ModelContainer) throws {
+        guard let oldest = timeline.messages.first?.record.createdAt else { return }
+        // Originals saved at the very same instant may be split between pages.
+        let loaded = timeline.messages.prefix { $0.record.createdAt == oldest }.map(\.id)
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        var page = FetchDescriptor<RawEntry>(
+            predicate: #Predicate { $0.createdAt < oldest || ($0.createdAt == oldest && !loaded.contains($0.id)) },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse), SortDescriptor(\.id)])
+        page.fetchLimit = pageSize + 1
+        page.includePendingChanges = false
+        let found = try context.fetch(page)
+        timeline.messages = try messages(found.prefix(pageSize).reversed(), in: context, container: container)
+            + timeline.messages
+        timeline.hasOlder = found.count > pageSize
+    }
+
+    private static func messages(_ entries: [RawEntry], in context: ModelContext,
+                                 container: ModelContainer) throws -> [ChatMessage] {
         let ids = entries.map(\.id)
 
         let groups = try context.fetch(FetchDescriptor<PendingCandidateGroup>(
@@ -121,7 +169,7 @@ enum ChatTimelineReader {
         let postings = Dictionary(posted.map { ($0.id, posting($0, names: names, currencies: currencies)) },
                                   uniquingKeysWith: { first, _ in first })
         let groupsBySource = Dictionary(groups.map { ($0.sourceRawEntryID, $0) }, uniquingKeysWith: { first, _ in first })
-        let messages = records.map { record in
+        return records.map { record in
             guard record.hasValidCompletionReceipt, let group = groupsBySource[record.id] else {
                 // A pre-receipt record has only its transactions to go by.
                 let old = linked.filter { $0.sourceRawEntryID == record.id }.sorted { $0.createdAt < $1.createdAt }
@@ -131,13 +179,6 @@ enum ChatTimelineReader {
             return ChatMessage(record: record, postings: (group.postedTransactionIDs ?? []).compactMap { postings[$0] },
                                approvedAt: group.approvedAt)
         }
-
-        let pendingState = CandidateGroupState.pending
-        let pending = try context.fetch(FetchDescriptor<PendingCandidateGroup>(
-            predicate: #Predicate { $0.stateRaw == pendingState }, sortBy: [SortDescriptor(\.sourceCreatedAt)]))
-        return ChatTimeline(messages: messages, hasOlder: found.count > limit,
-                            untranscribedIDs: try untranscribed(in: context),
-                            pendingIDs: pending.map(\.sourceRawEntryID))
     }
 
     /// The status of every original is needed, but only those not transcribed
