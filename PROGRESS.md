@@ -1,16 +1,14 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
-- Overall status: v3.10 (evening transport-fare reminder + home backfill card) finished, on the iPhone, merged to main, tagged and on GitHub
-- Version / branch / last commit: 3.10 / `main` / `7941f94` (plus one PROGRESS-only commit)
-- Just done: AGENTS.md, PROJECT_PLAN.txt (4.8) and README updated for 3.10; released
-- Tests run + result: stage 3: 98 related unit tests and 6 UI tests passed first time; Release build OK. Full suite not run
-- iPhone, confirmed by the user: data intact; unreadable reply refused and explained; 3.20 saved with the app closed and from the lock screen without unlocking
-- iPhone, not tested (user chose to treat as passed): "no transport today", home card entry, 8:00 reminder
+- Overall status: v3.10 released (iPhone, main, tag, GitHub); user wants a full UI redesign, design not started
+- Version / branch / last commit: 3.10 / `main` / the docs commit adding the file below (parent `52f2493`)
+- Just done: wrote Design/FEATURES_3.10_for-design.md, a complete feature list of v3.10 for the design AI (pages, states, actions, fixed rules, checklist); no app code changed
+- Tests run + result: none needed (docs only); contents checked against the v3.10 screen code
 - Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
-- Waiting on user: set the reminder back to 22:00 and delete test records; iPhone checks v3.2-v3.8; reinstall over the app around 2027-01-02 (signing expires)
+- Waiting on user: give that file to the design AI; set the reminder back to 22:00 and delete test records; iPhone checks v3.2-v3.8; reinstall over the app around 2027-01-02 (signing expires)
 - Next approved step: none
-- Public-facing changes (GitHub / README / demo): v3.10 code and tag on GitHub; README has one new line on the transport fare reminder
+- Public-facing changes (GitHub / README / demo): none (not pushed)
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -861,6 +859,7 @@
 
 ### 文档类更新（不升版本）
 
+- 2026-12-27：新增 `Design/FEATURES_3.10_for-design.md`：按 v3.10 界面代码整理的功能全表，供设计 AI 重做界面用；没改 App 代码，未跑测试。
 - 2026-12-09：`DEVICE_DEPLOYMENT.md` 按用户选的 A 缩成短安装说明（Xcode 安装步骤、覆盖安装不删 App），删去停在 Stage 29 的验收流程和 SGD 样例；验收改看 ② 的 3.0 真机清单。提交 `44cb468`。
 - 2026-12-09：3.0 收尾第二步（用户授权改 `AGENTS.md` 以外的文档）：本文件 ① 改为当前真实状态，全量测试待办移到 ③ v3.0，换上 3.0 真机清单；`PROJECT_PLAN.txt` 升为 Version 4.3（开头状态行、一.1 单币种改为多币种）；`README.md` 删去币种后的 “and more”、每日提醒改为只写笔数、核对英文界面名称（设置里的 AI 入口是 AI Service，转录按钮是 Convert with AI，Claude 的名称）。提交 `5bc09a0`。
 - 2026-12-09：旧真机验证清单作废（手机上 2.12 和 Beta 已于 12-06 删除、只装 3.0，2.10～2.12 的升级、旧数据核对和模型对比不会再发生；3.0 的检查换成 ② 新清单）。原四项如下：
