@@ -190,6 +190,13 @@ final class LedgerTransaction {
         return calendar
     }
 
+    /// 3.10: records dated on or after this day, unsorted.
+    static func fetchDescriptor(from day: Date) -> FetchDescriptor<LedgerTransaction> {
+        var descriptor = FetchDescriptor<LedgerTransaction>(predicate: #Predicate { $0.storedTransactionDate >= day })
+        descriptor.includePendingChanges = false
+        return descriptor
+    }
+
     /// Sort by the stored day, rather than querying the computed date accessor.
     static var ledgerFetchDescriptor: FetchDescriptor<LedgerTransaction> {
         var descriptor = FetchDescriptor<LedgerTransaction>(sortBy: [

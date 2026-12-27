@@ -8489,16 +8489,6 @@
         }
       }
     },
-    "每次打开 App 将自动安排未来 60 天的提醒；如超过 60 天未打开，提醒将暂停，再次打开即可恢复。iOS 可能延迟或抑制通知，无法保证准时送达。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each time you open the app, reminders are scheduled for the next 60 days. If you don't open it for 60 days, they pause until you open it again. iOS may delay or hold back notifications, so on-time delivery isn't guaranteed."
-          }
-        }
-      }
-    },
     "每笔交易最多关联两个不同的账户，请核对账户变化。" : {
       "localizations" : {
         "en" : {
@@ -12787,6 +12777,206 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pasting from Other AI: if you edited a note after copying the prompt, the old result isn't added, and you're asked to copy the prompt again."
+          }
+        }
+      }
+    },
+    "每次打开 App 将自动安排未来 45 天的提醒；如超过 45 天未打开，提醒将暂停，再次打开即可恢复。iOS 可能延迟或抑制通知，无法保证准时送达。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each time you open the app, reminders are scheduled for the next 45 days. If you don't open it for 45 days, they pause until you open it again. iOS may delay or hold back notifications, so on-time delivery isn't guaranteed."
+          }
+        }
+      }
+    },
+    "还没有选默认账户，请到设置的“交通费提醒”里选择。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No default account is set. Choose one in Settings under Transport Fare Reminder."
+          }
+        }
+      }
+    },
+    "默认账户已不能使用，请到设置的“交通费提醒”里重新选择。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The default account can no longer be used. Choose another in Settings under Transport Fare Reminder."
+          }
+        }
+      }
+    },
+    "当天已有交通费记录。如需再记一笔，请轻点打开。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This day already has a transport fare. Tap to add another."
+          }
+        }
+      }
+    },
+    "简记还没准备好，请打开简记后再填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SimpleLedger isn't ready yet. Open the app and enter the fare there."
+          }
+        }
+      }
+    },
+    "交通费" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transport fare"
+          }
+        }
+      }
+    },
+    "今天交通费一共多少？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much did you spend on transport today?"
+          }
+        }
+      }
+    },
+    "填写金额" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Amount"
+          }
+        }
+      }
+    },
+    "例如 3.2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. 3.2"
+          }
+        }
+      }
+    },
+    "今天没坐车" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Transport Today"
+          }
+        }
+      }
+    },
+    "记到：%@（%@）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account: %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@的交通费没有保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fare for %@ not saved"
+          }
+        }
+      }
+    },
+    "填写的内容：%@。%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You entered: %1$@. %2$@"
+          }
+        }
+      }
+    },
+    "交通费提醒" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transport Fare Reminder"
+          }
+        }
+      }
+    },
+    "默认账户" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default Account"
+          }
+        }
+      }
+    },
+    "还没有可用的账户，请先到“账户”里新建。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No account can be used yet. Add one in Accounts first."
+          }
+        }
+      }
+    },
+    "选好默认账户后才会提醒。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders start once you choose a default account."
+          }
+        }
+      }
+    },
+    "通知未开启，晚上不会提醒。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are off, so you won't be reminded."
+          }
+        }
+      }
+    },
+    "提醒没有安排好，请关闭后重新打开。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reminder couldn't be scheduled. Turn it off and on again."
+          }
+        }
+      }
+    },
+    "每天到时间询问当天的交通费合计，可直接在通知里填写。当天已有“交通”支出时不再提醒。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks for the day's total fare at the set time; you can answer in the notification. No reminder on days that already have a Transport expense."
           }
         }
       }

@@ -12,6 +12,7 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @State private var dailyRoute = DailyNotificationRoute.shared
+    @State private var transport = TransportReminder.shared
     @State private var otherAI = OtherAITranscription.shared
     @State private var path: [AppDestination] = []
     @State private var restoreOutcome: StoreRestore.Outcome?
@@ -88,6 +89,11 @@ struct ContentView: View {
                         }
                     }
             }
+        }
+        // 3.10: a tapped transport reminder opens the entry for the day it asked about.
+        .sheet(item: $transport.entry) { entry in
+            ManualTransactionView(draft: transport.draft(for: entry, in: modelContext.container),
+                                  onSaved: { transport.entrySaved(entry) })
         }
         #if DEBUG
         .task {

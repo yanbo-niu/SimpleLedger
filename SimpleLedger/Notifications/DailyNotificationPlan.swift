@@ -21,7 +21,7 @@ struct DailyNotificationState: Codable, Equatable {
     var reservations: [DailyNotificationReservation] = []
 
     var isValid: Bool {
-        guard version == 1, settings.isValid, reservations.count <= DailyNotificationPlan.horizon + 1,
+        guard version == 1, settings.isValid, reservations.count <= DailyNotificationPlan.maxReservations,
               Set(reservations.map(\.id)).count == reservations.count else { return false }
         func supported(_ date: Date) -> Bool {
             let calendar = LedgerTransaction.transactionCalendar
@@ -58,7 +58,11 @@ struct DailyNotificationContent: Equatable {
 
 struct DailyNotificationPlan {
     static let prefix = "simpleledger.daily."
-    static let horizon = 60
+    /// 3.10: 45 (60 before), so that with the transport reminders the app stays
+    /// below the 64 pending notifications iOS keeps.
+    static let horizon = 45
+    /// Saved states hold up to the largest horizon ever used, plus today.
+    static let maxReservations = 61
     static let title = String(localized: "昨日支出")
     /// Fallback used only when yesterday's records cannot be read.
     static let body = String(localized: "打开简记，查看昨天的收支和待处理记录。")

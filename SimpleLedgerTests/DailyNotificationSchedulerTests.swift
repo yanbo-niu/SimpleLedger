@@ -100,12 +100,12 @@ struct DailyNotificationSchedulerTests {
         let value = scheduler(store: store, center: center, clock: clock)
         await value.update(enabled())
         #expect(center.permissionRequests == 1)
-        #expect(center.added.count == 60)
+        #expect(center.added.count == 45)
         #expect(center.added.first?.fireDate == date("2026-11-04T08:00:00+08:00"))
-        #expect(Set(center.added.map(\.id)).count == 60)
+        #expect(Set(center.added.map(\.id)).count == 45)
         #expect(center.added.allSatisfy { $0.fireDate > beforeEight })
-        #expect(value.scheduledCount == 60)
-        #expect(value.scheduledThrough == date("2027-01-02T08:00:00+08:00"))
+        #expect(value.scheduledCount == 45)
+        #expect(value.scheduledThrough == date("2026-12-18T08:00:00+08:00"))
         #expect(value.message == nil)
     }
 
@@ -145,7 +145,7 @@ struct DailyNotificationSchedulerTests {
         #expect(value.scheduledCount == 0)
         center.permission = .allowed
         await value.refresh()
-        #expect(center.pendingValues.count == 60)
+        #expect(center.pendingValues.count == 45)
         #expect(center.pendingValues[todayID] == nil)
         #expect(center.permissionRequests == 0)
     }
@@ -155,7 +155,7 @@ struct DailyNotificationSchedulerTests {
         let value = scheduler(store: store, center: center, clock: clock)
         center.permission = .quiet
         await value.update(enabled())
-        #expect(value.permission == .quiet && value.scheduledCount == 60)
+        #expect(value.permission == .quiet && value.scheduledCount == 45)
         center.permission = .alertsDisabled
         await value.refresh()
         #expect(center.pendingValues.isEmpty && value.scheduledCount == 0)
@@ -168,7 +168,7 @@ struct DailyNotificationSchedulerTests {
         await value.update(enabled())
         let original = center.pendingValues
         for _ in 0..<3 { await value.refresh() }
-        #expect(center.added.count == 60)
+        #expect(center.added.count == 45)
         #expect(center.removed.isEmpty)
         #expect(center.pendingValues == original)
         #expect(!value.isBusy)
@@ -179,16 +179,16 @@ struct DailyNotificationSchedulerTests {
         await scheduler(store: store, center: center, clock: clock).update(enabled())
         let reopened = scheduler(store: store, center: center, clock: clock)
         await reopened.refresh()
-        #expect(center.added.count == 60)
+        #expect(center.added.count == 45)
         #expect(center.pendingValues[todayID]?.fireDate == date("2026-11-04T08:00:00+08:00"))
-        #expect(reopened.scheduledCount == 60)
+        #expect(reopened.scheduledCount == 45)
     }
 
     @Test func reopeningAfterSixtyOneDaysRenewsFutureOnlyWithoutReplayingExpiredReminders() async {
         let store = MemoryStore(), center = Center(), clock = Clock(beforeEight)
         await scheduler(store: store, center: center, clock: clock).update(enabled())
         let originalIDs = Set(center.added.map(\.id))
-        #expect(center.added.count == 60)
+        #expect(center.added.count == 45)
 
         // The app has had no execution opportunity for 61 days. All original
         // one-shot requests have expired, and delivery history may be cleared.
@@ -201,20 +201,20 @@ struct DailyNotificationSchedulerTests {
         let reopened = scheduler(store: store, center: center, clock: clock)
         await reopened.refresh()
 
-        let renewed = Array(center.added.dropFirst(60))
-        #expect(renewed.count == 60)
+        let renewed = Array(center.added.dropFirst(45))
+        #expect(renewed.count == 45)
         #expect(originalIDs.isDisjoint(with: renewed.map(\.id)))
         #expect(renewed.first?.fireDate == date("2027-01-05T08:00:00+08:00"))
-        #expect(renewed.last?.fireDate == date("2027-03-05T08:00:00+08:00"))
+        #expect(renewed.last?.fireDate == date("2027-02-18T08:00:00+08:00"))
         #expect(renewed.allSatisfy { $0.fireDate > clock.value })
         #expect(store.state.blockedThrough == date("2027-01-03T00:00:00+08:00"))
         #expect(Set(store.state.reservations.map(\.id)) == Set(renewed.map(\.id)))
-        #expect(reopened.scheduledCount == 60 && reopened.scheduledThrough == renewed.last?.fireDate)
+        #expect(reopened.scheduledCount == 45 && reopened.scheduledThrough == renewed.last?.fireDate)
         #expect(reopened.message == nil)
 
         await scheduler(store: store, center: center, clock: clock).refresh()
-        #expect(center.added.count == 120)
-        #expect(center.pendingValues.count == 60)
+        #expect(center.added.count == 90)
+        #expect(center.pendingValues.count == 45)
     }
 
     @Test func restartWithoutPendingTreatsTodayAsUncertainEvenWithoutDeliveredHistory() async {
@@ -225,7 +225,7 @@ struct DailyNotificationSchedulerTests {
         let reopened = scheduler(store: store, center: center, clock: clock)
         await reopened.refresh()
         #expect(center.pendingValues[todayID] == nil)
-        #expect(center.pendingValues.count == 60)
+        #expect(center.pendingValues.count == 45)
         #expect(store.state.blockedThrough == date("2026-11-04T00:00:00+08:00"))
     }
 
@@ -235,7 +235,7 @@ struct DailyNotificationSchedulerTests {
         await value.update(enabled())
         await value.update(enabled(hour: 9, minute: 35))
         #expect(center.pendingValues[todayID] == nil)
-        #expect(center.pendingValues.count == 60)
+        #expect(center.pendingValues.count == 45)
         #expect(center.pendingValues["simpleledger.daily.2026-11-05"]?.fireDate == date("2026-11-05T09:35:00+08:00"))
         #expect(center.pendingValues.values.allSatisfy {
             guard let fire = $0.fireDate else { return false }
@@ -255,7 +255,7 @@ struct DailyNotificationSchedulerTests {
         #expect(value.scheduledThrough == nil)
         await value.update(enabled())
         #expect(center.pendingValues[todayID] == nil)
-        #expect(center.pendingValues.count == 60)
+        #expect(center.pendingValues.count == 45)
     }
 
     @Test func everyAddHasAlreadyPersistedItsReservation() async {
@@ -266,7 +266,7 @@ struct DailyNotificationSchedulerTests {
             #expect(store.state.reservations.contains(reservation))
         }
         await scheduler(store: store, center: center, clock: clock).update(enabled())
-        #expect(center.added.count == 60)
+        #expect(center.added.count == 45)
     }
 
     @Test func failedSaveAddsNothingAndCancelsStaleOwnRequests() async {
@@ -310,7 +310,7 @@ struct DailyNotificationSchedulerTests {
         await scheduler(store: store, center: center, clock: clock).refresh()
         #expect(center.added.filter { $0.id == todayID }.count == 1)
         #expect(center.pendingValues[todayID] == nil)
-        #expect(center.pendingValues.count == 60)
+        #expect(center.pendingValues.count == 45)
     }
 
     @Test func disableArrivingDuringAddRemovesInFlightOldSchedule() async {
@@ -337,7 +337,7 @@ struct DailyNotificationSchedulerTests {
         await value.update(enabled())
         #expect(value.settings == enabled(hour: 11, minute: 20))
         #expect(center.pendingValues[todayID] == nil)
-        #expect(center.pendingValues.count == 60)
+        #expect(center.pendingValues.count == 45)
         #expect(center.pendingValues.values.allSatisfy {
             guard let fire = $0.fireDate else { return false }
             return LedgerTransaction.transactionCalendar.component(.hour, from: fire) == 11
@@ -353,8 +353,8 @@ struct DailyNotificationSchedulerTests {
             await value.refresh()
         }
         await value.update(enabled())
-        #expect(center.added.count == 60)
-        #expect(center.pendingValues.count == 60)
+        #expect(center.added.count == 45)
+        #expect(center.pendingValues.count == 45)
         #expect(value.message == nil && !value.isBusy)
     }
 
@@ -381,7 +381,7 @@ struct DailyNotificationSchedulerTests {
         center.onRemove = { clock.value = date("2026-11-04T08:00:01+08:00") }
         await scheduler(store: store, center: center, clock: clock).update(enabled())
         #expect(center.pendingValues[todayID] == nil)
-        #expect(center.added.count == 59)
+        #expect(center.added.count == 44)
         #expect(center.added.allSatisfy { $0.fireDate > clock.value })
         #expect(store.state.reservations.contains { $0.id == todayID })
     }

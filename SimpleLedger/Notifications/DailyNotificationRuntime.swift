@@ -10,6 +10,9 @@ final class DailyNotificationRoute {
 }
 
 enum DailyNotificationRuntime {
+    /// The one scheduler, also reached by a reply handled without any screen (3.10).
+    static let shared = makeScheduler()
+
     static func makeScheduler() -> DailyNotificationScheduler {
         #if DEBUG
         if let isolated = Stage28NotificationTestSupport.scheduler() { return isolated }

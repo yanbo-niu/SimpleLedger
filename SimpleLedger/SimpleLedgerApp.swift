@@ -12,7 +12,7 @@ import SwiftData
 @main
 struct SimpleLedgerApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var notifications = DailyNotificationRuntime.makeScheduler()
+    @State private var notifications = DailyNotificationRuntime.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var resumePrompt = TranscriptionResumePrompt.shared
     @State private var startup = StartupProgress.shared
@@ -42,7 +42,7 @@ struct SimpleLedgerApp: App {
     /// 3.0: called by AppRootView after the splash's first frame is on screen.
     /// A failure (2.10) shows StoreUnavailableView instead of crashing; nothing
     /// is deleted or reset.
-    private static func openStore() throws -> ModelContainer {
+    static func openStore() throws -> ModelContainer {
         // 3.0: versioned schema; a 2.x store is upgraded by StoreUpgrader.
         let schema = SchemaV3.schema
         // Empty-state UI verification uses the same schema without touching the
@@ -104,6 +104,7 @@ struct SimpleLedgerApp: App {
                 // 3.0: one screen refresh between launch steps keeps the strokes moving.
                 await FrameClock.nextFrames()
                 await notifications.refresh()
+                await TransportReminder.shared.refresh(in: container)
                 startup.mark(.notificationsRefreshed)
                 await FrameClock.nextFrames()
                 await resumePrompt.check(in: container)
@@ -125,7 +126,7 @@ struct SimpleLedgerApp: App {
                 if phase == .active {
                     BalanceSyncStore().refresh()
                     Task { await resumePrompt.check(in: container) }
-                    Task { await notifications.refresh() }
+                    refreshNotifications(container)
                 } else if phase == .background {
                     // Rebuild pending texts with the latest records before suspension.
                     // End the grace time exactly once, also when iOS reclaims it
@@ -134,17 +135,29 @@ struct SimpleLedgerApp: App {
                     grace.begin()
                     Task {
                         await notifications.refresh()
+                        await TransportReminder.shared.refresh(in: container)
                         grace.end()
                     }
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
-                Task { await notifications.refresh() }
+                refreshNotifications(container)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-                Task { await notifications.refresh() }
+                refreshNotifications(container)
+            }
+            // 3.10: any saved change may record, delete or move a transport fare.
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+                Task { await TransportReminder.shared.refresh(in: container) }
             }
             .modelContainer(container)
+    }
+
+    private func refreshNotifications(_ container: ModelContainer) {
+        Task {
+            await notifications.refresh()
+            await TransportReminder.shared.refresh(in: container)
+        }
     }
 }
 

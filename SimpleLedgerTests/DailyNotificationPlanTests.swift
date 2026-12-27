@@ -36,12 +36,12 @@ struct DailyNotificationPlanTests {
         #expect(result.state.settings == settings)
     }
 
-    @Test func enabledPlanHasSixtyUniqueConsecutiveSingaporeDays() throws {
+    @Test func enabledPlanHasFortyFiveUniqueConsecutiveSingaporeDays() throws {
         let result = try plan()
-        #expect(result.requests.count == 60)
-        #expect(Set(result.requests.map(\.id)).count == 60)
+        #expect(result.requests.count == 45)
+        #expect(Set(result.requests.map(\.id)).count == 45)
         #expect(result.requests.first?.id == "simpleledger.daily.2026-11-04")
-        #expect(result.requests.last?.id == "simpleledger.daily.2027-01-02")
+        #expect(result.requests.last?.id == "simpleledger.daily.2026-12-18")
         for (offset, request) in result.requests.enumerated() {
             let expected = LedgerTransaction.transactionCalendar.date(byAdding: .day, value: offset,
                 to: date("2026-11-04T08:00:00+08:00"))!
@@ -60,7 +60,7 @@ struct DailyNotificationPlanTests {
         for text in ["2026-11-04T08:00:00+08:00", "2026-11-04T08:00:01+08:00",
                      "2026-11-04T23:59:59+08:00"] {
             let result = try plan(now: date(text))
-            #expect(result.requests.count == 60)
+            #expect(result.requests.count == 45)
             #expect(result.requests.first?.fireDate == date("2026-11-05T08:00:00+08:00"))
             #expect(!result.requests.contains { $0.id == "simpleledger.daily.2026-11-04" })
         }

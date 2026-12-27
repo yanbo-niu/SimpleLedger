@@ -61,6 +61,13 @@ enum StoreRestore {
         return FileManager.default.fileExists(atPath: backupURL(store).path)
     }
 
+    /// 3.10: a backup is waiting to replace this store at the next launch. A file
+    /// emptied by `finish` has been dealt with.
+    static func isPending(at store: URL) -> Bool {
+        let size = try? FileManager.default.attributesOfItem(atPath: backupURL(store).path)[.size] as? Int
+        return (size ?? 0) > 0
+    }
+
     /// Puts a checked backup aside for the next launch.
     static func stage(_ checked: Checked, for container: ModelContainer) throws {
         guard let store = storeURL(container) else { throw StoreBackupError.notOnDisk }

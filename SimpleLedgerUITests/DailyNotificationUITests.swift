@@ -46,11 +46,11 @@ final class DailyNotificationUITests: XCTestCase {
         assertToggle(app, enabled: true)
         assertRow(app, id: "dailyNotificationPermission", contains: "已允许")
         assertSchedule(app)
-        assertRow(app, id: "dailyNotificationPendingCount", contains: "60 次")
+        assertRow(app, id: "dailyNotificationPendingCount", contains: "45 次")
         refreshNotificationState(app)
         assertSchedule(app)
-        assertRow(app, id: "dailyNotificationPendingCount", contains: "60 次")
-        attach(app, name: "Stage28 native permission and sixty pending requests")
+        assertRow(app, id: "dailyNotificationPendingCount", contains: "45 次")
+        attach(app, name: "Stage28 native permission and forty-five pending requests")
 
         setToggle(app, enabled: false)
         XCTAssertTrue(app.staticTexts["每日提醒已关闭"].waitForExistence(timeout: 5))
@@ -224,7 +224,7 @@ final class DailyNotificationUITests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(row.label.contains("已安排 60 次提醒"), row.label)
+        XCTAssertTrue(row.label.contains("已安排 45 次提醒"), row.label)
     }
 
     @MainActor

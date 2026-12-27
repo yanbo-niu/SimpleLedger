@@ -64,7 +64,7 @@ struct DailyNotificationSettingsView: View {
                 Button("重新核对通知") { Task { await scheduler.refresh() } }
                     .disabled(scheduler.isBusy)
             } footer: {
-                Text("每次打开 App 将自动安排未来 60 天的提醒；如超过 60 天未打开，提醒将暂停，再次打开即可恢复。iOS 可能延迟或抑制通知，无法保证准时送达。")
+                Text("每次打开 App 将自动安排未来 45 天的提醒；如超过 45 天未打开，提醒将暂停，再次打开即可恢复。iOS 可能延迟或抑制通知，无法保证准时送达。")
             }
             Section {
                 NavigationLink("查看昨天的记录与支出") { DailySpendingReportView() }

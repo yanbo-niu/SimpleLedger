@@ -11,7 +11,7 @@ enum DailyNotificationContentBuilder {
         make(in: container, fireDates: [fireDate])[0]
     }
 
-    /// The texts of one refresh, in order. 3.5: up to 60 days come from one read
+    /// The texts of one refresh, in order. 3.5: all pending days come from one read
     /// of the saved records; reading everything again per day froze the app for
     /// seconds once the ledger held a few years.
     static func make(in container: ModelContainer, fireDates: [Date]) -> [DailyNotificationContent] {

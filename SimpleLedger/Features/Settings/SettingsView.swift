@@ -55,6 +55,7 @@ struct SettingsView: View {
             }
             PaymentHabitSettingsSection()
             DailyNotificationSummarySection()
+            TransportReminderSettingsSection()
             DataSettingsSection()
             AboutSettingsSection()
         }

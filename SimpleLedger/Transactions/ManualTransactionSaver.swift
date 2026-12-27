@@ -47,10 +47,12 @@ enum ManualTransactionError: LocalizedError {
 final class ManualTransactionSaver {
     private(set) var isSaving = false
     private(set) var savedID: UUID?
-    private let transactionID = UUID()
+    private let transactionID: UUID
     private let persist: (ModelContext) throws -> Void
 
-    init(persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) {
+    /// 3.10: a caller that may be asked twice for the same record passes its ID.
+    init(transactionID: UUID = UUID(), persist: @escaping (ModelContext) throws -> Void = { try $0.save() }) {
+        self.transactionID = transactionID
         self.persist = persist
     }
 
