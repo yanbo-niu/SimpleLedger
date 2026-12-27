@@ -13070,6 +13070,46 @@
           }
         }
       }
+    },
+    "设置新增“交通费提醒”（默认关闭）：每天到你设的时间，用通知问当天的交通费一共多少。直接在通知里填金额就能记账，不用打开 App；没坐车就点“今天没坐车”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New in Settings: Transport Fare Reminder (off by default). At the time you set, a notification asks for the day's total fare. Enter the amount right in the notification to record it without opening the app, or tap No Transport Today."
+          }
+        }
+      }
+    },
+    "通知里填的金额看不懂、余额不够或当天已有交通费时，不会入账，会马上再发一条通知说明原因；填过的内容会留着。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the amount in the notification can't be read, the balance is too low or the day already has a fare, nothing is saved. Another notification explains why, and what you typed is kept."
+          }
+        }
+      }
+    },
+    "主页最下面会提醒最近 3 天漏记的交通费：点一下就能补记，或选“那天没坐车”，一次只问一天。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bottom of the home page points out fares missed in the last 3 days. Tap to add one or choose No Transport That Day. It asks about one day at a time."
+          }
+        }
+      }
+    },
+    "早上 8 点的每日提醒照常；连续 45 天没打开 App 会停止（以前是 60 天），重新打开就会恢复。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The 8:00 daily reminder works as before, but now stops after 45 days without opening the app (previously 60). Opening the app starts it again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -12,6 +12,12 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.10", date: "2026-12-27", notes: [
+            String(localized: "设置新增“交通费提醒”（默认关闭）：每天到你设的时间，用通知问当天的交通费一共多少。直接在通知里填金额就能记账，不用打开 App；没坐车就点“今天没坐车”。"),
+            String(localized: "通知里填的金额看不懂、余额不够或当天已有交通费时，不会入账，会马上再发一条通知说明原因；填过的内容会留着。"),
+            String(localized: "主页最下面会提醒最近 3 天漏记的交通费：点一下就能补记，或选“那天没坐车”，一次只问一天。"),
+            String(localized: "早上 8 点的每日提醒照常；连续 45 天没打开 App 会停止（以前是 60 天），重新打开就会恢复。")
+        ]),
         ChangelogEntry(version: "3.9", date: "2026-12-26", notes: [
             String(localized: "新建和编辑账户：填初始余额时，正在输入的金额不会再被键盘上方的“完成”按钮挡住。")
         ]),

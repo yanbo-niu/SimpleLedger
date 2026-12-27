@@ -1,14 +1,15 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
-- Overall status: v3.9 released; v3.10 (evening transport-fare reminder + home backfill card) in development, stages 1 and 2 of 3 done, waiting for the user's go-ahead
-- Version / branch / last commit: still shows 3.9 / `release-3.10` / `5d50bf8`
-- Just done: home card at the very bottom of the home page (oldest missing day first, one at a time) and a small entry sheet (amount, account, date, "no transport that day"); tapping a notification opens the same sheet. No data model change
-- Tests run + result: 111 related unit tests passed; 8 UI tests passed (2 of the 3 new card tests failed first because of how the tests typed, fixed and rerun). Existing home controls did not move. Full suite not run
-- Open bugs that matter: none new
-- Not verified: iPhone; locked phone; smallest iPhone size
-- Waiting on user: go-ahead for stage 3; iPhone checks v3.2-v3.8; reinstall before signing expires 2027-01-02
-- Next approved step: none until the user confirms stage 3 (version 3.10, changelog, doc proposals, iPhone check)
+- Overall status: v3.10 (evening transport-fare reminder + home backfill card) feature-complete, not yet installed on the iPhone, not merged, tagged or pushed
+- Version / branch / last commit: 3.10 / `release-3.10` / STAGE3HASH
+- Just done: version 3.10, Chinese and English changelog, signed Release build ready to install over the existing app
+- Tests run + result: 98 related unit tests and 6 UI tests passed first time; Release build OK, no new warnings. Full suite not run
+- Open bugs that matter: at the largest accessibility text size the date in the entry sheet runs past the screen edge
+- Not verified: iPhone (notification reply with the app closed, locked phone); smallest iPhone size
+- Waiting on user: in-app backup, connect and unlock the iPhone, then the guided check; OK for the AGENTS.md / PROJECT_PLAN.txt changes; iPhone checks v3.2-v3.8
+- Signing: this build also expires 2027-01-02, so another install over the app is needed around then
+- Next approved step: guided iPhone check of v3.10
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
@@ -21,12 +22,13 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.9（账户页遮挡修复）**，2026-12-26 完成（分支 `fix-account-keyboard`，从 main `08ba6d0` 拉出），同日合并 main（`6319644`）、打标签 `v3.9`、上传 GitHub；手机上装的是同一修复、版本号仍显示 3.8，见 ③ v3.9。
+- **当前版本：v3.10（晚间交通费提醒和首页补记卡片）**，2026-12-27 在分支 `release-3.10`（从 main `f53f012` 拉出）完成，未装手机、未合并、未打标签、未上传；见 ③ v3.10。
+- **上一版 v3.9（账户页遮挡修复）**，2026-12-26 完成（分支 `fix-account-keyboard`，从 main `08ba6d0` 拉出），同日合并 main（`6319644`）、打标签 `v3.9`、上传 GitHub；手机上装的是同一修复、版本号仍显示 3.8，见 ③ v3.9。
 - **上一版 v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，同日全量测试后合并 main（`e605c00`）、打标签 `v3.8`、上传 GitHub；见 ③ v3.8。之后在分支 `fix-account-keyboard` 修了新建账户页的遮挡（`825a32a`），2026-12-26 覆盖安装到用户 iPhone，用户确认数据都在；后来作为 v3.9 发布。
 - 更早 **v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）。
-- 正在做：v3.10（晚间交通费提醒＋首页补记卡片），分支 `release-3.10`（从 main `f53f012` 拉出），第 1、2 阶段完成，等用户确认第 3 阶段；见 ②「v3.10 进度」。下一已批准阶段：无。
+- 正在做：v3.10 真机检查（用户 2026-12-27 批准第 3 阶段：升版本、更新日志、带用户在 iPhone 上检查；不推送、不合并）。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.7）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -34,13 +36,15 @@
 
 ## ② 待办 / 进行中
 
+- [ ] v3.10 真机验证：先备份，再覆盖安装、数据都在；关掉 App 后从通知填金额；锁屏时填金额；“今天没坐车”；填看不懂的内容会再发提醒；首页卡片补记；早上 8 点提醒照常。最后把时间改回 22:00，删掉测试记录。
+- [ ] v3.10 规则文档建议（未授权）：`AGENTS.md` 第四节登记 `transportReminder.state`；`PROJECT_PLAN.txt` 第九节 60 天改 45 天，并加交通费提醒规则。
 - [ ] v3.2 真机验证：编辑候选把一笔新币支出改成用人民币的“其他”账户付、填实际扣款、确认后账户按人民币减少；AI 转录“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”直接得到两个金额（真实 AI，未测）。
 - [ ] v3.3 真机验证：手动记账选人民币的“其他”账户付新币、当场填实际扣款，保存后不进待补充、账户按人民币减少；小屏首页“历史记录”一行不被“＋”挡住。
 - [ ] v3.4 真机验证：主页输入框灰色提示完整显示、开始输入即消失；「其他 AI」复制的提示词交给 ChatGPT／Claude，“两个人吃麻辣香锅花了9.3”得到一笔 9.3、不问份额（真实 AI，未测）。
 - [ ] v3.5 真机验证：重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
 - [ ] v3.6 真机验证：备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
 - [ ] v3.8 真机验证：修改一条原文后保存、取消；改失败的记录后红字消失、能转录；复制「其他 AI」提示词后改原文，旧结果被跳过并有提示；重新复制后能正常加入（真实 AI 是否照抄变长的编号，未测）。
-- [ ] 手机签名 2027-01-02 到期，到期后 App 打不开，需在那之前连电脑再覆盖安装一次（装后显示 3.9），不删除旧版。
+- [ ] 手机签名 2027-01-02 到期，到期后 App 打不开，需在那之前连电脑再覆盖安装一次，不删除旧版。3.10 的安装包用同一签名，也是 2027-01-02 到期。
 - [ ] v3.7 真机验证：重新复制「其他 AI」提示词交给 Gemini，粘贴回来后日期、标题、店名都在对的位置；一条原文写几笔、用不同账户、其中一笔没写账户时会问；更新日志显示 3.7。
 
 ### v3.10 进度
@@ -66,6 +70,7 @@
 - 阶段 2 测试：界面测试 8 项最后都通过（新增 `Release310TransportCardUITests` 3 项，另有设置 2 项、首页布局、手动记账、最大字号各 1 项）；新增的首轮有 2 项失败，都是测试输入方式问题（光标位置、软键盘没弹出），改后重跑通过。
 - 阶段 2 测试：逐一比对原有首页控件的位置，有无卡片完全一致；中文、英文、最大字号截图已看。全量未跑。
 - 未验证：真机、手机锁定时回复、最小尺寸 iPhone。
+- 2026-12-27：阶段 3 的版本号、更新日志和安装包完成，提交 STAGE3HASH；真机检查待做，清单见上面 ②。
 - 待登记到 AGENTS 第四节（未改，待用户同意）：UserDefaults 键 `transportReminder.state`。
 
 ### v3.7 进度
@@ -427,6 +432,16 @@
 - 无。
 
 ## ③ 已完成记录（新 → 旧）
+
+### v3.10 — 2026-12-27 — 晚间交通费提醒和首页补记卡片
+- 提交：`3de7437`（提醒、设置）、`5d50bf8`（首页卡片、补记页）、STAGE3HASH（版本号、更新日志），分支 `release-3.10`。用户要求；不改数据模型。
+- 做了：设置新增「交通费提醒」（默认关闭、22:00、可选默认账户）；到点发通知，可直接填金额入账或点“今天没坐车”。
+- 做了：没存成功会马上再发提醒说明原因，填过的内容留着；同一次回复只存一笔。
+- 做了：首页最下面的卡片提醒最近 3 天漏记的交通费，点开小补记页填写或选“那天没坐车”。
+- 做了：早上 8 点提醒改为提前排 45 天。
+- 做了：版本号升到 3.10，更新日志加四条（中英文）。
+- 测试：第 3 阶段相关单元 98 项、界面 6 项一次通过，正式版编译通过、没有新增警告；前两阶段的测试和首轮失败见 ②「v3.10 进度」。全量未跑。
+- 未验证：真机、手机锁定时回复、最小尺寸 iPhone。
 
 ### v3.9 — 2026-12-26 — 账户页「完成」不再挡住初始余额
 - 提交：`825a32a`（修复和测试）、`6319644`（版本号、更新日志），分支 `fix-account-keyboard`。用户要求；不改数据模型。
@@ -863,6 +878,7 @@
 
 ## ④ 已知问题 / 遗留 bug
 
+- v3.10 补记交通费页：系统字号调到最大一档时，日期超出屏幕边缘、只显示一部分；其他字号正常。
 - v3.8「其他 AI」：AI 漏抄编号里的校验部分，或提示词是 3.8 之前复制的，改过的原文仍会收下旧结果进「待确认」，要靠用户核对。
 - 记录很多时，算一次余额约 0.4 秒（约 8,800 笔，模拟器），账本、账户、保存前核对都要整本读一遍；数据少时感觉不到。
 
