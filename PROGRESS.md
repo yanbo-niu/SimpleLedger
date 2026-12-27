@@ -2,9 +2,9 @@
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
 - Overall status: v3.10 released; chat-style redesign (Design/UI-Chat-2026-12) stage 1 of 4 done, not accepted, not merged
-- Version / branch / last commit: 3.10 (no bump) / `chat-interface` / "Chat interface stage 1" (parent `bdcfb00`)
+- Version / branch / last commit: 3.10 (no bump) / `chat-interface` / stage 1 code `f8768b2`, then a docs commit
 - Just done: Settings has a permanent 界面 choice, Classic (default) or Beta; Beta has four bottom entries and a chat page: send, transcribe, result card, agree / disagree, correct one record, recorded, 10 s undo
-- Not in stage 1: asking for missing details one by one, records made with "+" staying in the chat (both stage 2); the "more" button (menu not designed); light mode uses system colours (not designed)
+- Not in stage 1: asking for missing details one by one, records made with "+" staying in the chat (both stage 2); the "more" button; anything in DESIGN_CHAT_MORE.md (native tab bar in two glass blocks, choose how to transcribe, light colours, other pages)
 - Tests run + result: 165 related unit tests, 6 new chat UI tests and 59 classic UI tests pass; 3 classic UI tests failed first and passed on rerun (2 after a test fix); full suite not run
 - Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
 - Waiting on user: look at stage 1; approve the proposed wording for PROJECT_PLAN.txt and AGENTS.md; reinstall before 2027-01-02 (signing expires)
@@ -52,13 +52,14 @@
 - 结论：不需要改数据模型；问答、回复关系和卡片分组另存本机小文件，并加进备份和恢复。
 - 结论：现在没写账户不算缺项、直接记“未指定”，设计稿要问账户是新规则，和 `PROJECT_PLAN.txt` 第八节不同，等用户决定。
 - 结论：长按撤回要放开 10 秒限制，“退回未转录”要新写；都和 `PROJECT_PLAN.txt` 的撤销规则不同，等用户决定。
-- 2026-12-27：用户回答 6 项决定（见 ⑤「聊天界面」）；设计文件夹已提交（`bdcfb00`）；阶段 1 在分支 `chat-interface`（从 main `3da85b5` 拉出）完成。
+- 2026-12-27：用户回答 6 项决定（见 ⑤「聊天界面」）；设计文件夹已提交（`bdcfb00`）；阶段 1 在分支 `chat-interface`（从 main `3da85b5` 拉出）完成，提交 `f8768b2`。
 - 阶段 1 做了：设置最上面新增「界面」，可选经典版（默认）和 Beta 版，马上切换、停留在设置页（`Settings/InterfaceStyle.swift`，新偏好键 `interface.style`）。
 - 阶段 1 做了：Beta 版的四个入口和聊天页（`Features/Chat/`，读取在 `RawEntries/ChatTimeline.swift`）：发送、转录全部未转录的、停止、失败原因、结果卡片、同意／不同意、改一笔、已记、10 秒撤销、旧记录分批往上翻。
 - 阶段 1 做了：缺信息的那一笔用橙色字写明缺什么，点它打开现有的编辑页；代付、兑换／转账也打开编辑页。
 - 阶段 1 做了：Beta 版里点转录完成通知、每日提醒里的“查看记录”、「其他 AI」加入记录后，都打开聊天页。
-- 阶段 1 没做：聊天里点「＋」记的账只弹一下“已记 1 笔”，不会留在聊天里，要等阶段 2 的聊天小文件；“更多”按钮没有放，因为菜单内容还没设计。
-- 阶段 1 暂用：浅色没有设计，先用系统的对应颜色。
+- 阶段 1 没做：聊天里点「＋」记的账只弹一下“已记 1 笔”，不会留在聊天里，要等阶段 2 的聊天小文件；“更多”按钮没有放，菜单内容在补充设计里才有。
+- 阶段 1 暂用：浅色先用系统的对应颜色；补充设计里已有浅色配色，还没照做。
+- 补充设计 `DESIGN_CHAT_MORE.md`（阶段 1 期间新增，写明阶段 1 不用做，用户还没逐页确认）：底栏改成两块玻璃和系统 `TabView`、点「转录」先选方式、浅色、英文、其余页面；都没做。
 - 阶段 1 测试：新增 `ReleaseChatTests` 10 项、`ReleaseChatUITests` 6 项都通过（含 100 条旧记录往上翻、英文、最大字号）；首轮有失败：点「金额」键盘不弹出、旧记录多时打开空白、最大字号输入框被挤没，都已修；其余是测试写法问题。
 - 阶段 1 测试：相关单元测试 15 个套件 165 项通过；正式版编译通过，零新增警告。
 - 阶段 1 测试：经典版相关界面测试 59 项，首轮 56 项通过、3 项失败；2 项是设置页变长、测试要多滑一下（`Release310TransportReminderUITests` 已改），1 项是系统保存窗口停在文件夹页（换模拟器重跑通过）。全量未跑。
