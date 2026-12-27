@@ -1,13 +1,13 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
-- Overall status: v3.10 (evening transport-fare reminder + home backfill card) feature-complete, not yet installed on the iPhone, not merged, tagged or pushed
+- Overall status: v3.10 (evening transport-fare reminder + home backfill card) installed on the iPhone, guided check in progress; not merged, tagged or pushed
 - Version / branch / last commit: 3.10 / `release-3.10` / `60d3c70`
-- Just done: version 3.10, Chinese and English changelog, signed Release build ready to install over the existing app
+- Just done: 3.10 Release build installed over 3.8 on the iPhone without deleting it; ledger files had the same size and dates before and after
 - Tests run + result: 98 related unit tests and 6 UI tests passed first time; Release build OK, no new warnings. Full suite not run
 - Open bugs that matter: at the largest accessibility text size the date in the entry sheet runs past the screen edge
 - Not verified: iPhone (notification reply with the app closed, locked phone); smallest iPhone size
-- Waiting on user: in-app backup, connect and unlock the iPhone, then the guided check; OK for the AGENTS.md / PROJECT_PLAN.txt changes; iPhone checks v3.2-v3.8
+- Waiting on user: confirm the records are all there, then the guided check; OK for the AGENTS.md / PROJECT_PLAN.txt changes; iPhone checks v3.2-v3.8
 - Signing: this build also expires 2027-01-02, so another install over the app is needed around then
 - Next approved step: guided iPhone check of v3.10
 - Public-facing changes (GitHub / README / demo): none
@@ -22,7 +22,7 @@
 
 ## ① 当前状态
 
-- **当前版本：v3.10（晚间交通费提醒和首页补记卡片）**，2026-12-27 在分支 `release-3.10`（从 main `f53f012` 拉出）完成，未装手机、未合并、未打标签、未上传；见 ③ v3.10。
+- **当前版本：v3.10（晚间交通费提醒和首页补记卡片）**，2026-12-27 在分支 `release-3.10`（从 main `f53f012` 拉出）完成，同日覆盖安装到用户 iPhone，真机检查中；未合并、未打标签、未上传；见 ③ v3.10。
 - **上一版 v3.9（账户页遮挡修复）**，2026-12-26 完成（分支 `fix-account-keyboard`，从 main `08ba6d0` 拉出），同日合并 main（`6319644`）、打标签 `v3.9`、上传 GitHub；手机上装的是同一修复、版本号仍显示 3.8，见 ③ v3.9。
 - **上一版 v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，同日全量测试后合并 main（`e605c00`）、打标签 `v3.8`、上传 GitHub；见 ③ v3.8。之后在分支 `fix-account-keyboard` 修了新建账户页的遮挡（`825a32a`），2026-12-26 覆盖安装到用户 iPhone，用户确认数据都在；后来作为 v3.9 发布。
 - 更早 **v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
@@ -44,7 +44,7 @@
 - [ ] v3.5 真机验证：重新复制「其他 AI」提示词，用“吃咖喱饭花了8新币 用微信付了41.33元人民币”得到两个金额、确认后微信按人民币减少；主页输入时“请写上”一行还在；兑换／转账先填金额再改币种，“到”变空。
 - [ ] v3.6 真机验证：备份到「文件」并预览里面的数量；搜索、导入撤销、取消提醒；每日提醒按手机时间送达。
 - [ ] v3.8 真机验证：修改一条原文后保存、取消；改失败的记录后红字消失、能转录；复制「其他 AI」提示词后改原文，旧结果被跳过并有提示；重新复制后能正常加入（真实 AI 是否照抄变长的编号，未测）。
-- [ ] 手机签名 2027-01-02 到期，到期后 App 打不开，需在那之前连电脑再覆盖安装一次，不删除旧版。3.10 的安装包用同一签名，也是 2027-01-02 到期。
+- [ ] 手机签名 2027-01-02 到期，到期后 App 打不开，需在那之前连电脑再覆盖安装一次，不删除旧版。手机上现在是 3.10，用同一签名，也是 2027-01-02 到期。
 - [ ] v3.7 真机验证：重新复制「其他 AI」提示词交给 Gemini，粘贴回来后日期、标题、店名都在对的位置；一条原文写几笔、用不同账户、其中一笔没写账户时会问；更新日志显示 3.7。
 
 ### v3.10 进度
@@ -441,7 +441,8 @@
 - 做了：早上 8 点提醒改为提前排 45 天。
 - 做了：版本号升到 3.10，更新日志加四条（中英文）。
 - 测试：第 3 阶段相关单元 98 项、界面 6 项一次通过，正式版编译通过、没有新增警告；前两阶段的测试和首轮失败见 ②「v3.10 进度」。全量未跑。
-- 未验证：真机、手机锁定时回复、最小尺寸 iPhone。
+- 安装：2026-12-27 用户要求，Release 版（`60d3c70` 的代码）用 devicectl 覆盖安装到 iPhone 17 Pro，未先删除；安装前手机显示 3.8、装后 3.10，账本文件的大小和修改时间装前装后一致。签名仍到 2027-01-02。数据是否完好由用户打开检查。
+- 未验证：真机通知回复、手机锁定时回复、最小尺寸 iPhone。
 
 ### v3.9 — 2026-12-26 — 账户页「完成」不再挡住初始余额
 - 提交：`825a32a`（修复和测试）、`6319644`（版本号、更新日志），分支 `fix-account-keyboard`。用户要求；不改数据模型。
