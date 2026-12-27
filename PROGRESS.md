@@ -6,8 +6,9 @@
 - Just done: 3.10 Release build installed over 3.8 on the iPhone without deleting it; ledger files had the same size and dates before and after
 - Tests run + result: 98 related unit tests and 6 UI tests passed first time; Release build OK, no new warnings. Full suite not run
 - Open bugs that matter: at the largest accessibility text size the date in the entry sheet runs past the screen edge
-- Not verified: iPhone (notification reply with the app closed, locked phone); smallest iPhone size
-- Waiting on user: confirm the records are all there, then the guided check; OK for the AGENTS.md / PROJECT_PLAN.txt changes; iPhone checks v3.2-v3.8
+- iPhone check so far (user confirmed): data intact; unreadable reply not saved and explained; 3.20 saved with the app closed; 3.20 saved from the lock screen without unlocking
+- Not verified: on the iPhone, "no transport today", home card entry, 8:00 reminder; smallest iPhone size
+- Waiting on user: the rest of the guided check; OK for the AGENTS.md / PROJECT_PLAN.txt changes; iPhone checks v3.2-v3.8
 - Signing: this build also expires 2027-01-02, so another install over the app is needed around then
 - Next approved step: guided iPhone check of v3.10
 - Public-facing changes (GitHub / README / demo): none
@@ -36,7 +37,7 @@
 
 ## ② 待办 / 进行中
 
-- [ ] v3.10 真机验证：先备份，再覆盖安装、数据都在；关掉 App 后从通知填金额；锁屏时填金额；“今天没坐车”；填看不懂的内容会再发提醒；首页卡片补记；早上 8 点提醒照常。最后把时间改回 22:00，删掉测试记录。
+- [ ] v3.10 真机验证（其余已通过，见 ③ v3.10）：“今天没坐车”；首页卡片补记；早上 8 点提醒照常。最后把时间改回 22:00，删掉测试记录。
 - [ ] v3.10 规则文档建议（未授权）：`AGENTS.md` 第四节登记 `transportReminder.state`；`PROJECT_PLAN.txt` 第九节 60 天改 45 天，并加交通费提醒规则。
 - [ ] v3.2 真机验证：编辑候选把一笔新币支出改成用人民币的“其他”账户付、填实际扣款、确认后账户按人民币减少；AI 转录“吃咖喱饭花了8新币 但是是用微信付的款 付了41.33元人民币”直接得到两个金额（真实 AI，未测）。
 - [ ] v3.3 真机验证：手动记账选人民币的“其他”账户付新币、当场填实际扣款，保存后不进待补充、账户按人民币减少；小屏首页“历史记录”一行不被“＋”挡住。
@@ -442,7 +443,9 @@
 - 做了：版本号升到 3.10，更新日志加四条（中英文）。
 - 测试：第 3 阶段相关单元 98 项、界面 6 项一次通过，正式版编译通过、没有新增警告；前两阶段的测试和首轮失败见 ②「v3.10 进度」。全量未跑。
 - 安装：2026-12-27 用户要求，Release 版（`60d3c70` 的代码）用 devicectl 覆盖安装到 iPhone 17 Pro，未先删除；安装前手机显示 3.8、装后 3.10，账本文件的大小和修改时间装前装后一致。签名仍到 2027-01-02。数据是否完好由用户打开检查。
-- 未验证：真机通知回复、手机锁定时回复、最小尺寸 iPhone。
+- 真机检查（用户 2026-12-27 确认）：数据都在；App 关着时填看不懂的内容不入账并发提醒；App 关着时填 3.2 正常入账一笔、余额正确。
+- 真机检查（用户 2026-12-27 确认）：锁屏时可直接在通知里填金额入账，不要求解锁。
+- 未验证：真机上的“今天没坐车”、首页卡片补记、早上 8 点提醒；最小尺寸 iPhone。
 
 ### v3.9 — 2026-12-26 — 账户页「完成」不再挡住初始余额
 - 提交：`825a32a`（修复和测试）、`6319644`（版本号、更新日志），分支 `fix-account-keyboard`。用户要求；不改数据模型。
