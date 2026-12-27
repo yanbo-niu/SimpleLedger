@@ -21,6 +21,7 @@ Type a note the way you'd text a friend — *"Chicken rice at canteen 5.5 cash"*
 - **CSV export and import.** Import skips records already in the ledger, and a whole import can be undone.
 - **Full backup and restore** in one file. It is checked before anything is replaced, and never contains API keys.
 - **Daily reminder** with the number of expenses recorded yesterday.
+- **Transport fare reminder** in the evening: type the amount right in the notification to record it, or add a missed day from the home page.
 - **English and Chinese** interface.
 
 ## Privacy and correctness
