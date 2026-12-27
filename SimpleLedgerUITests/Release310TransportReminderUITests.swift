@@ -23,7 +23,10 @@ final class Release310TransportReminderUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["transportReminderNeedsAccount"].waitForExistence(timeout: 5))
+        // The settings page is longer since 界面 was added: this may be below the fold.
+        let needsAccount = app.staticTexts["transportReminderNeedsAccount"]
+        if !needsAccount.waitForExistence(timeout: 3) { app.swipeUp() }
+        XCTAssertTrue(needsAccount.waitForExistence(timeout: 5))
         return app
     }
 

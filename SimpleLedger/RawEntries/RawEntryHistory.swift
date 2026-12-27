@@ -73,14 +73,22 @@ enum RawEntryHistoryReader {
         descriptor.includePendingChanges = false
         var groupsDescriptor = FetchDescriptor<PendingCandidateGroup>()
         groupsDescriptor.includePendingChanges = false
-        let groups = try context.fetch(groupsDescriptor)
-        let groupsBySource = Dictionary(grouping: groups, by: \.sourceRawEntryID)
         var candidateDescriptor = FetchDescriptor<PendingTransactionCandidate>()
         candidateDescriptor.includePendingChanges = false
-        let candidatesBySource = Dictionary(grouping: try context.fetch(candidateDescriptor), by: \.sourceRawEntryID)
-        let linkedSources = Set(try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
-            .compactMap(\.sourceRawEntryID))
-        return try context.fetch(descriptor).map { entry in
+        return records(try context.fetch(descriptor), groups: try context.fetch(groupsDescriptor),
+                       candidates: try context.fetch(candidateDescriptor),
+                       linkedSources: Set(try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
+                           .compactMap(\.sourceRawEntryID)))
+    }
+
+    /// The one place that decides what state an original is in; `groups` and
+    /// `candidates` must hold everything stored for these entries.
+    static func records(_ entries: [RawEntry], groups: [PendingCandidateGroup],
+                        candidates: [PendingTransactionCandidate],
+                        linkedSources: Set<UUID>) -> [RawEntryHistoryRecord] {
+        let groupsBySource = Dictionary(grouping: groups, by: \.sourceRawEntryID)
+        let candidatesBySource = Dictionary(grouping: candidates, by: \.sourceRawEntryID)
+        return entries.map { entry in
             let sourceGroups = groupsBySource[entry.id] ?? []
             let group = sourceGroups.first
             let completed = sourceGroups.count == 1 && group?.hasValidCompletionReceipt == true

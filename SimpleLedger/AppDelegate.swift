@@ -29,11 +29,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let isDaily = response.notification.request.identifier.hasPrefix("simpleledger.daily.")
         let opensApp = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        let isTranscription = response.notification.request.identifier == TranscriptionCompletionNotifier.identifier
         let transport = TransportReminderReply(response)
         Task { @MainActor in
             // 3.10: the fare is saved before iOS is told the reply is done.
             if let transport { await TransportReminderRuntime.respond(to: transport) }
             if isDaily && opensApp { DailyNotificationRoute.shared.showsReport = true }
+            // 经典版 stays where it was, as before.
+            if isTranscription && opensApp && InterfaceSettings.shared.style == .beta {
+                DailyNotificationRoute.shared.opensChat = true
+            }
             completionHandler()
         }
     }

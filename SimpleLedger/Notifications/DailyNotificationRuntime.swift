@@ -7,6 +7,8 @@ import UserNotifications
 final class DailyNotificationRoute {
     static let shared = DailyNotificationRoute()
     var showsReport = false
+    /// Beta 版: a notification or the daily report asks for the chat (记录).
+    var opensChat = false
 }
 
 enum DailyNotificationRuntime {

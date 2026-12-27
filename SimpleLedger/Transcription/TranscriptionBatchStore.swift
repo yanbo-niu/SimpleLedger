@@ -56,7 +56,7 @@ enum TranscriptionBatchStore {
 }
 
 enum TranscriptionCompletionNotifier {
-    static let identifier = "simpleledger.transcription.completed"
+    nonisolated static let identifier = "simpleledger.transcription.completed"
 
     /// The system shows its permission prompt only once; later calls do nothing.
     static func requestPermissionIfNeeded() {
@@ -67,10 +67,18 @@ enum TranscriptionCompletionNotifier {
         }
     }
 
+    static func chatBody(total: Int, pending: Int, failed: Int) -> String {
+        failed > 0
+            ? String(localized: "共 \(total) 条记录，\(pending) 条待确认，\(failed) 条未成功。在“记录”里点“同意”后才会入账。")
+            : String(localized: "共 \(total) 条记录，\(pending) 条待确认。在“记录”里点“同意”后才会入账。")
+    }
+
     static func post(total: Int, pending: Int, failed: Int) {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "转录完成")
-        content.body = failed > 0
+        // The notification names the page of the interface in use.
+        let inChat = InterfaceSettings.shared.style == .beta
+        content.body = inChat ? chatBody(total: total, pending: pending, failed: failed) : failed > 0
             ? String(localized: "共 \(total) 条记录，\(pending) 条待确认，\(failed) 条未成功。待确认的候选需在“历史记录”中确认后才会入账。")
             : String(localized: "共 \(total) 条记录，\(pending) 条待确认。待确认的候选需在“历史记录”中确认后才会入账。")
         content.sound = .default

@@ -1,0 +1,137 @@
+import SwiftUI
+
+/// Beta 版（聊天界面）的颜色和字号。深色按 `Design/UI-Chat-2026-12` 的图；浅色还没有设计，
+/// 先用系统的对应颜色，保证看得清。
+enum ChatStyle {
+    static let bubble = color(dark: 0x2E2E34, light: .systemGray5)
+    static let bubbleText = Color(.label)
+    static let sentText = color(dark: 0xC9C9CF, light: .secondaryLabel)
+    static let note = color(dark: 0x98989F, light: .secondaryLabel)
+    static let line = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.2) : .separator })
+    static let card = color(dark: 0x17171A, light: .secondarySystemBackground)
+    static let chipOn = color(dark: 0xF5F5F7, light: .label)
+    static let chipOnText = color(dark: 0x111113, light: .systemBackground)
+    static let action = Color(hex: 0x0A84FF)
+    static let sendOff = color(dark: 0x3A3A3E, light: .systemGray4)
+    static let danger = color(dark: 0xFF6961, light: .systemRed)
+    static let background = Color(.systemBackground)
+
+    private static func color(dark: Int, light: UIColor) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color(hex: dark)) : light })
+    }
+}
+
+private extension Color {
+    init(hex: Int) {
+        self.init(.sRGB, red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255)
+    }
+}
+
+/// A design size that still follows the system text size.
+private struct ChatFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    private let weight: Font.Weight
+
+    init(size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+    }
+
+    func body(content: Content) -> some View { content.font(.system(size: size, weight: weight)) }
+}
+
+extension View {
+    func chatFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> some View {
+        modifier(ChatFont(size: size, weight: weight, relativeTo: size < 14 ? .footnote : (size > 20 ? .title2 : .body)))
+    }
+}
+
+/// "SGD 9.50": small grey code, then the number.
+struct ChatAmount: View {
+    let currency: String
+    let number: String
+    let size: CGFloat
+    var isIncome = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(verbatim: currency).chatFont(12, .medium).foregroundStyle(ChatStyle.note)
+            Text(verbatim: number).chatFont(size, .medium).monospacedDigit()
+                .foregroundStyle(isIncome ? Color.green : Color.primary)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The coin of the app icon; it only ever means "已经记账".
+struct ChatCoin: View {
+    var body: some View {
+        Circle().fill(Color(.sRGB, red: 0.976, green: 0.714, blue: 0.247))
+            .overlay {
+                Circle().stroke(Color(.sRGB, red: 0.780, green: 0.490, blue: 0.039), lineWidth: 1.8).padding(4)
+            }
+            .frame(width: 18, height: 18)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A 44pt choice: thin outline, or white with dark text when chosen.
+struct ChatChip: View {
+    let title: String
+    var isOn = false
+    var isDestructive = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title).chatFont(16, .medium)
+                .foregroundStyle(isOn ? ChatStyle.chipOnText : (isDestructive ? ChatStyle.danger : Color.primary))
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .background(isOn ? ChatStyle.chipOn : .clear, in: Capsule())
+                .overlay { if !isOn { Capsule().strokeBorder(ChatStyle.line, lineWidth: 1) } }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// Chips from the leading edge, wrapping onto new lines.
+struct ChatFlow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let frames = place(subviews, width: width)
+        return CGSize(width: proposal.width ?? frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, place(subviews, width: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                          proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func place(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
+        for subview in subviews {
+            let ideal = subview.sizeThatFits(.unspecified)
+            let size = ideal.width <= width ? ideal : subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return frames
+    }
+}

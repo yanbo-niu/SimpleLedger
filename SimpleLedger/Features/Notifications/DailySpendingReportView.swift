@@ -58,8 +58,16 @@ struct DailySpendingReportView: View {
             }
 
             Section {
-                NavigationLink("查看历史记录") { RawEntryHistoryView() }
-                    .accessibilityIdentifier("dailyReportHistory")
+                if InterfaceSettings.shared.style == .beta {
+                    Button("查看记录") {
+                        DailyNotificationRoute.shared.showsReport = false
+                        DailyNotificationRoute.shared.opensChat = true
+                    }
+                    .accessibilityIdentifier("dailyReportChat")
+                } else {
+                    NavigationLink("查看历史记录") { RawEntryHistoryView() }
+                        .accessibilityIdentifier("dailyReportHistory")
+                }
                 NavigationLink("查看账本") { LedgerView() }
                     .accessibilityIdentifier("dailyReportLedger")
                 Button("重新计算", action: load)

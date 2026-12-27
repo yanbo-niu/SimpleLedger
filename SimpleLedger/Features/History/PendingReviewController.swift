@@ -85,6 +85,9 @@ final class PendingReviewController {
     var errorMessage: String?
     var resultMessage: String?
     private(set) var lastApproval: UndoableApproval?
+    /// Why the last confirm left an original unposted, by source ID (the chat
+    /// shows each reason next to its records).
+    private(set) var failures: [UUID: String] = [:]
     private let store: CandidateReviewStore
 
     init(store: CandidateReviewStore? = nil) {
@@ -150,6 +153,7 @@ final class PendingReviewController {
         var entries: [UndoableApproval.Entry] = []
         var posted = 0
         var failures: [String] = []
+        self.failures = [:]
         for group in selected {
             do {
                 let request = try store.prepareApproval(groupID: group.snapshot.id,
@@ -162,6 +166,7 @@ final class PendingReviewController {
                 posted += result.transactionIDs.count
             } catch {
                 failures.append("「\(Self.excerpt(group.snapshot.source.originalText))」：\(error.localizedDescription)")
+                self.failures[group.sourceID] = error.localizedDescription
             }
         }
         lastApproval = entries.isEmpty ? nil : UndoableApproval(entries: entries, transactionCount: posted)
@@ -259,8 +264,27 @@ final class PendingReviewController {
         } catch { errorMessage = error.localizedDescription }
     }
 
+    /// One field changed in the chat card; everything else stays as it is.
+    func change(candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer,
+                _ edit: (inout CandidateEditDraft) -> Void) {
+        guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
+        var draft = CandidateEditDraft(candidate: candidate)
+        edit(&draft)
+        do { try save(draft, group: group, in: container) }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    func remove(candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) {
+        failures[group.sourceID] = nil
+        do {
+            try store.removeCandidate(groupID: group.snapshot.id, expectedRevision: group.snapshot.revision,
+                                      candidateID: candidateID, in: container)
+        } catch { errorMessage = error.localizedDescription }
+    }
+
     private func save(_ draft: CandidateEditDraft, group: PendingReviewGroup, in container: ModelContainer) throws {
         cancelConfirmations()
+        failures[group.sourceID] = nil
         try store.saveCandidate(groupID: group.snapshot.id, expectedRevision: group.snapshot.revision,
                                 draft: draft, in: container)
     }
@@ -398,6 +422,10 @@ enum CandidatePresentation {
 
     /// "饮料零食 · 7-Eleven · 银行卡1": category (or 资金往来 · purpose), merchant, payment.
     static func subtitle(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> String {
+        subtitleParts(candidate, names: names).joined(separator: " · ")
+    }
+
+    static func subtitleParts(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> [String] {
         var parts: [String] = []
         switch candidate.type {
         case .personalExpense?, .personalIncome?:
@@ -407,12 +435,12 @@ enum CandidatePresentation {
             let names = candidate.movements.map { $0.accountID.map { names[$0] ?? String(localized: "账户不可用") } ?? String(localized: "待选择") }
             parts.append(String(localized: "兑换／转账"))
             if !names.isEmpty { parts.append(names.joined(separator: " → ")) }
-            return parts.joined(separator: " · ")
+            return parts
         case .nonPersonalPayment? where candidate.currency != nil:
             parts.append(String(localized: "资金往来"))
             if let merchant = candidate.merchantOrLocation, !merchant.isEmpty { parts.append(merchant) }
             parts.append(paymentText(candidate, names: names))
-            return parts.joined(separator: " · ")
+            return parts
         case let type?:
             parts.append(String(localized: "资金往来 · \(LedgerPresentation.typeName(type))"))
         case nil:
@@ -422,7 +450,7 @@ enum CandidatePresentation {
         if candidate.type == .personalExpense || candidate.type == .personalIncome || candidate.type == nil {
             parts.append(paymentText(candidate, names: names))
         }
-        return parts.joined(separator: " · ")
+        return parts
     }
 
     static func paymentText(_ candidate: ParsedTransactionCandidate, names: [UUID: String]) -> String {

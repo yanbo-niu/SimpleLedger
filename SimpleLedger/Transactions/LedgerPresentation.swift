@@ -86,6 +86,29 @@ enum LedgerPresentation {
         }
     }
 
+    /// Category (or 资金往来), merchant and payment under a record's title;
+    /// the ledger row and the chat join them in their own way.
+    static func detailParts(for record: LedgerTransaction, accountNames: [UUID: String],
+                            showsCategory: Bool = true) -> [String] {
+        var parts: [String] = []
+        if showsCategory {
+            parts.append(record.actualAmountCents == 0 || !(record.type == .personalExpense || record.type == .personalIncome)
+                         ? String(localized: "资金往来") : record.category?.localizedName ?? String(localized: "未分类"))
+        }
+        if let merchant = record.merchantOrLocation?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !merchant.isEmpty {
+            parts.append(merchant)
+        }
+        if let values = try? record.readFinancials(), values.movements.count == 1,
+           values.actualAmountCents != 0, values.movements[0].deltaCents == values.actualAmountCents {
+            parts.append(accountNames[values.movements[0].accountID] ?? String(localized: "账户不可用"))
+        } else if let payment = paymentText(for: record),
+                  (try? record.readFinancials().movements.isEmpty) != false {
+            parts.append(payment)
+        }
+        return parts
+    }
+
     static func financialStatusText(for transaction: LedgerTransaction) -> String? {
         guard !FinancialLedgerReader.isApproved(transaction)
             || (try? transaction.readFinancials()) == nil else { return nil }

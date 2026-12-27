@@ -15,54 +15,29 @@ struct ContentView: View {
     @State private var transport = TransportReminder.shared
     @State private var otherAI = OtherAITranscription.shared
     @State private var path: [AppDestination] = []
+    /// Beta 版's open entry. It and `path` follow each other on 设置, so
+    /// switching the interface there stays on the settings page.
+    @State private var tab = ChatTab.record
+    @State private var interface = InterfaceSettings.shared
     @State private var restoreOutcome: StoreRestore.Outcome?
+
     var body: some View {
-        NavigationStack(path: $path) {
-            HomeView()
-                .navigationTitle("简记")
-                .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        ForEach(AppDestination.toolbarItems) { destination in
-                            NavigationLink(value: destination) {
-                                Label(destination.title, systemImage: destination.systemImage)
-                                    .labelStyle(.iconOnly)
-                                    .frame(minWidth: 44, minHeight: 44)
-                            }
-                            .tint(.primary)
-                            .accessibilityLabel(destination.title)
-                            .accessibilityIdentifier("toolbar-\(destination)")
-                        }
-                    }
-                }
-                .navigationDestination(for: AppDestination.self) { destination in
-                    switch destination {
-                    case .history:
-                        RawEntryHistoryView()
-                    case .ledger:
-                        LedgerView()
-                    case .yesterdayLedger:
-                        LedgerView(initialRange: .yesterday)
-                    case .accounts:
-                        AccountsView()
-                    case .settings:
-                        SettingsView()
-                    }
-                }
-        }
+        root
         // 3.1「其他 AI」：回到前台时看一次剪贴板；加入了记录就打开历史记录 › 待确认。
         .onAppear { otherAI.checkClipboard(in: modelContext.container) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { otherAI.checkClipboard(in: modelContext.container) }
         }
         .onChange(of: otherAI.opensReview) { _, opens in
-            if opens, path.last != .history { path = [.history] }
+            if interface.style == .classic, opens, path.last != .history { path = [.history] }
         }
         .overlay(alignment: .bottom) {
             // The History page shows the result in its own bottom bar.
             if !otherAI.historyIsVisible, let toast = otherAI.toast {
                 OtherAIToastView(toast: toast) { otherAI.toast = nil }
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 24)
+                    // Beta 版 keeps its input and entries at the bottom.
+                    .padding(.bottom, interface.style == .beta ? 140 : 24)
             }
         }
         .alert("有几行没能加入", isPresented: Binding(get: { otherAI.problemReport != nil },
@@ -99,6 +74,53 @@ struct ContentView: View {
             if Stage28NotificationTestSupport.opensReport { dailyRoute.showsReport = true }
         }
         #endif
+    }
+
+    @ViewBuilder
+    private var root: some View {
+        switch interface.style {
+        case .classic:
+            classicRoot
+                .onChange(of: path) { _, path in tab = path.last == .settings ? .settings : .record }
+        case .beta:
+            BetaRootView(tab: $tab)
+                .onChange(of: tab) { _, tab in path = tab == .settings ? [.settings] : [] }
+        }
+    }
+
+    private var classicRoot: some View {
+        NavigationStack(path: $path) {
+            HomeView()
+                .navigationTitle("简记")
+                .toolbar {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        ForEach(AppDestination.toolbarItems) { destination in
+                            NavigationLink(value: destination) {
+                                Label(destination.title, systemImage: destination.systemImage)
+                                    .labelStyle(.iconOnly)
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .tint(.primary)
+                            .accessibilityLabel(destination.title)
+                            .accessibilityIdentifier("toolbar-\(destination)")
+                        }
+                    }
+                }
+                .navigationDestination(for: AppDestination.self) { destination in
+                    switch destination {
+                    case .history:
+                        RawEntryHistoryView()
+                    case .ledger:
+                        LedgerView()
+                    case .yesterdayLedger:
+                        LedgerView(initialRange: .yesterday)
+                    case .accounts:
+                        AccountsView()
+                    case .settings:
+                        SettingsView()
+                    }
+                }
+        }
     }
 }
 
