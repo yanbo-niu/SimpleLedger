@@ -478,6 +478,6 @@ final class Release36BackupTests {
     @Test func theFileNeverHoldsAKey() throws {
         let json = try #require(try JSONSerialization.jsonObject(with: filledStoreAndBackup()) as? [String: Any])
         #expect(Set(json.keys).isSubset(of: ["format", "version", "createdAt", "appVersion", "store", "storeSHA256",
-                                             "summaries", "location", "remembersPaymentHabits", "lastBalanceSync"]))
+                                             "summaries", "chat", "location", "remembersPaymentHabits", "lastBalanceSync"]))
     }
 }

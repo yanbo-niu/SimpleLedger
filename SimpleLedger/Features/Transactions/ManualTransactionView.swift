@@ -29,18 +29,22 @@ struct ManualTransactionView: View {
     let onSaved: () -> Void
     /// Receives "已为 X 添加 JPY" when an exchange saved here added a currency line.
     let onNotice: (String) -> Void
+    /// Receives the new record (not an edited one); the chat remembers it.
+    let onRecorded: (UUID) -> Void
 
     init(
         transactionID: UUID? = nil,
         draft: ManualTransactionDraft = ManualTransactionDraft(),
         onSaved: @escaping () -> Void,
-        onNotice: @escaping (String) -> Void = { _ in }
+        onNotice: @escaping (String) -> Void = { _ in },
+        onRecorded: @escaping (UUID) -> Void = { _ in }
     ) {
         self.transactionID = transactionID
         self._draft = State(initialValue: draft)
         self._exchangeDraft = State(initialValue: ExchangeDraft())
         self.onSaved = onSaved
         self.onNotice = onNotice
+        self.onRecorded = onRecorded
     }
 
     private var operationFinishedOrRunning: Bool {
@@ -152,7 +156,8 @@ struct ManualTransactionView: View {
             if let transactionID {
                 guard try editor.update(id: transactionID, draft: draft, in: modelContext.container) else { return }
             } else {
-                guard try saver.save(draft, in: modelContext.container) != nil else { return }
+                guard let id = try saver.save(draft, in: modelContext.container) else { return }
+                onRecorded(id)
             }
             onSaved()
             dismiss()
@@ -165,7 +170,8 @@ struct ManualTransactionView: View {
     private func saveExchange() {
         isEditing = false
         do {
-            guard try exchangeSaver.save(exchangeDraft, in: modelContext.container) != nil else { return }
+            guard let id = try exchangeSaver.save(exchangeDraft, in: modelContext.container) else { return }
+            onRecorded(id)
             if let line = exchangeSaver.addedLine { onNotice(ExchangeSaver.notice(line)) }
             onSaved()
             dismiss()

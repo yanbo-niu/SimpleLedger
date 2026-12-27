@@ -14,6 +14,8 @@ struct CandidateEditDraft: Identifiable {
     var notes: String
     var sourceExcerpt: String
     var resolvesAmbiguities = false
+    /// Only these stored doubts were answered (Beta 版 asks one at a time).
+    var settledDoubts: Set<String> = []
     var ambiguities: [String]
     /// 3.0: the amounts' currency; nil for a pre-3.0 SGD candidate.
     private(set) var currency: String?

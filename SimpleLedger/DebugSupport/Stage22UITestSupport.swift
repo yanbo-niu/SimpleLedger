@@ -28,7 +28,8 @@ enum Stage22UITestSupport {
             formatter.dateFormat = "yyyy-MM-dd"
             let date = formatter.string(from: source.createdAt)
             let candidates: [[String: Any]] = [
-                candidate(description: "Stage22 午饭候选", amount: "-5.80", category: "meal",
+                candidate(description: "Stage22 午饭候选",
+                          amount: source.originalText.contains("Stage22 缺金额") ? nil : "-5.80", category: "meal",
                           date: date, excerpt: source.originalText),
                 candidate(description: "Stage22 饮料候选", amount: "-2.00", category: "drinksAndSnacks",
                           date: date, excerpt: source.originalText)
@@ -41,10 +42,10 @@ enum Stage22UITestSupport {
         }, modelID: { AIProvider.openAI.defaultModel })
     }
 
-    private static func candidate(description: String, amount: String, category: String,
+    private static func candidate(description: String, amount: String?, category: String,
                                   date: String, excerpt: String) -> [String: Any] {
         ["transactionDate": date, "type": "personalExpense", "category": category,
-         "description": description, "actualAmount": amount, "amountBasis": "sgd",
+         "description": description, "actualAmount": amount ?? NSNull(), "amountBasis": amount == nil ? "unknown" : "sgd",
          "paymentMethod": NSNull(), "movements": [[String: Any]](),
          "merchantOrLocation": NSNull(), "notes": NSNull(), "sourceExcerpt": excerpt,
          // 3.0 shape: no currency said, so the memo location decides.

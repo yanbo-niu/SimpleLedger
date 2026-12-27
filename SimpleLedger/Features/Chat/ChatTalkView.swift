@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// One line of the talk about how to transcribe: 简记's words on the left, the
+/// One line of the talk that is over or about transcribing: 简记's words on the left, the
 /// user's choices and pasted answers as bubbles on the right.
 struct ChatTalkView: View {
     let line: ChatTalkLine
@@ -44,6 +44,13 @@ struct ChatTalkView: View {
             words(Text("这段里找不到账目，什么都没记。"), [Text("让它只输出表格，再把回答整段复制给我。")]) { answerButtons }
         case .stillPrompt:
             words(Text("这还是提示词，什么都没记。"), [Text("先把提示词发给你常用的 AI，再复制它的回答。")]) { answerButtons }
+        case .question(let text, let detail):
+            words(Text(verbatim: text), detail.map { [Text(verbatim: $0)] } ?? []) { EmptyView() }
+        case .reply(let text):
+            bubble { Text(verbatim: text) }
+        case .recorded:
+            // Shown as "已记 1 笔" by the timeline.
+            EmptyView()
         case .problems(let title, let details):
             words(Text(verbatim: title), details.map { Text(verbatim: $0) }) { answerButtons }
         }

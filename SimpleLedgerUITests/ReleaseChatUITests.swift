@@ -219,6 +219,15 @@ final class ReleaseChatUITests: XCTestCase {
             send("Chicken rice 5.8", in: app)
             attach(app, large ? "large typing" : "english typing")
             transcribeWithAPI(app)
+            // The stand-in result names no account: asked once per record.
+            for _ in 0..<2 {
+                XCTAssertTrue(app.staticTexts["chatQuestion"].waitForExistence(timeout: 10))
+                attach(app, large ? "large question" : "english question")
+                let question = app.staticTexts["chatQuestion"].label
+                app.buttons["DBS Debit"].tap()
+                XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier == 'chatQuestion' AND label == %@", question))
+                    .firstMatch.waitForNonExistence(timeout: 5))
+            }
             XCTAssertTrue(app.buttons["chatDisagree"].waitForExistence(timeout: 10))
             app.swipeUp()
             attach(app, large ? "large card" : "english card")
@@ -250,6 +259,66 @@ final class ReleaseChatUITests: XCTestCase {
         open.tap()
         XCTAssertTrue(open.waitForNonExistence(timeout: 5))
         XCTAssertTrue(input(app).isHittable)
+    }
+
+    /// Amount typed, account typed, an account chosen; closed and opened
+    /// again in between; a record made with 「＋」 stays in the chat.
+    @MainActor
+    func testQuestionsOneByOneSurviveARestart() {
+        let app = launch(extra: ["-stage-demo-recording"])
+        send("Stage22 缺金额", in: app)
+        transcribeWithAPI(app)
+        let question = app.staticTexts["chatQuestion"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertTrue(question.label.hasSuffix("花了多少？"), question.label)
+        XCTAssertFalse(app.staticTexts["chatCardTitle"].exists)
+        attach(app, "ask amount")
+        input(app).tap()
+        input(app).typeText("0")
+        app.buttons["chatSend"].tap()
+        XCTAssertTrue(app.staticTexts["chatQuestionHint"].waitForExistence(timeout: 5))
+        attach(app, "ask unclear")
+        input(app).typeText(XCUIKeyboardKey.delete.rawValue + "48")
+        app.buttons["chatSend"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier == 'chatQuestion' AND label ENDSWITH '用什么付的？'"))
+            .firstMatch.waitForExistence(timeout: 5))
+        attach(app, "ask account")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(question.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["48"].exists)
+        app.buttons["DBS Debit"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier == 'chatQuestion' AND label CONTAINS '饮料'"))
+            .firstMatch.waitForExistence(timeout: 5))
+        app.buttons["未指定"].tap()
+        let title = app.staticTexts["chatCardTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "一共 2 笔，对吗？")
+        Thread.sleep(forTimeInterval: 1)
+        attach(app, "answered card")
+        app.buttons["chatAgree"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].waitForExistence(timeout: 5))
+
+        app.buttons["chatManualEntry"].tap()
+        let amount = app.textFields["manualAmount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap()
+        amount.typeText("3.3")
+        let name = app.descendants(matching: .any)["manualDescription"].firstMatch
+        name.tap()
+        name.typeText("Bus")
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.staticTexts["已记 1 笔"].waitForExistence(timeout: 5)
+            || app.descendants(matching: .any).matching(identifier: "chatPosted").count == 2)
+        Thread.sleep(forTimeInterval: 1)
+        attach(app, "posted and by hand")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["chatPosted"].waitForExistence(timeout: 15)
+            || app.descendants(matching: .any)["chatPosted"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "chatPosted").count, 2)
+        XCTAssertFalse(question.exists)
     }
 
     /// 用外部 AI 转录: copy, paste the answer, agree. The stand-in clipboard

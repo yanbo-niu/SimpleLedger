@@ -175,6 +175,8 @@ struct ChatView: View {
             ChatTalkView(line: line, chat: chat).padding(.vertical, 4)
         case .posted(_, let postings):
             ChatPostedBlock(postings: postings).padding(.vertical, 6)
+        case .question(let question):
+            ChatQuestionView(question: question, chat: chat).padding(.vertical, 4)
         case .card:
             ChatResultCard(chat: chat).padding(.vertical, 6)
         }
@@ -270,7 +272,7 @@ private struct ChatPresentations: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var review = chat.review
         content
-            .sheet(item: $review.editingSession, onDismiss: { chat.load(in: modelContext.container) }) { session in
+            .sheet(item: $review.editingSession, onDismiss: { chat.editorClosed(in: modelContext.container) }) { session in
                 CandidateEditorView(session: session)
             }
             .alert("无法完成操作", isPresented: Binding(

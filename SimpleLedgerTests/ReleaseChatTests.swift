@@ -64,6 +64,7 @@ struct ReleaseChatTests {
             case .posted(_, let postings): "posted \(postings.count)"
             case .card: "card"
             case .talk: "talk"
+            case .question: "question"
             }
         }
     }

@@ -128,7 +128,7 @@ final class PendingReviewController {
                                                                          accountIDs: accountIDs) {
                     issues[candidate.id] = checked.ambiguities
                 } else {
-                    issues[candidate.id] = [String(localized: "内容前后不一致，请轻点修改。")]
+                    issues[candidate.id] = [Self.inconsistentText]
                 }
             }
             return PendingReviewGroup(sourceID: sourceID, snapshot: snapshot,
@@ -230,9 +230,11 @@ final class PendingReviewController {
 
     /// Picks the paying account (or 未指定) for an ordinary personal candidate;
     /// the account change defaults to the same amount, like manual entry.
-    func chooseAccount(_ accountID: UUID?, candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) {
+    func chooseAccount(_ accountID: UUID?, candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer,
+                       settling doubts: Set<String> = []) {
         guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
         var draft = CandidateEditDraft(candidate: candidate)
+        draft.settledDoubts = doubts
         if let accountID {
             draft.paymentMethod = .sgdAccount
             draft.movementDrafts = [ManualMovementDraft(accountID: accountID)]
@@ -389,6 +391,8 @@ final class PendingReviewController {
     }
 
     // MARK: Presentation text
+
+    static var inconsistentText: String { String(localized: "内容前后不一致，请轻点修改。") }
 
     private static func blockText(_ error: Error, snapshot: PendingCandidateSnapshot) -> String {
         if (error as? CandidateReviewError) == .unresolved || (error as? CandidateReviewError) == .invalidCandidate {

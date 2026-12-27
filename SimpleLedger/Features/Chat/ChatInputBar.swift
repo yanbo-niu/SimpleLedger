@@ -19,8 +19,8 @@ struct ChatInputBar: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
             .sheet(isPresented: $showsManualEntry, onDismiss: { chat.load(in: container) }) {
-                ManualTransactionView(onSaved: { chat.notice = String(localized: "已记 1 笔") },
-                                      onNotice: { chat.notice = $0 })
+                ManualTransactionView(onSaved: { }, onNotice: { chat.notice = $0 },
+                                      onRecorded: { chat.recorded($0, in: container) })
             }
             // 金额 and 内容 are typed here, so the keyboard opens at once.
             // Focus waits one turn: the new field replaces the old one first.
@@ -59,9 +59,14 @@ struct ChatInputBar: View {
             TextField("新的内容", text: $chat.fixText, axis: .vertical).lineLimit(1...4)
         } else {
             @Bindable var recorder = chat.recorder
-            TextField(chat.isWaitingForAnswer ? "粘贴回答，或继续记账" : "花了什么", text: $recorder.input, axis: .vertical)
+            TextField(prompt, text: $recorder.input, axis: .vertical)
                 .lineLimit(1...5)
         }
+    }
+
+    private var prompt: String {
+        if let currency = chat.question?.amountCurrency { return String(localized: "写 \(currency) 金额") }
+        return chat.isWaitingForAnswer ? String(localized: "粘贴回答，或继续记账") : String(localized: "花了什么")
     }
 
     private var canSend: Bool { chat.isTypingFix ? chat.canSendFix : chat.recorder.canSave }

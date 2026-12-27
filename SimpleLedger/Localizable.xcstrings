@@ -13792,6 +13792,206 @@
           }
         }
       }
+    },
+    "自己改" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit it myself"
+          }
+        }
+      }
+    },
+    "自己改好了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edited it myself"
+          }
+        }
+      }
+    },
+    "删掉这一笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this entry"
+          }
+        }
+      }
+    },
+    "“%@”有一点要确认" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One thing to check in “%@”"
+          }
+        }
+      }
+    },
+    "%@，前后不一致，请改一下" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ doesn’t add up. Please correct it."
+          }
+        }
+      }
+    },
+    "%@是支出还是收入？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is %@ an expense or income?"
+          }
+        }
+      }
+    },
+    "%@是哪种钱？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which currency is %@ in?"
+          }
+        }
+      }
+    },
+    "%@折合多少 %@？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much is %1$@ in %2$@?"
+          }
+        }
+      }
+    },
+    "%@收到多少？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much did you receive for %@?"
+          }
+        }
+      }
+    },
+    "%@花了多少？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much was %@?"
+          }
+        }
+      }
+    },
+    "%@是哪一天的？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What day was %@?"
+          }
+        }
+      }
+    },
+    "%@算哪一类？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which category is %@?"
+          }
+        }
+      }
+    },
+    "%@，收到哪个账户？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which account did %@ go into?"
+          }
+        }
+      }
+    },
+    "%@，用什么付的？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How did you pay for %@?"
+          }
+        }
+      }
+    },
+    "%@，有一点要确认" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One thing to check about %@"
+          }
+        }
+      }
+    },
+    "%@，还差：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ still needs: %2$@"
+          }
+        }
+      }
+    },
+    "%@的%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ on %1$@"
+          }
+        }
+      }
+    },
+    "%@（%@）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "没看懂这个金额，请只写大于 0 的数字，最多两位小数。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I couldn’t read that amount. Type just a number above 0, with up to two decimals."
+          }
+        }
+      }
+    },
+    "写 %@ 金额" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the %@ amount"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

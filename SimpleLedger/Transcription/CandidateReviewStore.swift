@@ -81,6 +81,8 @@ final class CandidateReviewStore {
             if draft.hasCrossCurrencyMovement {
                 preserved.removeAll { CandidateIssueText.accountCurrencyDoubts.contains($0) }
             }
+            let settled = preserved.filter(draft.settledDoubts.contains)
+            preserved.removeAll(where: draft.settledDoubts.contains)
             let candidate = try CandidateReviewValidation.validate(
                 draft.candidate(preserving: preserved), source: group.source,
                 accountIDs: Set(accounts.map(\.id)))
@@ -99,6 +101,7 @@ final class CandidateReviewStore {
                 let resolved = (old?.ambiguities ?? []).filter { !candidate.ambiguities.contains($0) }
                 row.resolvedAmbiguities = Self.unique((row.resolvedAmbiguities ?? []) + resolved)
             }
+            if !settled.isEmpty { row.resolvedAmbiguities = Self.unique((row.resolvedAmbiguities ?? []) + settled) }
             Self.apply(candidate, to: row)
             if old == nil {
                 context.insert(row)

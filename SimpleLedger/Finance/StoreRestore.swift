@@ -104,6 +104,7 @@ enum StoreRestore {
             tamper?(&now)
             guard try now == inventoryOfCopy(backup.store) else { throw StoreUpgradeError.verificationFailed }
             restoreSettings(backup, summariesURL: summariesURL ?? CandidateSummaryStore.shared.url)
+            restoreChat(backup, at: ChatTalkStore.url(beside: store), keeping: saved?.folder)
             lastOutcome = .restored
         } catch {
             if let saved {
@@ -186,6 +187,21 @@ enum StoreRestore {
         if let location = backup.location, LocationTable.location(location) != nil { LocationSettings().current = location }
         if let remembers = backup.remembersPaymentHabits { PaymentHabitSettings.live().isEnabled = remembers }
         if let sync = backup.lastBalanceSync { BalanceSyncStore().syncNow(sync) }
+    }
+
+    /// The talk belongs to the records: it is replaced with them, and goes
+    /// when an older backup has none. The replaced file is kept beside the
+    /// copy of the previous records; if that fails it stays where it is, and
+    /// the chat leaves out lines about notes that no longer exist.
+    private static func restoreChat(_ backup: StoreBackup, at url: URL, keeping folder: URL?) {
+        let manager = FileManager.default
+        if manager.fileExists(atPath: url.path) {
+            if let copy = folder?.appendingPathComponent(url.lastPathComponent), !manager.fileExists(atPath: copy.path) {
+                do { try manager.copyItem(at: url, to: copy) } catch { return }
+            }
+            try? manager.removeItem(at: url)
+        }
+        if let chat = backup.chat, ChatTalkStore.decode(chat) != nil { _ = ChatTalkStore.write(chat, to: url) }
     }
 
     private static func folder(_ store: URL) -> URL {

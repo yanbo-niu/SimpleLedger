@@ -114,7 +114,7 @@ struct ChatResultCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("“\(quote)”里没有认出账目。").chatFont(15)
                 ChatFlow {
-                    ChatChip(title: String(localized: "添加一笔")) { review.add(to: group) }
+                    ChatChip(title: String(localized: "添加一笔")) { chat.add(to: group) }
                         .accessibilityIdentifier("chatAddRecord")
                     ChatChip(title: String(localized: "无需入账")) { chat.closeWithoutPosting(group, in: container) }
                         .accessibilityIdentifier("chatNoPosting")
@@ -149,7 +149,7 @@ struct ChatResultCard: View {
     @ViewBuilder
     private var buttons: some View {
         if chat.isFixing {
-            wideButton("改好了", filled: true) { chat.endFixing() }
+            wideButton("改好了", filled: true) { chat.finishFixing(in: container) }
                 .accessibilityIdentifier("chatFixDone")
         } else {
             HStack(spacing: 10) {

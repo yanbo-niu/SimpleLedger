@@ -35,10 +35,15 @@ final class ChatController {
     /// Grows by one whenever the chat should show its end.
     private(set) var scrollRequest = 0
 
-    /// What was said about transcribing since the app was opened.
-    private(set) var talk: [ChatTalkLine] = [] { didSet { timeline.talk = talk } }
+    /// What was said between the notes; saved in `chat.json`.
+    var talk: [ChatTalkLine] { content.lines }
+    private var content = ChatTalkContent()
     /// The line whose choices or buttons can still be used.
-    private(set) var openLineID: UUID?
+    private(set) var openLineID: UUID? { didSet { if timeline.openLineID != openLineID { timeline.openLineID = openLineID } } }
+    /// What is asked now; the card comes when nothing is left to ask.
+    var question: ChatQuestion? { timeline.question }
+    /// Why the typed answer could not be used.
+    private(set) var questionHint: String?
     /// 去设置 was tapped; the outer frame opens that entry and clears it.
     var opensSettings = false
 
@@ -46,6 +51,10 @@ final class ChatController {
     @ObservationIgnored private let hasKey: () -> Bool
     @ObservationIgnored private var limit = ChatTimelineReader.pageSize
     @ObservationIgnored private var transcription: Task<Void, Never>?
+    @ObservationIgnored private var store: ChatTalkStore?
+    @ObservationIgnored private var canSaveTalk = false
+    @ObservationIgnored private var didResumeWaiting = false
+    @ObservationIgnored private var editing: Editing?
 
     init(transcriber: RawEntryTranscriber? = nil, otherAI: OtherAITranscription? = nil, hasKey: (() -> Bool)? = nil) {
         #if DEBUG
@@ -79,9 +88,13 @@ final class ChatController {
     }
 
     func load(in container: ModelContainer) {
+        openTalk(of: container)
         do {
-            var loaded = try ChatTimelineReader.load(limit: limit, in: container)
-            loaded.talk = talk
+            var loaded = try ChatTimelineReader.load(limit: limit, talk: talk, in: container)
+            forgetDeletedNotes(from: &loaded)
+            review.load(sourceIDs: loaded.pendingIDs, in: container)
+            loaded.openLineID = openLineID
+            loaded.question = nextQuestion()
             timeline = loaded
             loadFailed = false
         } catch {
@@ -91,11 +104,13 @@ final class ChatController {
         }
         backgroundRemaining = transcriber.isProcessing ? nil
             : TranscriptionBatchStore.progress(in: container).map { $0.total - $0.done }
-        review.load(sourceIDs: timeline.pendingIDs, in: container)
         if review.groups.isEmpty { endFixing() }
         if let fixTarget, candidate(fixTarget) == nil { clearTarget() }
         // Its notes were transcribed or deleted some other way.
-        if let openLine, openLine.noteIDs.isDisjoint(with: timeline.untranscribedIDs) { openLineID = nil }
+        if let openLine, openLine.noteIDs.isDisjoint(with: timeline.untranscribedIDs) {
+            openLineID = nil
+            if openLine.kind == .ask { setLines(talk.filter { $0.id != openLine.id }) }
+        }
     }
 
     func loadOlder(in container: ModelContainer) {
@@ -126,6 +141,7 @@ final class ChatController {
             if receive(recorder.input, in: container) { recorder.input = "" }
             return
         }
+        if let question, answer(question, typed: recorder.input, in: container) { return }
         do {
             guard try recorder.save(in: container) != nil else { return }
             // The chat goes to its end; older pages are read again on the way up.
@@ -159,8 +175,8 @@ final class ChatController {
 
     private func say(_ kind: ChatTalkLine.Kind, about ids: Set<UUID>, isOpen: Bool = false) {
         let line = ChatTalkLine(kind: kind, noteIDs: ids)
-        talk.append(line)
         if isOpen { openLineID = line.id }
+        setLines(talk + [line])
         showEnd()
     }
 
@@ -204,7 +220,13 @@ final class ChatController {
     /// The app was closed while the user was in the other AI: the buttons are
     /// needed again. Uses the 30 minutes 经典版 waits; the clipboard is not read.
     private func resumeWaiting() {
-        guard talk.isEmpty, !isTranscribing, !timeline.untranscribedIDs.isEmpty, otherAI.waiting.isWaiting() else { return }
+        guard !didResumeWaiting else { return }
+        didResumeWaiting = true
+        guard openLineID == nil, !isTranscribing, !timeline.untranscribedIDs.isEmpty, otherAI.waiting.isWaiting() else { return }
+        if let line = talk.last(where: \.asksForAnswer), !line.noteIDs.isDisjoint(with: timeline.untranscribedIDs) {
+            openLineID = line.id
+            return
+        }
         say(.copied, about: timeline.untranscribedIDs, isOpen: true)
     }
 
@@ -269,6 +291,186 @@ final class ChatController {
         return details
     }
 
+    // MARK: Questions
+
+    /// The question on screen stays until it is answered, also when results
+    /// of other notes arrive. Nothing is asked while a record is corrected.
+    private func nextQuestion() -> ChatQuestion? {
+        guard !isFixing else { return nil }
+        let left = ChatQuestions.all(for: review, unspecified: content.unspecified)
+        let next = left.first { $0.key == question?.key } ?? left.first
+        if next?.key != question?.key { questionHint = nil }
+        return next
+    }
+
+    /// A bare amount or the name of a choice. False: it is an ordinary note.
+    private func answer(_ question: ChatQuestion, typed text: String, in container: ModelContainer) -> Bool {
+        switch ChatQuestions.read(text, for: question) {
+        case .newNote:
+            return false
+        case .unclear:
+            questionHint = String(localized: "没看懂这个金额，请只写大于 0 的数字，最多两位小数。")
+            showEnd()
+        case .option(let option) where option.answer == .remove || option.answer == .edit || option.answer == .otherDate:
+            // These open something first; typing their name does not count.
+            return false
+        case .option(let option):
+            choose(option, for: question, in: container)
+            if self.question?.key != question.key { recorder.input = "" }
+        case .amount(let cents):
+            guard let id = question.key.candidateID, let currency = question.amountCurrency,
+                  let group = review.group(for: question.key.sourceID) else { return false }
+            review.fillAmount(Money.formatted(cents, currency: currency), candidateID: id, in: group, container: container)
+            if review.errorMessage == nil { recorder.input = "" }
+            finish(question, reply: text.trimmingCharacters(in: .whitespacesAndNewlines), in: container)
+        }
+        return true
+    }
+
+    func choose(_ option: ChatQuestion.Option, for question: ChatQuestion, in container: ModelContainer) {
+        guard question.key == self.question?.key, let group = review.group(for: question.key.sourceID) else { return }
+        guard let id = question.key.candidateID else {
+            if option.answer == .edit {
+                edit(nil, in: group, for: question)
+            } else {
+                review.acknowledgeGroup(group, in: container)
+                finish(question, reply: option.title, in: container)
+            }
+            return
+        }
+        func change(_ edit: (inout CandidateEditDraft) -> Void) {
+            review.change(candidateID: id, in: group, container: container) {
+                $0.settledDoubts = question.settles
+                edit(&$0)
+            }
+        }
+        switch option.answer {
+        case .account(let account):
+            review.chooseAccount(account, candidateID: id, in: group, container: container, settling: question.settles)
+        case .unspecified:
+            review.chooseAccount(nil, candidateID: id, in: group, container: container, settling: question.settles)
+            if review.errorMessage == nil { leaveUnspecified([id]) }
+        case .expense: change { $0.setNature(isIncome: false) }
+        case .income: change { $0.setNature(isIncome: true) }
+        case .currency(let code):
+            let groups = (try? AccountStore.groups(in: container)) ?? []
+            change { $0.changeCurrency(code, groups: groups) }
+        case .category(let category): change { $0.category = category }
+        case .date(let date): change { $0.date = LedgerTransaction.transactionCalendar.startOfDay(for: date) }
+        case .fine: change { _ in }
+        case .remove: review.remove(candidateID: id, in: group, container: container)
+        case .edit: return edit(id, in: group, for: question)
+        case .otherDate: return
+        }
+        finish(question, reply: option.title, in: container)
+    }
+
+    /// Keeps the question and its answer, then goes on to the next one. A
+    /// refused answer keeps nothing: the alert says why.
+    private func finish(_ question: ChatQuestion, reply: String, in container: ModelContainer) {
+        if review.errorMessage == nil {
+            let notes: Set<UUID> = [question.key.sourceID]
+            setLines(talk + [ChatTalkLine(kind: .question(question.text, detail: question.detail), noteIDs: notes),
+                             ChatTalkLine(kind: .reply(reply), noteIDs: notes)])
+        }
+        load(in: container)
+        showEnd()
+    }
+
+    // MARK: The editor
+
+    private struct Editing {
+        let sourceID: UUID
+        let revision: Int
+        /// nil: a record is being added.
+        let candidateID: UUID?
+        let known: Set<UUID>
+        let question: ChatQuestion?
+    }
+
+    /// Without a record: the first one that needs something.
+    private func edit(_ candidateID: UUID?, in group: PendingReviewGroup, for question: ChatQuestion? = nil) {
+        if let candidateID { review.edit(candidateID: candidateID, in: group) } else { review.editFirst(in: group) }
+        editing = Editing(sourceID: group.sourceID, revision: group.snapshot.revision,
+                          candidateID: review.editingSession?.draft.id, known: Set(group.snapshot.candidates.map(\.id)),
+                          question: question)
+    }
+
+    func add(to group: PendingReviewGroup) {
+        review.add(to: group)
+        editing = Editing(sourceID: group.sourceID, revision: group.snapshot.revision, candidateID: nil,
+                          known: Set(group.snapshot.candidates.map(\.id)), question: nil)
+    }
+
+    /// What was saved in the editor answers the question, and an account left
+    /// open there was left open on purpose.
+    func editorClosed(in container: ModelContainer) {
+        let before = editing
+        editing = nil
+        load(in: container)
+        guard let before, let group = review.group(for: before.sourceID),
+              group.snapshot.revision != before.revision else { return }
+        let candidates = group.snapshot.candidates
+        leaveUnspecified(candidates.filter {
+            ($0.id == before.candidateID || !before.known.contains($0.id)) && $0.movements.isEmpty
+        }.map(\.id))
+        guard let question = before.question else { return load(in: container) }
+        let isRemoved = before.candidateID.map { id in !candidates.contains { $0.id == id } } ?? false
+        finish(question, reply: isRemoved ? String(localized: "删掉这一笔") : String(localized: "自己改好了"), in: container)
+    }
+
+    // MARK: Keeping the talk
+
+    /// The file is read once; it lies beside the database.
+    private func openTalk(of container: ModelContainer) {
+        guard !canSaveTalk else { return }
+        let store = store ?? ChatTalkStore(url: container.configurations.first { !$0.isStoredInMemoryOnly }
+            .map { ChatTalkStore.url(beside: $0.url) })
+        self.store = store
+        guard var saved = store.load() else { return }
+        canSaveTalk = true
+        // Anything said while it could not be read comes after it.
+        saved.lines += content.lines
+        saved.unspecified.formUnion(content.unspecified)
+        content = saved
+    }
+
+    private func setLines(_ lines: [ChatTalkLine]) {
+        content.lines = lines
+        timeline.talk = lines
+        saveTalk()
+    }
+
+    private func leaveUnspecified(_ ids: [UUID]) {
+        guard !Set(ids).isSubset(of: content.unspecified) else { return }
+        content.unspecified.formUnion(ids)
+        saveTalk()
+    }
+
+    private func saveTalk() {
+        guard canSaveTalk else { return }
+        var saved = content
+        // An open 「怎么转录？」 is only a panel until something is chosen.
+        saved.lines.removeAll { $0.kind == .ask && $0.id == openLineID }
+        store?.save(saved)
+    }
+
+    /// Lines about notes the user has deleted go with them.
+    private func forgetDeletedNotes(from loaded: inout ChatTimeline) {
+        let left = talk.filter { $0.noteIDs.isEmpty || !$0.noteIDs.isDisjoint(with: loaded.noteIDs) }
+        guard left.count < talk.count else { return }
+        content.lines = left
+        loaded.talk = left
+        saveTalk()
+    }
+
+    /// A record made with 「＋」.
+    func recorded(_ id: UUID, in container: ModelContainer) {
+        setLines(talk + [ChatTalkLine(kind: .recorded([id]), noteIDs: [])])
+        load(in: container)
+        showEnd()
+    }
+
     // MARK: The card
 
     var candidateCount: Int { review.groups.reduce(0) { $0 + $1.candidateCount } }
@@ -308,6 +510,12 @@ final class ChatController {
 
     func disagree() { isFixing = true }
 
+    /// 改好了: something may have to be asked again.
+    func finishFixing(in container: ModelContainer) {
+        endFixing()
+        load(in: container)
+    }
+
     func endFixing() {
         isFixing = false
         clearTarget()
@@ -329,7 +537,7 @@ final class ChatController {
         let target = FixTarget(sourceID: group.sourceID, candidateID: candidate.id)
         guard isFixing, Self.isSimple(candidate), (group.issues[candidate.id] ?? []).isEmpty else {
             clearTarget()
-            review.edit(candidate, in: group)
+            edit(candidate.id, in: group)
             return
         }
         let closes = fixTarget == target
@@ -367,6 +575,7 @@ final class ChatController {
     func choose(account: UUID?, in container: ModelContainer) {
         guard let target = fixTarget, let group = review.group(for: target.sourceID) else { return }
         review.chooseAccount(account, candidateID: target.candidateID, in: group, container: container)
+        if account == nil, review.errorMessage == nil { leaveUnspecified([target.candidateID]) }
         finishChange(in: container)
     }
 

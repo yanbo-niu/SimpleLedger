@@ -20,6 +20,8 @@ nonisolated struct StoreBackup: Codable {
     let storeSHA256: String
     /// "AI 理解" texts of pending candidates (`CandidateSummaries/summaries.json`).
     var summaries: Data?
+    /// The talk of the chat page (`Chat/chat.json`), Beta 版.
+    var chat: Data?
     var location: String?
     var remembersPaymentHabits: Bool?
     var lastBalanceSync: Date?
@@ -86,6 +88,7 @@ enum StoreBackupMaker {
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             store: data, storeSHA256: StoreBackup.digest(data),
             summaries: try? Data(contentsOf: summariesURL ?? CandidateSummaryStore.shared.url),
+            chat: try? Data(contentsOf: ChatTalkStore.url(beside: store)),
             location: LocationSettings().current,
             remembersPaymentHabits: PaymentHabitSettings.live().isEnabled,
             lastBalanceSync: BalanceSyncStore().lastSync)
