@@ -1,17 +1,16 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-27
-- Overall status: v3.10 (evening transport-fare reminder + home backfill card) installed on the iPhone, guided check in progress; not merged, tagged or pushed
-- Version / branch / last commit: 3.10 / `release-3.10` / `60d3c70`
-- Just done: 3.10 Release build installed over 3.8 on the iPhone without deleting it; ledger files had the same size and dates before and after
-- Tests run + result: 98 related unit tests and 6 UI tests passed first time; Release build OK, no new warnings. Full suite not run
-- Open bugs that matter: at the largest accessibility text size the date in the entry sheet runs past the screen edge
-- iPhone check so far (user confirmed): data intact; unreadable reply not saved and explained; 3.20 saved with the app closed; 3.20 saved from the lock screen without unlocking
-- Not verified: on the iPhone, "no transport today", home card entry, 8:00 reminder; smallest iPhone size
-- Waiting on user: the rest of the guided check; OK for the AGENTS.md / PROJECT_PLAN.txt changes; iPhone checks v3.2-v3.8
-- Signing: this build also expires 2027-01-02, so another install over the app is needed around then
-- Next approved step: guided iPhone check of v3.10
-- Public-facing changes (GitHub / README / demo): none
+- Overall status: v3.10 (evening transport-fare reminder + home backfill card) finished, on the iPhone, merged to main, tagged and on GitHub
+- Version / branch / last commit: 3.10 / `main` / `7941f94` (plus one PROGRESS-only commit)
+- Just done: AGENTS.md, PROJECT_PLAN.txt (4.8) and README updated for 3.10; released
+- Tests run + result: stage 3: 98 related unit tests and 6 UI tests passed first time; Release build OK. Full suite not run
+- iPhone, confirmed by the user: data intact; unreadable reply refused and explained; 3.20 saved with the app closed and from the lock screen without unlocking
+- iPhone, not tested (user chose to treat as passed): "no transport today", home card entry, 8:00 reminder
+- Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
+- Waiting on user: set the reminder back to 22:00 and delete test records; iPhone checks v3.2-v3.8; reinstall over the app around 2027-01-02 (signing expires)
+- Next approved step: none
+- Public-facing changes (GitHub / README / demo): v3.10 code and tag on GitHub; README has one new line on the transport fare reminder
 <!-- END HANDOFF -->
 
 # SimpleLedger（简记）开发进度
@@ -446,7 +445,7 @@
 - 真机检查（用户 2026-12-27 确认）：锁屏时可直接在通知里填金额入账，不要求解锁。
 - 未验证：真机上的“今天没坐车”、首页卡片补记、早上 8 点提醒（用户 2026-12-27 决定不再检查、按通过处理，没有实测）；最小尺寸 iPhone。
 - 文档：用户同意后，`AGENTS.md` 第四节登记 `transportReminder.state`；`PROJECT_PLAN.txt` 4.8 改状态行、第九节 45 天、新增第 15～20 条；`README.md` 加一条交通费提醒（`f080bc3`）。
-- 发布：2026-12-27 用户要求做完剩余工作，`release-3.10` 快进合并到 main，打标签 `v3.10`，上传 GitHub。
+- 发布：2026-12-27 用户要求做完剩余工作，`release-3.10` 快进合并到 main，打标签 `v3.10`，上传 GitHub（`3d607f9..b9c4231`，普通快进）并核对内容与本地一致。
 
 ### v3.9 — 2026-12-26 — 账户页「完成」不再挡住初始余额
 - 提交：`825a32a`（修复和测试）、`6319644`（版本号、更新日志），分支 `fix-account-keyboard`。用户要求；不改数据模型。
