@@ -59,7 +59,7 @@ struct ManualTransactionView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            PageForm {
                 ManualEntrySections(
                     draft: $draft, isExchange: $isExchange, exchangeDraft: $exchangeDraft,
                     transactionID: transactionID, accounts: accounts, groups: groups,
@@ -87,13 +87,14 @@ struct ManualTransactionView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消", action: cancel)
+                    Button("取消", action: cancel).betaPlain()
                         .disabled(operationFinishedOrRunning)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(transactionID == nil ? "保存" : "保存修改", action: isExchange ? saveExchange : save)
                         .fontWeight(.semibold)
                         .buttonStyle(.glassProminent)
+                        .betaAction()
                         .disabled(operationFinishedOrRunning
                                   || (isExchange ? !exchangeDraft.hasAnyAmount : draft.isBlockedByCurrency(in: groups)))
                         .accessibilityIdentifier("manualSave")

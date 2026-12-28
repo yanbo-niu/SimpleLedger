@@ -39,7 +39,7 @@ struct TransferView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            PageForm {
                 TransferFormSections(draft: $draft, groups: groups, focused: $focused)
 
                 if transactionID != nil {
@@ -57,12 +57,13 @@ struct TransferView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消", action: cancel).disabled(busy).accessibilityIdentifier("transferCancel")
+                    Button("取消", action: cancel).betaPlain().disabled(busy).accessibilityIdentifier("transferCancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存", action: save)
                         .fontWeight(.semibold)
                         .buttonStyle(.glassProminent)
+                        .betaAction()
                         .disabled(busy || !draft.hasAnyAmount)
                         .accessibilityIdentifier("transferSave")
                 }

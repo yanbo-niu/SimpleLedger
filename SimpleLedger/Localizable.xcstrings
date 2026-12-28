@@ -14312,6 +14312,196 @@
           }
         }
       }
+    },
+    "清空" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "搜索" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
+    "找到 %lld 笔，全部日期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld found, all dates"
+          }
+        }
+      }
+    },
+    "实际到账" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount Received"
+          }
+        }
+      }
+    },
+    "不知道就先空着，会在聊天里再问你" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave it empty if you don’t know. The chat will ask you later"
+          }
+        }
+      }
+    },
+    "不知道就先空着，留在「待补充」里" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave it empty if you don’t know. It stays in Pending"
+          }
+        }
+      }
+    },
+    "没选账户，余额不会变" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No account chosen, so no balance changes"
+          }
+        }
+      }
+    },
+    "跟金额一样" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as Amount"
+          }
+        }
+      }
+    },
+    "单独填写" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "%@ 会减少 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ goes down by %2$@"
+          }
+        }
+      }
+    },
+    "%@ 会增加 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ goes up by %2$@"
+          }
+        }
+      }
+    },
+    "一句话里有几笔就加几笔，最后一起保存。日期默认是说这句话的那天。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add one entry for each thing in the note, then save them together. The date starts as the day you wrote it."
+          }
+        }
+      }
+    },
+    "%@ 余额" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ balance"
+          }
+        }
+      }
+    },
+    "减少 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down %@"
+          }
+        }
+      }
+    },
+    "增加 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up %@"
+          }
+        }
+      }
+    },
+    "不计入个人收支。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted as your income or expense."
+          }
+        }
+      }
+    },
+    "来自这句话" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From this note"
+          }
+        }
+      }
+    },
+    "不算支出。两边都自己填，有一边不知道可以先空着。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not an expense. Enter both amounts yourself; leave one empty if you don’t know it yet."
+          }
+        }
+      }
+    },
+    "先空着" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave empty"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

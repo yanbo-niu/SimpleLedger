@@ -35,7 +35,7 @@ enum ChatTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// Beta 版的外框：系统底栏和四个入口的页面。账本、账户、设置就是经典版的页面。
+/// Beta 版的外框：系统底栏和四个入口的页面。账本、账户、设置和经典版是同一页，样子按 `isBeta` 变。
 struct BetaRootView: View {
     @Binding var tab: ChatTab
     @Environment(\.modelContext) private var modelContext
@@ -53,6 +53,7 @@ struct BetaRootView: View {
         }
         // The chosen entry has the text colour; blue is for the next step only.
         .tint(ChatStyle.text)
+        .environment(\.isBeta, true)
         .onChange(of: otherAI.opensReview, initial: true) { _, opens in
             guard opens else { return }
             otherAI.opensReview = false

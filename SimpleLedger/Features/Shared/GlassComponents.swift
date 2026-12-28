@@ -29,6 +29,7 @@ extension View {
         buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
+            .betaAction()
     }
 
     /// Floating actions above scrolling content; the content scrolls under it.

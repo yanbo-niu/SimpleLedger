@@ -30,6 +30,7 @@ struct NoteEntriesView: View {
 
     let source: RawEntrySourceSnapshot
     let onSaved: () -> Void
+    @Environment(\.isBeta) private var isBeta
 
     init(source: RawEntrySourceSnapshot, onSaved: @escaping () -> Void) {
         self.source = source
@@ -45,7 +46,7 @@ struct NoteEntriesView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                Form {
+                PageForm {
                     ForEach($entries) { $entry in
                         entrySections($entry)
                     }
@@ -62,8 +63,11 @@ struct NoteEntriesView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                     } footer: {
-                        Text("一条原文里有几笔收支，就点「再加一笔」分开记，最后一起保存。日期沿用这条记录的保存时间，币种跟所在地。保存后这条原文移到「已入账」。")
-                            .accessibilityIdentifier("manualSourceFooter")
+                        if isBeta {
+                            Text("一句话里有几笔就加几笔，最后一起保存。日期默认是说这句话的那天。").pageNote()
+                                .accessibilityIdentifier("manualSourceFooter")
+                        } else { Text("一条原文里有几笔收支，就点「再加一笔」分开记，最后一起保存。日期沿用这条记录的保存时间，币种跟所在地。保存后这条原文移到「已入账」。")
+                            .accessibilityIdentifier("manualSourceFooter") }
                     }
                 }
                 .safeAreaInset(edge: .top, spacing: 0) { noteCard }
@@ -81,7 +85,7 @@ struct NoteEntriesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消", action: cancel)
+                    Button("取消", action: cancel).betaPlain()
                         .disabled(isBusy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -89,6 +93,7 @@ struct NoteEntriesView: View {
                            action: save)
                         .fontWeight(.semibold)
                         .buttonStyle(.glassProminent)
+                        .betaAction()
                         .disabled(isBusy || entries.contains { !$0.isExchange && $0.draft.isBlockedByCurrency(in: groups) })
                         .accessibilityIdentifier("manualSave")
                 }
@@ -151,13 +156,13 @@ struct NoteEntriesView: View {
                 .accessibilityIdentifier("manualSourceText")
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
+        .background(isBeta ? ChatStyle.card : Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22))
         .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.separator, lineWidth: 0.5) }
         .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
         .padding(.horizontal, 16)
         .padding(.top, 14)
         .padding(.bottom, 12)
-        .background(Color(.systemGroupedBackground))
+        .background(isBeta ? ChatStyle.background : Color(.systemGroupedBackground))
         .onChange(of: fullHeight) { _, _ in updateTruncation() }
         .onChange(of: shownHeight) { _, _ in updateTruncation() }
     }

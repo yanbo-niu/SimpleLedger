@@ -16,6 +16,7 @@ struct ForeignActivityView: View {
     @State private var editingExchange: ExchangeItem?
     @State private var errorMessage: String?
     @State private var notice: String?
+    @Environment(\.isBeta) private var isBeta
 
     static let pageSize = 20
 
@@ -29,8 +30,16 @@ struct ForeignActivityView: View {
     }
 
     var body: some View {
-        List {
-            Section {
+        PageList {
+            if isBeta {
+                Section {
+                    BetaTabs(items: [.init(value: Segment.pending, title: String(localized: "待补充"), id: "foreignPending"),
+                                     .init(value: .recent, title: String(localized: "最近补充"), id: "foreignRecent")],
+                             selection: Binding(get: { segment ?? .recent }, set: { segment = $0 }), isSpread: false)
+                        .listRowSeparator(.hidden)
+                        .betaRowSpacing(top: 0, bottom: 0)
+                }
+            } else { Section {
                 Picker("显示", selection: Binding(get: { segment ?? .recent }, set: { segment = $0 })) {
                     Text("最近补充").tag(Segment.recent)
                     Text("待补充").tag(Segment.pending)
@@ -39,7 +48,7 @@ struct ForeignActivityView: View {
                 .accessibilityIdentifier("foreignSegment")
             }
             .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(EdgeInsets()) }
 
             if segment == .pending {
                 if pending.isEmpty {
@@ -102,16 +111,20 @@ struct ForeignActivityView: View {
             Section {
                 ForEach(rows) { item in row(item) }
             } header: {
-                Text(rows.first?.groupTitle ?? "")
+                if isBeta {
+                    BetaSectionTitle(title: (rows.first?.groupTitle ?? "").replacingOccurrences(of: " · ", with: AppText.comma))
+                } else {
+                    Text(rows.first?.groupTitle ?? "")
+                }
             } footer: {
-                if index == keys.count - 1 { Text(footer) }
+                if index == keys.count - 1 { Text(footer).pageNote() }
             }
         }
     }
 
     private func row(_ item: ForeignActivityItem) -> some View {
         Button { open(item) } label: {
-            HStack(spacing: 10) {
+            if isBeta { betaRow(item) } else { HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(verbatim: item.title).foregroundStyle(.primary).lineLimit(1)
@@ -127,11 +140,27 @@ struct ForeignActivityView: View {
                 }
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            .contentShape(Rectangle())
+            .contentShape(Rectangle()) }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("foreignRow-\(item.id)")
+    }
+
+    private func betaRow(_ item: ForeignActivityItem) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: item.title).chatFont(17).foregroundStyle(ChatStyle.text)
+                Text(verbatim: subtitle(item).replacingOccurrences(of: " · ", with: AppText.comma))
+                    .chatFont(13).foregroundStyle(ChatStyle.note)
+                Text(verbatim: chargeText(item)).chatFont(13)
+                    .foregroundStyle(item.isAwaiting ? ChatStyle.danger : ChatStyle.text)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ChatAmount(currency: item.currency, number: Money.unsignedGrouped(item.amountCents, currency: item.currency), size: 18)
+        }
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
     }
 
     private func subtitle(_ item: ForeignActivityItem) -> String {
@@ -179,6 +208,7 @@ struct ForeignActivityView: View {
 /// grey "N 条待补充" on the right, nothing when none (no badge).
 struct ForeignActivityEntryRow: View {
     let pendingCount: Int
+    @Environment(\.isBeta) private var isBeta
 
     var body: some View {
         NavigationLink {
@@ -188,7 +218,7 @@ struct ForeignActivityEntryRow: View {
                 Text("外币往来")
                 Spacer()
                 if pendingCount > 0 {
-                    Text("\(pendingCount) 条待补充").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(pendingCount) 条待补充").font(isBeta ? .body : .subheadline).foregroundStyle(.secondary)
                 }
             }
         }

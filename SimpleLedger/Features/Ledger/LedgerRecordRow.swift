@@ -9,8 +9,19 @@ struct LedgerRecordRow: View {
     var accountCurrencies: [UUID: String] = [:]
     /// The category detail page already names the category, so it is omitted there.
     var showsCategory = true
+    @Environment(\.isBeta) private var isBeta
 
     var body: some View {
+        if isBeta {
+            BetaRecordRow(posting: ChatTimelineReader.posting(record, names: accountNames, currencies: accountCurrencies,
+                                                        showsDay: false, showsCategory: showsCategory))
+        } else {
+            classic
+        }
+    }
+
+    @ViewBuilder
+    private var classic: some View {
         // 3.0 designs 09/10: the code first in a smaller grey, then the amount;
         // spending shows no minus sign, income a "+" in green.
         let amount = Group {

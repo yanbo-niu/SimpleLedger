@@ -18,6 +18,7 @@ struct AccountsView: View {
     @State private var confirmingSync = false
     @State private var foreignPending = 0
     @State private var cardPending: [UUID: Int] = [:]
+    @Environment(\.isBeta) private var isBeta
 
     var body: some View {
         Group {
@@ -32,6 +33,8 @@ struct AccountsView: View {
             } else if groups.isEmpty {
                 ContentUnavailableView("暂无账户", systemImage: "creditcard",
                     description: Text("添加银行卡、现金或交通卡，记录初始余额。"))
+            } else if isBeta {
+                betaList
             } else {
                 List {
                     summaryCard
@@ -67,11 +70,11 @@ struct AccountsView: View {
             }
         }
         .navigationTitle(String(localized: "page.accounts", defaultValue: "账户"))
-        .navigationBarTitleDisplayMode(.large)
+        .pageTitleMode()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { adding = true } label: { Label("添加账户", systemImage: "plus") }
-                    .tint(.primary)
+                    .tint(isBeta ? ChatStyle.text : .primary)
                     .accessibilityIdentifier("accountAdd")
             }
         }
@@ -89,6 +92,69 @@ struct AccountsView: View {
         .sheet(isPresented: $adding, onDismiss: load) { AccountEditorView() }
         .sheet(item: $editing, onDismiss: load) { group in AccountEditorView(group: group) }
         .sheet(item: $adjusting, onDismiss: load) { line in BalanceAdjustmentView(account: line) }
+    }
+
+    // MARK: - Beta 版
+
+    /// Cards on the page itself; the swipe on a currency stays.
+    private var betaList: some View {
+        List {
+            Section {
+                AccountsBetaSummary(totals: currencyTotals,
+                                    nextSync: lastSync.map { BalanceSyncSchedule.dayText(BalanceSyncSchedule.nextAutoSync(after: $0)) },
+                                    sync: { confirmingSync = true })
+                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                ForeignActivityEntryRow(pendingCount: foreignPending)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden, edges: .top)
+            .listRowSeparatorTint(ChatStyle.line)
+            ForEach(groups) { group in
+                Section { betaCard(group) } footer: {
+                    if group.id == groups.last?.id { footer }
+                }
+                .listRowBackground(group.type.betaCard)
+                .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(12)
+        .scrollContentBackground(.hidden)
+        .background(ChatStyle.background)
+        .accessibilityIdentifier("accountList")
+    }
+
+    @ViewBuilder
+    private func betaCard(_ group: AccountGroupSnapshot) -> some View {
+        Button { editing = group } label: { AccountBetaHeader(group: group) }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(groupAccessibilityText(group))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("accountRow-\(group.id)")
+            .accessibilityHint("编辑账户名称、类型、币种或初始余额")
+        let lines = visibleLines(group)
+        ForEach(lines) { line in
+            AccountBetaLine(currency: line.currency,
+                            balance: calculation?.balances[line.id].map { Money.grouped($0, currency: line.currency) }
+                                ?? String(localized: "暂不可用"),
+                            type: group.type, isFirst: line.id == lines.first?.id)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("accountLine-\(line.id)")
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) { adjustButton(line, in: group) }
+        }
+        if let count = cardPending[group.id], count > 0 {
+            NavigationLink { ForeignActivityView() } label: {
+                Text("\(count) 笔待补充").chatFont(15).foregroundStyle(group.type.betaNote)
+            }
+            .accessibilityIdentifier("accountPending-\(group.id)")
+        }
+        if lines.isEmpty {
+            Button("添加币种") { editing = group }
+                .foregroundStyle(ChatStyle.link)
+                .accessibilityIdentifier("accountAddCurrencyEntry-\(group.id)")
+        }
     }
 
     // MARK: - Summary
@@ -116,7 +182,7 @@ struct AccountsView: View {
                                 Text(total.change.map { Money.unsignedGrouped($0, currency: total.currency) } ?? "")
                                     .font(.body).monospacedDigit()
                                     .foregroundStyle(changeColor(total.change ?? 0))
-                                    .accessibilityLabel(changeAccessibility(total))
+                                    .accessibilityLabel(total.changeText)
                                     .accessibilityIdentifier("accountSyncChange-\(total.currency)")
                             }
                         }
@@ -145,11 +211,19 @@ struct AccountsView: View {
         }
     }
 
-    private struct CurrencyTotal {
+    struct CurrencyTotal {
         let currency: String
         let current: Int64
         /// nil when the synced figure cannot be calculated.
         let change: Int64?
+
+        /// For VoiceOver.
+        var changeText: String {
+            guard let change else { return String(localized: "比上次同步暂不可用") }
+            let amount = Money.display(change < 0 ? -change : change, currency: currency)
+            if change < 0 { return String(localized: "比上次同步减少 \(amount)") }
+            return change > 0 ? String(localized: "比上次同步增加 \(amount)") : String(localized: "与上次同步持平")
+        }
     }
 
     /// Per-currency totals over lines not deleted; zero totals are hidden.
@@ -174,13 +248,6 @@ struct AccountsView: View {
 
     private func changeColor(_ change: Int64) -> Color {
         change < 0 ? .red : (change > 0 ? .green : .secondary)
-    }
-
-    private func changeAccessibility(_ total: CurrencyTotal) -> String {
-        guard let change = total.change else { return String(localized: "比上次同步暂不可用") }
-        let amount = Money.display(change < 0 ? -change : change, currency: total.currency)
-        if change < 0 { return String(localized: "比上次同步减少 \(amount)") }
-        return change > 0 ? String(localized: "比上次同步增加 \(amount)") : String(localized: "与上次同步持平")
     }
 
     // MARK: - Account cards
@@ -217,13 +284,18 @@ struct AccountsView: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("accountLine-\(line.id)")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            if let entry = entryLine(line, in: group) {
-                Button { adjusting = entry } label: {
-                    Label("调整余额", systemImage: "arrow.left.arrow.right")
-                }
-                .tint(.orange)
-                .accessibilityIdentifier("accountAdjust-\(line.id)")
+            adjustButton(line, in: group)
+        }
+    }
+
+    @ViewBuilder
+    private func adjustButton(_ line: AccountLineSnapshot, in group: AccountGroupSnapshot) -> some View {
+        if let entry = entryLine(line, in: group) {
+            Button { adjusting = entry } label: {
+                Label("调整余额", systemImage: "arrow.left.arrow.right")
             }
+            .tint(.orange)
+            .accessibilityIdentifier("accountAdjust-\(line.id)")
         }
     }
 

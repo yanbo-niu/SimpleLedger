@@ -14,6 +14,8 @@ struct ChatPosting: Identifiable, Equatable {
     let movements: [String]
     /// 外币付款 whose actual charge is not filled in yet.
     var isAwaitingCharge = false
+    /// Any amount still to fill in, also one end of a 兑换／转账.
+    var isAwaiting = false
 }
 
 /// One original and what became of it.
@@ -300,13 +302,21 @@ enum ChatTimelineReader {
             .filter(\.canTranscribe).map(\.id)))
     }
 
-    static func posting(_ record: LedgerTransaction, names: [UUID: String], currencies: [UUID: String]) -> ChatPosting {
+    /// The ledger (Beta 版) shows the day in its headers instead.
+    static func posting(_ record: LedgerTransaction, names: [UUID: String], currencies: [UUID: String],
+                        showsDay: Bool = true, showsCategory: Bool = true) -> ChatPosting {
         let code = record.currencyCode
         let values = try? record.readFinancials()
         let actual = record.actualAmountCents
         var cents = actual ?? record.amountCents
         var amountCurrency = code
         var movements: [String] = []
+        var details = LedgerPresentation.detailParts(for: record, accountNames: names, showsCategory: showsCategory)
+        // Not yet charged: the account itself says more than "账户支付".
+        if record.isAwaitingAmount, record.type != .internalTransfer, let account = values?.crossCurrencyAccountID,
+           let index = details.firstIndex(where: { $0 == LedgerPresentation.paymentText(for: record) }) {
+            details[index] = names[account] ?? String(localized: "账户不可用")
+        }
         if let values, actual == 0 || record.isAwaitingAmount
             || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
             var changes = values.movements.map { movement in
@@ -325,8 +335,8 @@ enum ChatTimelineReader {
             }
             movements = ChatMovementText.lines(changes, type: record.type, actual: actual)
         }
-        let parts = [CandidatePresentation.dayText(record.transactionDate)]
-            + LedgerPresentation.detailParts(for: record, accountNames: names)
+        let parts = (showsDay ? [CandidatePresentation.dayText(record.transactionDate)] : [])
+            + details
             + (record.isAwaitingAmount ? [String(localized: "待补充")] : [])
             + (LedgerPresentation.financialStatusText(for: record).map { [$0] } ?? [])
         return ChatPosting(id: record.id, title: record.transactionDescription, subtitle: parts.joined(separator: AppText.comma),
@@ -334,6 +344,7 @@ enum ChatTimelineReader {
                            number: ((actual ?? 0) > 0 ? "+" : "") + Money.unsignedGrouped(cents, currency: amountCurrency),
                            isIncome: (actual ?? 0) > 0, movements: movements,
                            isAwaitingCharge: record.isAwaitingAmount
-                               && (record.type == .personalExpense || record.type == .personalIncome))
+                               && (record.type == .personalExpense || record.type == .personalIncome),
+                           isAwaiting: record.isAwaitingAmount)
     }
 }

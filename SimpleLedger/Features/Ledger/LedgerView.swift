@@ -29,6 +29,9 @@ struct LedgerView: View {
     @State private var categoryRoute: CategoryRoute?
     @State private var searchText = ""
     @State private var found = LedgerSearch.Result()
+    /// Beta 版: the search field has taken the place of the title.
+    @State private var isFinding = false
+    @Environment(\.isBeta) private var isBeta
 
     var title = String(localized: "账本")
 
@@ -59,8 +62,8 @@ struct LedgerView: View {
     }
 
     var body: some View {
-        List {
-            if !isSearching { rangeSections }
+        PageList {
+            if !isSearching && !isFinding { rangeSections }
 
             if !loadFailed && records.isEmpty {
                 Section {
@@ -86,10 +89,10 @@ struct LedgerView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 } footer: {
-                    Text("仅可选择已入账的交易。")
+                    Text("仅可选择已入账的交易。").pageNote()
                 }
                 .listRowBackground(Color.clear)
-            } else if !isSearching {
+            } else if !isSearching && !isFinding {
                 summarySections
             }
             if isSearching && !loadFailed && !records.isEmpty { searchSection }
@@ -115,7 +118,7 @@ struct LedgerView: View {
                         .accessibilityIdentifier("ledgerDeletionResult")
                 }
             }
-            if loadFailed || records.isEmpty {
+            if loadFailed || records.isEmpty || isFinding && !isSearching {
                 EmptyView()
             } else if isSearching && visibleRecords.isEmpty {
                 EmptyView()
@@ -132,21 +135,7 @@ struct LedgerView: View {
                             row(record)
                         }
                     } header: {
-                        HStack {
-                            Text(isSearching ? LedgerPresentation.dateTitle(group.date) : LedgerPresentation.dayTitle(group.date))
-                                .accessibilityIdentifier("ledgerDateHeader")
-                            Spacer()
-                            // Matches are only some of a day's records: no day total.
-                            // 3.0: one right-aligned line per currency, never added up.
-                            VStack(alignment: .trailing, spacing: 2) {
-                                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
-                                    Text(Money.display(total.cents, currency: total.currency)).monospacedDigit()
-                                }
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("ledgerDayTotal")
-                        }
-                        .textCase(nil)
+                        if isBeta { betaDayHeader(group) } else { dayHeader(group) }
                     }
                 }
             }
@@ -165,9 +154,8 @@ struct LedgerView: View {
             .accessibilityIdentifier("ledgerDeleteSelected")
         }
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "搜内容、商家或金额")
+        .pageTitleMode()
+        .modifier(LedgerSearchBar(text: $searchText, isFinding: $isFinding))
         .onChange(of: searchText) { _, _ in search() }
         .navigationDestination(item: $detailID) { id in
             TransactionDetailView(transactionID: id)
@@ -183,6 +171,8 @@ struct LedgerView: View {
                         .fontWeight(.semibold)
                         .tint(.primary)
                         .accessibilityIdentifier("ledgerCancelSelection")
+                } else if isBeta {
+                    betaButtons
                 } else {
                     Button { showsExport = true } label: {
                         Label("导出 CSV", systemImage: "square.and.arrow.up")
@@ -236,8 +226,86 @@ struct LedgerView: View {
         Set(visibleRecords.filter { LedgerBatchDeletionSession.isEligible($0) }.map(\.id))
     }
 
+    /// Beta 版: search, export and 更多 beside the title.
+    @ViewBuilder
+    private var betaButtons: some View {
+        Button("搜索", systemImage: "magnifyingglass") { isFinding = true }
+            .betaPlain()
+            .disabled(loadFailed)
+            .accessibilityIdentifier("ledgerSearch")
+        Button("导出 CSV", systemImage: "square.and.arrow.up") { showsExport = true }
+            .betaPlain()
+            .accessibilityIdentifier("ledgerCSVExport")
+        Menu {
+            Button("选择", systemImage: "checkmark.circle") {
+                deletionMessage = nil
+                selection.begin()
+            }
+            .disabled(loadFailed || eligibleIDs.isEmpty)
+            .accessibilityIdentifier("ledgerSelect")
+        } label: {
+            Label("更多", systemImage: "ellipsis")
+        }
+        .betaPlain()
+        .accessibilityIdentifier("ledgerMore")
+    }
+
+    private func dayHeader(_ group: LedgerDateGroup) -> some View {
+        HStack {
+            Text(isSearching ? LedgerPresentation.dateTitle(group.date) : LedgerPresentation.dayTitle(group.date))
+                .accessibilityIdentifier("ledgerDateHeader")
+            Spacer()
+            // Matches are only some of a day's records: no day total.
+            // 3.0: one right-aligned line per currency, never added up.
+            VStack(alignment: .trailing, spacing: 2) {
+                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
+                    Text(Money.display(total.cents, currency: total.currency)).monospacedDigit()
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ledgerDayTotal")
+        }
+        .textCase(nil)
+    }
+
+    private func betaDayHeader(_ group: LedgerDateGroup) -> some View {
+        BetaSectionTitle(title: LedgerPresentation.dayTitle(group.date)) {
+            VStack(alignment: .trailing, spacing: 2) {
+                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
+                    ChatAmount(currency: total.currency, number: Money.unsignedGrouped(total.cents, currency: total.currency),
+                               size: 15)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ledgerDayTotal")
+        }
+    }
+
     @ViewBuilder
     private var rangeSections: some View {
+        if isBeta {
+            Section {
+                BetaTabs(items: LedgerRange.allCases.map { .init(value: $0, title: $0.title, id: "range-\($0)") },
+                         selection: $range)
+                    .disabled(selection.isSelecting)
+                    .listRowSeparator(.hidden)
+                    .betaRowSpacing(top: 0, bottom: 0)
+            }
+        } else {
+            classicRange
+        }
+        if range == .custom {
+            Section {
+                dateField(String(localized: "开始"), selection: $startDate, id: "summaryStartDate")
+                dateField(String(localized: "结束"), selection: $endDate, id: "summaryEndDate")
+            } footer: {
+                Text("包含开始和结束日期当天。").pageNote()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var classicRange: some View {
         Section {
             Picker("范围", selection: $range) {
                 ForEach(LedgerRange.allCases) { Text($0.title).tag($0) }
@@ -257,15 +325,6 @@ struct LedgerView: View {
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets())
-
-        if range == .custom {
-            Section {
-                dateField(String(localized: "开始"), selection: $startDate, id: "summaryStartDate")
-                dateField(String(localized: "结束"), selection: $endDate, id: "summaryEndDate")
-            } footer: {
-                Text("包含开始和结束日期当天。")
-            }
-        }
     }
 
     /// Two lines above the matches: how many, and that all dates are searched.
@@ -279,11 +338,12 @@ struct LedgerView: View {
             } else {
                 Text(found.total > found.records.count
                      ? "找到 \(found.total) 笔，显示最近 \(found.records.count) 笔"
-                     : "找到 \(found.total) 笔")
+                     : (isBeta ? "找到 \(found.total) 笔，全部日期" : "找到 \(found.total) 笔"))
                     .font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityIdentifier("ledgerSearchCount")
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(isBeta ? nil : EdgeInsets())
+                    .listRowSeparator(isBeta ? .hidden : .automatic)
             }
         }
     }
@@ -307,7 +367,14 @@ struct LedgerView: View {
 
     @ViewBuilder
     private var summarySections: some View {
-        if let summaries {
+        if isBeta, let summaries {
+            let currency = shownCategoryCurrency(summaries)
+            LedgerBetaSections(summaries: summaries, dateText: rangeText, foreignPending: foreignPending, currency: currency,
+                               isDisabled: selection.isSelecting, chooseCurrency: { categoryCurrency = $0 }) { total, income in
+                categoryRoute = CategoryRoute(income: income, category: total.category, range: range,
+                                              startDate: startDate, endDate: endDate, currency: currency)
+            }
+        } else if let summaries {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("\(periodLabel) 个人支出")
@@ -324,7 +391,7 @@ struct LedgerView: View {
                 .padding(.vertical, 6)
             } footer: {
                 if !summaries.excludedTransactionIDs.isEmpty {
-                    Text("本期另有 \(summaries.excludedTransactionIDs.count) 笔待核对的交易未计入。")
+                    Text("本期另有 \(summaries.excludedTransactionIDs.count) 笔待核对的交易未计入。").pageNote()
                 }
             }
 
@@ -587,4 +654,29 @@ struct LedgerView: View {
         }
     }
 
+}
+
+/// The system search field, or (Beta 版) one that takes the title's place.
+private struct LedgerSearchBar: ViewModifier {
+    @Environment(\.isBeta) private var isBeta
+    @Binding var text: String
+    @Binding var isFinding: Bool
+
+    func body(content: Content) -> some View {
+        if isBeta {
+            content
+                .toolbarVisibility(isFinding ? .hidden : .automatic, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if isFinding {
+                        LedgerBetaSearchField(text: $text) {
+                            text = ""
+                            isFinding = false
+                        }
+                    }
+                }
+        } else {
+            content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always),
+                               prompt: "搜内容、商家或金额")
+        }
+    }
 }

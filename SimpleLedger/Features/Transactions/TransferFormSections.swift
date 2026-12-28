@@ -7,8 +7,90 @@ struct TransferFormSections: View {
     @Binding var draft: ExchangeDraft
     let groups: [AccountGroupSnapshot]
     var focused: FocusState<Bool>.Binding
+    @Environment(\.isBeta) private var isBeta
 
     var body: some View {
+        if isBeta { betaSections } else { classicSections }
+    }
+
+    // MARK: Beta 版 (screen 25)
+
+    @ViewBuilder
+    private var betaSections: some View {
+        Section {
+            VStack(spacing: 12) {
+                betaCard(title: String(localized: "从"), end: draft.from, isFrom: true)
+                Image(systemName: "chevron.down").foregroundStyle(ChatStyle.note).accessibilityHidden(true)
+                betaCard(title: String(localized: "到"), end: draft.to, isFrom: false)
+                Text(verbatim: summary).chatFont(16).foregroundStyle(ChatStyle.note)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("transferSummary")
+            }
+            .listRowSeparator(.hidden)
+            .betaRowSpacing()
+            BetaDateRow(title: String(localized: "日期"), date: $draft.date, id: "transferDate")
+            LabeledContent("备注") {
+                TextField("可选", text: $draft.notes)
+                    .multilineTextAlignment(.trailing)
+                    .focused(focused)
+                    .accessibilityIdentifier("transferNotes")
+            }
+        }
+    }
+
+    /// "DBS 减少 SGD 48.60，现金 增加 MYR 150.00。不算支出。…"
+    private var summary: String {
+        func change(_ end: ExchangeEnd, isFrom: Bool) -> String? {
+            guard let group = groups.first(where: { $0.id == end.groupID }),
+                  let cents = try? Money.parse(end.amountText, currency: end.currency), cents > 0 else { return nil }
+            return ChatMovementText.text(.init(account: group.name, cents: isFrom ? -cents : cents, currency: end.currency))
+        }
+        let changes = [change(draft.from, isFrom: true), change(draft.to, isFrom: false)].compactMap { $0 }
+        let rule = String(localized: "不算支出。两边都自己填，有一边不知道可以先空着。")
+        return changes.isEmpty ? rule : changes.joined(separator: AppText.comma) + AppText.period + rule
+    }
+
+    private func betaCard(title: String, end: ExchangeEnd, isFrom: Bool) -> some View {
+        let key = isFrom ? "From" : "To"
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(verbatim: title).foregroundStyle(ChatStyle.note)
+                Spacer(minLength: 12)
+                BetaMenuChip(title: groups.first { $0.id == end.groupID }?.name ?? String(localized: "选择账户")) {
+                    ForEach(groups) { group in
+                        Button(group.name) { selectAccount(group, isFrom: isFrom) }
+                    }
+                }
+                .accessibilityIdentifier("transfer\(key)Account")
+            }
+            HStack(spacing: 12) {
+                AmountTextField(String(localized: "先空着"), text: amountBinding(isFrom: isFrom), currency: end.currency)
+                    .chatFont(40, .medium).monospacedDigit()
+                    .minimumScaleFactor(0.5)
+                    .focused(focused)
+                    .accessibilityLabel("\(title)的金额")
+                    .accessibilityIdentifier("transfer\(key)Amount")
+                BetaMenuChip(title: end.currency) {
+                    ForEach(currencyChoices(isFrom: isFrom), id: \.self) { code in
+                        Button("\(CurrencyTable.localizedName(code)) \(code)") {
+                            isFrom ? draft.setFromCurrency(code) : draft.setToCurrency(code)
+                        }
+                    }
+                }
+                .accessibilityLabel("\(title)的币种 \(end.currency)")
+                .accessibilityIdentifier("transfer\(key)Currency")
+            }
+        }
+        .padding(20)
+        .background(ChatStyle.card, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(ChatStyle.line, lineWidth: 1) }
+    }
+
+    // MARK: Classic
+
+    @ViewBuilder
+    private var classicSections: some View {
         Section {
             VStack(spacing: 6) {
                 endCard(title: String(localized: "从"), end: draft.from, isFrom: true)

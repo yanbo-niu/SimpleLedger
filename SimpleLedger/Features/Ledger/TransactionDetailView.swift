@@ -15,6 +15,7 @@ struct TransactionDetailView: View {
     @State private var editor = TransactionEditor()
     @State private var errorMessage: String?
     @State private var notice: String?
+    @Environment(\.isBeta) private var isBeta
 
     private struct EditingDraft: Identifiable {
         let id = UUID()
@@ -27,8 +28,12 @@ struct TransactionDetailView: View {
     }
 
     var body: some View {
-        List {
-            if let detail {
+        PageList {
+            if isBeta, let detail {
+                TransactionDetailBetaSections(detail: detail, accountNames: accountNames, accountCurrencies: accountCurrencies) {
+                    confirmsDelete = true
+                }
+            } else if let detail {
                 header(detail)
                 moneySection(detail)
                 Section("详情") {
@@ -74,7 +79,7 @@ struct TransactionDetailView: View {
             if detail?.canEdit == true {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("编辑", action: openEditor)
-                        .tint(.primary)
+                        .tint(isBeta ? ChatStyle.link : .primary)
                         .accessibilityIdentifier("transactionDetailEdit")
                 }
             }

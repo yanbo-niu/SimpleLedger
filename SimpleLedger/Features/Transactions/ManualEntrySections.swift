@@ -19,10 +19,11 @@ struct ManualEntrySections: View {
     var isEditing: FocusState<Bool>.Binding
     var choice: Binding<NoteEntryChoice>?
     var missing: Set<NoteEntryField> = []
+    @Environment(\.isBeta) private var isBeta
 
-    private enum EntryKind: Hashable { case expense, income, exchange }
+    enum EntryKind: Hashable { case expense, income, exchange }
 
-    private var entryKind: Binding<EntryKind> {
+    var entryKind: Binding<EntryKind> {
         Binding(
             get: { isExchange ? .exchange : (draft.type == .personalIncome ? .income : .expense) },
             set: { kind in
@@ -34,6 +35,19 @@ struct ManualEntrySections: View {
     }
 
     var body: some View {
+        Group {
+            if isBeta { betaSections } else { classicSections }
+        }
+        .onChange(of: draft.type) { previousType, _ in
+            draft.prepareForTypeChange(from: previousType, availableAccountIDs: Set(accounts.map(\.id)))
+            // 按原文记账: the other direction has other categories; choose again.
+            choice?.wrappedValue.category = false
+            draft.remapAccount(accounts: accounts, groups: groups)
+        }
+        .onChange(of: draft.currency) { _, _ in draft.remapAccount(accounts: accounts, groups: groups) }
+    }
+
+    private var classicSections: some View {
         Group {
             // 3.0 (PROPOSAL 3.4A, 用户确认): new entries are expense, income
             // or 兑换／转账 (2026-11-27; editing keeps expense／income). A
@@ -70,13 +84,6 @@ struct ManualEntrySections: View {
                 accountChangeSection
             }
         }
-        .onChange(of: draft.type) { previousType, _ in
-            draft.prepareForTypeChange(from: previousType, availableAccountIDs: Set(accounts.map(\.id)))
-            // 按原文记账: the other direction has other categories; choose again.
-            choice?.wrappedValue.category = false
-            draft.remapAccount(accounts: accounts, groups: groups)
-        }
-        .onChange(of: draft.currency) { _, _ in draft.remapAccount(accounts: accounts, groups: groups) }
     }
 
     // MARK: Sections
@@ -188,22 +195,27 @@ struct ManualEntrySections: View {
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-            if draft.accountSelection == .keepExisting {
-                if let id = draft.originalSourceAccountID {
-                    Text("原来源账户：\(accountName(id))")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                if let id = draft.originalDestinationAccountID {
-                    Text("原目标账户：\(accountName(id))")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-            }
+            keptAccounts
             currencyNotice
             if accountLoadFailed {
                 Button("账户读取失败，轻点重试", action: reloadAccounts)
             }
         } header: {
             Text("支付方式").foregroundStyle(missing.contains(.payment) ? .red : .secondary)
+        }
+    }
+
+    @ViewBuilder
+    var keptAccounts: some View {
+        if draft.accountSelection == .keepExisting {
+            if let id = draft.originalSourceAccountID {
+                Text("原来源账户：\(accountName(id))")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if let id = draft.originalDestinationAccountID {
+                Text("原目标账户：\(accountName(id))")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -275,7 +287,7 @@ struct ManualEntrySections: View {
         .accessibilityIdentifier("manualCurrency")
     }
 
-    private var chargeCard: (group: AccountGroupSnapshot, currency: String)? { draft.chargeCard(in: groups) }
+    var chargeCard: (group: AccountGroupSnapshot, currency: String)? { draft.chargeCard(in: groups) }
 
     /// Design 08: "实际扣款" under the amount, in the card's primary currency.
     /// Empty shows a red "未补充"; saving empty keeps the record 待补充.
@@ -303,7 +315,7 @@ struct ManualEntrySections: View {
     }
 
     @ViewBuilder
-    private var currencyNotice: some View {
+    var currencyNotice: some View {
         if transactionID == nil, let card = chargeCard {
             Text("\(card.group.name)里没有 \(draft.currency)，请在上方填写实际扣了多少\(CurrencyTable.localizedName(card.currency))。暂时不知道可以先空着，这笔会放进「待补充」，之后再填。")
                 .font(.footnote).foregroundStyle(.secondary)
@@ -342,7 +354,7 @@ struct ManualEntrySections: View {
 
     /// Chip options mirror the former payment picker exactly; the accessibility
     /// label keeps the account type so similarly named accounts stay distinct.
-    private var paymentOptions: [PaymentChipOption] {
+    var paymentOptions: [PaymentChipOption] {
         var options: [PaymentChipOption] = []
         if draft.originalSourceAccountID != nil || draft.originalDestinationAccountID != nil
             || draft.originalFinancials?.movements.isEmpty == false || draft.preservesIndependentMovements {
@@ -364,11 +376,11 @@ struct ManualEntrySections: View {
         return options
     }
 
-    private func accountName(_ id: UUID) -> String {
+    func accountName(_ id: UUID) -> String {
         accountNames[id] ?? String(localized: "原账户已不可用（保留关联）")
     }
 
-    private var financialHelp: String {
+    var financialHelp: String {
         switch draft.type {
         case .personalExpense, .personalIncome:
             // 3.3: a cross-currency charge has no "same amount" or custom option.
@@ -386,7 +398,7 @@ struct ManualEntrySections: View {
     }
 
     @ViewBuilder
-    private var movementFields: some View {
+    var movementFields: some View {
         ForEach(Array(draft.movementDrafts.enumerated()), id: \.element.id) { index, movement in
             ManualMovementFields(
                 movement: Binding(
