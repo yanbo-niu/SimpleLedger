@@ -6,6 +6,7 @@ struct AccountsBetaSummary: View {
     let totals: [AccountsView.CurrencyTotal]?
     let nextSync: String?
     let sync: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -41,16 +42,22 @@ struct AccountsBetaSummary: View {
             }
             .padding(.top, 6)
         }
+        // Clear of the list's rounded corner.
+        .padding(.top, 14)
     }
 
     private func row(_ total: AccountsView.CurrencyTotal, isFirst: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        // At the largest text sizes the change goes under the total, which is never cut.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        return layout {
             BetaTotal(currency: total.currency, number: Money.grouped(total.current, currency: total.currency),
                       size: isFirst ? 40 : 21)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Money.display(total.current, currency: total.currency))
                 .accessibilityIdentifier("accountCurrentTotal-\(total.currency)")
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
             if let change = total.change {
                 Text(verbatim: Money.unsignedGrouped(change, currency: total.currency))
                     .chatFont(15).monospacedDigit()

@@ -222,12 +222,16 @@ struct BetaTotal: View {
 struct BetaSectionTitle<Trailing: View>: View {
     let title: String
     @ViewBuilder let trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        layout {
             Text(verbatim: title).chatFont(18, .semibold).foregroundStyle(ChatStyle.text)
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
+            if !isLarge { Spacer(minLength: 0) }
             trailing
         }
         .textCase(nil)

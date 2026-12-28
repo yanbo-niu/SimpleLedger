@@ -103,6 +103,7 @@ struct AccountsView: View {
                 AccountsBetaSummary(totals: currencyTotals,
                                     nextSync: lastSync.map { BalanceSyncSchedule.dayText(BalanceSyncSchedule.nextAutoSync(after: $0)) },
                                     sync: { confirmingSync = true })
+                    .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
                 ForeignActivityEntryRow(pendingCount: foreignPending)
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))

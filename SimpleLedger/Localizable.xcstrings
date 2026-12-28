@@ -14398,7 +14398,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit"
+            "value" : "Enter Separately"
           }
         }
       }
@@ -14508,7 +14508,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only used when you choose Transcribe with API in the chat. You don’t need it for an external AI."
+            "value" : "Only used when you choose Use the API in the chat. You don’t need it for an external AI."
           }
         }
       }
