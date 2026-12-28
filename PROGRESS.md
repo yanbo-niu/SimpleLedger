@@ -1,18 +1,3 @@
-<!-- HANDOFF FOR MAIN CLAUDE CHAT -->
-- Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
-- Updated: 2026-12-28
-- Overall status: v3.10 released; chat-style redesign in progress; stages 0–3 (of 0–4) accepted by the user, not merged
-- Version / branch / last commit: 3.10 (no bump) / `chat-interface` / `8e27aa2` (code)
-- Just done (stage 3, Beta only): long press on a sentence: reply, edit, recall before it is transcribed; only reply afterwards. The user dropped delete and recall of posted records on 2026-12-28. A reply shows the quoted sentence; the quote is not sent to the AI
-- Installed over the app on the iPhone on 2026-12-28 (install confirmed, not opened by the developer)
-- Rules in PROJECT_PLAN.txt section 15 and AGENTS.md updated to match stage 3 (`f2317c9`, `3cf0bb1`)
-- Tests run + result (stage 3; documents only since): 15 chat UI, 4 classic edit-note UI and 437 related unit tests pass; failures on the way were test issues, fixed or passed on rerun; other classic UI tests and the full unit suite not run
-- Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
-- Waiting on user: reinstall before 2027-01-02 (signing expires)
-- Next approved step: none (the user said not to start stage 4 yet)
-- Public-facing changes (GitHub / README / demo): none
-<!-- END HANDOFF -->
-
 # SimpleLedger（简记）开发进度
 
 最后更新：2026-12-28（Asia/Singapore）
@@ -30,7 +15,7 @@
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）。
 - 正在做：聊天界面改版，分支 `chat-interface`（未合并），补充设计第 00 节用户已确认，第 0 节用户已确认（`3c8a432`），阶段 2 完成（`6aefc93`），2026-12-28 已覆盖安装到用户 iPhone，用户已确认；阶段 3 完成（`8e27aa2`），2026-12-28 已覆盖安装到用户 iPhone，用户已确认；见 ②「聊天界面进度」。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
-- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.8）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
+- 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.8）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0；第十一节交接摘要 2026-12-28 按用户要求删除）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
 - 手机：2026-12-06 起只有 3.0（正式 ID `com.personal.SimpleLedger`，2.12 和 Beta 已按用户确认删除，从空账本开始）；12-09 覆盖安装了含英文界面的 3.0（`c833650` 的代码）；12-13 前覆盖安装了 3.1 并验证通过；12-14 安装前查手机显示仍是 3.0，用户要求后用 Release 版（`89aa4ba` 的代码）覆盖安装，装后显示 3.1。之后覆盖安装必须保留数据（不先卸载）。
 
