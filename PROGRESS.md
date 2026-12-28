@@ -5,10 +5,10 @@
 - Version / branch / last commit: 3.10 (no bump) / `chat-interface` / `8e27aa2` (code)
 - Just done (stage 3, Beta only): long press on a sentence: reply, edit, recall before it is transcribed; only reply afterwards. The user dropped delete and recall of posted records on 2026-12-28. A reply shows the quoted sentence; the quote is not sent to the AI
 - Installed over the app on the iPhone on 2026-12-28 (install confirmed, not opened by the developer)
-- Rules in PROJECT_PLAN.txt section 15 and AGENTS.md updated to match stage 3 (`f2317c9`)
+- Rules in PROJECT_PLAN.txt section 15 and AGENTS.md updated to match stage 3 (`f2317c9`, `3cf0bb1`)
 - Tests run + result (stage 3; documents only since): 15 chat UI, 4 classic edit-note UI and 437 related unit tests pass; failures on the way were test issues, fixed or passed on rerun; other classic UI tests and the full unit suite not run
 - Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
-- Waiting on user: OK to remove two outdated notes about undo in PROJECT_PLAN.txt (sections 2.3 and 8.10); reinstall before 2027-01-02 (signing expires)
+- Waiting on user: reinstall before 2027-01-02 (signing expires)
 - Next approved step: none (the user said not to start stage 4 yet)
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
@@ -111,7 +111,7 @@
 - 阶段 3 未验证：真机。
 - 2026-12-28：阶段 3 覆盖安装到用户 iPhone 成功（3.10，没有删除旧版；之前手机没连上，试了十几次没装成）；签名仍是 2027-01-02 到期。
 - 2026-12-28：用户确认阶段 3 和规则文字；`PROJECT_PLAN.txt` 第十五节第 6、7、9 条和 `AGENTS.md` 第四节已改（`f2317c9`）。
-- `PROJECT_PLAN.txt` 第二节第 3 条和第八节第 10 条的“Beta 版见第十五节第 6 条”已过时（Beta 版同意后也是 10 秒撤销），建议去掉，等用户同意。
+- `PROJECT_PLAN.txt` 第二节第 3 条和第八节第 10 条的“Beta 版见第十五节第 6 条”已过时（Beta 版同意后也是 10 秒撤销），用户同意后已删掉（`3cf0bb1`）。
 - 下一步：阶段 4 用户说先不开始。
 
 ### v3.10 进度
