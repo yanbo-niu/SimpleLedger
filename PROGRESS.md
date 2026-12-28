@@ -1,14 +1,15 @@
 <!-- HANDOFF FOR MAIN CLAUDE CHAT -->
 - Project: SimpleLedger (简记), native iPhone app, SwiftUI/SwiftData; repo github.com/yanbo-niu/SimpleLedger
 - Updated: 2026-12-28
-- Overall status: v3.10 released; chat-style redesign in progress; stages 0–2 accepted, stage 3 of 0–4 built, not accepted, not merged
+- Overall status: v3.10 released; chat-style redesign in progress; stages 0–3 (of 0–4) accepted by the user, not merged
 - Version / branch / last commit: 3.10 (no bump) / `chat-interface` / `8e27aa2` (code)
 - Just done (stage 3, Beta only): long press on a sentence: reply, edit, recall before it is transcribed; only reply afterwards. The user dropped delete and recall of posted records on 2026-12-28. A reply shows the quoted sentence; the quote is not sent to the AI
 - Installed over the app on the iPhone on 2026-12-28 (install confirmed, not opened by the developer)
-- Tests run + result: 15 chat UI, 4 classic edit-note UI and 437 related unit tests pass; failures on the way were test issues, fixed or passed on rerun; other classic UI tests and the full unit suite not run
+- Rules in PROJECT_PLAN.txt section 15 and AGENTS.md updated to match stage 3 (`f2317c9`)
+- Tests run + result (stage 3; documents only since): 15 chat UI, 4 classic edit-note UI and 437 related unit tests pass; failures on the way were test issues, fixed or passed on rerun; other classic UI tests and the full unit suite not run
 - Open bugs that matter: at the largest accessibility text size the date in the fare entry sheet runs past the screen edge
-- Waiting on user: try stage 3 on the iPhone; OK on the new wording for PROJECT_PLAN.txt section 15 points 6 and 7; reinstall before 2027-01-02 (signing expires)
-- Next approved step: none (stage 4 not approved yet)
+- Waiting on user: OK to remove two outdated notes about undo in PROJECT_PLAN.txt (sections 2.3 and 8.10); reinstall before 2027-01-02 (signing expires)
+- Next approved step: none (the user said not to start stage 4 yet)
 - Public-facing changes (GitHub / README / demo): none
 <!-- END HANDOFF -->
 
@@ -27,7 +28,7 @@
 - 更早 **v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
 - 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）。
-- 正在做：聊天界面改版，分支 `chat-interface`（未合并），补充设计第 00 节用户已确认，第 0 节用户已确认（`3c8a432`），阶段 2 完成（`6aefc93`），2026-12-28 已覆盖安装到用户 iPhone，用户已确认；阶段 3 完成（`8e27aa2`），2026-12-28 已覆盖安装到用户 iPhone，等用户看；见 ②「聊天界面进度」。下一已批准阶段：无。
+- 正在做：聊天界面改版，分支 `chat-interface`（未合并），补充设计第 00 节用户已确认，第 0 节用户已确认（`3c8a432`），阶段 2 完成（`6aefc93`），2026-12-28 已覆盖安装到用户 iPhone，用户已确认；阶段 3 完成（`8e27aa2`），2026-12-28 已覆盖安装到用户 iPhone，用户已确认；见 ②「聊天界面进度」。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.8）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0、第十一节交接摘要）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
 - 项目结构：应用在 `SimpleLedger/`（目录说明见 `AGENTS.md` 第五节），单元测试 `SimpleLedgerTests/`，UI 测试 `SimpleLedgerUITests/`；SwiftData 六个实体，3.0 起用版本化迁移（`SchemaV1`→`V2`→`V3`），容器存储位置和 Bundle ID 不变。
@@ -109,7 +110,9 @@
 - 阶段 3 没跑：经典版其余界面测试（没改经典版的代码）、全量单元测试。
 - 阶段 3 未验证：真机。
 - 2026-12-28：阶段 3 覆盖安装到用户 iPhone 成功（3.10，没有删除旧版；之前手机没连上，试了十几次没装成）；签名仍是 2027-01-02 到期。
-- 下一步：等用户在手机上看阶段 3；`PROJECT_PLAN.txt` 第十五节第 6、7 条要按新规则改，等用户同意文字。
+- 2026-12-28：用户确认阶段 3 和规则文字；`PROJECT_PLAN.txt` 第十五节第 6、7、9 条和 `AGENTS.md` 第四节已改（`f2317c9`）。
+- `PROJECT_PLAN.txt` 第二节第 3 条和第八节第 10 条的“Beta 版见第十五节第 6 条”已过时（Beta 版同意后也是 10 秒撤销），建议去掉，等用户同意。
+- 下一步：阶段 4 用户说先不开始。
 
 ### v3.10 进度
 
@@ -926,6 +929,7 @@
 
 ### 文档类更新（不升版本）
 
+- 2026-12-28：用户同意后，`PROJECT_PLAN.txt` 第十五节按阶段 3 的新规则改写第 6、7 条，两份规则文档去掉“还没做”标注。提交 `f2317c9`；未跑测试。
 - 2026-12-28：用户同意后，`PROJECT_PLAN.txt` 新增第十五节（Beta 版聊天界面）并在三处注明只适用于经典版；`AGENTS.md` 登记 `interface.style`、`chat.json` 和 `Features/Chat/`，写明经典版不改。提交 `6ebc445`；未跑测试。
 - 2026-12-28：提交设计交接 2 和 `canvas-tools.zip`（`96b0bb8`）。
 - 2026-12-27：新增 `Design/FEATURES_3.10_for-design.md`：按 v3.10 界面代码整理的功能全表，供设计 AI 重做界面用；没改 App 代码，未跑测试。
