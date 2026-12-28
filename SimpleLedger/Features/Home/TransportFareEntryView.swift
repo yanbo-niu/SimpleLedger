@@ -11,6 +11,8 @@ struct TransportFareEntryView: View {
     private let container: ModelContainer
     private let groups: [AccountGroupSnapshot]
     private let openedAmount: String
+    /// Receives the new record; the chat remembers it.
+    private let onRecorded: (UUID) -> Void
     /// The record's ID, so a repeated tap never saves twice.
     @State private var recordID = UUID()
     @State private var amountText: String
@@ -23,7 +25,9 @@ struct TransportFareEntryView: View {
     @State private var skipsAfterDiscard = false
     @FocusState private var isEditing: Bool
 
-    init(entry: TransportFareEntry, reminder: TransportReminder, container: ModelContainer) {
+    init(entry: TransportFareEntry, reminder: TransportReminder, container: ModelContainer,
+         onRecorded: @escaping (UUID) -> Void = { _ in }) {
+        self.onRecorded = onRecorded
         self.entry = entry
         self.reminder = reminder
         self.container = container
@@ -64,8 +68,7 @@ struct TransportFareEntryView: View {
                         }
                     }
                     .accessibilityIdentifier("transportFareAccount")
-                    DatePicker("日期", selection: $date, in: ...max(LedgerClock.now, entry.day), displayedComponents: .date)
-                        .accessibilityIdentifier("transportFareDate")
+                    dateRow
                 } footer: {
                     if groups.isEmpty {
                         Text("还没有可用的账户，请先到“账户”里新建。")
@@ -129,6 +132,22 @@ struct TransportFareEntryView: View {
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)
     }
 
+    /// At accessibility sizes a compact picker's full date does not fit beside
+    /// its label: native wheels under it, as in the ledger's custom range.
+    @ViewBuilder
+    private var dateRow: some View {
+        let picker = DatePicker("日期", selection: $date, in: ...max(LedgerClock.now, entry.day), displayedComponents: .date)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("日期")
+                picker.datePickerStyle(.wheel).labelsHidden()
+                    .accessibilityIdentifier("transportFareDate")
+            }
+        } else {
+            picker.accessibilityIdentifier("transportFareDate")
+        }
+    }
+
     private var typed: String { entry.typed.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func askToDiscard(thenSkip: Bool) {
@@ -142,6 +161,7 @@ struct TransportFareEntryView: View {
             try TransportFareSaver.save(id: recordID, day: day, text: amountText, accountID: accountID,
                                         allowsAnother: allowsAnother, in: container)
             reminder.entrySaved(entry, savedDay: day)
+            onRecorded(recordID)
             dismiss()
         } catch TransportFareError.alreadyRecorded {
             confirmsAnother = true

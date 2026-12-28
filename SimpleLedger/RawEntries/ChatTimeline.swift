@@ -10,8 +10,10 @@ struct ChatPosting: Identifiable, Equatable {
     let currency: String
     let number: String
     let isIncome: Bool
-    /// Account changes that differ from the personal amount, one line each.
+    /// What happens to the accounts when that differs from the personal amount.
     let movements: [String]
+    /// 外币付款 whose actual charge is not filled in yet.
+    var isAwaitingCharge = false
 }
 
 /// One original and what became of it.
@@ -43,6 +45,8 @@ struct ChatTimeline {
     var openLineID: UUID?
     /// What is still to be asked before the results are shown for 同意.
     var question: ChatQuestion?
+    /// The transport fare that is asked now, at the place of its line.
+    var fare: ChatQuestion?
     /// Records made with 「＋」 that are still in the ledger.
     var recorded: [UUID: ChatPosting] = [:]
 
@@ -91,6 +95,10 @@ struct ChatTimeline {
         let start = hasOlder ? messages.first?.record.createdAt : nil
         var lines = talk.drop { line in start.map { line.date < $0 } ?? false }
         func add(_ line: ChatTalkLine) {
+            if case .fare(let day) = line.kind {
+                if let fare, fare.key.detail == day { add(.question(fare), id: line.id, at: line.date) }
+                return
+            }
             guard case .recorded(let ids) = line.kind else { return add(.talk(line), id: line.id, at: line.date) }
             let postings = ids.compactMap { recorded[$0] }
             if !postings.isEmpty { add(.posted(id: line.id, postings: postings), id: line.id, at: line.date) }
@@ -296,21 +304,36 @@ enum ChatTimelineReader {
         let code = record.currencyCode
         let values = try? record.readFinancials()
         let actual = record.actualAmountCents
-        let cents = actual ?? record.amountCents
+        var cents = actual ?? record.amountCents
+        var amountCurrency = code
         var movements: [String] = []
-        if let values, actual == 0 || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
-            movements = values.movements.map { movement in
-                let sign = movement.deltaCents < 0 ? "−" : (movement.deltaCents > 0 ? "+" : "")
-                let currency = currencies[movement.accountID] ?? CurrencyTable.legacyCode
-                return "\(names[movement.accountID] ?? String(localized: "账户不可用")) \(sign)\(currency) \(Money.unsignedGrouped(movement.deltaCents, currency: currency))"
+        if let values, actual == 0 || record.isAwaitingAmount
+            || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
+            var changes = values.movements.map { movement in
+                ChatMovementText.Change(account: names[movement.accountID] ?? String(localized: "账户不可用"),
+                                        cents: movement.deltaCents,
+                                        currency: currencies[movement.accountID] ?? CurrencyTable.legacyCode)
             }
+            if record.isAwaitingAmount, let cross = values.crossCurrencyAccountID {
+                changes.append(.init(account: names[cross] ?? String(localized: "账户不可用"), cents: nil,
+                                     currency: currencies[cross] ?? CurrencyTable.legacyCode))
+            }
+            // A 兑换／转账 shows what moved; the personal amount is always 0.
+            if record.type == .internalTransfer, let known = changes.first(where: { $0.cents != nil }) {
+                cents = known.cents ?? 0
+                amountCurrency = known.currency
+            }
+            movements = ChatMovementText.lines(changes, type: record.type, actual: actual)
         }
         let parts = [CandidatePresentation.dayText(record.transactionDate)]
             + LedgerPresentation.detailParts(for: record, accountNames: names)
             + (record.isAwaitingAmount ? [String(localized: "待补充")] : [])
             + (LedgerPresentation.financialStatusText(for: record).map { [$0] } ?? [])
         return ChatPosting(id: record.id, title: record.transactionDescription, subtitle: parts.joined(separator: AppText.comma),
-                           currency: code, number: ((actual ?? 0) > 0 ? "+" : "") + Money.unsignedGrouped(cents, currency: code),
-                           isIncome: (actual ?? 0) > 0, movements: movements)
+                           currency: amountCurrency,
+                           number: ((actual ?? 0) > 0 ? "+" : "") + Money.unsignedGrouped(cents, currency: amountCurrency),
+                           isIncome: (actual ?? 0) > 0, movements: movements,
+                           isAwaitingCharge: record.isAwaitingAmount
+                               && (record.type == .personalExpense || record.type == .personalIncome))
     }
 }

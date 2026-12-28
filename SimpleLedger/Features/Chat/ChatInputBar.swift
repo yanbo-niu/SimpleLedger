@@ -13,8 +13,12 @@ struct ChatInputBar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let composing = chat.composing { strip(composing) }
-            inputRow
+            if chat.selection != nil {
+                selectionPanel
+            } else {
+                if let composing = chat.composing { strip(composing) } else if showsWritingHint { writingHint }
+                inputRow
+            }
         }
             // Like the system's bars; larger text would leave no room to type.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -43,6 +47,49 @@ struct ChatInputBar: View {
             }
     }
 
+    // MARK: 选择多条
+
+    private var selectionPanel: some View {
+        let count = chat.selection?.count ?? 0
+        return VStack(spacing: 10) {
+            HStack {
+                Text("选了 \(count) 条").accessibilityIdentifier("chatSelected")
+                Spacer()
+                Button(chat.selection == chat.timeline.untranscribedIDs ? "取消全选" : "全选", action: chat.selectAll)
+                    .foregroundStyle(ChatStyle.link)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("chatSelectAll")
+            }
+            .chatFont(16)
+            .padding(.horizontal, 6)
+            Button { chat.askHowToTranscribe() } label: {
+                Text("转录 \(count) 条").chatFont(17, .semibold)
+                    .foregroundStyle(count > 0 ? Color.white : ChatStyle.note)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(count > 0 ? ChatStyle.action : ChatStyle.sendOff, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .disabled(count == 0)
+            .accessibilityIdentifier("chatTranscribeSelected")
+        }
+        .buttonStyle(.plain)
+        .padding(EdgeInsets(top: 8, leading: 14, bottom: 14, trailing: 14))
+    }
+
+    // MARK: Writing hint
+
+    /// Only for a new sentence, not for an answer.
+    private var showsWritingHint: Bool {
+        isTyping && !chat.isTypingFix && chat.typedQuestion == nil && !chat.isWaitingForAnswer
+    }
+
+    private var writingHint: some View {
+        Text("写上：买了什么、金额、币种、用什么付的").chatFont(13).foregroundStyle(ChatStyle.note)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(EdgeInsets(top: 12, leading: 20, bottom: 0, trailing: 20))
+            .accessibilityIdentifier("chatWritingHint")
+    }
+
     // MARK: Replying and editing
 
     private var isEditing: Bool { if case .edit = chat.composing { true } else { false } }
@@ -57,7 +104,7 @@ struct ChatInputBar: View {
                         case .edit: Text("编辑")
                         }
                     }
-                    .chatFont(13, .semibold).foregroundStyle(ChatStyle.action)
+                    .chatFont(13, .semibold).foregroundStyle(ChatStyle.link)
                     .accessibilityIdentifier("chatComposing")
                     Text(verbatim: text(of: composing)).chatFont(14).foregroundStyle(ChatStyle.sentText).lineLimit(1)
                 }
@@ -121,8 +168,9 @@ struct ChatInputBar: View {
     }
 
     private var prompt: String {
-        if let currency = chat.question?.amountCurrency { return String(localized: "写 \(currency) 金额") }
-        return chat.isWaitingForAnswer ? String(localized: "粘贴回答，或继续记账") : String(localized: "花了什么")
+        if let currency = chat.typedQuestion?.amountCurrency { return String(localized: "写 \(currency) 金额") }
+        if chat.isWaitingForAnswer { return String(localized: "粘贴回答，或继续记账") }
+        return chat.timeline.noteIDs.isEmpty ? String(localized: "例如：麻辣香锅 9.3新币 DBS卡") : String(localized: "花了什么")
     }
 
     private var canSend: Bool {
@@ -141,7 +189,7 @@ struct ChatInputBar: View {
                 chat.askHowToTranscribe()
             } label: {
                 Text("转录 \(count) 条").chatFont(16, .semibold)
-                    .foregroundStyle(isNext ? Color.white : Color.primary)
+                    .foregroundStyle(isNext ? Color.white : ChatStyle.text)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)
                     .background(isNext ? ChatStyle.action : .clear, in: Capsule())

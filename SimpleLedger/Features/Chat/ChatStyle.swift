@@ -1,25 +1,29 @@
 import SwiftUI
 
-/// Beta 版（聊天界面）的颜色和字号。深色按 `Design/UI-Chat-2026-12` 的图；浅色还没有设计，
-/// 先用系统的对应颜色，保证看得清。
+/// Beta 版的颜色和字号，深色和浅色都按 `Design/UI-Chat-2026-12`（浅色见 `DESIGN_CHAT_MORE.md` 第 3 节）。
 enum ChatStyle {
-    static let bubble = color(dark: 0x2E2E34, light: .systemGray5)
-    static let bubbleText = Color(.label)
-    static let sentText = color(dark: 0xC9C9CF, light: .secondaryLabel)
-    static let note = color(dark: 0x98989F, light: .secondaryLabel)
-    static let line = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.2) : .separator })
-    static let card = color(dark: 0x17171A, light: .secondarySystemBackground)
-    static let chipOn = color(dark: 0xF5F5F7, light: .label)
-    static let chipOnText = color(dark: 0x111113, light: .systemBackground)
+    static let background = color(dark: 0x000000, light: 0xF4F4F7)
+    static let text = color(dark: 0xF5F5F7, light: 0x131316)
+    static let bubble = color(dark: 0x2E2E34, light: 0xDCDEE6)
+    static let sentText = color(dark: 0xC9C9CF, light: 0x4A4A52)
+    static let note = color(dark: 0x98989F, light: 0x66666E)
+    static let line = Color(UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? 1 : 0, alpha: $0.userInterfaceStyle == .dark ? 0.2 : 0.16) })
+    static let card = color(dark: 0x17171A, light: 0xFFFFFF)
+    static let chipOn = color(dark: 0xF5F5F7, light: 0x131316)
+    static let chipOnText = color(dark: 0x111113, light: 0xFFFFFF)
+    /// Filled buttons: only the next step.
     static let action = Color(hex: 0x0A84FF)
-    static let sendOff = color(dark: 0x3A3A3E, light: .systemGray4)
-    static let danger = color(dark: 0xFF6961, light: .systemRed)
-    static let background = Color(.systemBackground)
+    /// Blue words that can be tapped.
+    static let link = color(dark: 0x409CFF, light: 0x0060CC)
+    static let sendOff = color(dark: 0x3A3A3E, light: 0xDEDEE4)
+    static let danger = color(dark: 0xFF6961, light: 0xC4281F)
+    static let income = color(dark: 0x30D158, light: 0x1B7F3B)
+    static let warning = color(dark: 0xFFB340, light: 0x9A5B00)
     static let bubbleShape = UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 7,
                                                     topTrailingRadius: 22, style: .continuous)
 
-    private static func color(dark: Int, light: UIColor) -> Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color(hex: dark)) : light })
+    static func color(dark: Int, light: Int) -> Color {
+        Color(UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
     }
 }
 
@@ -60,7 +64,7 @@ struct ChatAmount: View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(verbatim: currency).chatFont(12, .medium).foregroundStyle(ChatStyle.note)
             Text(verbatim: number).chatFont(size, .medium).monospacedDigit()
-                .foregroundStyle(isIncome ? Color.green : Color.primary)
+                .foregroundStyle(isIncome ? ChatStyle.income : ChatStyle.text)
         }
         .lineLimit(1)
         .fixedSize()
@@ -90,7 +94,7 @@ struct ChatChip: View {
     var body: some View {
         Button(action: action) {
             Text(verbatim: title).chatFont(16, .medium)
-                .foregroundStyle(isOn ? ChatStyle.chipOnText : (isDestructive ? ChatStyle.danger : Color.primary))
+                .foregroundStyle(isOn ? ChatStyle.chipOnText : (isDestructive ? ChatStyle.danger : ChatStyle.text))
                 .padding(.horizontal, 18)
                 .frame(minHeight: 44)
                 .background(isOn ? ChatStyle.chipOn : .clear, in: Capsule())

@@ -28,6 +28,8 @@ struct ForeignActivityItem: Identifiable, Equatable {
     let groupKey: String
     let groupTitle: String
     let filledAt: Date?
+    /// Card spends: money received instead of paid.
+    var isIncome = false
 
     var isAwaiting: Bool { chargeCents == nil }
 }
@@ -72,7 +74,7 @@ enum ForeignActivityReader {
                 groupTitle: crossRow.type.hasPrimaryCurrency
                     ? String(localized: "\(crossRow.name) · 主币种 \(crossRow.currencyCode)")
                     : "\(crossRow.name) · \(crossRow.currencyCode)",
-                filledAt: record.crossCurrencyFilledAt)
+                filledAt: record.crossCurrencyFilledAt, isIncome: record.type == .personalIncome)
         }
     }
 

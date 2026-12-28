@@ -45,17 +45,31 @@ final class ChatController {
 
     /// What was said between the notes; saved in `chat.json`.
     var talk: [ChatTalkLine] { content.lines }
-    private var content = ChatTalkContent()
+    var content = ChatTalkContent()
     /// The line whose choices or buttons can still be used.
     private(set) var openLineID: UUID? { didSet { if timeline.openLineID != openLineID { timeline.openLineID = openLineID } } }
     /// What is asked now; the card comes when nothing is left to ask.
     var question: ChatQuestion? { timeline.question }
-    /// Why the typed answer could not be used.
-    private(set) var questionHint: String?
+    /// Why the typed answer could not be used, and which question it was for.
+    var hint: (key: ChatQuestion.Key, text: String)?
+    var questionHint: String? { hint?.text }
+    /// A long press can still answer these: 还不知道 was chosen before.
+    var awaitedCharges: [UUID: ForeignActivityItem] = [:]
+    /// The notes ticked in 选择多条; nil when it is off.
+    var selection: Set<UUID>?
+    /// 自己填 on a sentence that could not be transcribed.
+    var fillingNote: RawEntryHistoryRecord?
+    @ObservationIgnored var fillingID: UUID?
+    /// The whole fare page: another account or day.
+    var fareEntry: TransportFareEntry?
+    var showsGuide = false
     /// 去设置 was tapped; the outer frame opens that entry and clears it.
     var opensSettings = false
 
     @ObservationIgnored let otherAI: OtherAITranscription
+    @ObservationIgnored let transport: TransportReminder
+    /// The day a tapped notification asked about; it comes before older ones.
+    @ObservationIgnored var fareDay: Date?
     @ObservationIgnored private let hasKey: () -> Bool
     @ObservationIgnored private var limit = ChatTimelineReader.pageSize
     @ObservationIgnored private var transcription: Task<Void, Never>?
@@ -64,7 +78,8 @@ final class ChatController {
     @ObservationIgnored private var didResumeWaiting = false
     @ObservationIgnored private var editing: Editing?
 
-    init(transcriber: RawEntryTranscriber? = nil, otherAI: OtherAITranscription? = nil, hasKey: (() -> Bool)? = nil) {
+    init(transcriber: RawEntryTranscriber? = nil, otherAI: OtherAITranscription? = nil, hasKey: (() -> Bool)? = nil,
+         transport: TransportReminder? = nil) {
         #if DEBUG
         let stand = transcriber ?? Stage22UITestSupport.makeTranscriber() ?? DemoRecordingSupport.makeTranscriber()
         self.transcriber = stand ?? .shared
@@ -75,6 +90,7 @@ final class ChatController {
         self.hasKey = hasKey ?? Self.savedKeyExists
         #endif
         self.otherAI = otherAI ?? .shared
+        self.transport = transport ?? .shared
     }
 
     /// An unreadable keychain counts as "yes": the run then says what is wrong.
@@ -102,7 +118,9 @@ final class ChatController {
             forgetDeletedNotes(from: &loaded)
             review.load(sourceIDs: loaded.pendingIDs, in: container)
             loaded.openLineID = openLineID
+            readCharges(in: container)
             loaded.question = nextQuestion()
+            loaded.fare = nextFare(for: &loaded, in: container)
             timeline = loaded
             loadFailed = false
         } catch {
@@ -114,6 +132,7 @@ final class ChatController {
             : TranscriptionBatchStore.progress(in: container).map { $0.total - $0.done }
         if review.groups.isEmpty { endFixing() }
         if let fixTarget, candidate(fixTarget) == nil { clearTarget() }
+        selection?.formIntersection(timeline.untranscribedIDs)
         checkComposing()
         // Its notes were transcribed or deleted some other way.
         if let openLine, openLine.noteIDs.isDisjoint(with: timeline.untranscribedIDs) {
@@ -158,7 +177,7 @@ final class ChatController {
         }
         var quoted: ChatMessage?
         if case .reply(let message) = composing { quoted = message }
-        if quoted == nil, let question, answer(question, typed: recorder.input, in: container) { return }
+        if quoted == nil, let asked = typedQuestion, answer(asked, typed: recorder.input, in: container) { return }
         do {
             guard let id = try recorder.save(in: container) else { return }
             if let quoted {
@@ -195,7 +214,7 @@ final class ChatController {
     /// The prompt was copied and the answer has not come back yet.
     var isWaitingForAnswer: Bool { openLine.map { $0.kind != .ask && $0.kind != .noKey } ?? false }
 
-    private func say(_ kind: ChatTalkLine.Kind, about ids: Set<UUID>, isOpen: Bool = false) {
+    func say(_ kind: ChatTalkLine.Kind, about ids: Set<UUID>, isOpen: Bool = false) {
         let line = ChatTalkLine(kind: kind, noteIDs: ids)
         if isOpen { openLineID = line.id }
         setLines(talk + [line])
@@ -203,10 +222,19 @@ final class ChatController {
     }
 
     /// 「转录 N 条」: asks first, nothing is sent or copied yet.
+    /// With 选择多条 on, only what is ticked.
     func askHowToTranscribe() {
-        let ids = timeline.untranscribedIDs
+        let ids = (selection ?? timeline.untranscribedIDs).intersection(timeline.untranscribedIDs)
         guard !isTranscribing, !isAsking, !ids.isEmpty else { return }
+        selection = nil
         say(.ask, about: ids, isOpen: true)
+    }
+
+    /// 选择多条 takes the place of an open 「怎么转录？」.
+    func closeAsk() {
+        guard let id = openLineID, isAsking else { return }
+        openLineID = nil
+        setLines(talk.filter { $0.id != id })
     }
 
     func choose(_ way: ChatTalkLine.Way, for line: ChatTalkLine, in container: ModelContainer) {
@@ -320,8 +348,10 @@ final class ChatController {
     private func nextQuestion() -> ChatQuestion? {
         guard !isFixing else { return nil }
         let left = ChatQuestions.all(for: review, unspecified: content.unspecified)
+        // What a foreign payment really cost is asked once nothing waits for 同意.
         let next = left.first { $0.key == question?.key } ?? left.first
-        if next?.key != question?.key { questionHint = nil }
+            ?? (review.groups.isEmpty ? content.charges.first.flatMap { chargeQuestion($0) } : nil)
+        if next?.key != question?.key, hint?.key == question?.key { hint = nil }
         return next
     }
 
@@ -331,19 +361,23 @@ final class ChatController {
         case .newNote:
             // Written as a reply to the question, it is never a new sentence.
             guard case .answer = composing else { return false }
-            questionHint = String(localized: "没看懂这个回答，请点上面的选项，或者写选项的名字。")
+            hint = (question.key, String(localized: "没看懂这个回答，请点上面的选项，或者写选项的名字。"))
             showEnd()
         case .unclear:
-            questionHint = String(localized: "没看懂这个金额，请只写大于 0 的数字，最多两位小数。")
+            hint = (question.key, String(localized: "没看懂这个金额，请只写大于 0 的数字，最多两位小数。"))
             showEnd()
-        case .option(let option) where option.answer == .remove || option.answer == .edit || option.answer == .otherDate:
+        case .option(let option) where [.remove, .edit, .otherDate, .fillIn].contains(option.answer):
             // These open something first; typing their name does not count.
             guard case .answer = composing else { return false }
-            questionHint = String(localized: "请点上面的「\(option.title)」。")
+            hint = (question.key, String(localized: "请点上面的「\(option.title)」。"))
             showEnd()
         case .option(let option):
             choose(option, for: question, in: container)
-            if self.question?.key != question.key { recorder.input = "" }
+            if !isOpen(question) { recorder.input = "" }
+        case .amount(let cents) where question.key.topic == .fare:
+            saveFare(cents, for: question, typed: text, in: container)
+        case .amount(let cents) where question.key.topic == .charge:
+            saveCharge(cents, for: question, typed: text, in: container)
         case .amount(let cents):
             guard let id = question.key.candidateID, let currency = question.amountCurrency,
                   let group = review.group(for: question.key.sourceID) else { return false }
@@ -355,6 +389,11 @@ final class ChatController {
     }
 
     func choose(_ option: ChatQuestion.Option, for question: ChatQuestion, in container: ModelContainer) {
+        switch question.key.topic {
+        case .fare: return chooseFare(option, for: question, in: container)
+        case .charge: return chooseCharge(option, for: question, in: container)
+        default: break
+        }
         guard question.key == self.question?.key, let group = review.group(for: question.key.sourceID) else { return }
         guard let id = question.key.candidateID else {
             if option.answer == .edit {
@@ -387,7 +426,7 @@ final class ChatController {
         case .fine: change { _ in }
         case .remove: review.remove(candidateID: id, in: group, container: container)
         case .edit: return edit(id, in: group, for: question)
-        case .otherDate: return
+        case .otherDate, .noRide, .fillIn, .notYet: return
         }
         finish(question, reply: option.title, in: container)
     }
@@ -463,7 +502,7 @@ final class ChatController {
         content = saved
     }
 
-    private func setLines(_ lines: [ChatTalkLine]) {
+    func setLines(_ lines: [ChatTalkLine]) {
         content.lines = lines
         timeline.talk = lines
         saveTalk()
@@ -475,7 +514,7 @@ final class ChatController {
         saveTalk()
     }
 
-    private func saveTalk() {
+    func saveTalk() {
         guard canSaveTalk else { return }
         var saved = content
         // An open 「怎么转录？」 is only a panel until something is chosen.
@@ -504,6 +543,7 @@ final class ChatController {
     func recorded(_ id: UUID, in container: ModelContainer) {
         setLines(talk + [ChatTalkLine(kind: .recorded([id]), noteIDs: [])])
         load(in: container)
+        askCharges(of: timeline.recorded[id].map { [$0] } ?? [], in: container)
         showEnd()
     }
 
@@ -522,6 +562,8 @@ final class ChatController {
         // Each reason is written next to its records instead.
         review.resultMessage = nil
         load(in: container)
+        let posted = Set(groups.map(\.sourceID))
+        askCharges(of: timeline.messages.filter { posted.contains($0.id) }.flatMap(\.postings), in: container)
         showEnd()
     }
 

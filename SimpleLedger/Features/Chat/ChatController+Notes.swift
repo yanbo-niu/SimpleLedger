@@ -44,7 +44,7 @@ extension ChatController {
     /// The question was answered, or the sentence is gone or was transcribed.
     func checkComposing() {
         switch composing {
-        case .answer(let question) where question.key != self.question?.key: stopComposing()
+        case .answer(let question) where !isOpen(question): stopComposing()
         case .reply(let message) where !timeline.noteIDs.contains(message.id): stopComposing()
         case .edit(let message) where !timeline.untranscribedIDs.contains(message.id): stopComposing()
         default: break

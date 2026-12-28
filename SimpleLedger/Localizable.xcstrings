@@ -14092,6 +14092,226 @@
           }
         }
       }
+    },
+    "没坐车" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No transport"
+          }
+        }
+      }
+    },
+    "%@的交通费花了多少？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much was transport on %@?"
+          }
+        }
+      }
+    },
+    "%@是 %@，%@ 实际收到多少 %@？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ was %2$@. How much %4$@ did %3$@ receive?"
+          }
+        }
+      }
+    },
+    "%@是 %@，%@ 实际扣了多少 %@？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ was %2$@. How much %4$@ was charged to %3$@?"
+          }
+        }
+      }
+    },
+    "还不知道" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t know yet"
+          }
+        }
+      }
+    },
+    "写上：买了什么、金额、币种、用什么付的" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write what you bought, the amount, currency and how you paid"
+          }
+        }
+      }
+    },
+    "选了 %lld 条" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld selected"
+          }
+        }
+      }
+    },
+    "没转成：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not converted: %@"
+          }
+        }
+      }
+    },
+    "不算支出" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not an expense"
+          }
+        }
+      }
+    },
+    "不算收支" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not income or expense"
+          }
+        }
+      }
+    },
+    "不算你的收入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not your income"
+          }
+        }
+      }
+    },
+    "不算你的支出" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not your expense"
+          }
+        }
+      }
+    },
+    "%@ 减少 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ down %2$@"
+          }
+        }
+      }
+    },
+    "%@ 增加 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ up %2$@"
+          }
+        }
+      }
+    },
+    "%@ 减少" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ down"
+          }
+        }
+      }
+    },
+    "%@ 增加" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ up"
+          }
+        }
+      }
+    },
+    "%@ 的金额未补充" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ amount not filled in"
+          }
+        }
+      }
+    },
+    "填金额" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Amount"
+          }
+        }
+      }
+    },
+    "选择多条" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Several"
+          }
+        }
+      }
+    },
+    "只转录选中的" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert only the ones you pick"
+          }
+        }
+      }
+    },
+    "怎么写更容易认对" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to write so it is read correctly"
+          }
+        }
+      }
+    },
+    "正在转录 %lld 条，可以先离开" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converting %lld. You can leave this page"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

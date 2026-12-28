@@ -48,8 +48,16 @@ struct ChatTalkView: View {
             words(Text(verbatim: text), detail.map { [Text(verbatim: $0)] } ?? []) { EmptyView() }
         case .reply(let text):
             bubble { Text(verbatim: text) }
-        case .recorded:
-            // Shown as "已记 1 笔" by the timeline.
+        case .charge(let id, let text):
+            words(Text(verbatim: text))
+                .contextMenu {
+                    if let question = chat.chargeQuestion(id) {
+                        Button("回复", systemImage: "arrowshape.turn.up.left") { chat.reply(to: question) }
+                            .accessibilityIdentifier("chatMenu-reply")
+                    }
+                }
+        case .recorded, .fare:
+            // Shown as "已记 1 笔" and as a question by the timeline.
             EmptyView()
         case .problems(let title, let details):
             words(Text(verbatim: title), details.map { Text(verbatim: $0) }) { answerButtons }
@@ -65,7 +73,7 @@ struct ChatTalkView: View {
     private func words<Buttons: View>(_ title: Text, _ details: [Text],
                                       @ViewBuilder buttons: () -> Buttons) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            title.chatFont(17, .medium).foregroundStyle(isOpen ? Color.primary : ChatStyle.note)
+            title.chatFont(17, .medium).foregroundStyle(isOpen ? ChatStyle.text : ChatStyle.note)
                 .accessibilityIdentifier("chatWords")
             ForEach(Array(details.enumerated()), id: \.offset) { _, detail in
                 detail.chatFont(15).foregroundStyle(ChatStyle.note)

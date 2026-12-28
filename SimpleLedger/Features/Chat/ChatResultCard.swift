@@ -5,6 +5,7 @@ import SwiftUI
 struct ChatResultCard: View {
     @Bindable var chat: ChatController
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var container: ModelContainer { modelContext.container }
     private var review: PendingReviewController { chat.review }
@@ -48,9 +49,9 @@ struct ChatResultCard: View {
         let content = ChatRecordLayout {
             VStack(alignment: .leading, spacing: 3) {
                 ChatRecordText(title: candidate.transactionDescription.isEmpty ? String(localized: "内容待补充") : candidate.transactionDescription,
-                               details: details(candidate), titleSize: 17)
+                               details: [details(candidate)], changes: changes(candidate), titleSize: 17)
                 if let missing {
-                    Text(verbatim: missing).chatFont(13).foregroundStyle(.orange)
+                    Text(verbatim: missing).chatFont(13).foregroundStyle(ChatStyle.warning)
                         .multilineTextAlignment(.leading)
                         .accessibilityIdentifier("chatMissing")
                 }
@@ -74,7 +75,11 @@ struct ChatResultCard: View {
 
     @ViewBuilder
     private func amount(_ candidate: ParsedTransactionCandidate) -> some View {
-        if let shown = CandidatePresentation.rowAmount(candidate) {
+        if candidate.type == .nonPersonalPayment, candidate.actualAmountCents == 0 {
+            // 代付: nothing of it is the user's own; the account change is written below.
+            let code = candidate.currency ?? CurrencyTable.legacyCode
+            ChatAmount(currency: code, number: Money.unsignedGrouped(0, currency: code), size: 22)
+        } else if let shown = CandidatePresentation.rowAmount(candidate) {
             let parts = shown.text.split(separator: " ", maxSplits: 1).map(String.init)
             let sign = parts[0].hasPrefix("+") ? "+" : ""
             ChatAmount(currency: String(parts[0].dropFirst(sign.count)), number: sign + (parts.last ?? ""), size: 22,
@@ -84,13 +89,20 @@ struct ChatResultCard: View {
         }
     }
 
-    /// "12月27日，正餐，DBS"; account changes follow when they differ.
-    private func details(_ candidate: ParsedTransactionCandidate) -> [String] {
+    /// "12月27日，正餐，DBS"
+    private func details(_ candidate: ParsedTransactionCandidate) -> String {
         let date = candidate.transactionDate.map { CandidatePresentation.dayText($0) } ?? String(localized: "日期待补充")
-        let line = ([date] + CandidatePresentation.subtitleParts(candidate, names: review.accountNames))
-            .joined(separator: AppText.comma)
-        return [line] + (CandidatePresentation.movementsDiffer(candidate) || candidate.hasCrossCurrencyMovement
-            ? CandidatePresentation.movementLines(candidate, names: review.accountNames) : [])
+        // The accounts of a 兑换／转账 are in the line below.
+        let parts = candidate.type == .internalTransfer ? [String(localized: "兑换 / 转账")]
+            : CandidatePresentation.subtitleParts(candidate, names: review.accountNames)
+        return ([date] + parts).joined(separator: AppText.comma)
+    }
+
+    /// Only when they differ from the personal amount (代付、转账、外币).
+    private func changes(_ candidate: ParsedTransactionCandidate) -> [String] {
+        guard CandidatePresentation.movementsDiffer(candidate) || candidate.hasCrossCurrencyMovement else { return [] }
+        return ChatMovementText.lines(ChatMovementText.changes(of: candidate, names: review.accountNames),
+                                      type: candidate.type, actual: candidate.actualAmountCents)
     }
 
     private func missingText(_ candidate: ParsedTransactionCandidate, in group: PendingReviewGroup) -> String? {
@@ -125,7 +137,7 @@ struct ChatResultCard: View {
         if !group.snapshot.ambiguities.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text(verbatim: "“\(quote)”\(group.snapshot.ambiguities.map { AppText.display($0) }.joined(separator: " "))")
-                    .chatFont(13).foregroundStyle(.orange)
+                    .chatFont(13).foregroundStyle(ChatStyle.warning)
                 ChatChip(title: String(localized: "没问题")) { chat.acknowledge(group, in: container) }
                     .accessibilityIdentifier("chatAcknowledge")
             }
@@ -152,22 +164,32 @@ struct ChatResultCard: View {
             wideButton("改好了", filled: true) { chat.finishFixing(in: container) }
                 .accessibilityIdentifier("chatFixDone")
         } else {
-            HStack(spacing: 10) {
-                wideButton("不同意", filled: false) { chat.disagree() }
-                    .disabled(chat.candidateCount == 0)
-                    .accessibilityIdentifier("chatDisagree")
-                wideButton("同意", filled: true) { chat.agree(in: container) }
-                    .disabled(chat.agreeable.isEmpty)
-                    .opacity(chat.agreeable.isEmpty ? 0.4 : 1)
-                    .accessibilityIdentifier("chatAgree")
+            // Large text: one above the other, 同意 first.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 10) { agree; disagree }
+            } else {
+                HStack(spacing: 10) { disagree; agree }
             }
         }
+    }
+
+    private var disagree: some View {
+        wideButton("不同意", filled: false) { chat.disagree() }
+            .disabled(chat.candidateCount == 0)
+            .accessibilityIdentifier("chatDisagree")
+    }
+
+    private var agree: some View {
+        wideButton("同意", filled: true) { chat.agree(in: container) }
+            .disabled(chat.agreeable.isEmpty)
+            .opacity(chat.agreeable.isEmpty ? 0.4 : 1)
+            .accessibilityIdentifier("chatAgree")
     }
 
     private func wideButton(_ title: LocalizedStringKey, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).chatFont(17, .semibold)
-                .foregroundStyle(filled ? Color.white : Color.primary)
+                .foregroundStyle(filled ? Color.white : ChatStyle.text)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(filled ? ChatStyle.action : .clear, in: Capsule())
                 .overlay { if !filled { Capsule().strokeBorder(ChatStyle.line, lineWidth: 1) } }

@@ -67,7 +67,9 @@ struct ContentView: View {
             }
         }
         // 3.10: a tapped transport reminder or the home card opens that day's fare.
-        .sheet(item: $transport.entry) { entry in
+        // Beta 版 asks in the chat (`BetaRootView`).
+        .sheet(item: Binding(get: { interface.style == .classic ? transport.entry : nil },
+                             set: { transport.entry = $0 })) { entry in
             TransportFareEntryView(entry: entry, reminder: transport, container: modelContext.container)
         }
         #if DEBUG

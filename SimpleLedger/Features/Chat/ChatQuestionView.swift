@@ -23,12 +23,21 @@ struct ChatQuestionView: View {
             if let detail = question.detail {
                 Text(verbatim: detail).chatFont(15).foregroundStyle(ChatStyle.note)
             }
-            if let hint = chat.questionHint {
-                Text(verbatim: hint).chatFont(15).foregroundStyle(ChatStyle.danger)
+            if let hint = chat.hint, hint.key == question.key {
+                Text(verbatim: hint.text).chatFont(15).foregroundStyle(ChatStyle.danger)
                     .accessibilityIdentifier("chatQuestionHint")
             }
             if !question.options.isEmpty {
-                ChatFlow { ForEach(question.options) { chip($0) } }.padding(.top, 8)
+                ChatFlow {
+                    // It has moved up behind other sentences: a number alone
+                    // would be a new one, so the answer is written as a reply.
+                    if question.key.topic == .fare, question.amountCurrency != nil, chat.typedQuestion?.key != question.key {
+                        ChatChip(title: String(localized: "填金额")) { chat.reply(to: question) }
+                            .accessibilityIdentifier("chatFareReply")
+                    }
+                    ForEach(question.options) { chip($0) }
+                }
+                .padding(.top, 8)
             }
             if picksDate { datePicker }
         }

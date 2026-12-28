@@ -36,6 +36,8 @@ final class ReleaseChatUITests: XCTestCase {
     private func send(_ text: String, in app: XCUIApplication) {
         XCTAssertTrue(input(app).waitForExistence(timeout: 10))
         input(app).tap()
+        // Typed before the keyboard is up, the first character can get lost.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
         input(app).typeText(text)
         app.buttons["chatSend"].tap()
         XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 5))
@@ -491,5 +493,103 @@ final class ReleaseChatUITests: XCTestCase {
         attach(app, "large replying")
         app.buttons["chatStopComposing"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["chatComposing"].firstMatch.waitForNonExistence(timeout: 5))
+    }
+}
+
+/// Beta 版 阶段 4：交通费、选择多条、「更多」菜单、没转成时自己填。
+final class ReleaseChatAsksUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    @MainActor
+    private func launch(_ environment: [String: String] = [:], extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-skip-splash", "-stage14-account-test", "-stage22-transcription-test", "-stage-beta-interface",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"] + extra
+        app.launchEnvironment = environment
+        app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor
+    private func send(_ text: String, in app: XCUIApplication) {
+        let input = app.descendants(matching: .any)["chatInput"].firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 15))
+        input.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        input.typeText(text)
+        app.buttons["chatSend"].tap()
+    }
+
+    @MainActor
+    func testFaresAreAskedDayByDay() {
+        let app = launch(["STAGE310_DAYS_ON": "2"])
+        let questions = app.descendants(matching: .any).matching(identifier: "chatQuestion")
+        XCTAssertTrue(questions.firstMatch.waitForExistence(timeout: 15))
+        attach(app, "fare asked")
+        send("3.2", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["没坐车"].waitForExistence(timeout: 5))
+        attach(app, "fare next day")
+        app.buttons["没坐车"].tap()
+        XCTAssertTrue(app.buttons["没坐车"].waitForNonExistence(timeout: 5))
+        attach(app, "fares settled")
+    }
+
+    @MainActor
+    func testSelectingTranscribesOnlyTheTickedNotes() {
+        let app = launch()
+        for text in ["鸡饭 5", "Stage22 网络失败", "水果 3"] { send(text, in: app) }
+        app.buttons["chatMore"].tap()
+        XCTAssertTrue(app.buttons["chatGuide"].waitForExistence(timeout: 5))
+        attach(app, "more menu")
+        app.buttons["chatSelect"].tap()
+        let ticks = app.buttons.matching(identifier: "chatTick")
+        XCTAssertTrue(ticks.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["chatTranscribeSelected"].isEnabled)
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
+        ticks.element(boundBy: 0).tap()
+        ticks.element(boundBy: 1).tap()
+        XCTAssertEqual(app.staticTexts["chatSelected"].label, "选了 2 条")
+        attach(app, "selecting")
+        app.buttons["chatTranscribeSelected"].tap()
+        XCTAssertTrue(app.buttons["chatWay-api"].waitForExistence(timeout: 5))
+        app.buttons["chatWay-api"].tap()
+        XCTAssertTrue(app.staticTexts["chatFailure"].waitForExistence(timeout: 20))
+        attach(app, "one failed, one not asked")
+        app.buttons["chatFill"].tap()
+        XCTAssertTrue(app.buttons["取消"].waitForExistence(timeout: 5))
+        attach(app, "fill it in")
+        app.buttons["取消"].firstMatch.tap()
+        app.buttons["chatMore"].tap()
+        app.buttons["chatGuide"].tap()
+        attach(app, "guide")
+    }
+
+    @MainActor
+    func testFarePageAtTheLargestText() {
+        let app = launch(["STAGE310_DAYS_ON": "1"],
+                         extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(app.descendants(matching: .any)["chatQuestion"].firstMatch.waitForExistence(timeout: 15))
+        attach(app, "fare largest")
+        // More than the card holds: refused, then the whole page.
+        send("99", in: app)
+        XCTAssertTrue(app.buttons["自己填"].waitForExistence(timeout: 5))
+        attach(app, "fare refused")
+        app.buttons["自己填"].tap()
+        let date = app.descendants(matching: .any)["transportFareDate"].firstMatch
+        for _ in 0..<4 where !date.isHittable { app.swipeUp() }
+        attach(app, "fare page largest")
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(date.frame.minX, 0)
+        XCTAssertLessThanOrEqual(date.frame.maxX, app.frame.maxX)
     }
 }

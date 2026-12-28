@@ -29,6 +29,12 @@ struct ChatTalkLine: Identifiable, Equatable {
         /// Records made with 「＋」 in the chat. Only their ids: what is shown
         /// is read from the ledger.
         case recorded([UUID])
+        /// 阶段 4: where a day's transport fare is asked ("2026-12-26"). Only
+        /// shown while that day still has none.
+        case fare(String)
+        /// 阶段 4: an actual charge the user did not know yet, by its record.
+        /// It can still be answered with a long press.
+        case charge(UUID, String)
     }
 
     var id = UUID()
@@ -61,6 +67,8 @@ struct ChatTalkContent: Equatable {
     var unspecified: Set<UUID> = []
     /// Replies, by the note that is the reply.
     var quotes: [UUID: ChatQuote] = [:]
+    /// Records whose actual charge is still to be asked, in order.
+    var charges: [UUID] = []
 }
 
 /// The sentence a reply is about, as it was then.
@@ -119,6 +127,8 @@ struct ChatTalkStore {
         let unspecified: [UUID]
         /// 阶段 3; absent before that.
         var replies: [Reply]?
+        /// 阶段 4; absent before that.
+        var charges: [UUID]?
     }
 
     private struct Reply: Codable {
@@ -141,14 +151,16 @@ struct ChatTalkStore {
         try? JSONEncoder().encode(File(version: currentVersion, lines: content.lines.map { line($0) },
                                        unspecified: content.unspecified.sorted { $0.uuidString < $1.uuidString },
                                        replies: content.quotes.sorted { $0.key.uuidString < $1.key.uuidString }
-                                           .map { Reply(note: $0.key, to: $0.value.noteID, text: $0.value.text) }))
+                                           .map { Reply(note: $0.key, to: $0.value.noteID, text: $0.value.text) },
+                                       charges: content.charges.isEmpty ? nil : content.charges))
     }
 
     static func decode(_ data: Data) -> ChatTalkContent? {
         guard let file = try? JSONDecoder().decode(File.self, from: data), file.version <= currentVersion else { return nil }
         return ChatTalkContent(lines: file.lines.compactMap { line($0) }, unspecified: Set(file.unspecified),
                                quotes: Dictionary((file.replies ?? []).map { ($0.note, ChatQuote(noteID: $0.to, text: $0.text)) },
-                                                  uniquingKeysWith: { _, last in last }))
+                                                  uniquingKeysWith: { _, last in last }),
+                               charges: file.charges ?? [])
     }
 
     private static func line(_ line: ChatTalkLine) -> Line {
@@ -169,6 +181,8 @@ struct ChatTalkStore {
         case .question(let text, let detail): make("question", text, details: detail.map { [$0] })
         case .reply(let text): make("reply", text)
         case .recorded(let ids): make("recorded", records: ids)
+        case .fare(let day): make("fare", day)
+        case .charge(let id, let text): make("charge", text, records: [id])
         }
     }
 
@@ -191,6 +205,10 @@ struct ChatTalkStore {
         case "question": kind = .question(text, detail: line.details?.first)
         case "reply": kind = .reply(text)
         case "recorded": kind = .recorded(line.records ?? [])
+        case "fare": kind = .fare(text)
+        case "charge":
+            guard let id = line.records?.first else { return nil }
+            kind = .charge(id, text)
         default: return nil
         }
         return ChatTalkLine(id: line.id, kind: kind, noteIDs: Set(line.notes), date: line.date)

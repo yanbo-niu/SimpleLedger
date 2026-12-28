@@ -2,7 +2,13 @@ import Foundation
 
 /// One thing 简记 asks about a result waiting for 同意 (Beta 版).
 struct ChatQuestion: Identifiable, Equatable {
-    enum Topic: String { case groupDoubt, inconsistent, nature, currency, amount, date, category, account, doubt, other }
+    enum Topic: String {
+        case groupDoubt, inconsistent, nature, currency, amount, date, category, account, doubt, other
+        /// 阶段 4, not about a waiting result: a day's transport fare
+        /// (`detail` is the day), and what a foreign payment really cost
+        /// (`sourceID` is the record).
+        case fare, charge
+    }
 
     struct Key: Hashable {
         let sourceID: UUID
@@ -10,6 +16,8 @@ struct ChatQuestion: Identifiable, Equatable {
         let candidateID: UUID?
         let topic: Topic
         var doubt: String?
+        /// The day of a transport fare.
+        var detail: String?
     }
 
     enum Answer: Hashable {
@@ -21,6 +29,10 @@ struct ChatQuestion: Identifiable, Equatable {
         /// 没问题: the doubt was checked.
         case fine
         case remove, edit
+        /// 没坐车; 自己填 (opens the fare page).
+        case noRide, fillIn
+        /// 还不知道: the charge stays in 待补充.
+        case notYet
     }
 
     struct Option: Identifiable, Equatable {

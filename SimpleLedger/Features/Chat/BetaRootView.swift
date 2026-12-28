@@ -42,6 +42,7 @@ struct BetaRootView: View {
     @State private var chat = ChatController()
     @State private var otherAI = OtherAITranscription.shared
     @State private var route = DailyNotificationRoute.shared
+    @State private var transport = TransportReminder.shared
 
     var body: some View {
         TabView(selection: $tab) {
@@ -51,7 +52,7 @@ struct BetaRootView: View {
             entry(.settings) { NavigationStack { SettingsView() } }
         }
         // The chosen entry has the text colour; blue is for the next step only.
-        .tint(.primary)
+        .tint(ChatStyle.text)
         .onChange(of: otherAI.opensReview, initial: true) { _, opens in
             guard opens else { return }
             otherAI.opensReview = false
@@ -67,12 +68,19 @@ struct BetaRootView: View {
             route.opensChat = false
             openChat()
         }
+        // A tapped transport reminder is asked in the chat.
+        .onChange(of: transport.entry, initial: true) { _, entry in
+            guard let entry else { return }
+            transport.entry = nil
+            openChat()
+            chat.openFare(entry, in: modelContext.container)
+        }
     }
 
     /// Icon only; the name is for VoiceOver.
     private func entry<Page: View>(_ tab: ChatTab, @ViewBuilder page: @escaping () -> Page) -> some TabContent<ChatTab> {
         Tab(value: tab) {
-            page().tint(Color.blue)
+            page().tint(ChatStyle.link)
         } label: {
             Image(uiImage: tab.icon).accessibilityLabel(tab.title)
         }
