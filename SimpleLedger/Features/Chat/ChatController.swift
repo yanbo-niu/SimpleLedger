@@ -35,6 +35,15 @@ final class ChatController {
     /// Grows by one whenever the chat should show its end.
     private(set) var scrollRequest = 0
 
+    /// Replying to or editing one sentence; `editText` is what it becomes.
+    var composing: Composing?
+    var editText = ""
+    /// Grows by one whenever the keyboard should open for `composing`.
+    var focusRequest = 0
+    var noteProblem: NoteProblem?
+    /// Waits for 删除 to be confirmed.
+    var deletionRequest: ChatMessage?
+
     /// What was said between the notes; saved in `chat.json`.
     var talk: [ChatTalkLine] { content.lines }
     private var content = ChatTalkContent()
@@ -106,10 +115,16 @@ final class ChatController {
             : TranscriptionBatchStore.progress(in: container).map { $0.total - $0.done }
         if review.groups.isEmpty { endFixing() }
         if let fixTarget, candidate(fixTarget) == nil { clearTarget() }
+        checkComposing()
         // Its notes were transcribed or deleted some other way.
         if let openLine, openLine.noteIDs.isDisjoint(with: timeline.untranscribedIDs) {
             openLineID = nil
             if openLine.kind == .ask { setLines(talk.filter { $0.id != openLine.id }) }
+        } else if let openLine, openLine.kind == .ask, !openLine.noteIDs.isSubset(of: timeline.untranscribedIDs) {
+            // 「这 N 条怎么转录？」 counts only those still there.
+            let left = ChatTalkLine(id: openLine.id, kind: .ask,
+                                    noteIDs: openLine.noteIDs.intersection(timeline.untranscribedIDs), date: openLine.date)
+            setLines(talk.map { $0.id == left.id ? left : $0 })
         }
     }
 
@@ -136,14 +151,23 @@ final class ChatController {
     /// Saves the sentence only; nothing is sent to an AI. An answer of an
     /// outside AI pasted here is read as its results instead.
     func send(in container: ModelContainer) {
+        noteProblem = nil
+        if case .edit = composing { return sendEdit(in: container) }
         guard recorder.canSave else { return }
         if Self.isAnswer(recorder.input) {
             if receive(recorder.input, in: container) { recorder.input = "" }
             return
         }
-        if let question, answer(question, typed: recorder.input, in: container) { return }
+        var quoted: ChatMessage?
+        if case .reply(let message) = composing { quoted = message }
+        if quoted == nil, let question, answer(question, typed: recorder.input, in: container) { return }
         do {
-            guard try recorder.save(in: container) != nil else { return }
+            guard let id = try recorder.save(in: container) else { return }
+            if let quoted {
+                content.quotes[id] = ChatQuote(noteID: quoted.id, text: quoted.record.originalText)
+                saveTalk()
+            }
+            stopComposing()
             // The chat goes to its end; older pages are read again on the way up.
             limit = ChatTimelineReader.pageSize
             load(in: container)
@@ -307,13 +331,18 @@ final class ChatController {
     private func answer(_ question: ChatQuestion, typed text: String, in container: ModelContainer) -> Bool {
         switch ChatQuestions.read(text, for: question) {
         case .newNote:
-            return false
+            // Written as a reply to the question, it is never a new sentence.
+            guard case .answer = composing else { return false }
+            questionHint = String(localized: "没看懂这个回答，请点上面的选项，或者写选项的名字。")
+            showEnd()
         case .unclear:
             questionHint = String(localized: "没看懂这个金额，请只写大于 0 的数字，最多两位小数。")
             showEnd()
         case .option(let option) where option.answer == .remove || option.answer == .edit || option.answer == .otherDate:
             // These open something first; typing their name does not count.
-            return false
+            guard case .answer = composing else { return false }
+            questionHint = String(localized: "请点上面的「\(option.title)」。")
+            showEnd()
         case .option(let option):
             choose(option, for: question, in: container)
             if self.question?.key != question.key { recorder.input = "" }
@@ -432,6 +461,7 @@ final class ChatController {
         // Anything said while it could not be read comes after it.
         saved.lines += content.lines
         saved.unspecified.formUnion(content.unspecified)
+        saved.quotes.merge(content.quotes) { _, new in new }
         content = saved
     }
 
@@ -458,10 +488,27 @@ final class ChatController {
     /// Lines about notes the user has deleted go with them.
     private func forgetDeletedNotes(from loaded: inout ChatTimeline) {
         let left = talk.filter { $0.noteIDs.isEmpty || !$0.noteIDs.isDisjoint(with: loaded.noteIDs) }
-        guard left.count < talk.count else { return }
+        // A deleted sentence is not kept in the replies to it either.
+        let quotes = content.quotes.filter { loaded.noteIDs.contains($0.key) }.mapValues { quote in
+            loaded.noteIDs.contains(quote.noteID) ? quote : ChatQuote(noteID: quote.noteID, text: nil)
+        }
+        guard left.count < talk.count || quotes != content.quotes else { return }
         content.lines = left
+        content.quotes = quotes
         loaded.talk = left
         saveTalk()
+    }
+
+    /// The sentence a reply is about.
+    func quote(for id: UUID) -> ChatQuote? { content.quotes[id] }
+
+    /// The records of a sentence that was deleted, at the time they were made.
+    func keepRecords(_ ids: [UUID], from date: Date) {
+        guard !ids.isEmpty else { return }
+        var lines = talk
+        lines.insert(ChatTalkLine(kind: .recorded(ids), noteIDs: [], date: date),
+                     at: lines.firstIndex { $0.date > date } ?? lines.endIndex)
+        setLines(lines)
     }
 
     /// A record made with 「＋」.
@@ -552,7 +599,13 @@ final class ChatController {
     }
 
     func choose(_ field: FixField) {
+        stopComposing()
         fixField = fixField == field ? nil : field
+        fixText = ""
+    }
+
+    func stopFieldFix() {
+        fixField = nil
         fixText = ""
     }
 

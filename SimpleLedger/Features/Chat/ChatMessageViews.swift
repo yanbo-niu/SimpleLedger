@@ -1,25 +1,47 @@
 import SwiftUI
 
 /// The user's own sentence. Solid until it is transcribed, then the same
-/// shape in outline.
+/// shape in outline. A long press opens its menu.
 struct ChatBubble: View {
     let message: ChatMessage
     let isPending: Bool
+    var quote: ChatQuote?
+    var problem: String?
+    let actions: [ChatController.NoteAction]
+    let onAction: (ChatController.NoteAction) -> Void
 
     private var shape: UnevenRoundedRectangle { ChatStyle.bubbleShape }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            Text(verbatim: message.record.originalText)
-                .chatFont(17)
-                .lineSpacing(4)
+            VStack(alignment: .leading, spacing: 7) {
+                if let quote {
+                    Text(verbatim: quote.text ?? String(localized: "这句话已删除"))
+                        .chatFont(13).foregroundStyle(ChatStyle.note).lineLimit(2)
+                        .accessibilityLabel("回复：\(quote.text ?? String(localized: "这句话已删除"))")
+                        .accessibilityIdentifier("chatQuote")
+                    ChatLine()
+                }
+                Text(verbatim: message.record.originalText)
+                    .chatFont(17)
+                    .lineSpacing(4)
+                    .accessibilityValue(message.isUntranscribed ? String(localized: "还没转录") : "")
+                    .accessibilityIdentifier("chatBubble")
+            }
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(message.isUntranscribed ? ChatStyle.bubbleText : ChatStyle.sentText)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .background { if message.isUntranscribed { shape.fill(ChatStyle.bubble) } }
                 .overlay { if !message.isUntranscribed { shape.strokeBorder(ChatStyle.line, lineWidth: 0.5) } }
-                .accessibilityValue(message.isUntranscribed ? String(localized: "还没转录") : "")
-                .accessibilityIdentifier("chatBubble")
+                .contentShape(.contextMenuPreview, shape)
+                .contentShape(shape)
+                .contextMenu { ForEach(actions, id: \.self) { menuButton($0) } }
+            if let problem {
+                Text(verbatim: problem).chatFont(13).foregroundStyle(ChatStyle.danger)
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityIdentifier("chatNoteProblem")
+            }
             if let failure = message.failure {
                 Text(verbatim: failure).chatFont(13).foregroundStyle(ChatStyle.danger)
                     .multilineTextAlignment(.trailing)
@@ -31,6 +53,28 @@ struct ChatBubble: View {
         }
         .frame(maxWidth: 290, alignment: .trailing)
         .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private func menuButton(_ action: ChatController.NoteAction) -> some View {
+        Button(role: action == .delete ? .destructive : nil) { onAction(action) } label: {
+            switch action {
+            case .reply:
+                Label("回复", systemImage: "arrowshape.turn.up.left")
+            case .edit:
+                Text("编辑")
+                if !message.isUntranscribed { Text("改完要重新转录") }
+                Image(systemName: "pencil")
+            case .recall:
+                Text("撤回")
+                Text(isPending ? "回到未转录" : "记的账一起撤掉")
+                Image(systemName: "arrow.uturn.backward")
+            case .delete:
+                Text("删除")
+                if !message.postings.isEmpty { Text("只删这句话，账还在") }
+                Image(systemName: "trash")
+            }
+        }
+        .accessibilityIdentifier("chatMenu-\(action)")
     }
 
     /// States that neither the card nor a 已记 block explains.

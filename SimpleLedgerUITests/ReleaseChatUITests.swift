@@ -411,4 +411,122 @@ final class ReleaseChatUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    // MARK: Long press
+
+    @MainActor
+    private func longPress(_ text: String, _ action: String, in app: XCUIApplication, shot: String? = nil) {
+        let bubble = app.staticTexts.matching(NSPredicate(format: "identifier == 'chatBubble' AND label == %@", text)).firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        bubble.press(forDuration: 0.9)
+        let button = app.buttons["chatMenu-\(action)"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), action)
+        if let shot {
+            Thread.sleep(forTimeInterval: 1)
+            attach(app, shot)
+        }
+        button.tap()
+    }
+
+    /// The input sits on the keyboard, which covers the four entries.
+    @MainActor
+    private func assertKeyboardIsUp(_ app: XCUIApplication) {
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.keyboards.firstMatch.exists)
+        XCTAssertFalse(app.tabBars.buttons["账本"].isHittable)
+        XCTAssertLessThan(input(app).frame.maxY, app.windows.firstMatch.frame.height * 0.75)
+    }
+
+    /// Reply, edit, recall, delete on a sentence that is posted.
+    @MainActor
+    func testLongPressRecallEditReplyAndDelete() {
+        let app = launch()
+        let posted = app.descendants(matching: .any)["chatPosted"].firstMatch
+        send("中午鸡饭 5.8，饮料 2", in: app)
+        transcribeWithAPI(app)
+        XCTAssertTrue(app.buttons["chatAgree"].waitForExistence(timeout: 10))
+        app.buttons["chatAgree"].tap()
+        XCTAssertTrue(posted.waitForExistence(timeout: 5))
+        longPress("中午鸡饭 5.8，饮料 2", "recall", in: app, shot: "menu posted")
+        XCTAssertTrue(posted.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["chatTranscribe"].label, "转录 1 条")
+        attach(app, "recalled")
+
+        longPress("中午鸡饭 5.8，饮料 2", "edit", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["chatComposing"].firstMatch.waitForExistence(timeout: 5))
+        assertKeyboardIsUp(app)
+        input(app).typeText("!")
+        attach(app, "editing")
+        app.buttons["chatSend"].tap()
+        let edited = app.staticTexts.matching(NSPredicate(format: "identifier == 'chatBubble' AND label CONTAINS '!'")).firstMatch
+        XCTAssertTrue(edited.waitForExistence(timeout: 5))
+        let text = edited.label
+
+        longPress(text, "reply", in: app)
+        assertKeyboardIsUp(app)
+        input(app).typeText("是在学校吃的")
+        attach(app, "replying")
+        app.buttons["chatSend"].tap()
+        XCTAssertTrue(app.staticTexts["chatQuote"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        attach(app, "replied")
+
+        longPress("是在学校吃的", "delete", in: app)
+        XCTAssertTrue(app.staticTexts["删除后找不回来。"].waitForExistence(timeout: 5))
+        attach(app, "confirm delete")
+        app.buttons["删除"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["是在学校吃的"].waitForNonExistence(timeout: 5))
+
+        transcribeWithAPI(app)
+        XCTAssertTrue(app.buttons["chatAgree"].waitForExistence(timeout: 10))
+        app.buttons["chatAgree"].tap()
+        XCTAssertTrue(posted.waitForExistence(timeout: 5))
+        longPress(text, "delete", in: app)
+        app.buttons["删除"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[text].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(posted.exists)
+        attach(app, "deleted, records stay")
+    }
+
+    /// A record deleted in the ledger: recall and edit say why not.
+    @MainActor
+    func testRecallIsRefusedWithAReasonUnderTheSentence() {
+        let app = launch()
+        send("中午鸡饭 5.8，饮料 2", in: app)
+        transcribeWithAPI(app)
+        XCTAssertTrue(app.buttons["chatAgree"].waitForExistence(timeout: 10))
+        app.buttons["chatAgree"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].firstMatch.waitForExistence(timeout: 5))
+        app.tabBars.buttons["账本"].tap()
+        let row = app.descendants(matching: .any).matching(identifier: "savedTransactionRow").firstMatch
+        if !row.waitForExistence(timeout: 3) || !row.isHittable { app.swipeUp() }
+        row.tap()
+        let delete = app.buttons["transactionDetailDelete"]
+        for _ in 0..<4 where !delete.waitForExistence(timeout: 2) || !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        XCTAssertTrue(app.buttons["transactionDetailConfirmDelete"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["transactionDetailConfirmDelete"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.tabBars.buttons["记录"].tap()
+        longPress("中午鸡饭 5.8，饮料 2", "recall", in: app)
+        let problem = app.staticTexts["chatNoteProblem"]
+        XCTAssertTrue(problem.waitForExistence(timeout: 5))
+        XCTAssertTrue(problem.label.contains("1 笔已经在账本里删掉"), problem.label)
+        attach(app, "refused")
+        longPress("中午鸡饭 5.8，饮料 2", "edit", in: app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier == 'chatNoteProblem' AND label CONTAINS '不能编辑'"))
+            .firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["chatComposing"].exists)
+    }
+
+    @MainActor
+    func testLongPressInEnglishAtTheLargestText() {
+        let app = launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], english: true)
+        send("Chicken 5", in: app)
+        longPress("Chicken 5", "reply", in: app, shot: "large menu")
+        XCTAssertTrue(app.descendants(matching: .any)["chatComposing"].firstMatch.waitForExistence(timeout: 5))
+        attach(app, "large replying")
+        app.buttons["chatStopComposing"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chatComposing"].firstMatch.waitForNonExistence(timeout: 5))
+    }
 }

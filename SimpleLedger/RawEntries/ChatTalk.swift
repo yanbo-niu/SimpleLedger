@@ -59,6 +59,15 @@ struct ChatTalkContent: Equatable {
     var lines: [ChatTalkLine] = []
     /// Candidates whose account the user left at 未指定, so it is not asked again.
     var unspecified: Set<UUID> = []
+    /// Replies, by the note that is the reply.
+    var quotes: [UUID: ChatQuote] = [:]
+}
+
+/// The sentence a reply is about, as it was then.
+struct ChatQuote: Equatable {
+    let noteID: UUID
+    /// nil: that sentence was deleted.
+    let text: String?
 }
 
 /// `Application Support/Chat/chat.json`, beside the database it belongs to.
@@ -108,6 +117,14 @@ struct ChatTalkStore {
         let version: Int
         let lines: [Line]
         let unspecified: [UUID]
+        /// 阶段 3; absent before that.
+        var replies: [Reply]?
+    }
+
+    private struct Reply: Codable {
+        let note: UUID
+        let to: UUID
+        var text: String?
     }
 
     private struct Line: Codable {
@@ -122,12 +139,16 @@ struct ChatTalkStore {
 
     static func encode(_ content: ChatTalkContent) -> Data? {
         try? JSONEncoder().encode(File(version: currentVersion, lines: content.lines.map { line($0) },
-                                       unspecified: content.unspecified.sorted { $0.uuidString < $1.uuidString }))
+                                       unspecified: content.unspecified.sorted { $0.uuidString < $1.uuidString },
+                                       replies: content.quotes.sorted { $0.key.uuidString < $1.key.uuidString }
+                                           .map { Reply(note: $0.key, to: $0.value.noteID, text: $0.value.text) }))
     }
 
     static func decode(_ data: Data) -> ChatTalkContent? {
         guard let file = try? JSONDecoder().decode(File.self, from: data), file.version <= currentVersion else { return nil }
-        return ChatTalkContent(lines: file.lines.compactMap { line($0) }, unspecified: Set(file.unspecified))
+        return ChatTalkContent(lines: file.lines.compactMap { line($0) }, unspecified: Set(file.unspecified),
+                               quotes: Dictionary((file.replies ?? []).map { ($0.note, ChatQuote(noteID: $0.to, text: $0.text)) },
+                                                  uniquingKeysWith: { _, last in last }))
     }
 
     private static func line(_ line: ChatTalkLine) -> Line {

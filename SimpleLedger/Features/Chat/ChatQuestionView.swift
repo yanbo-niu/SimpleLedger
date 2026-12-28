@@ -16,6 +16,10 @@ struct ChatQuestionView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: question.text).chatFont(18, .medium)
                 .accessibilityIdentifier("chatQuestion")
+                .contextMenu {
+                    Button("回复", systemImage: "arrowshape.turn.up.left") { chat.reply(to: question) }
+                        .accessibilityIdentifier("chatMenu-reply")
+                }
             if let detail = question.detail {
                 Text(verbatim: detail).chatFont(15).foregroundStyle(ChatStyle.note)
             }
