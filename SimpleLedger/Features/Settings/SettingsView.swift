@@ -4,13 +4,25 @@ import SwiftUI
 /// habits, daily notifications and about. Provider/key/model editing lives on its own page.
 struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isBeta) private var isBeta
     @State private var settings = AISettings.live()
 
     var body: some View {
-        Form {
+        PageForm(isMenu: true) {
             InterfaceSettingsSection()
-            LocationSettingsSection()
-            LanguageSettingsSection()
+            if isBeta {
+                Section {
+                    LocationSettingsRow()
+                    LanguageSettingsRow()
+                } header: {
+                    Text("通用")
+                } footer: {
+                    Text("记账时默认用当地币种。语言跟随 iPhone，也可以在系统设置里单独选。").pageNote()
+                }
+            } else {
+                LocationSettingsSection()
+                LanguageSettingsSection()
+            }
             Section {
                 NavigationLink {
                     AIKeySettingsView(settings: settings)
@@ -41,6 +53,7 @@ struct SettingsView: View {
                     }
                 } else {
                     Button("测试连接") { settings.testConnection() }
+                        .betaLink()
                         .accessibilityIdentifier("openAIConnectionTest")
                 }
                 if let message = settings.message {
@@ -52,7 +65,7 @@ struct SettingsView: View {
             } header: {
                 Text("AI 转录")
             } footer: {
-                Text("记账文本会发送给所选服务商（\((settings.savedProvider ?? settings.selectedProvider).displayName)）。API Key 保存在 iPhone 钥匙串中；仅在历史记录中轻点“AI 转录”时发送所选原文，测试连接不发送原文、交易或余额。")
+                Text("记账文本会发送给所选服务商（\((settings.savedProvider ?? settings.selectedProvider).displayName)）。API Key 保存在 iPhone 钥匙串中；仅在历史记录中轻点“AI 转录”时发送所选原文，测试连接不发送原文、交易或余额。").pageNote()
             }
             PaymentHabitSettingsSection()
             DailyNotificationSummarySection()
@@ -61,7 +74,7 @@ struct SettingsView: View {
             AboutSettingsSection()
         }
         .navigationTitle("设置")
-        .navigationBarTitleDisplayMode(.large)
+        .pageTitleMode()
         .onAppear { settings.refreshKeyStatus() }
         .onDisappear { settings.leaveScreen() }
         .onChange(of: scenePhase) { _, phase in
@@ -83,133 +96,31 @@ struct AIKeySettingsView: View {
 
     @Bindable var settings: AISettings
     @Environment(\.scenePhase) private var scenePhase
-    @State private var confirmsRemoval = false
-    private enum Field: Hashable { case key, model, baseURL }
-    @FocusState private var focus: Field?
+    @Environment(\.isBeta) private var isBeta
+    @State var confirmsRemoval = false
+    enum Field: Hashable { case key, model, baseURL }
+    @FocusState var focus: Field?
 
     var body: some View {
-        Form {
-            Section {
-                Picker("服务商", selection: $settings.selectedProvider) {
-                    ForEach(AIProvider.allCases) { provider in
-                        Text(verbatim: provider.displayName).tag(provider)
-                    }
-                }
-                .accessibilityIdentifier("aiProviderPicker")
-                .disabled(settings.isTesting)
-                if !settings.regions.isEmpty {
-                    Picker("地域", selection: $settings.regionInput) {
-                        ForEach(settings.regions) { region in
-                            Text(verbatim: region.name).tag(region.id)
-                        }
-                    }
-                    .accessibilityIdentifier("aiRegionPicker")
-                    .disabled(settings.isTesting)
-                }
-                if settings.selectedProvider == .custom {
-                    LabeledContent("Base URL") {
-                        TextField("https://api.example.com/v1", text: $settings.baseURLInput)
-                            .multilineTextAlignment(.trailing)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                            .focused($focus, equals: .baseURL)
-                            .accessibilityIdentifier("aiBaseURLInput")
-                            .disabled(settings.isTesting)
-                    }
-                }
-                if !settings.modelChoices.isEmpty {
-                    Picker("模型", selection: $settings.modelPickerSelection) {
-                        ForEach(settings.modelChoices, id: \.self) { model in
-                            Text(verbatim: model == settings.selectedProvider.defaultModel ? String(localized: "\(model)（默认）") : model)
-                                .tag(model)
-                        }
-                        Text("自定义模型名").tag(AISettings.customModelTag)
-                    }
-                    .accessibilityIdentifier("openAIModelPicker")
-                    .disabled(settings.isTesting)
-                }
-                if settings.modelChoices.isEmpty || settings.usesCustomModel {
-                    LabeledContent("模型名") {
-                        TextField(settings.selectedProvider.defaultModel.isEmpty ? String(localized: "例如 kimi-k2.6") : settings.selectedProvider.defaultModel,
-                                  text: $settings.modelInput)
-                            .multilineTextAlignment(.trailing)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.asciiCapable)
-                            .focused($focus, equals: .model)
-                            .accessibilityIdentifier("openAIModelInput")
-                            .disabled(settings.isTesting)
-                    }
-                }
-                if !settings.selectedProvider.defaultModel.isEmpty,
-                   settings.modelInput != settings.selectedProvider.defaultModel {
-                    Button("恢复默认模型（\(settings.selectedProvider.defaultModel)）") {
-                        settings.resetModelToDefault()
-                    }
-                    .accessibilityIdentifier("openAIModelReset")
-                    .disabled(settings.isTesting)
-                }
-                LabeledContent("API Key", value: settings.hasSavedKey ? String(localized: "已保存") : String(localized: "未配置"))
-                    .accessibilityIdentifier("openAIKeyStatus")
-                SecureField(settings.hasSavedKey ? "输入新的 API Key 以替换" : "输入 \(settings.selectedProvider.displayName) API Key",
-                            text: $settings.keyInput)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.asciiCapable)
-                    .privacySensitive()
-                    .focused($focus, equals: .key)
-                    .accessibilityIdentifier("openAIKeyInput")
-                    .disabled(settings.isTesting)
-                Button("保存设置") {
-                    focus = nil
-                    settings.save()
-                }
-                .accessibilityIdentifier("openAISettingsSave")
-                .disabled(settings.isTesting)
-            } header: {
-                Text("AI 服务")
-            } footer: {
-                Text(String(localized: "记账文本会发送给所选服务商。各服务商的模型和 API Key 分别保存，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。模型可从列表选择，或选“自定义模型名”按服务商官网填写，改好后轻点“保存设置”。")
-                     + Self.providerNote(settings.selectedProvider))
-            }
-
-            Section {
-                if settings.isTesting {
-                    HStack {
-                        ProgressView()
-                        Text("正在测试连接…")
-                    }
-                    Button("取消测试") { settings.cancelTest() }
-                } else {
-                    Button("测试连接") {
-                        focus = nil
-                        settings.testConnection()
-                    }
-                    .accessibilityIdentifier("openAIConnectionTest")
-                }
-                if let message = settings.message {
-                    Text(message)
-                        .foregroundStyle(settings.messageIsError ? Color.red : Color.secondary)
-                        .accessibilityIdentifier("openAISettingsMessage")
-                }
-            } footer: {
-                Text(settings.selectedProvider.profile.style == .chatCompletions
-                     ? "仅在轻点“测试连接”时连接 \(settings.selectedProvider.displayName)，发送一个极短的“ping”检查密钥、模型名和余额（会产生极少量费用），不发送原文、交易或余额。保存记录始终只写入本机。"
-                     : "仅在轻点“测试连接”时连接 \(settings.selectedProvider.displayName)，检查密钥与所选模型的访问权限，不发送原文、交易或余额。保存记录始终只写入本机。")
-            }
-
-            if settings.hasSavedKey {
-                Section {
-                    Button("移除 API Key", role: .destructive) { confirmsRemoval = true }
-                        .accessibilityIdentifier("openAIKeyRemove")
-                        .disabled(settings.isTesting)
-                }
-            }
+        PageForm {
+            if isBeta { betaSections } else { classicSections }
         }
         .navigationTitle("AI 服务")
-        .navigationBarTitleDisplayMode(.inline)
+        .innerTitleMode()
         .toolbar {
+            if isBeta {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        focus = nil
+                        settings.save()
+                    }
+                    .fontWeight(.semibold)
+                    .buttonStyle(.glassProminent)
+                    .betaAction()
+                    .disabled(settings.isTesting)
+                    .accessibilityIdentifier("openAISettingsSave")
+                }
+            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("完成") { focus = nil }
@@ -229,6 +140,127 @@ struct AIKeySettingsView: View {
                 settings.leaveScreen()
             } else {
                 settings.refreshKeyStatus()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var classicSections: some View {
+        Section {
+            Picker("服务商", selection: $settings.selectedProvider) {
+                ForEach(AIProvider.allCases) { provider in
+                    Text(verbatim: provider.displayName).tag(provider)
+                }
+            }
+            .accessibilityIdentifier("aiProviderPicker")
+            .disabled(settings.isTesting)
+            if !settings.regions.isEmpty {
+                Picker("地域", selection: $settings.regionInput) {
+                    ForEach(settings.regions) { region in
+                        Text(verbatim: region.name).tag(region.id)
+                    }
+                }
+                .accessibilityIdentifier("aiRegionPicker")
+                .disabled(settings.isTesting)
+            }
+            if settings.selectedProvider == .custom {
+                LabeledContent("Base URL") {
+                    TextField("https://api.example.com/v1", text: $settings.baseURLInput)
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                        .focused($focus, equals: .baseURL)
+                        .accessibilityIdentifier("aiBaseURLInput")
+                        .disabled(settings.isTesting)
+                }
+            }
+            if !settings.modelChoices.isEmpty {
+                Picker("模型", selection: $settings.modelPickerSelection) {
+                    ForEach(settings.modelChoices, id: \.self) { model in
+                        Text(verbatim: model == settings.selectedProvider.defaultModel ? String(localized: "\(model)（默认）") : model)
+                            .tag(model)
+                    }
+                    Text("自定义模型名").tag(AISettings.customModelTag)
+                }
+                .accessibilityIdentifier("openAIModelPicker")
+                .disabled(settings.isTesting)
+            }
+            if settings.modelChoices.isEmpty || settings.usesCustomModel {
+                LabeledContent("模型名") {
+                    TextField(settings.selectedProvider.defaultModel.isEmpty ? String(localized: "例如 kimi-k2.6") : settings.selectedProvider.defaultModel,
+                              text: $settings.modelInput)
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.asciiCapable)
+                        .focused($focus, equals: .model)
+                        .accessibilityIdentifier("openAIModelInput")
+                        .disabled(settings.isTesting)
+                }
+            }
+            if !settings.selectedProvider.defaultModel.isEmpty,
+               settings.modelInput != settings.selectedProvider.defaultModel {
+                Button("恢复默认模型（\(settings.selectedProvider.defaultModel)）") {
+                    settings.resetModelToDefault()
+                }
+                .accessibilityIdentifier("openAIModelReset")
+                .disabled(settings.isTesting)
+            }
+            LabeledContent("API Key", value: settings.hasSavedKey ? String(localized: "已保存") : String(localized: "未配置"))
+                .accessibilityIdentifier("openAIKeyStatus")
+            SecureField(settings.hasSavedKey ? "输入新的 API Key 以替换" : "输入 \(settings.selectedProvider.displayName) API Key",
+                        text: $settings.keyInput)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
+                .privacySensitive()
+                .focused($focus, equals: .key)
+                .accessibilityIdentifier("openAIKeyInput")
+                .disabled(settings.isTesting)
+            Button("保存设置") {
+                focus = nil
+                settings.save()
+            }
+            .accessibilityIdentifier("openAISettingsSave")
+            .disabled(settings.isTesting)
+        } header: {
+            Text("AI 服务")
+        } footer: {
+            Text(String(localized: "记账文本会发送给所选服务商。各服务商的模型和 API Key 分别保存，已保存的 API Key 不会显示；留空则保留原有 API Key，更换设备后需重新配置。模型可从列表选择，或选“自定义模型名”按服务商官网填写，改好后轻点“保存设置”。")
+                 + Self.providerNote(settings.selectedProvider)).pageNote()
+        }
+
+        Section {
+            if settings.isTesting {
+                HStack {
+                    ProgressView()
+                    Text("正在测试连接…")
+                }
+                Button("取消测试") { settings.cancelTest() }
+            } else {
+                Button("测试连接") {
+                    focus = nil
+                    settings.testConnection()
+                }
+                .accessibilityIdentifier("openAIConnectionTest")
+            }
+            if let message = settings.message {
+                Text(message)
+                    .foregroundStyle(settings.messageIsError ? Color.red : Color.secondary)
+                    .accessibilityIdentifier("openAISettingsMessage")
+            }
+        } footer: {
+            Text(settings.selectedProvider.profile.style == .chatCompletions
+                 ? "仅在轻点“测试连接”时连接 \(settings.selectedProvider.displayName)，发送一个极短的“ping”检查密钥、模型名和余额（会产生极少量费用），不发送原文、交易或余额。保存记录始终只写入本机。"
+                 : "仅在轻点“测试连接”时连接 \(settings.selectedProvider.displayName)，检查密钥与所选模型的访问权限，不发送原文、交易或余额。保存记录始终只写入本机。").pageNote()
+        }
+
+        if settings.hasSavedKey {
+            Section {
+                Button("移除 API Key", role: .destructive) { confirmsRemoval = true }
+                    .accessibilityIdentifier("openAIKeyRemove")
+                    .disabled(settings.isTesting)
             }
         }
     }

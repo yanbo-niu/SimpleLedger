@@ -3,6 +3,7 @@ import SwiftUI
 /// 设置最上面的「界面」：两个小示意图并排，点一下马上切换，停留在设置页。
 struct InterfaceSettingsSection: View {
     @State private var settings = InterfaceSettings.shared
+    @Environment(\.isBeta) private var isBeta
 
     var body: some View {
         Section {
@@ -10,14 +11,15 @@ struct InterfaceSettingsSection: View {
                 option(.classic, title: "经典版") { ClassicThumbnail() }
                 option(.beta, title: "Beta 版") { BetaThumbnail() }
             }
-            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowInsets(isBeta ? nil : EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowSeparator(isBeta ? .hidden : .automatic)
             .listRowBackground(Color.clear)
         } header: {
             Text("界面")
         } footer: {
             Text(settings.style == .classic
                  ? "一直以来的样子。随时可以换，账目和原文是同一份，不会变。"
-                 : "用聊天记账，还在试用。随时可以换，账目和原文是同一份，不会变。")
+                 : "用聊天记账，还在试用。随时可以换，账目和原文是同一份，不会变。").pageNote()
                 .accessibilityIdentifier("interfaceNote")
         }
     }

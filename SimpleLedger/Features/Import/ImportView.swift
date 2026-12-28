@@ -13,26 +13,31 @@ struct ImportView: View {
         case done(LedgerCSVImportResult)
     }
 
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.modelContext) var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isBeta) private var isBeta
     @State private var phase: Phase = .idle
     @State private var choosingFile = false
     @State private var promptExpanded = false
     @State private var copied = false
     @State private var errorMessage: String?
-    @State private var skipsDuplicates = true
+    @State var skipsDuplicates = true
     @State private var batches: [LedgerCSVImportBatch] = []
 
     var body: some View {
-        List {
+        PageList {
             switch phase {
             case .idle:
-                chooseSection
+                if isBeta { betaChooseSection } else { chooseSection }
                 if !batches.isEmpty { ImportBatchesSection(batches: batches, reload: loadBatches) }
                 promptSection
             case let .ready(name, data, preview):
-                fileSection(name: name, detail: String(localized: "已读取，格式没问题"))
-                readySections(data: data, preview: preview)
+                if isBeta {
+                    betaReadySections(name: name, data: data, preview: preview)
+                } else {
+                    fileSection(name: name, detail: String(localized: "已读取，格式没问题"))
+                    readySections(data: data, preview: preview)
+                }
             case let .failed(name, rows, failure):
                 fileSection(name: name, detail: String(localized: "共 \(rows) 行"))
                 failedSections(failure)
@@ -42,8 +47,8 @@ struct ImportView: View {
             }
         }
         .onAppear(perform: loadBatches)
-        .navigationTitle("导入")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle(isBeta ? "导入 CSV" : "导入")
+        .innerTitleMode(classic: .large)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
             if case let .success(url) = result { read(url) }
         }
@@ -71,7 +76,7 @@ struct ImportView: View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         } footer: {
-            Text("从文件导入：只认本 App 导出的格式，导入的记录只作历史。从剪贴板粘贴：读其他 AI 给的结果，放进历史记录的「待确认」，确认后才入账。")
+            Text("从文件导入：只认本 App 导出的格式，导入的记录只作历史。从剪贴板粘贴：读其他 AI 给的结果，放进历史记录的「待确认」，确认后才入账。").pageNote()
         }
     }
 
@@ -124,7 +129,7 @@ struct ImportView: View {
         } header: {
             Text("AI 转换提示词")
         } footer: {
-            Text("旧版 2.x 的 CSV 或别处的账，可以把文件和这段提示词一起交给 Claude、ChatGPT 等 AI，转成合规格式后再导入。")
+            Text("旧版 2.x 的 CSV 或别处的账，可以把文件和这段提示词一起交给 Claude、ChatGPT 等 AI，转成合规格式后再导入。").pageNote()
         }
     }
 
@@ -164,7 +169,7 @@ struct ImportView: View {
                     .tint(.green)
                     .accessibilityIdentifier("importSkipDuplicates")
             } footer: {
-                Text("日期、类型、内容和金额都一样的，算已有的记录。")
+                Text("日期、类型、内容和金额都一样的，算已有的记录。").pageNote()
             }
         }
         if !preview.expenses.isEmpty {
@@ -236,7 +241,7 @@ struct ImportView: View {
             } header: {
                 Text("出错的行")
             } footer: {
-                if issues.count > 10 { Text("只列出前 10 处，还有 \(issues.count - 10) 处没有列出。") }
+                if issues.count > 10 { Text("只列出前 10 处，还有 \(issues.count - 10) 处没有列出。").pageNote() }
             }
         case let .accounts(names):
             Section("对不上的账户名（共 \(names.count) 个）") {
@@ -249,6 +254,7 @@ struct ImportView: View {
             Button("重新选择文件", action: chooseFile)
                 .frame(maxWidth: .infinity)
                 .fontWeight(.semibold)
+                .betaLink()
                 .accessibilityIdentifier("importChooseAgain")
         }
     }
@@ -266,18 +272,20 @@ struct ImportView: View {
             }
             .frame(maxWidth: .infinity)
             .listRowBackground(Color.clear)
+            .listRowSeparator(isBeta ? .hidden : .automatic)
         }
         Section {
             LabeledContent("导入条数", value: String(localized: "\(result.count) 条"))
             LabeledContent("日期范围", value: Self.range(result.firstDate, result.lastDate))
         } footer: {
-            Text("这些记录只作历史，账户余额没有变化。导错了，可以回到导入页整批撤销。")
+            Text("这些记录只作历史，账户余额没有变化。导错了，可以回到导入页整批撤销。").pageNote()
         }
         Section {
             Button { dismiss() } label: { Text("完成").primaryLabelFrame() }
                 .primaryActionStyle()
                 .accessibilityIdentifier("importFinish")
-                .listRowInsets(EdgeInsets())
+                .listRowSeparator(isBeta ? .hidden : .automatic)
+                .listRowInsets(isBeta ? nil : EdgeInsets())
                 .listRowBackground(Color.clear)
         }
     }
@@ -292,7 +300,7 @@ struct ImportView: View {
         batches = (try? LedgerCSVImportBatches.load(in: modelContext.container)) ?? []
     }
 
-    private func chooseFile() {
+    func chooseFile() {
         #if DEBUG
         if let file = Stage30ImportTestSupport.injectedFile {
             load(name: file.name, data: file.data)
@@ -326,14 +334,14 @@ struct ImportView: View {
         }
     }
 
-    private func refreshPreview(_ data: Data) {
+    func refreshPreview(_ data: Data) {
         guard case let .ready(name, _, _) = phase,
               let preview = try? LedgerCSVImporter.preview(data, skippingDuplicates: skipsDuplicates,
                                                            in: modelContext.container) else { return }
         phase = .ready(name: name, data: data, preview: preview)
     }
 
-    private func commit(_ data: Data, count: Int) {
+    func commit(_ data: Data, count: Int) {
         do {
             phase = .done(try LedgerCSVImporter.commit(data, expectedCount: count,
                                                          skippingDuplicates: skipsDuplicates, in: modelContext.container))

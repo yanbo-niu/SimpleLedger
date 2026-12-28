@@ -10,7 +10,7 @@ struct DailySpendingReportView: View {
     @State private var failed = false
 
     var body: some View {
-        List {
+        PageList {
             if let report {
                 Section {
                     Text(report.dateText)
@@ -41,8 +41,8 @@ struct DailySpendingReportView: View {
                     Text("昨天的记录与支出")
                 } footer: {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("统计前一天，各币种分开合计。未指定账户的个人支出计入；兑换／转账和待确认候选不计入。")
-                        Text("本次读取：\(report.calculationTimeText)（新加坡）")
+                        Text("统计前一天，各币种分开合计。未指定账户的个人支出计入；兑换／转账和待确认候选不计入。").pageNote()
+                        Text("本次读取：\(report.calculationTimeText)（新加坡）").pageNote()
                             .accessibilityIdentifier("dailyReportCalculatedAt")
                     }
                 }
@@ -51,6 +51,7 @@ struct DailySpendingReportView: View {
                     Text("无法读取昨天的记录，请重试。原文和账本均已保留。")
                         .accessibilityIdentifier("dailyReportError")
                     Button("重试读取", action: load)
+                        .betaLink()
                         .accessibilityIdentifier("dailyReportRetry")
                 }
             } else {
@@ -63,21 +64,23 @@ struct DailySpendingReportView: View {
                         DailyNotificationRoute.shared.showsReport = false
                         DailyNotificationRoute.shared.opensChat = true
                     }
+                    .betaLink()
                     .accessibilityIdentifier("dailyReportChat")
                 } else {
                     NavigationLink("查看历史记录") { RawEntryHistoryView() }
                         .accessibilityIdentifier("dailyReportHistory")
                 }
-                NavigationLink("查看账本") { LedgerView() }
+                NavigationLink { LedgerView() } label: { Text("查看账本").betaLink() }
                     .accessibilityIdentifier("dailyReportLedger")
                 Button("重新计算", action: load)
+                    .betaLink()
                     .accessibilityIdentifier("dailyReportRefresh")
             } footer: {
-                Text("通知仅作提醒；此处显示打开 App 时重新读取的结果，补录、修改或删除后会更新。")
+                Text("通知仅作提醒；此处显示打开 App 时重新读取的结果，补录、修改或删除后会更新。").pageNote()
             }
         }
         .navigationTitle("昨天的记录")
-        .navigationBarTitleDisplayMode(.inline)
+        .innerTitleMode()
         .onAppear(perform: load)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { load() }

@@ -52,6 +52,7 @@ struct TransportReminderSettingsSection: View {
                     Button("打开系统通知设置") {
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                     }
+                    .betaLink()
                 }
                 if reminder.schedulingFailed {
                     Text("提醒没有安排好，请关闭后重新打开。").foregroundStyle(.red)
@@ -60,7 +61,7 @@ struct TransportReminderSettingsSection: View {
         } header: {
             Text("交通费提醒")
         } footer: {
-            Text("每天到时间询问当天的交通费合计，可直接在通知里填写。当天已有“交通”支出时不再提醒。")
+            Text("每天到时间询问当天的交通费合计，可直接在通知里填写。当天已有“交通”支出时不再提醒。").pageNote()
         }
         .task {
             groups = TransportFareAccount.eligible((try? AccountStore.groups(in: container)) ?? [])

@@ -5,20 +5,26 @@ import SwiftUI
 /// right, the menu pops up in place and the choice is saved at once. The
 /// places come from `LocationTable`.
 struct LocationSettingsSection: View {
-    @State private var current = LocationSettings().current
-
     var body: some View {
         Section {
-            Picker("所在地", selection: Binding(get: { current }, set: { choose($0) })) {
-                ForEach(LocationTable.all) { location in
-                    Text(location.localizedName).tag(location.code)
-                }
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("settingsLocation")
+            LocationSettingsRow()
         } footer: {
             Text("记账时默认用当地币种，AI 解析出别的币种时以解析结果为准。首页会显示当前所在地。")
         }
+    }
+}
+
+struct LocationSettingsRow: View {
+    @State private var current = LocationSettings().current
+
+    var body: some View {
+        Picker("所在地", selection: Binding(get: { current }, set: { choose($0) })) {
+            ForEach(LocationTable.all) { location in
+                Text(location.localizedName).tag(location.code)
+            }
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("settingsLocation")
         .onAppear { current = LocationSettings().current }
     }
 

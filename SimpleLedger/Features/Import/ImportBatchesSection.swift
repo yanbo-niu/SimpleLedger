@@ -28,7 +28,7 @@ struct ImportBatchesSection: View {
         } header: {
             Text("导入过的记录")
         } footer: {
-            Text("撤销会删掉那一次导入的全部记录，其他记录和账户余额不变。")
+            Text("撤销会删掉那一次导入的全部记录，其他记录和账户余额不变。").pageNote()
         }
         .alert("撤销这次导入？", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                presenting: confirming) { batch in

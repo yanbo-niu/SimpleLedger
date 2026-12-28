@@ -10,20 +10,21 @@ import SwiftUI
 struct AccountEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @State private var draft: AccountDraft
+    @Environment(\.isBeta) private var isBeta
+    @State var draft: AccountDraft
     @State private var saver = AccountSaver()
     @State private var errorMessage: String?
     @State private var confirmsBalance = false
-    @State private var confirmsDelete = false
-    @State private var typeMessage: String?
-    @FocusState private var focused: Bool
+    @State var confirmsDelete = false
+    @State var typeMessage: String?
+    @FocusState var focused: Bool
     /// The currency line whose opening balance is being typed.
-    @FocusState private var focusedLine: AccountLineDraft.ID?
-    @State private var amountFrames = AmountFrames()
-    private let group: AccountGroupSnapshot?
+    @FocusState var focusedLine: AccountLineDraft.ID?
+    @State var amountFrames = AmountFrames()
+    let group: AccountGroupSnapshot?
 
     /// Where the amounts are on screen; a class so scrolling redraws nothing.
-    private final class AmountFrames { var bottom: [AccountLineDraft.ID: CGFloat] = [:] }
+    final class AmountFrames { var bottom: [AccountLineDraft.ID: CGFloat] = [:] }
 
     init(group: AccountGroupSnapshot? = nil) {
         self.group = group
@@ -38,108 +39,8 @@ struct AccountEditorView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { scroller in
-            Form {
-                Section {
-                    VStack(spacing: 14) {
-                        AccountIcon(type: draft.type, size: 64)
-                        TextField(namePrompt, text: $draft.name)
-                            .font(.title2.weight(.semibold))
-                            .multilineTextAlignment(.center)
-                            .padding(.vertical, 12)
-                            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .focused($focused)
-                            .accessibilityLabel(draft.type == .cash ? "账户名称（选填）" : "账户名称（必填）")
-                            .accessibilityIdentifier("accountName")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .listRowBackground(Color.clear)
-
-                Section("类型") {
-                    typeChips
-                }
-                .listRowBackground(Color.clear)
-
-                if draft.showsPrimary {
-                    Section {
-                        primaryRow
-                    } header: {
-                        // 3.3: a transport card or "other" account has one currency, not a 主币种.
-                        Text(primaryTitle)
-                    } footer: {
-                        Text(draft.type.hasPrimaryCurrency
-                             ? "建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。"
-                             : "“\(draft.type.localizedName)”类账户只有这一个币种。建好后不能改，选错了请删除账户重建。")
-                    }
-                }
-
-                Section {
-                    ForEach(draft.lines) { line in
-                        lineRow(line)
-                    }
-                    if !draft.availableCurrencies.isEmpty {
-                        Menu {
-                            ForEach(draft.availableCurrencies) { currency in
-                                Button("\(currency.localizedName) \(currency.code)") { draft.addLine(currency.code) }
-                            }
-                        } label: {
-                            // The whole row opens the menu, not just the text.
-                            Label("添加币种", systemImage: "plus.circle.fill")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityIdentifier("accountAddCurrency")
-                    }
-                } header: {
-                    HStack {
-                        Text("余额")
-                        Spacer()
-                        Text("初始余额")
-                    }
-                } footer: {
-                    if !draft.type.isSingleCurrency {
-                        Text(draft.type.hasPrimaryCurrency
-                             ? "主币种这一行不能删除。新添加的币种初始余额为 0，左滑可直接删除。"
-                             : "至少保留一个币种，余额可以为 0。新添加的币种初始余额为 0，左滑可直接删除。")
-                    }
-                }
-
-                Section {
-                    ForEach(draft.aliases.indices, id: \.self) { index in
-                        HStack {
-                            TextField("别名（选填）", text: Binding(
-                                get: { draft.aliases.indices.contains(index) ? draft.aliases[index] : "" },
-                                set: { value in
-                                    if draft.aliases.indices.contains(index) { draft.aliases[index] = value }
-                                }
-                            ), axis: .vertical)
-                                .focused($focused)
-                                .accessibilityIdentifier("accountAlias\(index)")
-                            Button {
-                                if draft.aliases.indices.contains(index) { draft.aliases.remove(at: index) }
-                            } label: {
-                                Image(systemName: "minus.circle")
-                            }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel("移除别名 \(index + 1)")
-                        }
-                    }
-                    Button("添加别名") { draft.aliases.append("") }
-                        .accessibilityIdentifier("accountAliasAdd")
-                } header: {
-                    Text("别名（选填）")
-                } footer: {
-                    Text("例如工资卡、日常卡。修改名称或别名不影响该账户的历史交易。")
-                }
-
-                if group != nil {
-                    Section {
-                        Button("删除账户", role: .destructive) { focused = false; confirmsDelete = true }
-                            .accessibilityIdentifier("accountDelete")
-                    } footer: {
-                        Text("删除后，账户里各币种的余额不再计入，也不能恢复；以前的交易仍会保留并显示账户名。")
-                    }
-                }
+            PageForm {
+                if isBeta { betaSections } else { classicSections }
             }
             .disabled(busy)
             .scrollDismissesKeyboard(.interactively)
@@ -159,12 +60,14 @@ struct AccountEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
+                        .betaPlain()
                         .disabled(busy).accessibilityIdentifier("accountCancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存", action: prepareSave)
                         .fontWeight(.semibold)
                         .buttonStyle(.glassProminent)
+                        .betaAction()
                         .disabled(busy).accessibilityIdentifier("accountSave")
                 }
                 ToolbarItemGroup(placement: .keyboard) {
@@ -207,6 +110,111 @@ struct AccountEditorView: View {
         }
     }
 
+    @ViewBuilder
+    private var classicSections: some View {
+        Section {
+            VStack(spacing: 14) {
+                AccountIcon(type: draft.type, size: 64)
+                TextField(namePrompt, text: $draft.name)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 12)
+                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .focused($focused)
+                    .accessibilityLabel(draft.type == .cash ? "账户名称（选填）" : "账户名称（必填）")
+                    .accessibilityIdentifier("accountName")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .listRowBackground(Color.clear)
+
+        Section("类型") {
+            typeChips
+        }
+        .listRowBackground(Color.clear)
+
+        if draft.showsPrimary {
+            Section {
+                primaryRow
+            } header: {
+                // 3.3: a transport card or "other" account has one currency, not a 主币种.
+                Text(primaryTitle)
+            } footer: {
+                Text(draft.type.hasPrimaryCurrency
+                     ? "建好后不能改，选错了请删除账户重建。这张卡记外币时，实际扣款用主币种填。"
+                     : "“\(draft.type.localizedName)”类账户只有这一个币种。建好后不能改，选错了请删除账户重建。")
+            }
+        }
+
+        Section {
+            ForEach(draft.lines) { line in
+                lineRow(line)
+            }
+            if !draft.availableCurrencies.isEmpty {
+                Menu {
+                    ForEach(draft.availableCurrencies) { currency in
+                        Button("\(currency.localizedName) \(currency.code)") { draft.addLine(currency.code) }
+                    }
+                } label: {
+                    // The whole row opens the menu, not just the text.
+                    Label("添加币种", systemImage: "plus.circle.fill")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("accountAddCurrency")
+            }
+        } header: {
+            HStack {
+                Text("余额")
+                Spacer()
+                Text("初始余额")
+            }
+        } footer: {
+            if !draft.type.isSingleCurrency {
+                Text(draft.type.hasPrimaryCurrency
+                     ? "主币种这一行不能删除。新添加的币种初始余额为 0，左滑可直接删除。"
+                     : "至少保留一个币种，余额可以为 0。新添加的币种初始余额为 0，左滑可直接删除。")
+            }
+        }
+
+        Section {
+            ForEach(draft.aliases.indices, id: \.self) { index in
+                HStack {
+                    TextField("别名（选填）", text: Binding(
+                        get: { draft.aliases.indices.contains(index) ? draft.aliases[index] : "" },
+                        set: { value in
+                            if draft.aliases.indices.contains(index) { draft.aliases[index] = value }
+                        }
+                    ), axis: .vertical)
+                        .focused($focused)
+                        .accessibilityIdentifier("accountAlias\(index)")
+                    Button {
+                        if draft.aliases.indices.contains(index) { draft.aliases.remove(at: index) }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("移除别名 \(index + 1)")
+                }
+            }
+            Button("添加别名") { draft.aliases.append("") }
+                .accessibilityIdentifier("accountAliasAdd")
+        } header: {
+            Text("别名（选填）")
+        } footer: {
+            Text("例如工资卡、日常卡。修改名称或别名不影响该账户的历史交易。")
+        }
+
+        if group != nil {
+            Section {
+                Button("删除账户", role: .destructive) { focused = false; confirmsDelete = true }
+                    .accessibilityIdentifier("accountDelete")
+            } footer: {
+                Text("删除后，账户里各币种的余额不再计入，也不能恢复；以前的交易仍会保留并显示账户名。")
+            }
+        }
+    }
+
     private var typeChips: some View {
         HStack(spacing: 8) {
             ForEach(SGDAccountType.allCases, id: \.self) { type in
@@ -229,7 +237,7 @@ struct AccountEditorView: View {
         .listRowInsets(EdgeInsets())
     }
 
-    private var primaryTitle: String {
+    var primaryTitle: String {
         draft.type.hasPrimaryCurrency ? String(localized: "主币种") : String(localized: "币种")
     }
 
@@ -250,7 +258,7 @@ struct AccountEditorView: View {
         }
     }
 
-    private func balanceBinding(_ line: AccountLineDraft) -> Binding<String> {
+    func balanceBinding(_ line: AccountLineDraft) -> Binding<String> {
         Binding(get: { draft.lines.first { $0.id == line.id }?.initialBalanceText ?? "" },
                 set: { draft.setBalanceText($0, for: line.id) })
     }

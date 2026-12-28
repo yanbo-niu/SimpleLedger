@@ -16,8 +16,35 @@ struct AboutSettingsSection: View {
 
 struct ChangelogView: View {
     var entries: [ChangelogEntry] = ChangelogData.entries
+    @Environment(\.isBeta) private var isBeta
 
     var body: some View {
+        if isBeta { betaList } else { classicList }
+    }
+
+    /// Screen 68: version on the left, date on the right, the words under them.
+    private var betaList: some View {
+        PageList {
+            ForEach(entries) { entry in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(verbatim: entry.version).chatFont(19, .semibold)
+                            .accessibilityIdentifier("changelogVersion-\(entry.version)")
+                        Spacer(minLength: 8)
+                        Text(verbatim: ((entry.version == AppVersion.current ? [String(localized: "当前版本")] : [])
+                            + [Self.dayText(entry.date)]).joined(separator: AppText.comma))
+                            .chatFont(15).foregroundStyle(ChatStyle.note)
+                    }
+                    ForEach(entry.notes, id: \.self) { Text($0).chatFont(17).foregroundStyle(ChatStyle.text) }
+                }
+                .betaRowSpacing(top: 16, bottom: 16)
+            }
+        }
+        .navigationTitle("更新日志")
+        .innerTitleMode()
+    }
+
+    private var classicList: some View {
         List(entries) { entry in
             Section {
                 VStack(alignment: .leading, spacing: 10) {

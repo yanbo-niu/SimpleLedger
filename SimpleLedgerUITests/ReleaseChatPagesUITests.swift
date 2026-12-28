@@ -191,4 +191,184 @@ final class ReleaseChatPagesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["取消"].firstMatch.waitForExistence(timeout: 5))
         attach(app, "new account")
     }
+
+    @MainActor
+    func testSettingsAndAIService() {
+        let app = launch(tab: "设置", extra: ["-stage20-settings-test"],
+                         environment: ["STAGE20_SETTINGS_ID": UUID().uuidString])
+        XCTAssertTrue(app.buttons["aiProviderLink"].waitForExistence(timeout: 10))
+        attach(app, "settings")
+        reveal(app.buttons["aiProviderLink"], app)
+        app.buttons["aiProviderLink"].tap()
+        XCTAssertTrue(app.buttons["aiProvider-custom"].waitForExistence(timeout: 5))
+        app.buttons["aiProvider-custom"].tap()
+        XCTAssertTrue(app.buttons["aiProvider-custom"].isSelected)
+        attach(app, "ai")
+        app.buttons["openAISettingsSave"].tap()
+        let message = any("openAISettingsMessage", app)
+        reveal(message, app)
+        attach(app, "ai end")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["aiProviderLink"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        attach(app, "settings middle")
+        reveal(app.buttons["changelogLink"], app)
+        attach(app, "settings end")
+        app.buttons["changelogLink"].tap()
+        XCTAssertTrue(any("changelogVersion-3.10", app).waitForExistence(timeout: 5))
+        attach(app, "changelog")
+    }
+
+    @MainActor
+    func testReminderAndYesterday() {
+        let app = launch(tab: "设置", extra: ["-stage28-notification-test"],
+                         environment: ["STAGE28_NOTIFICATION_ID": UUID().uuidString, "STAGE28_PERMISSION": "allowed"])
+        let link = app.buttons["dailyNotificationSettingsLink"]
+        XCTAssertTrue(app.buttons["aiProviderLink"].waitForExistence(timeout: 10))
+        reveal(link, app)
+        link.tap()
+        XCTAssertTrue(any("dailyNotificationEnabled", app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["dailyNotificationSaveTime"].exists, "Only after the time was changed.")
+        attach(app, "reminder")
+        app.buttons["dailyReportLink"].tap()
+        XCTAssertTrue(any("dailyReportStatus", app).waitForExistence(timeout: 5))
+        attach(app, "yesterday")
+    }
+
+    @MainActor
+    func testBackupAndExport() {
+        let app = launch(tab: "设置", extra: ["-stage36-backup-test"])
+        XCTAssertTrue(app.buttons["aiProviderLink"].waitForExistence(timeout: 10))
+        reveal(app.buttons["settingsBackup"], app)
+        app.buttons["settingsBackup"].tap()
+        XCTAssertTrue(app.buttons["backupCreate"].waitForExistence(timeout: 5))
+        app.buttons["backupCreate"].tap()
+        XCTAssertTrue(app.staticTexts["backupSaved"].waitForExistence(timeout: 10))
+        attach(app, "backup")
+        app.buttons["backupChoose"].tap()
+        XCTAssertTrue(app.buttons["backupRestore"].waitForExistence(timeout: 5))
+        attach(app, "backup read")
+        app.buttons["backupRestore"].tap()
+        XCTAssertTrue(app.alerts.buttons["替换"].waitForExistence(timeout: 5))
+        app.alerts.buttons["取消"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["settingsExportCSV"].waitForExistence(timeout: 5))
+        app.buttons["settingsExportCSV"].tap()
+        XCTAssertTrue(any("csvPreviewCount", app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["csvClose"].exists)
+        attach(app, "export")
+        app.buttons["csvStartDate"].tap()
+        XCTAssertTrue(any("csvStartDateCalendar", app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testImportSaysHowManyBeforeWriting() {
+        let headers = ["日期", "类型", "资金往来用途", "分类", "内容", "实际个人收支", "币种", "所在地", "支付方式",
+                       "账户1", "账户1币种", "账户1变化", "账户2", "账户2币种", "账户2变化", "实际扣款", "实际扣款币种",
+                       "待补充状态", "从账户", "从金额", "从币种", "到账户", "到金额", "到币种", "商家/地点", "备注",
+                       "结清状态", "记录时间", "最后修改时间"]
+        let rows = [["日期": "2026-09-01", "类型": "支出", "分类": "正餐", "内容": "拉面", "实际个人收支": "-1480.00", "币种": "JPY", "所在地": "日本"],
+                    ["日期": "2026-11-30", "类型": "收入", "分类": "其他收入", "内容": "红包", "实际个人收支": "50.00", "币种": "SGD", "所在地": "新加坡"]]
+        let text = "\u{FEFF}" + ([headers] + rows.map { row in headers.map { row[$0] ?? "" } })
+            .map { $0.map { "\"\($0)\"" }.joined(separator: ",") + "\r\n" }.joined()
+        let app = launch(tab: "设置", extra: ["-stage30-import-test"],
+                         environment: ["STAGE30_IMPORT_CSV": Data(text.utf8).base64EncodedString(), "STAGE30_IMPORT_NAME": "旧账本.csv"])
+        XCTAssertTrue(app.buttons["aiProviderLink"].waitForExistence(timeout: 10))
+        reveal(app.buttons["settingsImportCSV"], app)
+        app.buttons["settingsImportCSV"].tap()
+        XCTAssertTrue(app.buttons["importChooseFile"].waitForExistence(timeout: 5))
+        attach(app, "import start")
+        app.buttons["importChooseFile"].tap()
+        XCTAssertTrue(any("importRowCount", app).waitForExistence(timeout: 5))
+        attach(app, "import")
+        reveal(app.buttons["importConfirm"], app)
+        app.buttons["importConfirm"].tap()
+        XCTAssertTrue(app.staticTexts["importDone"].waitForExistence(timeout: 5))
+        attach(app, "import done")
+    }
+
+    @MainActor
+    func testEditingAnAccountKeepsItsQuestions() {
+        let app = launch(tab: "账户")
+        XCTAssertTrue(any("accountCurrentTotal-SGD", app).waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'accountRow-' OR identifier BEGINSWITH 'accountEdit-'"))
+            .firstMatch.tap()
+        XCTAssertTrue(app.textFields["accountName"].waitForExistence(timeout: 5))
+        attach(app, "edit account")
+        app.buttons["accountAliasAdd"].tap()
+        reveal(app.buttons["accountDelete"], app)
+        attach(app, "edit account end")
+        app.buttons["accountDelete"].tap()
+        XCTAssertTrue(app.buttons["accountConfirmDelete"].waitForExistence(timeout: 5))
+        attach(app, "delete account asked")
+    }
+
+    // MARK: Light, English and the largest text
+
+    /// Walks through every tab and the common sheets; `-stage28…` and
+    /// `-stage20…` keep the settings pages away from the real preferences.
+    @MainActor
+    private func walk(_ prefix: String, english: Bool = false, dark: Bool = false, largest: Bool = false) {
+        let app = launch(english: english, dark: dark, largest: largest,
+                         extra: ["-stage20-settings-test", "-stage28-notification-test"],
+                         environment: ["STAGE20_SETTINGS_ID": UUID().uuidString, "STAGE28_NOTIFICATION_ID": UUID().uuidString,
+                                       "STAGE28_PERMISSION": "allowed"])
+        func tab(_ index: Int) { app.tabBars.buttons.element(boundBy: index).tap() }
+        func back() { app.navigationBars.buttons.firstMatch.tap() }
+        XCTAssertTrue(app.buttons["chatManualEntry"].waitForExistence(timeout: 15))
+        attach(app, prefix + " chat")
+        app.buttons["chatManualEntry"].tap()
+        XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 5))
+        attach(app, prefix + " entry")
+        app.buttons["manualType-exchange"].tap()
+        XCTAssertTrue(app.buttons["transferFromAccount"].waitForExistence(timeout: 5))
+        attach(app, prefix + " transfer")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        tab(1)
+        XCTAssertTrue(any("summaryExpense-SGD", app).waitForExistence(timeout: 10))
+        let month = app.buttons["range-month"]
+        for _ in 0..<3 where !month.isHittable { app.scrollViews.firstMatch.swipeLeft() }
+        month.tap()
+        attach(app, prefix + " ledger")
+        let category = app.buttons["summaryExpenseCategory-meal"].firstMatch
+        reveal(category, app)
+        category.tap()
+        XCTAssertTrue(any("categoryDetailTotal", app).waitForExistence(timeout: 5))
+        attach(app, prefix + " category")
+        let row = any("categoryTransactionRow", app)
+        reveal(row, app)
+        row.tap()
+        XCTAssertTrue(any("transactionDetailTitle", app).waitForExistence(timeout: 5))
+        attach(app, prefix + " detail")
+
+        tab(2)
+        XCTAssertTrue(any("accountCurrentTotal-SGD", app).waitForExistence(timeout: 10))
+        attach(app, prefix + " accounts")
+        let account = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'accountRow-'")).firstMatch
+        reveal(account, app)
+        account.tap()
+        XCTAssertTrue(app.textFields["accountName"].waitForExistence(timeout: 5))
+        attach(app, prefix + " account")
+        app.buttons["accountCancel"].tap()
+
+        tab(3)
+        XCTAssertTrue(app.buttons["interface-beta"].waitForExistence(timeout: 5))
+        attach(app, prefix + " settings")
+        for (link, name) in [("aiProviderLink", "ai"), ("dailyNotificationSettingsLink", "reminder"),
+                             ("settingsBackup", "backup"), ("settingsExportCSV", "export"), ("settingsImportCSV", "import")] {
+            let button = app.buttons[link]
+            for _ in 0..<14 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
+            button.tap()
+            XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 5))
+            _ = button.waitForNonExistence(timeout: 3)
+            attach(app, prefix + " " + name)
+            back()
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+        }
+    }
+
+    @MainActor func testLightPages() { walk("light") }
+    @MainActor func testEnglishPages() { walk("english", english: true, dark: true) }
+    @MainActor func testLargestTextPages() { walk("largest", dark: true, largest: true) }
 }

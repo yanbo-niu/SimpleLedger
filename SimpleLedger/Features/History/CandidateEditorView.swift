@@ -64,7 +64,7 @@ struct CandidateEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            PageForm {
                 Section {
                     Text("仅保存候选，不会入账。可先保存未补齐的内容，确认入账前需通过全部校验。")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -101,7 +101,7 @@ struct CandidateEditorView: View {
                             .frame(maxWidth: .infinity)
                             .accessibilityIdentifier("candidateDeleteInEditor")
                     } footer: {
-                        Text("仅删除 AI 解析出的此笔，原文及同一原文的其他笔均保留，不影响账本。")
+                        Text("仅删除 AI 解析出的此笔，原文及同一原文的其他笔均保留，不影响账本。").pageNote()
                     }
                 }
             }
@@ -233,7 +233,7 @@ struct CandidateEditorView: View {
             } header: {
                 Text("转出和转入")
             } footer: {
-                Text("转出账户里要有这个币种；转入的现金或银行卡没有这个币种时，确认后会自动加上。")
+                Text("转出账户里要有这个币种；转入的现金或银行卡没有这个币种时，确认后会自动加上。").pageNote()
             }
         } else {
             standardPaymentFields
@@ -289,7 +289,7 @@ struct CandidateEditorView: View {
         } footer: {
             Text(hasCurrency
                  ? "账户里没有这个币种时：银行卡、交通卡和“其他”账户的变化按账户自己的币种填（比如微信是人民币，就填实际扣了多少人民币）；不知道可以先空着，确认后进“待补充”，之后再填。现金账户收入会自动加这个币种，支出不能记。未选择账户时不会自动分配。"
-                 : "只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。账户间转账须选择两个不同账户，一减一增且金额相等。未选择账户时不会自动分配。")
+                 : "只选择已有 SGD 账户；最多两条变化，增加为正、减少为负。账户间转账须选择两个不同账户，一减一增且金额相等。未选择账户时不会自动分配。").pageNote()
         }
     }
 

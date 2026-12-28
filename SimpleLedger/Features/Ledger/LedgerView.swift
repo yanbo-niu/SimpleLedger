@@ -190,7 +190,7 @@ struct LedgerView: View {
             }
         }
         .sheet(isPresented: $showsExport, onDismiss: loadRecords) {
-            NavigationStack { CSVExportView() }
+            NavigationStack { CSVExportView(isPresented: true) }
         }
         .environment(\.calendar, LedgerTransaction.transactionCalendar)
         .environment(\.timeZone, LedgerTransaction.transactionCalendar.timeZone)

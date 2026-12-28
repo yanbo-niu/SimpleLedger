@@ -7,7 +7,7 @@ struct AIBookkeepingGuideView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            PageList {
                 ForEach(AIBookkeepingGuide.sections) { section in
                     Section {
                         ForEach(Array(section.points.enumerated()), id: \.offset) { _, point in
@@ -21,7 +21,6 @@ struct AIBookkeepingGuideView: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
             .navigationTitle(AIBookkeepingGuide.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

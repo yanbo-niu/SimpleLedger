@@ -14502,6 +14502,456 @@
           }
         }
       }
+    },
+    "只有在聊天里选「用 API 转录」时才会用到。用外部 AI 转录，不用填这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only used when you choose Transcribe with API in the chat. You don’t need it for an external AI."
+          }
+        }
+      }
+    },
+    "已保存，填新的会替换" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved. Enter a new one to replace it"
+          }
+        }
+      }
+    },
+    "还没有填" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not entered"
+          }
+        }
+      }
+    },
+    "连接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        }
+      }
+    },
+    "记账的原话会发给这家服务商。每家的模型和 API Key 分开保存，Key 只存在这部 iPhone 的钥匙串里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your notes are sent to this provider. Each provider keeps its own model and API key; keys stay in this iPhone’s Keychain."
+          }
+        }
+      }
+    },
+    "测试只检查 Key 和模型能不能用，不会发送原话、账目或余额。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The test only checks that the key and model work. It sends no notes, transactions or balances."
+          }
+        }
+      }
+    },
+    "账户名称" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account name"
+          }
+        }
+      }
+    },
+    "建好以后不能改。这张卡付外币时，实际扣款按它来填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can’t be changed later. When this card pays in another currency, the amount charged is entered in this one."
+          }
+        }
+      }
+    },
+    "建好以后不能改。这类账户只有这一个币种。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can’t be changed later. This kind of account has only one currency."
+          }
+        }
+      }
+    },
+    "现在有多少钱" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much is in it now"
+          }
+        }
+      }
+    },
+    "刚建账户时有多少钱" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much was in it when you added it"
+          }
+        }
+      }
+    },
+    "加错的币种，左滑可以删掉。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe left on a currency to remove it."
+          }
+        }
+      }
+    },
+    "添加叫法" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a Name"
+          }
+        }
+      }
+    },
+    "比如 工资卡" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Salary card"
+          }
+        }
+      }
+    },
+    "别的叫法" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other names"
+          }
+        }
+      }
+    },
+    "你说这些名字时，也会认出是这个账户。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you use one of these names, it means this account."
+          }
+        }
+      }
+    },
+    "备份里有全部账目、原话、聊天和账户，不含 API Key。文件没有加密，请自己收好。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A backup has all your transactions, notes, chat and accounts, but no API keys. The file isn’t encrypted, so keep it safe."
+          }
+        }
+      }
+    },
+    "文件" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "原话" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
+    "换一个文件" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Another File"
+          }
+        }
+      }
+    },
+    "从备份恢复" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore from a backup"
+          }
+        }
+      }
+    },
+    "现在的记录会被换掉。替换前会再问你一次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current records will be replaced. You’ll be asked once more first."
+          }
+        }
+      }
+    },
+    "%@ 现在实际有多少？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much is really in %@ now?"
+          }
+        }
+      }
+    },
+    "简记里的余额" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balance in SimpleLedger"
+          }
+        }
+      }
+    },
+    "会记一笔调整" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjustment to record"
+          }
+        }
+      }
+    },
+    "实际余额是负数" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The actual balance is negative"
+          }
+        }
+      }
+    },
+    "余额一致，不用调整" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They match. Nothing to adjust"
+          }
+        }
+      }
+    },
+    "照银行 App 里的数字填就行。调整不算你的支出。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just enter the number your bank app shows. An adjustment isn’t an expense."
+          }
+        }
+      }
+    },
+    "笔会导出" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to export"
+          }
+        }
+      }
+    },
+    "导出并保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export and Save"
+          }
+        }
+      }
+    },
+    "只导出已入账的。导出后账目都在；保存好文件以后，可以再选要不要删掉刚导出的这些。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only saved transactions are exported, and they all stay here. Once the file is saved, you can choose whether to delete the exported ones."
+          }
+        }
+      }
+    },
+    "当前版本" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current version"
+          }
+        }
+      }
+    },
+    "每天早上告诉你前一天花了多少。有没处理的记录时，会先提醒你处理。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every morning it tells you what you spent the day before. If something still needs you, it reminds you of that first."
+          }
+        }
+      }
+    },
+    "还没安排" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not scheduled"
+          }
+        }
+      }
+    },
+    "已经安排到" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled until"
+          }
+        }
+      }
+    },
+    "连续 45 天没打开简记，提醒会停，打开一次就会继续。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders stop if you don’t open SimpleLedger for 45 days, and continue once you open it."
+          }
+        }
+      }
+    },
+    "看昨天的记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See Yesterday"
+          }
+        }
+      }
+    },
+    "从文件导入：只认简记导出的格式，导入的只作历史。从剪贴板粘贴：读其他 AI 给的结果，在聊天里同意后才入账。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From a file: only SimpleLedger’s own format, kept as history only. From the clipboard: another AI’s result, saved after you agree in the chat."
+          }
+        }
+      }
+    },
+    "笔可以导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ready to import"
+          }
+        }
+      }
+    },
+    "跳过账本里已有的" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip ones already in the ledger"
+          }
+        }
+      }
+    },
+    "有 %lld 笔和账本里的日期、类型、内容和金额都一样" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld have the same date, type, name and amount as one in the ledger"
+          }
+        }
+      }
+    },
+    "导入 %lld 笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import %lld"
+          }
+        }
+      }
+    },
+    "导入的只作历史，不改账户余额。导错了可以整批撤销。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported records are history only and don’t change balances. You can undo a whole import."
+          }
+        }
+      }
+    },
+    "通用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        }
+      }
+    },
+    "记账时默认用当地币种。语言跟随 iPhone，也可以在系统设置里单独选。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New entries use the local currency. The language follows your iPhone, or can be chosen in the Settings app."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

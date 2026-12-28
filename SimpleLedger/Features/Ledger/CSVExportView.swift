@@ -3,6 +3,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct CSVExportView: View {
+    /// Opened as a sheet of its own, not pushed.
+    var isPresented = false
+    @Environment(\.isBeta) private var isBeta
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @State private var startDate = FinancialSummaryCalendar.interval(for: .month, containing: LedgerClock.now).start
@@ -19,111 +22,10 @@ struct CSVExportView: View {
 
     var body: some View {
         let currentSession = deletionSession
-        Form {
-            Section {
-                DatePicker("开始", selection: $startDate, displayedComponents: .date)
-                    .accessibilityIdentifier("csvStartDate")
-                DatePicker("结束", selection: $endDate, displayedComponents: .date)
-                    .accessibilityIdentifier("csvEndDate")
-            } header: {
-                Text("日期范围（含首尾两天）")
-            } footer: {
-                Text("按记录的日期导出。")
-            }
-            .disabled(isExporting)
-
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("将导出").font(.subheadline).foregroundStyle(.secondary)
-                    Text(previewCount.map { String(localized: "\($0) 笔交易") } ?? "—")
-                        .font(.system(size: 40, weight: .bold)).monospacedDigit()
-                        .accessibilityIdentifier("csvPreviewCount")
-                    Text("只包含已入账的交易。未转录的原文和待确认的候选不会导出。")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 6)
-
-                if let snapshot {
-                    Text("本次文件：\(snapshot.transactionIDs.count) 笔交易")
-                        .accessibilityIdentifier("csvExportCount")
-                    if snapshot.transactionIDs.isEmpty {
-                        Text("所选日期范围内没有已入账的交易，文件仅包含列标题。")
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("csvEmptyRange")
-                    }
-                    if !snapshot.excludedTransactionIDs.isEmpty {
-                        Text("本期另有 \(snapshot.excludedTransactionIDs.count) 笔待核对的交易未导出，请在账本中处理。")
-                            .foregroundStyle(.secondary)
-                    }
-                    if snapshot.protectedTextCellCount > 0 {
-                        Text("已对 \(snapshot.protectedTextCellCount) 个文本单元格添加安全前缀。")
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("csvProtectedTextCount")
-                    }
-                }
-                if let completionMessage {
-                    Text(completionMessage)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("csvExportResult")
-                }
-                if let errorMessage {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("csvExportError")
-                }
-                if let deletionMessage {
-                    Text(deletionMessage)
-                        .accessibilityIdentifier("csvDeletionResult")
-                }
-            }
-
-            if !(deletionSession.map { $0.phase == .exported || $0.phase == .confirming } ?? false) {
-                Section {
-                    Text("删除本次导出的交易…")
-                        .foregroundStyle(.red.opacity(0.45))
-                        .accessibilityIdentifier("csvDeletePlaceholder")
-                } header: {
-                    Text("导出后")
-                } footer: {
-                    Text("默认保留。导出成功后才能删除，会先确认文件已保存，再二次确认；原文不会被删除。")
-                }
-            }
-
-            if let session = deletionSession,
-               session.phase == .exported || session.phase == .confirming,
-               !session.snapshot.transactionIDs.isEmpty {
-                Section {
-                    Text("本次选中：\(session.snapshot.transactionIDs.count) 笔已导出交易")
-                        .accessibilityIdentifier("csvDeletionCount")
-                    Toggle("我已在保存位置确认 CSV 文件已保存", isOn: Binding(
-                        get: { session.fileSavedConfirmed },
-                        set: { session.setFileSavedConfirmed($0) }
-                    ))
-                    .accessibilityIdentifier("csvFileSavedConfirmation")
-                    Button("保留全部交易") {
-                        session.cancel()
-                        deletionMessage = String(localized: "已保留全部交易。")
-                    }
-                    .accessibilityIdentifier("csvKeepTransactions")
-                    Button("删除本次已导出交易", role: .destructive, action: prepareDeletion)
-                        .disabled(!session.fileSavedConfirmed || session.phase != .exported)
-                        .accessibilityIdentifier("csvDeleteExported")
-                } header: {
-                    Text("导出后")
-                } footer: {
-                    Text("导出完成不代表文件已永久保存。交易默认保留；如需删除，请先检查文件，下一步还需确认删除笔数。仅处理本次文件中的交易，不删除原文或候选。")
-                }
-            }
-
-            Section("文件说明") {
-                Text("UTF-8 CSV，每笔交易一行。金额按各自币种输出，不同币种不相加；最多两个账户的变化分别列出。")
-                Text("可能被表格识别为公式或数字的文本会添加“文本：”前缀；金额保持数值，原文字完整保留在前缀后。")
-                Text("CSV 是账本明细，不是可完整恢复应用的备份。")
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+        PageForm {
+            if isBeta { betaSections } else { classicSections }
         }
-        .bottomActionBar {
+        .bottomActionBar(isPresented: !isBeta) {
             Button(action: export) {
                 Label("导出并保存到「文件」", systemImage: "square.and.arrow.up").primaryLabelFrame()
             }
@@ -132,13 +34,16 @@ struct CSVExportView: View {
             .accessibilityIdentifier("csvExport")
         }
         .navigationTitle("导出 CSV")
-        .navigationBarTitleDisplayMode(.inline)
+        .innerTitleMode()
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button { dismiss() } label: { Label("关闭", systemImage: "xmark") }
-                    .tint(.primary)
-                    .disabled(isExporting)
-                    .accessibilityIdentifier("csvClose")
+            // From Beta 版's settings the page already has a back button.
+            if !isBeta || isPresented {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Label("关闭", systemImage: "xmark") }
+                        .tint(.primary)
+                        .disabled(isExporting)
+                        .accessibilityIdentifier("csvClose")
+                }
             }
         }
         .onAppear(perform: refreshPreview)
@@ -186,6 +91,143 @@ struct CSVExportView: View {
                 errorMessage = nil
             }
         )
+    }
+
+    @ViewBuilder
+    private var classicSections: some View {
+        Section {
+            DatePicker("开始", selection: $startDate, displayedComponents: .date)
+                .accessibilityIdentifier("csvStartDate")
+            DatePicker("结束", selection: $endDate, displayedComponents: .date)
+                .accessibilityIdentifier("csvEndDate")
+        } header: {
+            Text("日期范围（含首尾两天）")
+        } footer: {
+            Text("按记录的日期导出。").pageNote()
+        }
+        .disabled(isExporting)
+
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("将导出").font(.subheadline).foregroundStyle(.secondary)
+                Text(previewCount.map { String(localized: "\($0) 笔交易") } ?? "—")
+                    .font(.system(size: 40, weight: .bold)).monospacedDigit()
+                    .accessibilityIdentifier("csvPreviewCount")
+                Text("只包含已入账的交易。未转录的原文和待确认的候选不会导出。")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 6)
+
+            results
+        }
+
+        if !(deletionSession.map { $0.phase == .exported || $0.phase == .confirming } ?? false) {
+            Section {
+                Text("删除本次导出的交易…")
+                    .foregroundStyle(.red.opacity(0.45))
+                    .accessibilityIdentifier("csvDeletePlaceholder")
+            } header: {
+                Text("导出后")
+            } footer: {
+                Text("默认保留。导出成功后才能删除，会先确认文件已保存，再二次确认；原文不会被删除。").pageNote()
+            }
+        }
+
+        deletionSection
+
+        Section("文件说明") {
+            Text("UTF-8 CSV，每笔交易一行。金额按各自币种输出，不同币种不相加；最多两个账户的变化分别列出。")
+            Text("可能被表格识别为公式或数字的文本会添加“文本：”前缀；金额保持数值，原文字完整保留在前缀后。")
+            Text("CSV 是账本明细，不是可完整恢复应用的备份。")
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+
+    /// Screen 66.
+    @ViewBuilder
+    private var betaSections: some View {
+        Section {
+            BetaDateRow(title: String(localized: "从"), date: $startDate, id: "csvStartDate")
+            BetaDateRow(title: String(localized: "到"), date: $endDate, id: "csvEndDate")
+        }
+        .disabled(isExporting)
+        Section {
+            BetaCount(number: previewCount.map { String($0) } ?? "—", words: String(localized: "笔会导出"))
+                .accessibilityIdentifier("csvPreviewCount")
+            BetaMainButton(title: String(localized: "导出并保存"), action: export)
+                .disabled(isExporting)
+                .accessibilityIdentifier("csvExport")
+            Group { results }.pageNote().listRowSeparator(.hidden)
+        } footer: {
+            Text("只导出已入账的。导出后账目都在；保存好文件以后，可以再选要不要删掉刚导出的这些。").pageNote()
+        }
+        deletionSection
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        if let snapshot {
+            Text("本次文件：\(snapshot.transactionIDs.count) 笔交易")
+                .accessibilityIdentifier("csvExportCount")
+            if snapshot.transactionIDs.isEmpty {
+                Text("所选日期范围内没有已入账的交易，文件仅包含列标题。")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("csvEmptyRange")
+            }
+            if !snapshot.excludedTransactionIDs.isEmpty {
+                Text("本期另有 \(snapshot.excludedTransactionIDs.count) 笔待核对的交易未导出，请在账本中处理。")
+                    .foregroundStyle(.secondary)
+            }
+            if snapshot.protectedTextCellCount > 0 {
+                Text("已对 \(snapshot.protectedTextCellCount) 个文本单元格添加安全前缀。")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("csvProtectedTextCount")
+            }
+        }
+        if let completionMessage {
+            Text(completionMessage)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("csvExportResult")
+        }
+        if let errorMessage {
+            Text(errorMessage)
+                .foregroundStyle(.red)
+                .accessibilityIdentifier("csvExportError")
+        }
+        if let deletionMessage {
+            Text(deletionMessage)
+                .accessibilityIdentifier("csvDeletionResult")
+        }
+    }
+
+    @ViewBuilder
+    private var deletionSection: some View {
+        if let session = deletionSession,
+           session.phase == .exported || session.phase == .confirming,
+           !session.snapshot.transactionIDs.isEmpty {
+            Section {
+                Text("本次选中：\(session.snapshot.transactionIDs.count) 笔已导出交易")
+                    .accessibilityIdentifier("csvDeletionCount")
+                Toggle("我已在保存位置确认 CSV 文件已保存", isOn: Binding(
+                    get: { session.fileSavedConfirmed },
+                    set: { session.setFileSavedConfirmed($0) }
+                ))
+                .accessibilityIdentifier("csvFileSavedConfirmation")
+                Button("保留全部交易") {
+                    session.cancel()
+                    deletionMessage = String(localized: "已保留全部交易。")
+                }
+                .accessibilityIdentifier("csvKeepTransactions")
+                Button("删除本次已导出交易", role: .destructive, action: prepareDeletion)
+                    .disabled(!session.fileSavedConfirmed || session.phase != .exported)
+                    .accessibilityIdentifier("csvDeleteExported")
+            } header: {
+                Text("导出后")
+            } footer: {
+                Text("导出完成不代表文件已永久保存。交易默认保留；如需删除，请先检查文件，下一步还需确认删除笔数。仅处理本次文件中的交易，不删除原文或候选。").pageNote()
+            }
+        }
     }
 
     /// Read-only count from the same generator the export uses; writes nothing.

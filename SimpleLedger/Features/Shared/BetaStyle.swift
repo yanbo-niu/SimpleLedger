@@ -9,13 +9,19 @@ extension EnvironmentValues {
 
 /// A `Form` that becomes a plain page with hairlines in Beta 版.
 struct PageForm<Content: View>: View {
+    /// A page of links (设置): names in the text colour, values grey.
+    var isMenu = false
     @Environment(\.isBeta) private var isBeta
     @ViewBuilder let content: Content
 
     var body: some View {
         if isBeta {
             // A Form would keep its cards' side margins.
-            List { content.betaRows() }.betaPage()
+            if isMenu {
+                List { content.betaRows() }.betaPage(BetaMenuContentStyle())
+            } else {
+                List { content.betaRows() }.betaPage(BetaLabeledContentStyle())
+            }
         } else {
             Form { content }
         }
@@ -29,7 +35,7 @@ struct PageList<Content: View>: View {
 
     var body: some View {
         if isBeta {
-            List { content.betaRows() }.betaPage()
+            List { content.betaRows() }.betaPage(BetaLabeledContentStyle())
         } else {
             List { content }
         }
@@ -45,12 +51,12 @@ private extension View {
             .listSectionSeparator(.hidden, edges: .bottom)
     }
 
-    func betaPage() -> some View {
+    func betaPage(_ rows: some LabeledContentStyle) -> some View {
         listStyle(.plain)
             .listSectionSpacing(20)
             .scrollContentBackground(.hidden)
             .background(ChatStyle.background)
-            .labeledContentStyle(BetaLabeledContentStyle())
+            .labeledContentStyle(rows)
             .toggleStyle(SwitchToggleStyle(tint: .green))
     }
 }
@@ -58,13 +64,21 @@ private extension View {
 extension View {
     /// Large title on the left with the buttons beside it (Beta 版), or the
     /// page's own large title.
-    func pageTitleMode() -> some View { modifier(PageTitleMode()) }
+    func pageTitleMode() -> some View { modifier(PageTitleMode(beta: .inlineLarge, classic: .large)) }
+
+    /// A page behind another one: a large title under the back button in Beta 版.
+    func innerTitleMode(classic: ToolbarTitleDisplayMode = .inline) -> some View {
+        modifier(PageTitleMode(beta: .large, classic: classic))
+    }
 
     /// 保存 and other filled buttons: the same blue as in the chat.
     func betaAction() -> some View { modifier(BetaTint(color: ChatStyle.action)) }
 
     /// 取消 and toolbar icons: the text colour, not blue.
     func betaPlain() -> some View { modifier(BetaTint(color: ChatStyle.text)) }
+
+    /// A row that does something: blue words. A plain list would show them in the text colour.
+    func betaLink() -> some View { modifier(BetaLink()) }
 
     /// The space above and below a row; its sides stay in line with the others.
     func betaRowSpacing(top: CGFloat = 8, bottom: CGFloat = 8) -> some View {
@@ -85,9 +99,18 @@ private struct PageNote: ViewModifier {
 }
 
 private struct PageTitleMode: ViewModifier {
+    let beta: ToolbarTitleDisplayMode
+    let classic: ToolbarTitleDisplayMode
     @Environment(\.isBeta) private var isBeta
     func body(content: Content) -> some View {
-        content.toolbarTitleDisplayMode(isBeta ? .inlineLarge : .large)
+        content.toolbarTitleDisplayMode(isBeta ? beta : classic)
+    }
+}
+
+private struct BetaLink: ViewModifier {
+    @Environment(\.isBeta) private var isBeta
+    func body(content: Content) -> some View {
+        if isBeta { content.foregroundStyle(ChatStyle.link) } else { content }
     }
 }
 
@@ -101,19 +124,35 @@ private struct BetaTint: ViewModifier {
 
 /// Grey label on the left, the value in the text colour on the right.
 private struct BetaLabeledContentStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        BetaLabeledRow(configuration: configuration, label: ChatStyle.note, value: ChatStyle.text)
+    }
+}
+
+/// The other way round, for rows that open another page.
+private struct BetaMenuContentStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        BetaLabeledRow(configuration: configuration, label: ChatStyle.text, value: ChatStyle.note)
+    }
+}
+
+private struct BetaLabeledRow: View {
+    let configuration: LabeledContentStyleConfiguration
+    let label: Color
+    let value: Color
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    func makeBody(configuration: Configuration) -> some View {
+    var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
-                configuration.label.foregroundStyle(ChatStyle.note)
-                configuration.content.foregroundStyle(ChatStyle.text)
+                configuration.label.foregroundStyle(label)
+                configuration.content.foregroundStyle(value)
             }
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                configuration.label.foregroundStyle(ChatStyle.note)
+            HStack(spacing: 12) {
+                configuration.label.foregroundStyle(label)
                 Spacer(minLength: 0)
-                configuration.content.foregroundStyle(ChatStyle.text).multilineTextAlignment(.trailing)
+                configuration.content.foregroundStyle(value).multilineTextAlignment(.trailing)
             }
         }
     }

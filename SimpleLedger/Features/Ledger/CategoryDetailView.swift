@@ -6,6 +6,7 @@ struct CategoryDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isBeta) private var isBeta
     @State private var range: LedgerRange
     @State private var startDate: Date
     @State private var endDate: Date
@@ -35,10 +36,14 @@ struct CategoryDetailView: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                header
-                    .listRowBackground(Color.clear)
+        PageList {
+            if isBeta {
+                betaHeader
+            } else {
+                Section {
+                    header
+                        .listRowBackground(Color.clear)
+                }
             }
 
             if range == .custom {
@@ -79,14 +84,24 @@ struct CategoryDetailView: View {
                                 .accessibilityIdentifier("categoryTransactionRow")
                         }
                     } header: {
-                        HStack {
-                            Text(LedgerPresentation.dayTitle(group.date))
-                            Spacer()
-                            if let day = try? CategoryDetailReader.magnitude(group.transactions) {
-                                Text(AmountStyle.magnitude(day, currency: route.currency)).monospacedDigit()
+                        let day = try? CategoryDetailReader.magnitude(group.transactions)
+                        if isBeta {
+                            BetaSectionTitle(title: LedgerPresentation.dayTitle(group.date)) {
+                                if let day {
+                                    ChatAmount(currency: route.currency,
+                                               number: Money.unsignedGrouped(day, currency: route.currency), size: 15)
+                                }
                             }
+                        } else {
+                            HStack {
+                                Text(LedgerPresentation.dayTitle(group.date))
+                                Spacer()
+                                if let day {
+                                    Text(AmountStyle.magnitude(day, currency: route.currency)).monospacedDigit()
+                                }
+                            }
+                            .textCase(nil)
                         }
-                        .textCase(nil)
                     }
                 }
             }
@@ -94,23 +109,11 @@ struct CategoryDetailView: View {
         .listSectionSpacing(16)
         .accessibilityIdentifier("categoryDetailList")
         .navigationTitle(route.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .innerTitleMode()
         .toolbar {
-            ToolbarItem(placement: .principal) { Text("") }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("范围", selection: $range) {
-                        ForEach(LedgerRange.allCases) { Text($0.title).tag($0) }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(range.title)
-                        Image(systemName: "chevron.down").font(.caption.weight(.semibold))
-                    }
-                    .padding(.horizontal, 6)
-                }
-                .tint(.primary)
-                .accessibilityIdentifier("categoryRange")
+            if !isBeta {
+                ToolbarItem(placement: .principal) { Text("") }
+                ToolbarItem(placement: .topBarTrailing) { rangeMenu }
             }
         }
         .navigationDestination(item: $detailID) { id in
@@ -153,6 +156,47 @@ struct CategoryDetailView: View {
                 .accessibilityIdentifier("categoryDetailCount")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var rangeMenu: some View {
+        Menu {
+            Picker("范围", selection: $range) {
+                ForEach(LedgerRange.allCases) { Text($0.title).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(range.title)
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+            }
+            .padding(.horizontal, 6)
+        }
+        .tint(.primary)
+        .accessibilityIdentifier("categoryRange")
+    }
+
+    /// Screen 60: the name is the page's title, then the ranges and the total.
+    private var betaHeader: some View {
+        Section {
+            BetaTabs(items: LedgerRange.allCases.map { .init(value: $0, title: $0.title, id: "categoryRange-\($0)") },
+                     selection: $range)
+                .listRowSeparator(.hidden)
+                .betaRowSpacing(top: 0, bottom: 0)
+            VStack(alignment: .leading, spacing: 6) {
+                BetaTotal(currency: route.currency,
+                          number: (route.income && totalCents > 0 ? "+" : "") + Money.unsignedGrouped(totalCents, currency: route.currency),
+                          size: 48, color: route.income && totalCents > 0 ? ChatStyle.income : ChatStyle.text)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("合计")
+                    .accessibilityValue(Money.display(totalCents, currency: route.currency))
+                    .accessibilityIdentifier("categoryDetailTotal")
+                Text([route.income ? String(localized: "收入") : String(localized: "支出"),
+                      String(localized: "\(records.count) 笔"), periodText].joined(separator: AppText.comma))
+                    .chatFont(16).foregroundStyle(ChatStyle.note)
+                    .accessibilityIdentifier("categoryDetailCount")
+            }
+            .listRowSeparator(.hidden)
+            .betaRowSpacing(top: 4, bottom: 8)
+        }
     }
 
     private var emptyState: some View {
