@@ -66,7 +66,7 @@ struct ChatTalkContent: Equatable {
 /// The sentence a reply is about, as it was then.
 struct ChatQuote: Equatable {
     let noteID: UUID
-    /// nil: that sentence was deleted.
+    /// nil: that sentence is gone.
     let text: String?
 }
 

@@ -6,7 +6,6 @@ struct ChatBubble: View {
     let message: ChatMessage
     let isPending: Bool
     var quote: ChatQuote?
-    var problem: String?
     let actions: [ChatController.NoteAction]
     let onAction: (ChatController.NoteAction) -> Void
 
@@ -16,9 +15,9 @@ struct ChatBubble: View {
         VStack(alignment: .trailing, spacing: 6) {
             VStack(alignment: .leading, spacing: 7) {
                 if let quote {
-                    Text(verbatim: quote.text ?? String(localized: "这句话已删除"))
+                    Text(verbatim: quote.text ?? String(localized: "这句话已撤回"))
                         .chatFont(13).foregroundStyle(ChatStyle.note).lineLimit(2)
-                        .accessibilityLabel("回复：\(quote.text ?? String(localized: "这句话已删除"))")
+                        .accessibilityLabel("回复：\(quote.text ?? String(localized: "这句话已撤回"))")
                         .accessibilityIdentifier("chatQuote")
                     ChatLine()
                 }
@@ -28,20 +27,15 @@ struct ChatBubble: View {
                     .accessibilityValue(message.isUntranscribed ? String(localized: "还没转录") : "")
                     .accessibilityIdentifier("chatBubble")
             }
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(message.isUntranscribed ? ChatStyle.bubbleText : ChatStyle.sentText)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background { if message.isUntranscribed { shape.fill(ChatStyle.bubble) } }
-                .overlay { if !message.isUntranscribed { shape.strokeBorder(ChatStyle.line, lineWidth: 0.5) } }
-                .contentShape(.contextMenuPreview, shape)
-                .contentShape(shape)
-                .contextMenu { ForEach(actions, id: \.self) { menuButton($0) } }
-            if let problem {
-                Text(verbatim: problem).chatFont(13).foregroundStyle(ChatStyle.danger)
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier("chatNoteProblem")
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(message.isUntranscribed ? ChatStyle.bubbleText : ChatStyle.sentText)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background { if message.isUntranscribed { shape.fill(ChatStyle.bubble) } }
+            .overlay { if !message.isUntranscribed { shape.strokeBorder(ChatStyle.line, lineWidth: 0.5) } }
+            .contentShape(.contextMenuPreview, shape)
+            .contentShape(shape)
+            .contextMenu { ForEach(actions, id: \.self) { menuButton($0) } }
             if let failure = message.failure {
                 Text(verbatim: failure).chatFont(13).foregroundStyle(ChatStyle.danger)
                     .multilineTextAlignment(.trailing)
@@ -56,22 +50,11 @@ struct ChatBubble: View {
     }
 
     private func menuButton(_ action: ChatController.NoteAction) -> some View {
-        Button(role: action == .delete ? .destructive : nil) { onAction(action) } label: {
+        Group {
             switch action {
-            case .reply:
-                Label("回复", systemImage: "arrowshape.turn.up.left")
-            case .edit:
-                Text("编辑")
-                if !message.isUntranscribed { Text("改完要重新转录") }
-                Image(systemName: "pencil")
-            case .recall:
-                Text("撤回")
-                Text(isPending ? "回到未转录" : "记的账一起撤掉")
-                Image(systemName: "arrow.uturn.backward")
-            case .delete:
-                Text("删除")
-                if !message.postings.isEmpty { Text("只删这句话，账还在") }
-                Image(systemName: "trash")
+            case .reply: Button("回复", systemImage: "arrowshape.turn.up.left") { onAction(action) }
+            case .edit: Button("编辑", systemImage: "pencil") { onAction(action) }
+            case .recall: Button("撤回", systemImage: "arrow.uturn.backward") { onAction(action) }
             }
         }
         .accessibilityIdentifier("chatMenu-\(action)")

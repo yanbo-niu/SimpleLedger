@@ -54,7 +54,6 @@ struct ChatInputBar: View {
                     Group {
                         switch composing {
                         case .reply, .answer: Text("回复")
-                        case .edit(let message) where !message.postings.isEmpty: Text("编辑，发送后这句话记的账会撤掉")
                         case .edit: Text("编辑")
                         }
                     }

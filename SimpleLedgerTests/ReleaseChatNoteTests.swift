@@ -3,7 +3,7 @@ import SwiftData
 import Testing
 @testable import SimpleLedger
 
-/// Beta 版阶段 3：长按一句话，回复、编辑、撤回、删除。
+/// Beta 版阶段 3：长按一句话：转录前能回复、编辑、撤回，转录后只能回复。
 @MainActor
 @Suite(.serialized)
 final class ReleaseChatNoteTests {
@@ -77,203 +77,90 @@ final class ReleaseChatNoteTests {
         return chat
     }
 
-    private func message(_ id: UUID, _ chat: ChatController) throws -> ChatMessage {
-        try #require(chat.timeline.messages.first { $0.id == id })
+    private func send(_ text: String, _ chat: ChatController, in store: ModelContainer) throws -> ChatMessage {
+        chat.recorder.input = text
+        chat.send(in: store)
+        return try #require(chat.timeline.messages.last)
     }
+    private func texts(_ chat: ChatController) -> [String] { chat.timeline.messages.map(\.record.originalText) }
     private func ledger(_ store: ModelContainer) throws -> [LedgerTransaction] {
         try ModelContext(store).fetch(LedgerTransaction.ledgerFetchDescriptor)
     }
-    private func balance(_ id: UUID, _ store: ModelContainer) throws -> Int64 {
-        try #require(try FinancialLedgerReader.load(in: store).balances[id])
+
+    // MARK: Before and after transcribing
+
+    @Test func onlyAnUntranscribedNoteCanBeEditedOrTakenBack() throws {
+        let store = try open(), chat = loaded(store)
+        let note = try send("超市 20", chat, in: store)
+        #expect(chat.actions(for: note) == [.reply, .edit, .recall])
+        let id = try pending("鸡饭 9.5", [Row(name: "鸡饭", amount: -950)], in: store)
+        chat.load(in: store)
+        #expect(chat.actions(for: try #require(chat.timeline.messages.first { $0.id == id })) == [.reply])
+        chat.agree(in: store)
+        let posted = try #require(chat.timeline.messages.first { $0.id == id })
+        #expect(posted.postings.count == 1 && chat.actions(for: posted) == [.reply])
+        chat.recall(posted, in: store)
+        #expect(chat.timeline.messages.count == 2)
+        #expect(try ledger(store).count == 1)
     }
-    private func leftovers(_ store: ModelContainer) throws -> Int {
-        let context = ModelContext(store)
-        return try context.fetchCount(FetchDescriptor<PendingCandidateGroup>())
-            + context.fetchCount(FetchDescriptor<PendingTransactionCandidate>())
-    }
-    private func change(_ id: UUID, in store: ModelContainer) throws {
-        let record = try #require(try ledger(store).first { $0.id == id })
-        var draft = ManualTransactionDraft(transaction: record)
-        draft.description = "改过的"
-        #expect(try TransactionEditor().update(id: id, draft: draft, in: store))
+
+    @Test(arguments: [RawEntryStatus.processing, .failed]) func whileTranscribingAndAfterAFailure(_ status: RawEntryStatus) throws {
+        let store = try open(), context = ModelContext(store)
+        context.insert(RawEntry(originalText: "鸡饭 9.5", status: status))
+        try context.save()
+        let chat = loaded(store)
+        #expect(chat.actions(for: try #require(chat.timeline.messages.first)) == (status == .failed ? [.reply, .edit, .recall] : [.reply]))
     }
 
     // MARK: Recall
 
-    @Test func recallTakesEverythingBackHoweverLongAgo() throws {
-        let store = try open(), dbs = try account("DBS", "100", in: store)
-        let old = Date.now.addingTimeInterval(-40 * 86_400)
-        let id = try pending("鸡饭 9.5，奶茶 4.2", [Row(name: "鸡饭", amount: -950, account: dbs),
-                                                Row(name: "奶茶", amount: -420, account: dbs)], at: old, in: store)
-        let other = try pending("超市 20", [Row(name: "超市", amount: -2_000, account: dbs)], in: store)
-        var chat = try agreed(store)
-        // Long after the 10 seconds of 撤销.
-        let context = ModelContext(store)
-        for group in try context.fetch(FetchDescriptor<PendingCandidateGroup>()) { group.approvedAt = old }
-        try context.save()
+    @Test func aRecalledNoteLeavesTheChatAfterConfirming() throws {
+        let store = try open()
+        var chat = loaded(store)
+        let note = try send("鸡饭 9.5", chat, in: store)
+        _ = try send("奶茶 4", chat, in: store)
+        chat.askHowToTranscribe()
+        chat.start(.recall, on: note)
+        #expect(chat.recallRequest == note && chat.timeline.messages.count == 2)
+        chat.recall(note, in: store)
+        #expect(texts(chat) == ["奶茶 4"] && chat.recallRequest == nil && chat.errorMessage == nil)
+        // 「这 N 条怎么转录？」 counts only what is left.
+        #expect(chat.isAsking && chat.talk.last?.noteIDs == chat.timeline.untranscribedIDs)
         chat = loaded(store)
-        #expect(try balance(dbs, store) == 6_630 && ledger(store).count == 3)
-        #expect(chat.actions(for: try message(id, chat)) == [.reply, .edit, .recall, .delete])
-
-        chat.start(.recall, on: try message(id, chat), in: store)
-        #expect(chat.noteProblem == nil && chat.errorMessage == nil)
-        #expect(try balance(dbs, store) == 8_000)
-        #expect(try ledger(store).map(\.transactionDescription) == ["超市"])
-        let back = try message(id, chat)
-        #expect(back.isUntranscribed && back.postings.isEmpty && back.record.canTranscribe)
-        #expect(back.record.createdAt == old && back.record.originalText == "鸡饭 9.5，奶茶 4.2")
-        #expect(chat.timeline.untranscribedIDs == [id])
-        #expect(try message(other, chat).postings.count == 1)
-        #expect(try leftovers(store) == 2)
-        #expect(chat.actions(for: back) == [.reply, .edit, .delete])
+        #expect(texts(chat) == ["奶茶 4"])
     }
 
-    @Test func recallRightAfterAgreeingEndsTheUndo() throws {
-        let store = try open()
-        let id = try pending("鸡饭 9.5", [Row(name: "鸡饭", amount: -950)], in: store)
-        let chat = try agreed(store)
-        #expect(chat.review.lastApproval != nil)
-        chat.start(.recall, on: try message(id, chat), in: store)
-        #expect(chat.review.lastApproval == nil)
-        #expect(try ledger(store).isEmpty)
-    }
-
-    @Test func aRecordChangedInTheLedgerStopsRecallAndEdit() throws {
-        let store = try open(), dbs = try account("DBS", "100", in: store)
-        let id = try pending("鸡饭 9.5，奶茶 4.2", [Row(name: "鸡饭", amount: -950, account: dbs),
-                                                Row(name: "奶茶", amount: -420, account: dbs)], in: store)
-        let chat = try agreed(store)
-        try change(try #require(ledger(store).first { $0.transactionDescription == "鸡饭" }).id, in: store)
+    @Test func aNoteTranscribedMeanwhileIsNotTakenBackOrEdited() throws {
+        let store = try open(), chat = loaded(store)
+        let note = try send("鸡饭 9.5", chat, in: store)
+        chat.start(.edit, on: note)
+        chat.editText = "鸡饭 10"
+        let context = ModelContext(store)
+        for entry in try context.fetch(FetchDescriptor<RawEntry>()) { entry.status = .processing }
+        try context.save()
+        chat.send(in: store)
+        #expect(chat.errorMessage != nil && chat.editText == "鸡饭 10")
+        chat.errorMessage = nil
+        chat.recall(note, in: store)
+        #expect(chat.errorMessage?.contains("不能撤回") == true)
         chat.load(in: store)
-        for action in [ChatController.NoteAction.recall, .edit] {
-            chat.start(action, on: try message(id, chat), in: store)
-            #expect(chat.noteProblem?.noteID == id && chat.noteProblem?.text.contains("改过的") == true)
-            #expect(chat.composing == nil)
-            #expect(try ledger(store).count == 2)
-            #expect(try balance(dbs, store) == 8_630)
-        }
-        #expect(try message(id, chat).postings.count == 2)
-    }
-
-    @Test func recordsDeletedInTheLedgerStopRecall() throws {
-        let store = try open()
-        let id = try pending("鸡饭 9.5，奶茶 4.2", [Row(name: "鸡饭", amount: -950), Row(name: "奶茶", amount: -420)], in: store)
-        let chat = try agreed(store)
-        let source = try message(id, chat).source
-        #expect(try TransactionEditor().delete(id: try #require(ledger(store).first).id, in: store))
-        #expect(throws: RawEntryRecallError.someDeleted(1)) { try RawEntryRecall.recall(source, in: store) }
-        #expect(try ledger(store).count == 1)
-        #expect(try TransactionEditor().delete(id: try #require(ledger(store).first).id, in: store))
-        #expect(throws: RawEntryRecallError.allDeleted) { try RawEntryRecall.recall(source, in: store) }
-        #expect(try leftovers(store) == 3)
-    }
-
-    @Test func recallNeverMakesABalanceNegative() throws {
-        let store = try open(), dbs = try account("DBS", "0", in: store)
-        let id = try pending("工资 100", [Row(name: "工资", amount: 10_000, account: dbs)], in: store)
-        let chat = try agreed(store)
-        try pending("火锅 80", [Row(name: "火锅", amount: -8_000, account: dbs)], in: store)
-        chat.load(in: store)
-        chat.agree(in: store)
-        #expect(try balance(dbs, store) == 2_000)
-        chat.start(.recall, on: try message(id, chat), in: store)
-        let text = try #require(chat.noteProblem?.text)
-        #expect(text.contains("DBS") && text.contains("-SGD 80.00"), "\(text)")
-        #expect(try balance(dbs, store) == 2_000 && ledger(store).count == 2)
-
-        try pending("红包 80", [Row(name: "红包", amount: 8_000, account: dbs)], in: store)
-        chat.load(in: store)
-        chat.agree(in: store)
-        chat.start(.recall, on: try message(id, chat), in: store)
-        #expect(chat.noteProblem == nil)
-        #expect(try balance(dbs, store) == 0 && ledger(store).count == 2)
-    }
-
-    @Test func aForeignRecordStillWaitingForItsChargeCanBeRecalled() throws {
-        let store = try open(), dbs = try account("DBS", "100", in: store)
-        let id = try pending("拉面 1000 日元", [Row(name: "拉面", amount: -100_000, account: dbs, currency: "JPY")], in: store)
-        let chat = try agreed(store)
-        #expect(try #require(ledger(store).first).isAwaitingAmount)
-        chat.start(.recall, on: try message(id, chat), in: store)
-        #expect(chat.noteProblem == nil)
-        #expect(try ledger(store).isEmpty && balance(dbs, store) == 10_000)
-    }
-
-    @Test func resultsNotAgreedToAreDroppedAndTheNoteIsNotDeletable() throws {
-        let store = try open()
-        let id = try pending("鸡饭 9.5", [Row(name: "鸡饭", amount: -950)], in: store)
-        let chat = loaded(store)
-        #expect(chat.actions(for: try message(id, chat)) == [.reply, .edit, .recall])
-        chat.start(.recall, on: try message(id, chat), in: store)
-        #expect(chat.timeline.untranscribedIDs == [id] && chat.question == nil && chat.review.groups.isEmpty)
-        #expect(try leftovers(store) == 0)
-    }
-
-    @Test func aFailedSaveChangesNothing() throws {
-        struct Failure: Error {}
-        let store = try open(), dbs = try account("DBS", "100", in: store)
-        let id = try pending("鸡饭 9.5", [Row(name: "鸡饭", amount: -950, account: dbs)], in: store)
-        let chat = try agreed(store)
-        #expect(throws: RawEntryRecallError.persistenceFailed) {
-            try RawEntryRecall.recall(message(id, chat).source, replacingTextWith: "新的", in: store) { _ in throw Failure() }
-        }
-        chat.load(in: store)
-        #expect(try message(id, chat).record.originalText == "鸡饭 9.5" && message(id, chat).postings.count == 1)
-        #expect(try balance(dbs, store) == 9_050 && leftovers(store) == 2)
+        #expect(texts(chat) == ["鸡饭 9.5"] && chat.composing == nil)
     }
 
     // MARK: Edit
 
-    @Test func editingAPostedNoteTakesItsRecordsBackOnlyWhenSent() throws {
-        let store = try open()
-        let date = Date.now.addingTimeInterval(-86_400)
-        let id = try pending("鸡饭 9.5", [Row(name: "鸡饭", amount: -950)], at: date, in: store)
-        let chat = try agreed(store)
-        chat.recorder.input = "还没写完"
-        chat.start(.edit, on: try message(id, chat), in: store)
-        #expect(chat.editText == "鸡饭 9.5" && !chat.canSendEdit)
-        chat.stopComposing()
-        #expect(try ledger(store).count == 1)
-
-        chat.start(.edit, on: try message(id, chat), in: store)
-        chat.editText = "鸡饭 10.5"
-        chat.send(in: store)
-        #expect(chat.composing == nil && chat.recorder.input == "还没写完")
-        #expect(try ledger(store).isEmpty)
-        let edited = try message(id, chat)
-        #expect(edited.record.originalText == "鸡饭 10.5" && edited.record.createdAt == date && edited.isUntranscribed)
-        #expect(chat.timeline.messages.count == 1)
-    }
-
-    @Test func editingAnUntranscribedNote() throws {
+    @Test func editingKeepsTheTimeAndWhatWasBeingTyped() throws {
         let store = try open(), chat = loaded(store)
-        chat.recorder.input = "鸡饭"
-        chat.send(in: store)
-        let note = try #require(chat.timeline.messages.first)
-        chat.start(.edit, on: note, in: store)
+        let note = try send("鸡饭", chat, in: store)
+        chat.recorder.input = "还没写完"
+        chat.start(.edit, on: note)
+        #expect(chat.editText == "鸡饭" && !chat.canSendEdit)
+        chat.stopComposing()
+        chat.start(.edit, on: note)
         chat.editText = "鸡饭 5"
         chat.send(in: store)
-        #expect(chat.timeline.messages.map(\.record.originalText) == ["鸡饭 5"] && chat.composing == nil)
-    }
-
-    // MARK: Delete
-
-    @Test func deletingANoteKeepsItsRecordsInTheChat() throws {
-        let store = try open()
-        let id = try pending("鸡饭 9.5，奶茶 4.2", [Row(name: "鸡饭", amount: -950), Row(name: "奶茶", amount: -420)], in: store)
-        var chat = try agreed(store)
-        let note = try message(id, chat)
-        chat.start(.delete, on: note, in: store)
-        // Nothing before it is confirmed.
-        #expect(chat.deletionRequest == note && chat.timeline.messages.count == 1)
-        chat.delete(note, in: store)
-        #expect(chat.timeline.messages.isEmpty && chat.errorMessage == nil)
-        #expect(try ledger(store).count == 2)
-        for _ in 0..<2 {
-            let posted = chat.timeline.items().compactMap { if case .posted(_, let postings) = $0 { postings.map(\.title) } else { nil } }
-            #expect(posted == [["鸡饭", "奶茶"]])
-            chat = loaded(store)
-        }
+        #expect(texts(chat) == ["鸡饭 5"] && chat.composing == nil && chat.recorder.input == "还没写完")
+        #expect(chat.timeline.messages.first?.record.createdAt == note.record.createdAt)
     }
 
     // MARK: Reply
@@ -284,7 +171,7 @@ final class ReleaseChatNoteTests {
         chat.recorder.input = "鸡饭 9.5"
         chat.send(in: store)
         let first = try #require(chat.timeline.messages.first)
-        chat.start(.reply, on: first, in: store)
+        chat.start(.reply, on: first)
         chat.recorder.input = "还有奶茶 4"
         chat.send(in: store)
         let reply = try #require(chat.timeline.messages.last)
@@ -292,7 +179,7 @@ final class ReleaseChatNoteTests {
         #expect(reply.record.originalText == "还有奶茶 4")
         chat = loaded(store)
         #expect(chat.quote(for: reply.id) == ChatQuote(noteID: first.id, text: "鸡饭 9.5"))
-        chat.delete(first, in: store)
+        chat.recall(first, in: store)
         #expect(chat.quote(for: reply.id) == ChatQuote(noteID: first.id, text: nil))
         #expect(!String(decoding: try Data(contentsOf: chatURL), as: UTF8.self).contains("鸡饭"))
     }

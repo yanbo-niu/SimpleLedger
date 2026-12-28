@@ -172,8 +172,7 @@ struct ChatView: View {
         case .message(let message):
             ChatBubble(message: message, isPending: chat.timeline.pendingIDs.contains(message.id),
                        quote: chat.quote(for: message.id),
-                       problem: chat.noteProblem.flatMap { $0.noteID == message.id ? $0.text : nil },
-                       actions: chat.actions(for: message)) { chat.start($0, on: message, in: container) }
+                       actions: chat.actions(for: message)) { chat.start($0, on: message) }
         case .talk(let line):
             ChatTalkView(line: line, chat: chat).padding(.vertical, 4)
         case .posted(_, let postings):
@@ -288,14 +287,12 @@ private struct ChatPresentations: ViewModifier {
                     chat.load(in: modelContext.container)
                 }
             } message: { Text(verbatim: review.errorMessage ?? chat.errorMessage ?? "") }
-            .confirmationDialog("删除这句话？", isPresented: Binding(
-                get: { chat.deletionRequest != nil }, set: { if !$0 { chat.deletionRequest = nil } }
-            ), titleVisibility: .visible, presenting: chat.deletionRequest) { message in
-                Button("删除", role: .destructive) { chat.delete(message, in: modelContext.container) }
+            .confirmationDialog("撤回这句话？", isPresented: Binding(
+                get: { chat.recallRequest != nil }, set: { if !$0 { chat.recallRequest = nil } }
+            ), titleVisibility: .visible, presenting: chat.recallRequest) { message in
+                Button("撤回", role: .destructive) { chat.recall(message, in: modelContext.container) }
                 Button("取消", role: .cancel) { }
-            } message: { message in
-                Text(message.postings.isEmpty ? "删除后找不回来。" : "只删这句话，记的账还在账本里。删除后找不回来。")
-            }
+            } message: { _ in Text("撤回后就从聊天里拿掉，找不回来。") }
             .noticeToast($chat.notice)
     }
 }

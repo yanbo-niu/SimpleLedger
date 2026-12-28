@@ -14013,102 +14013,12 @@
         }
       }
     },
-    "改完要重新转录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs transcribing again"
-          }
-        }
-      }
-    },
-    "回到未转录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to not transcribed"
-          }
-        }
-      }
-    },
-    "记的账一起撤掉" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Also removes its records"
-          }
-        }
-      }
-    },
-    "只删这句话，账还在" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only this message; records stay"
-          }
-        }
-      }
-    },
-    "删除这句话？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete this message?"
-          }
-        }
-      }
-    },
-    "删除后找不回来。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This can’t be undone."
-          }
-        }
-      }
-    },
-    "只删这句话，记的账还在账本里。删除后找不回来。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only this message is deleted. Its records stay in the ledger. This can’t be undone."
-          }
-        }
-      }
-    },
-    "这句话已删除" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deleted message"
-          }
-        }
-      }
-    },
     "回复：%@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reply to: %@"
-          }
-        }
-      }
-    },
-    "编辑，发送后这句话记的账会撤掉" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit – sending removes its records"
           }
         }
       }
@@ -14133,72 +14043,52 @@
         }
       }
     },
-    "不能撤回，也就不能编辑。" : {
+    "撤回这句话？" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " So it can’t be edited either."
+            "value" : "Take back this message?"
           }
         }
       }
     },
-    "「%@」在账本里改过，不能撤回。请到账本里修改或删除。" : {
+    "撤回后就从聊天里拿掉，找不回来。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” was changed in the ledger, so this can’t be taken back. Change or delete it in the ledger."
+            "value" : "It is removed from the chat. This can’t be undone."
           }
         }
       }
     },
-    "这句话记的账有 %lld 笔已经在账本里删掉，不能撤回。剩下的请到账本里删除。" : {
+    "这句话已撤回" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Records of this message already deleted in the ledger: %lld. It can’t be taken back. Delete the rest in the ledger."
+            "value" : "Message taken back"
           }
         }
       }
     },
-    "这句话记的账都已经在账本里删掉，没有可撤回的。想重新记，就再发一句。" : {
+    "没能撤回，请再试一次。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All records of this message were already deleted in the ledger, so there is nothing to take back. To record it again, send a new message."
+            "value" : "Couldn’t take it back. Please try again."
           }
         }
       }
     },
-    "撤回后“%@”的余额会变成 %@。余额不能为负，所以不能撤回。请先补记收入或转账。" : {
+    "这句话正在转录或已经转录，不能撤回。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taking this back would leave “%1$@” at %2$@. A balance can’t be negative, so it can’t be taken back. Record the income or transfer first."
-          }
-        }
-      }
-    },
-    "这句话的状态有变化，什么都没改。请再试一次。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This message has changed in the meantime. Nothing was changed. Please try again."
-          }
-        }
-      }
-    },
-    "没能保存，什么都没改。请再试一次。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t save. Nothing was changed. Please try again."
+            "value" : "This message is being transcribed or already was, so it can’t be taken back."
           }
         }
       }

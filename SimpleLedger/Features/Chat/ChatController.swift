@@ -40,9 +40,8 @@ final class ChatController {
     var editText = ""
     /// Grows by one whenever the keyboard should open for `composing`.
     var focusRequest = 0
-    var noteProblem: NoteProblem?
-    /// Waits for 删除 to be confirmed.
-    var deletionRequest: ChatMessage?
+    /// Waits for 撤回 to be confirmed.
+    var recallRequest: ChatMessage?
 
     /// What was said between the notes; saved in `chat.json`.
     var talk: [ChatTalkLine] { content.lines }
@@ -151,7 +150,6 @@ final class ChatController {
     /// Saves the sentence only; nothing is sent to an AI. An answer of an
     /// outside AI pasted here is read as its results instead.
     func send(in container: ModelContainer) {
-        noteProblem = nil
         if case .edit = composing { return sendEdit(in: container) }
         guard recorder.canSave else { return }
         if Self.isAnswer(recorder.input) {
@@ -488,7 +486,7 @@ final class ChatController {
     /// Lines about notes the user has deleted go with them.
     private func forgetDeletedNotes(from loaded: inout ChatTimeline) {
         let left = talk.filter { $0.noteIDs.isEmpty || !$0.noteIDs.isDisjoint(with: loaded.noteIDs) }
-        // A deleted sentence is not kept in the replies to it either.
+        // A sentence that is gone is not kept in the replies to it either.
         let quotes = content.quotes.filter { loaded.noteIDs.contains($0.key) }.mapValues { quote in
             loaded.noteIDs.contains(quote.noteID) ? quote : ChatQuote(noteID: quote.noteID, text: nil)
         }
@@ -501,15 +499,6 @@ final class ChatController {
 
     /// The sentence a reply is about.
     func quote(for id: UUID) -> ChatQuote? { content.quotes[id] }
-
-    /// The records of a sentence that was deleted, at the time they were made.
-    func keepRecords(_ ids: [UUID], from date: Date) {
-        guard !ids.isEmpty else { return }
-        var lines = talk
-        lines.insert(ChatTalkLine(kind: .recorded(ids), noteIDs: [], date: date),
-                     at: lines.firstIndex { $0.date > date } ?? lines.endIndex)
-        setLines(lines)
-    }
 
     /// A record made with 「＋」.
     func recorded(_ id: UUID, in container: ModelContainer) {
