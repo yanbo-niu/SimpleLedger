@@ -216,7 +216,7 @@ final class ReleaseChatPagesUITests: XCTestCase {
         reveal(app.buttons["changelogLink"], app)
         attach(app, "settings end")
         app.buttons["changelogLink"].tap()
-        XCTAssertTrue(any("changelogVersion-3.10", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(any("changelogVersion-3.11", app).waitForExistence(timeout: 5))
         attach(app, "changelog")
     }
 

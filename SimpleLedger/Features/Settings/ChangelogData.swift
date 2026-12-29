@@ -12,6 +12,13 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.11", date: "2026-12-29", notes: [
+            String(localized: "设置最上面新增“界面”：可以选经典版或 Beta 版，随时能换，账目和原文是同一份。默认是经典版，样子和用法不变。"),
+            String(localized: "Beta 版用聊天记账：花了什么就说一句，点“转录”后，缺金额或账户会一项一项问你，你点“同意”才入账。"),
+            String(localized: "Beta 版的聊天记录一直保留，往上滑能看更早的。长按还没转录的话，可以回复、编辑、选择多条或删除。"),
+            String(localized: "Beta 版的账本、账户、手动记账和设置换了新样子，底部四个入口可以按住左右滑。"),
+            String(localized: "备份文件会带上 Beta 版的聊天问答；以前的备份照样能恢复。")
+        ]),
         ChangelogEntry(version: "3.10", date: "2026-12-27", notes: [
             String(localized: "设置新增“交通费提醒”（默认关闭）：每天到你设的时间，用通知问当天的交通费一共多少。直接在通知里填金额就能记账，不用打开 App；没坐车就点“今天没坐车”。"),
             String(localized: "通知里填的金额看不懂、余额不够或当天已有交通费时，不会入账，会马上再发一条通知说明原因；填过的内容会留着。"),

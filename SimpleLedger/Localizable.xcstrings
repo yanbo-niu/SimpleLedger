@@ -14972,6 +14972,56 @@
           }
         }
       }
+    },
+    "设置最上面新增“界面”：可以选经典版或 Beta 版，随时能换，账目和原文是同一份。默认是经典版，样子和用法不变。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New “Interface” at the top of Settings: choose Classic or Beta and switch at any time. Both use the same records and notes. Classic is the default and works as before."
+          }
+        }
+      }
+    },
+    "Beta 版用聊天记账：花了什么就说一句，点“转录”后，缺金额或账户会一项一项问你，你点“同意”才入账。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta records spending in a chat: say what you spent and tap Convert. If an amount or account is missing, it asks one thing at a time, and nothing is recorded until you tap Agree."
+          }
+        }
+      }
+    },
+    "Beta 版的聊天记录一直保留，往上滑能看更早的。长按还没转录的话，可以回复、编辑、选择多条或删除。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Beta, the chat is kept: scroll up for earlier messages. Touch and hold a message that is not converted yet to reply, edit, select several or delete."
+          }
+        }
+      }
+    },
+    "Beta 版的账本、账户、手动记账和设置换了新样子，底部四个入口可以按住左右滑。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Beta, Transactions, Accounts, Add Entry and Settings have a new look, and you can slide across the four buttons at the bottom."
+          }
+        }
+      }
+    },
+    "备份文件会带上 Beta 版的聊天问答；以前的备份照样能恢复。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backups now include the questions and answers from the Beta chat. Older backups can still be restored."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
