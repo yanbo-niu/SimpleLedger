@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Uploads the 3.0 branch to github.com/yanbo-niu/SimpleLedger as `main`.
+# Uploads one local branch (PUBLISH_BRANCH) to github.com/yanbo-niu/SimpleLedger,
+# as `main` unless PUBLISH_TARGET names another branch there.
 #
 # The upload is made from a temporary copy in which the private e-mail in
 # every commit is replaced by the GitHub no-reply address. This repository is
@@ -11,6 +12,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BRANCH="${PUBLISH_BRANCH:-multi-currency-3.0}"
+TARGET="${PUBLISH_TARGET:-main}"
 REPO="${PUBLISH_REPO:-yanbo-niu/SimpleLedger}"
 PUBLIC_EMAIL="366862403+yanbo-niu@users.noreply.github.com"
 PUBLIC_NAME="Niu Yanbo"
@@ -30,5 +32,5 @@ if git log --format='%ae%n%ce' | grep -v -x "$PUBLIC_EMAIL" | grep -q .; then
 fi
 
 git remote add github "https://github.com/$REPO.git"
-git push github "$BRANCH:main"
+git push github "$BRANCH:refs/heads/$TARGET"
 echo "Uploaded: https://github.com/$REPO"
