@@ -118,7 +118,7 @@ struct ManualTransactionView: View {
             } message: {
                 Text(errorMessage ?? String(localized: "请检查输入后重试。"))
             }
-            .confirmationDialog("删除这笔交易？", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
+            .centeredConfirmation("删除这笔交易？", isPresented: $showsDeleteConfirmation) {
                 Button("删除交易", role: .destructive, action: delete)
                     .accessibilityIdentifier("confirmDeleteTransaction")
                 Button("取消", role: .cancel) { }

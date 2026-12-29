@@ -43,6 +43,9 @@ final class ChatController {
     /// 删除 waits to be confirmed. What it is about stays while the alert closes.
     var isConfirmingDeletion = false
     var deletion: Deletion?
+    /// 删掉 waits to be confirmed, for exactly this record of the results.
+    var isConfirmingRemoval = false
+    private(set) var removal: Removal?
 
     /// What was said between the notes; saved in `chat.json`.
     var talk: [ChatTalkLine] { content.lines }
@@ -673,7 +676,38 @@ final class ChatController {
         change(in: container) { $0.date = LedgerTransaction.transactionCalendar.startOfDay(for: date) }
     }
 
-    func removeRecord(in container: ModelContainer) {
+    /// The record 删掉 was tapped for, and the question it was a choice of.
+    struct Removal {
+        let target: FixTarget
+        var question: ChatQuestion?
+        var option: ChatQuestion.Option?
+    }
+
+    /// From 「改哪里？」.
+    func askToRemoveRecord() {
+        guard let fixTarget else { return }
+        removal = Removal(target: fixTarget)
+        isConfirmingRemoval = true
+    }
+
+    /// From a question about the record.
+    func askToRemove(_ option: ChatQuestion.Option, for question: ChatQuestion) {
+        guard let id = question.key.candidateID else { return }
+        removal = Removal(target: FixTarget(sourceID: question.key.sourceID, candidateID: id), question: question, option: option)
+        isConfirmingRemoval = true
+    }
+
+    /// Does nothing when that record is no longer the one on screen.
+    func remove(_ removal: Removal, in container: ModelContainer) {
+        isConfirmingRemoval = false
+        if let question = removal.question, let option = removal.option {
+            choose(option, for: question, in: container)
+        } else if fixTarget == removal.target {
+            removeRecord(in: container)
+        }
+    }
+
+    private func removeRecord(in container: ModelContainer) {
         guard let target = fixTarget, let group = review.group(for: target.sourceID) else { return }
         review.remove(candidateID: target.candidateID, in: group, container: container)
         finishChange(in: container)

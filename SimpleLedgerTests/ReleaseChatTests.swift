@@ -253,7 +253,9 @@ struct ReleaseChatTests {
         #expect(group.isApprovable && group.snapshot.candidates[1].actualAmountCents == -450)
         #expect(try records(store).isEmpty)
 
-        chat.removeRecord(in: store)
+        chat.askToRemoveRecord()
+        #expect(chat.isConfirmingRemoval)
+        chat.remove(try #require(chat.removal), in: store)
         #expect(chat.candidateCount == 1 && chat.fixTarget == nil && chat.isFixing)
         chat.endFixing()
         #expect(!chat.isFixing)

@@ -198,8 +198,14 @@ final class ReleaseChatQuestionTests {
         #expect(chat.question?.options.map(\.answer) == [.remove, .edit])
         type("删掉这一笔", chat, in: store)
         #expect(candidates(chat).count == 2, "Removing needs the button and its confirmation.")
-        try choose(.remove, chat, in: store)
+        let asked = try #require(chat.question), remove = try #require(asked.options.first { $0.answer == .remove })
+        chat.askToRemove(remove, for: asked)
+        #expect(chat.isConfirmingRemoval && candidates(chat).count == 2)
+        chat.remove(try #require(chat.removal), in: store)
         #expect(chat.question == nil && candidates(chat).map(\.transactionDescription) == ["拉面"])
+        // Confirmed again, the same alert cannot reach another record.
+        chat.remove(try #require(chat.removal), in: store)
+        #expect(candidates(chat).count == 1)
         chat.agree(in: store)
         #expect(try ledger(store).first?.isAwaitingAmount == true)
     }

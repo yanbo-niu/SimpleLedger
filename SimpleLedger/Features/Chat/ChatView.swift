@@ -367,6 +367,12 @@ private struct ChatPresentations: ViewModifier {
                 Button("删除", role: .destructive) { chat.delete(deletion, in: modelContext.container) }
                     .accessibilityIdentifier("chatConfirmDelete")
             } message: { _ in Text("删除后找不回来。") }
+            // Here and not at the button, so the row under it may be drawn again.
+            .alert("删掉这一笔？", isPresented: $chat.isConfirmingRemoval, presenting: chat.removal) { removal in
+                Button("取消", role: .cancel) { }
+                Button("删掉", role: .destructive) { chat.remove(removal, in: modelContext.container) }
+                    .accessibilityIdentifier("chatConfirmRemove")
+            }
             .noticeToast($chat.notice)
     }
 

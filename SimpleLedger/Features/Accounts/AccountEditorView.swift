@@ -94,9 +94,11 @@ struct AccountEditorView: View {
             } message: {
                 Text("\(balanceChangeText)这会替换起始金额，不是当前余额调整，也不会新增交易。")
             }
-            .confirmationDialog("删除“\(group?.name ?? draft.name)”？", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            .centeredConfirmation("删除“\(group?.name ?? draft.name)”？", isPresented: $confirmsDelete) {
                 Button("删除账户", role: .destructive, action: deleteAccount)
                     .accessibilityIdentifier("accountConfirmDelete")
+                // The dialog of 经典版 adds its own.
+                if isBeta { Button("取消", role: .cancel) { } }
             } message: {
                 Text("账户余额将不再计入，也不能恢复；以前的交易会保留。")
             }

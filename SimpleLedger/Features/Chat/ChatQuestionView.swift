@@ -8,7 +8,6 @@ struct ChatQuestionView: View {
     let chat: ChatController
     @Environment(\.modelContext) private var modelContext
     @State private var picksDate = false
-    @State private var confirmsRemoval = false
 
     private var container: ModelContainer { modelContext.container }
 
@@ -50,17 +49,11 @@ struct ChatQuestionView: View {
                  isDestructive: option.answer == .remove) {
             switch option.answer {
             case .otherDate: picksDate.toggle()
-            case .remove: confirmsRemoval = true
+            case .remove: chat.askToRemove(option, for: question)
             default: chat.choose(option, for: question, in: container)
             }
         }
         .accessibilityIdentifier("chatOption")
-        .confirmationDialog("删掉这一笔？", isPresented: Binding(
-            get: { confirmsRemoval && option.answer == .remove }, set: { confirmsRemoval = $0 }
-        ), titleVisibility: .visible) {
-            Button("删掉", role: .destructive) { chat.choose(option, for: question, in: container) }
-            Button("取消", role: .cancel) { }
-        }
     }
 
     private var datePicker: some View {

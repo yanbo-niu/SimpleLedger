@@ -51,6 +51,33 @@ final class ReleaseChatUITests: XCTestCase {
         app.buttons["chatWay-api"].tap()
     }
 
+    /// 删掉 in the card asks in the middle of the screen, once cancelled.
+    @MainActor
+    func testRemovingARecordAsksInTheMiddle() {
+        let app = launch()
+        send("鸡饭 5.8", in: app)
+        transcribeWithAPI(app)
+        XCTAssertTrue(app.buttons["chatDisagree"].waitForExistence(timeout: 10))
+        app.buttons["chatDisagree"].tap()
+        let records = app.buttons.matching(identifier: "chatCandidate")
+        let count = records.count
+        records.firstMatch.tap()
+        app.buttons["chatFixRemove"].tap()
+        let alert = app.alerts["删掉这一笔？"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertEqual(alert.frame.midX, app.frame.midX, accuracy: 2)
+        Thread.sleep(forTimeInterval: 0.5)
+        attach(app, "remove asked")
+        alert.buttons["取消"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(records.count, count)
+        app.buttons["chatFixRemove"].tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["删掉"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(records.count, count - 1)
+    }
+
     @MainActor
     func testSwitchingStaysInSettingsBothWays() {
         let app = launch(beta: false)
@@ -215,7 +242,7 @@ final class ReleaseChatUITests: XCTestCase {
     @MainActor
     func testAccountChoicesEnglishAndLargestText() {
         for large in [false, true] {
-            let app = launch(extra: ["-stage-demo-recording"]
+            let app = launch(extra: ["-stage-demo-recording", "-stage-no-timecode"]
                              + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : []),
                              english: true)
             send("Chicken rice 5.8", in: app)
@@ -267,7 +294,7 @@ final class ReleaseChatUITests: XCTestCase {
     /// again in between; a record made with 「＋」 stays in the chat.
     @MainActor
     func testQuestionsOneByOneSurviveARestart() {
-        let app = launch(extra: ["-stage-demo-recording"])
+        let app = launch(extra: ["-stage-demo-recording", "-stage-no-timecode"])
         send("Stage22 缺金额", in: app)
         transcribeWithAPI(app)
         let question = app.staticTexts["chatQuestion"]

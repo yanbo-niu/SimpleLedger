@@ -13,6 +13,7 @@ struct TransferView: View {
     @State private var groups: [AccountGroupSnapshot] = []
     @State private var errorMessage: String?
     @State private var confirmsDelete = false
+    @Environment(\.isBeta) private var isBeta
     @State private var confirmsDiscard = false
     private let opened: ExchangeDraft
     @FocusState private var focused: Bool
@@ -76,9 +77,11 @@ struct TransferView: View {
                                                 set: { if !$0 { errorMessage = nil } })) {
                 Button("好", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
-            .confirmationDialog("删除这笔兑换／转账？", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            .centeredConfirmation("删除这笔兑换／转账？", isPresented: $confirmsDelete) {
                 Button("删除", role: .destructive, action: delete)
                     .accessibilityIdentifier("transferConfirmDelete")
+                // The dialog of 经典版 adds its own.
+                if isBeta { Button("取消", role: .cancel) { } }
             } message: { Text("删除后两个账户的余额都会退回。") }
             .discardConfirmation(isPresented: $confirmsDiscard) { dismiss() }
             .onAppear(perform: load)

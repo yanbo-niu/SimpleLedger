@@ -11,7 +11,8 @@ final class ReleaseChatPagesUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-splash", "-stage14-account-test", "-stage-demo-recording", "-stage-beta-interface"]
+        app.launchArguments = ["-skip-splash", "-stage14-account-test", "-stage-demo-recording", "-stage-no-timecode",
+                               "-stage-beta-interface"]
             + (english ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_SG"]
                        : ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"])
             + (largest ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : []) + extra
@@ -299,8 +300,103 @@ final class ReleaseChatPagesUITests: XCTestCase {
         reveal(app.buttons["accountDelete"], app)
         attach(app, "edit account end")
         app.buttons["accountDelete"].tap()
-        XCTAssertTrue(app.buttons["accountConfirmDelete"].waitForExistence(timeout: 5))
-        attach(app, "delete account asked")
+        cancelCentered(nil, "delete account asked", app)
+        XCTAssertTrue(app.textFields["accountName"].exists || app.buttons["accountDelete"].exists)
+    }
+
+    // MARK: Confirmations in the middle of the screen
+
+    /// One system alert, centred, with 取消; nothing happens when cancelled.
+    @MainActor
+    private func cancelCentered(_ title: String?, _ shot: String, _ app: XCUIApplication) {
+        let alert = title.map { app.alerts[$0] } ?? app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), shot)
+        XCTAssertEqual(app.alerts.count, 1)
+        XCTAssertEqual(alert.frame.midX, app.frame.midX, accuracy: 2)
+        XCTAssertEqual(alert.frame.midY, app.frame.midY, accuracy: 160)
+        Thread.sleep(forTimeInterval: 0.5)
+        attach(app, shot)
+        alert.buttons["取消"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testDeletingARecordAsksInTheMiddle() {
+        let app = launch(tab: "账本")
+        let row = any("savedTransactionRow", app)
+        XCTAssertTrue(app.buttons["range-month"].waitForExistence(timeout: 10))
+        app.buttons["range-month"].tap()
+        reveal(row, app)
+        row.tap()
+        XCTAssertTrue(any("transactionDetailTitle", app).waitForExistence(timeout: 5))
+        let title = any("transactionDetailTitle", app).label
+        reveal(app.buttons["transactionDetailDelete"], app)
+        app.buttons["transactionDetailDelete"].tap()
+        cancelCentered("删除这笔交易？", "delete record asked", app)
+        app.buttons["transactionDetailEdit"].tap()
+        XCTAssertTrue(app.textFields["manualAmount"].waitForExistence(timeout: 5))
+        reveal(app.buttons["deleteTransaction"], app)
+        app.buttons["deleteTransaction"].tap()
+        cancelCentered("删除这笔交易？", "delete in the editor asked", app)
+        app.buttons["取消"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["transactionDetailDelete"].waitForExistence(timeout: 5))
+        app.buttons["transactionDetailDelete"].tap()
+        app.alerts.firstMatch.buttons["删除交易"].firstMatch.tap()
+        XCTAssertTrue(any("transactionDetailTitle", app).waitForNonExistence(timeout: 5), title)
+    }
+
+    @MainActor
+    func testDeletingATransferAsksInTheMiddle() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["chatManualEntry"].waitForExistence(timeout: 15))
+        app.buttons["chatManualEntry"].tap()
+        XCTAssertTrue(app.buttons["manualType-exchange"].waitForExistence(timeout: 5))
+        app.buttons["manualType-exchange"].tap()
+        app.buttons["transferFromAccount"].tap()
+        app.buttons["DBS Debit"].tap()
+        app.buttons["transferToAccount"].tap()
+        app.buttons["Cash"].tap()
+        app.textFields["transferFromAmount"].tap()
+        app.textFields["transferFromAmount"].typeText("77")
+        app.buttons["keyboardDone"].tap()
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(any("chatPosted", app).waitForExistence(timeout: 5))
+        app.tabBars.buttons["账本"].tap()
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'savedTransactionRow' AND label CONTAINS '77.00'")).firstMatch
+        reveal(row, app)
+        row.tap()
+        XCTAssertTrue(app.buttons["transactionDetailEdit"].waitForExistence(timeout: 5))
+        app.buttons["transactionDetailEdit"].tap()
+        XCTAssertTrue(app.buttons["transferSave"].waitForExistence(timeout: 5))
+        reveal(app.buttons["transferDelete"], app)
+        app.buttons["transferDelete"].tap()
+        cancelCentered("删除这笔兑换／转账？", "delete transfer asked", app)
+        XCTAssertTrue(app.buttons["transferSave"].exists)
+    }
+
+    @MainActor
+    func testRemovingTheKeyAsksInTheMiddle() {
+        let app = launch(tab: "设置", extra: ["-stage20-settings-test"],
+                         environment: ["STAGE20_SETTINGS_ID": UUID().uuidString])
+        XCTAssertTrue(app.buttons["aiProviderLink"].waitForExistence(timeout: 10))
+        reveal(app.buttons["aiProviderLink"], app)
+        app.buttons["aiProviderLink"].tap()
+        let input = app.secureTextFields["openAIKeyInput"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        reveal(input, app)
+        input.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        app.typeText(UUID().uuidString + "\n")
+        app.buttons["openAISettingsSave"].tap()
+        let remove = app.buttons["openAIKeyRemove"]
+        reveal(remove, app)
+        remove.tap()
+        cancelCentered("移除本机保存的 API Key？", "remove key asked", app)
+        XCTAssertTrue(remove.exists)
+        remove.tap()
+        app.alerts.firstMatch.buttons["移除"].firstMatch.tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 5))
     }
 
     // MARK: Light, English and the largest text

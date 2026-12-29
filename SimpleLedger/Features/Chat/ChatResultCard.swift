@@ -210,7 +210,6 @@ struct ChatFixPanel: View {
     let group: PendingReviewGroup
     @Environment(\.modelContext) private var modelContext
     @State private var picksDate = false
-    @State private var confirmsRemoval = false
 
     private var container: ModelContainer { modelContext.container }
 
@@ -222,12 +221,8 @@ struct ChatFixPanel: View {
                 field(.account, "账户")
                 field(.date, "日期")
                 field(.description, "内容")
-                ChatChip(title: String(localized: "删掉"), isDestructive: true) { confirmsRemoval = true }
+                ChatChip(title: String(localized: "删掉"), isDestructive: true) { chat.askToRemoveRecord() }
                     .accessibilityIdentifier("chatFixRemove")
-                    .confirmationDialog("删掉这一笔？", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-                        Button("删掉", role: .destructive) { chat.removeRecord(in: container) }
-                        Button("取消", role: .cancel) { }
-                    }
             }
             if let field = chat.fixField, !chat.isTypingFix {
                 ChatLine()

@@ -91,7 +91,7 @@ struct TransactionDetailView: View {
             TransferView(transactionID: transactionID, draft: item.draft, onNotice: { notice = $0 })
         }
         .noticeToast($notice)
-        .confirmationDialog("删除这笔交易？", isPresented: $confirmsDelete, titleVisibility: .visible) {
+        .centeredConfirmation("删除这笔交易？", isPresented: $confirmsDelete) {
             Button("删除交易", role: .destructive, action: delete)
                 .accessibilityIdentifier("transactionDetailConfirmDelete")
             Button("取消", role: .cancel) { }

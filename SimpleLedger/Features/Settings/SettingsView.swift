@@ -127,7 +127,7 @@ struct AIKeySettingsView: View {
                     .accessibilityIdentifier("keyboardDone")
             }
         }
-        .confirmationDialog("移除本机保存的 API Key？", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+        .centeredConfirmation("移除本机保存的 API Key？", isPresented: $confirmsRemoval) {
             Button("移除", role: .destructive) { settings.removeKey() }
             Button("取消", role: .cancel) {}
         } message: {

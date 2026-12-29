@@ -38,7 +38,12 @@ enum DemoTapIndicator {
             overlayWindow.rootViewController = root
             overlayWindow.isHidden = false
             overlay = overlayWindow
-            DemoTimecode.install(in: root.view, width: overlayWindow.bounds.width)
+            // Its commits from a background queue can make SwiftUI draw the page
+            // on that queue and stop the app. Tests that only need the sample
+            // records switch it off.
+            if !ProcessInfo.processInfo.arguments.contains("-stage-no-timecode") {
+                DemoTimecode.install(in: root.view, width: overlayWindow.bounds.width)
+            }
         }
     }
 
