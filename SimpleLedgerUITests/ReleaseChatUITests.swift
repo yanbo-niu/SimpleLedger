@@ -205,7 +205,7 @@ final class ReleaseChatUITests: XCTestCase {
             let label = row.label, before = row.frame.minY
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.35))
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.65)),
-                       withVelocity: 500, thenHoldForDuration: 0.4)
+                       withVelocity: 250, thenHoldForDuration: 1) // Held still, so it does not glide on.
             let moved = app.staticTexts[label].frame.minY - before
             XCTAssertEqual(moved, usual ?? moved, accuracy: 10, label)
             usual = usual ?? moved
@@ -632,6 +632,12 @@ final class ReleaseChatAsksUITests: XCTestCase {
         let input = app.descendants(matching: .any)["chatInput"].firstMatch
         XCTAssertNotEqual(input.value as? String, "three 7")
         let bubble = app.staticTexts.matching(NSPredicate(format: "identifier == 'chatBubble' AND label == 'three 7'")).firstMatch
+        // The simulator's keyboard may still be coming up and move the sentence.
+        var last = CGRect.null
+        for _ in 0..<20 where bubble.frame != last {
+            last = bubble.frame
+            Thread.sleep(forTimeInterval: 0.7)
+        }
         bubble.press(forDuration: 0.9)
         let menu = ["reply", "edit", "select", "delete"].map { app.buttons["chatMenu-\($0)"] }
         XCTAssertTrue(menu[2].waitForExistence(timeout: 5))
