@@ -7,6 +7,7 @@ struct ChatInputBar: View {
     @Bindable var chat: ChatController
     @Environment(\.modelContext) private var modelContext
     @State private var showsManualEntry = false
+    @State var sentText = ChatSentText()
     @FocusState private var isTyping: Bool
 
     private var container: ModelContainer { modelContext.container }
@@ -147,6 +148,7 @@ struct ChatInputBar: View {
                 .focused($isTyping)
                 .padding(.vertical, 11)
                 .accessibilityIdentifier("chatInput")
+                .background { ChatSentTextMarker(sentText: sentText).accessibilityHidden(true) }
             trailingButton
         }
         .padding(6)
@@ -200,9 +202,7 @@ struct ChatInputBar: View {
             .fixedSize()
             .accessibilityIdentifier("chatTranscribe")
         } else {
-            Button {
-                if chat.isTypingFix { chat.sendFix(in: container) } else { chat.send(in: container) }
-            } label: {
+            Button { sentText.send(chat, in: container) } label: {
                 Image(systemName: "arrow.up").font(.body.weight(.semibold))
                     .foregroundStyle(canSend ? Color.white : ChatStyle.note)
                     .frame(width: 44, height: 44)

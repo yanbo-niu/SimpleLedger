@@ -177,6 +177,16 @@ final class ReleaseChatAsksTests {
         #expect(chat.chargeQuestion(question.key.sourceID) == nil)
     }
 
+    /// Without an account for the fare only the choices are left, so their names count.
+    @Test func typingNoRideLeavesTheInputAtOnce() async throws {
+        try remind(days: 1, account: nil)
+        type("没坐车")
+        #expect(chat.recorder.input.isEmpty && chat.timeline.noteIDs.isEmpty)
+        chat.recorder.input = "鸡饭"
+        for _ in 0..<200 where fare != nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(fare == nil && chat.recorder.input == "鸡饭")
+    }
+
     // MARK: 选择多条
 
     @Test func onlyTheTickedNotesAreAskedAbout() throws {

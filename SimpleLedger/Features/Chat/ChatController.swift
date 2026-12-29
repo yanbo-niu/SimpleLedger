@@ -373,7 +373,8 @@ final class ChatController {
             showEnd()
         case .option(let option):
             choose(option, for: question, in: container)
-            if !isOpen(question) { recorder.input = "" }
+            // 没坐车 is only saved a moment later.
+            if !isOpen(question) || option.answer == .noRide { recorder.input = "" }
         case .amount(let cents) where question.key.topic == .fare:
             saveFare(cents, for: question, typed: text, in: container)
         case .amount(let cents) where question.key.topic == .charge:
