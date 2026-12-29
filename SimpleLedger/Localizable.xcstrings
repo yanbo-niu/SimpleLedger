@@ -14003,12 +14003,12 @@
         }
       }
     },
-    "撤回" : {
+    "删除 %lld 条" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take back"
+            "value" : "Delete %lld"
           }
         }
       }
@@ -14043,52 +14043,52 @@
         }
       }
     },
-    "撤回这句话？" : {
+    "删除这句话？" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take back this message?"
+            "value" : "Delete this message?"
           }
         }
       }
     },
-    "撤回后就从聊天里拿掉，找不回来。" : {
+    "删除后找不回来。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It is removed from the chat. This can’t be undone."
+            "value" : "This can’t be undone."
           }
         }
       }
     },
-    "这句话已撤回" : {
+    "这句话已删除" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Message taken back"
+            "value" : "Message deleted"
           }
         }
       }
     },
-    "没能撤回，请再试一次。" : {
+    "没能删除，请再试一次。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn’t take it back. Please try again."
+            "value" : "Couldn’t delete. Please try again."
           }
         }
       }
     },
-    "这句话正在转录或已经转录，不能撤回。" : {
+    "这句话刚刚有变化，或者已经开始转录，所以没有删除。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This message is being transcribed or already was, so it can’t be taken back."
+            "value" : "This message just changed or is already being transcribed, so it wasn’t deleted."
           }
         }
       }
@@ -14283,12 +14283,12 @@
         }
       }
     },
-    "只转录选中的" : {
+    "转录或删除选中的" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Convert only the ones you pick"
+            "value" : "Transcribe or delete the ones you pick"
           }
         }
       }
@@ -14949,6 +14949,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New entries use the local currency. The language follows your iPhone, or can be chosen in the Settings app."
+          }
+        }
+      }
+    },
+    "删除这 %lld 条？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete these %lld messages?"
+          }
+        }
+      }
+    },
+    "选中的话里有的刚刚有变化，或者已经开始转录，所以一条都没有删除。请重新选择。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of the selected messages just changed or are already being transcribed, so nothing was deleted. Please select again."
           }
         }
       }

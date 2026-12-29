@@ -2,10 +2,10 @@ import Foundation
 import SwiftData
 
 /// Long press on one sentence (Beta 版 阶段 3). Before it is transcribed it can
-/// be replied to, edited or taken back; afterwards only replied to: its records
-/// are corrected in the card or in the ledger.
+/// be replied to, edited, ticked with others or deleted; afterwards only
+/// replied to: its records are corrected in the card or in the ledger.
 extension ChatController {
-    enum NoteAction: CaseIterable { case reply, edit, recall }
+    enum NoteAction: CaseIterable { case reply, edit, select, delete }
 
     /// What the input is for, besides a new sentence.
     enum Composing: Equatable {
@@ -16,14 +16,17 @@ extension ChatController {
     }
 
     func actions(for message: ChatMessage) -> [NoteAction] {
-        message.record.canTranscribe ? [.reply, .edit, .recall] : [.reply]
+        guard message.record.canTranscribe else { return [.reply] }
+        // Nothing is ticked while a run is going, as in 「更多」.
+        return isTranscribing ? [.reply, .edit, .delete] : [.reply, .edit, .select, .delete]
     }
 
-    func start(_ action: NoteAction, on message: ChatMessage) {
+    func start(_ action: NoteAction, on message: ChatMessage, in container: ModelContainer) {
         switch action {
         case .reply: compose(.reply(message))
         case .edit: compose(.edit(message))
-        case .recall: recallRequest = message
+        case .select: startSelecting(with: message.id)
+        case .delete: askToDelete([message.id], in: container)
         }
     }
 
@@ -70,21 +73,63 @@ extension ChatController {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    // MARK: Recall
+    // MARK: Delete
 
-    /// Takes a sentence that was not transcribed out of the chat.
-    func recall(_ message: ChatMessage, in container: ModelContainer) {
-        recallRequest = nil
-        guard message.record.canTranscribe else { return }
-        let request = RawEntryDeletionRequest(records: [message.record], selectedIDs: [message.id])
+    /// What 删除 was confirmed for: fixed when the question opens.
+    struct Deletion {
+        let records: [RawEntryHistoryRecord]
+        let request: RawEntryDeletionRequest
+
+        init(_ records: [RawEntryHistoryRecord]) {
+            self.records = records
+            request = RawEntryDeletionRequest(records: records, selectedIDs: Set(records.map(\.id)))
+        }
+    }
+
+    /// 「删除 N 条」 under 选择多条.
+    func askToDeleteSelected(in container: ModelContainer) {
+        guard let selection, !selection.isEmpty else { return }
+        askToDelete(selection, in: container)
+    }
+
+    /// One sentence or several, also those on pages that are not loaded.
+    func askToDelete(_ ids: Set<UUID>, in container: ModelContainer) {
+        guard !ids.isEmpty, !isConfirmingDeletion else { return }
+        guard let records = try? RawEntryHistoryReader.load(in: container).filter({ ids.contains($0.id) }) else {
+            errorMessage = Self.deletionFailed
+            return
+        }
+        guard records.count == ids.count, records.allSatisfy(\.canTranscribe) else {
+            errorMessage = Self.changedMessage(count: ids.count)
+            return
+        }
+        deletion = Deletion(records)
+        isConfirmingDeletion = true
+    }
+
+    /// All of them or none. Only sentences that were not transcribed and are
+    /// still exactly what was confirmed; the ledger is never touched.
+    func delete(_ deletion: Deletion, in container: ModelContainer) {
+        isConfirmingDeletion = false
         do {
-            guard try RawEntryBatchDeleter().delete(request, in: container) else { return }
+            let ids = Set(deletion.records.map(\.id))
+            let now = try RawEntryHistoryReader.load(in: container).filter { ids.contains($0.id) }
+            guard now.allSatisfy(\.canTranscribe), now.count == ids.count, deletion.records.allSatisfy(now.contains) else {
+                throw RawEntryDeletionError.selectionChanged
+            }
+            guard try RawEntryBatchDeleter().delete(deletion.request, in: container) else { return }
+            selection = nil
             load(in: container)
         } catch {
-            // Its state changed after the menu was opened.
-            errorMessage = error as? RawEntryDeletionError == .persistenceFailed
-                ? String(localized: "没能撤回，请再试一次。")
-                : String(localized: "这句话正在转录或已经转录，不能撤回。")
+            let isChanged = error is RawEntryDeletionError && error as? RawEntryDeletionError != .persistenceFailed
+            errorMessage = isChanged ? Self.changedMessage(count: deletion.request.count) : Self.deletionFailed
         }
+    }
+
+    private static var deletionFailed: String { String(localized: "没能删除，请再试一次。") }
+
+    private static func changedMessage(count: Int) -> String {
+        count == 1 ? String(localized: "这句话刚刚有变化，或者已经开始转录，所以没有删除。")
+            : String(localized: "选中的话里有的刚刚有变化，或者已经开始转录，所以一条都没有删除。请重新选择。")
     }
 }

@@ -241,11 +241,12 @@ extension ChatController {
 
     // MARK: 选择多条
 
-    func startSelecting() {
+    /// From 「更多」 with nothing ticked, from a long press with that sentence.
+    func startSelecting(with id: UUID? = nil) {
         guard !isTranscribing, !timeline.untranscribedIDs.isEmpty else { return }
         stopComposing()
         if isAsking { closeAsk() }
-        selection = []
+        selection = timeline.untranscribedIDs.intersection(id.map { [$0] } ?? [])
     }
 
     func toggle(_ id: UUID) {

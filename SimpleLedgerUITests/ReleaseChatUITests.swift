@@ -439,7 +439,7 @@ final class ReleaseChatUITests: XCTestCase {
         XCTAssertLessThan(input(app).frame.maxY, app.windows.firstMatch.frame.height * 0.75)
     }
 
-    /// Before transcribing: edit, reply, take back. Afterwards: reply only.
+    /// Before transcribing: edit, reply, delete. Afterwards: reply only.
     @MainActor
     func testLongPressBeforeAndAfterTranscribing() {
         let app = launch()
@@ -465,10 +465,15 @@ final class ReleaseChatUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         attach(app, "replied")
 
-        longPress("at school", "recall", in: app)
-        XCTAssertTrue(app.staticTexts["撤回后就从聊天里拿掉，找不回来。"].waitForExistence(timeout: 5))
-        attach(app, "confirm recall")
-        app.buttons.matching(NSPredicate(format: "label == '撤回'")).firstMatch.tap()
+        longPress("at school", "delete", in: app)
+        let alert = app.alerts["删除这句话？"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["删除后找不回来。"].exists)
+        XCTAssertEqual(alert.frame.midX, app.frame.midX, accuracy: 2)
+        XCTAssertEqual(alert.frame.midY, app.frame.midY, accuracy: 160)
+        Thread.sleep(forTimeInterval: 0.5)
+        attach(app, "confirm delete")
+        alert.buttons["删除"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["at school"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.buttons["chatTranscribe"].label, "转录 1 条")
 
@@ -479,7 +484,8 @@ final class ReleaseChatUITests: XCTestCase {
         edited.press(forDuration: 0.9)
         XCTAssertTrue(app.buttons["chatMenu-reply"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["chatMenu-edit"].exists)
-        XCTAssertFalse(app.buttons["chatMenu-recall"].exists)
+        XCTAssertFalse(app.buttons["chatMenu-delete"].exists)
+        XCTAssertFalse(app.buttons["chatMenu-select"].exists)
         Thread.sleep(forTimeInterval: 1)
         attach(app, "menu after")
     }
@@ -572,6 +578,74 @@ final class ReleaseChatAsksUITests: XCTestCase {
         app.buttons["chatMore"].tap()
         app.buttons["chatGuide"].tap()
         attach(app, "guide")
+    }
+
+    /// Long press → 选择多条 → tick another → 删除 2 条, cancelled once.
+    @MainActor
+    func testLongPressSelectsAndDeletesSeveral() {
+        select(shots: "zh")
+    }
+
+    @MainActor
+    func testSelectingInEnglishLight() {
+        select(shots: "en light", extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_SG"], isEnglish: true)
+    }
+
+    @MainActor
+    func testSelectingAtTheLargestText() {
+        select(shots: "largest", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
+    @MainActor
+    private func select(shots: String, extra: [String] = [], isEnglish: Bool = false) {
+        XCUIDevice.shared.appearance = isEnglish ? .light : .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        let app = launch(extra: extra)
+        for text in ["one 5", "two 6", "three 7"] { send(text, in: app) }
+        let input = app.descendants(matching: .any)["chatInput"].firstMatch
+        XCTAssertNotEqual(input.value as? String, "three 7")
+        let bubble = app.staticTexts.matching(NSPredicate(format: "identifier == 'chatBubble' AND label == 'three 7'")).firstMatch
+        bubble.press(forDuration: 0.9)
+        let menu = ["reply", "edit", "select", "delete"].map { app.buttons["chatMenu-\($0)"] }
+        XCTAssertTrue(menu[2].waitForExistence(timeout: 5))
+        XCTAssertEqual(menu.map(\.frame.minY), menu.map(\.frame.minY).sorted())
+        Thread.sleep(forTimeInterval: 0.7)
+        attach(app, "\(shots) menu")
+        menu[2].tap()
+        let ticks = app.buttons.matching(identifier: "chatTick")
+        XCTAssertTrue(ticks.firstMatch.waitForExistence(timeout: 5))
+        let delete = app.buttons["chatDeleteSelected"], transcribe = app.buttons["chatTranscribeSelected"]
+        XCTAssertEqual(delete.label, isEnglish ? "Delete 1" : "删除 1 条")
+        XCTAssertTrue(ticks.element(boundBy: ticks.count - 1).isSelected)
+        Thread.sleep(forTimeInterval: 0.7)
+        // Ticking moves nothing.
+        let before = bubble.frame
+        ticks.element(boundBy: ticks.count - 1).tap()
+        XCTAssertFalse(delete.isEnabled)
+        XCTAssertFalse(transcribe.isEnabled)
+        XCTAssertEqual(bubble.frame, before)
+        attach(app, "\(shots) none ticked")
+        ticks.element(boundBy: ticks.count - 1).tap()
+        ticks.element(boundBy: ticks.count - 2).tap()
+        XCTAssertEqual(delete.label, isEnglish ? "Delete 2" : "删除 2 条")
+        XCTAssertEqual(bubble.frame, before)
+        attach(app, "\(shots) ticked")
+        delete.tap()
+        let alert = app.alerts[isEnglish ? "Delete these 2 messages?" : "删除这 2 条？"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.alerts.count, 1)
+        Thread.sleep(forTimeInterval: 0.5)
+        attach(app, "\(shots) alert")
+        alert.buttons[isEnglish ? "Cancel" : "取消"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(delete.label, isEnglish ? "Delete 2" : "删除 2 条")
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons[isEnglish ? "Delete" : "删除"].firstMatch.tap()
+        XCTAssertTrue(bubble.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["chatTranscribe"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["chatTranscribe"].label, isEnglish ? "Transcribe 1" : "转录 1 条")
+        attach(app, "\(shots) deleted")
     }
 
     @MainActor

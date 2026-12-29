@@ -40,8 +40,9 @@ final class ChatController {
     var editText = ""
     /// Grows by one whenever the keyboard should open for `composing`.
     var focusRequest = 0
-    /// Waits for 撤回 to be confirmed.
-    var recallRequest: ChatMessage?
+    /// 删除 waits to be confirmed. What it is about stays while the alert closes.
+    var isConfirmingDeletion = false
+    var deletion: Deletion?
 
     /// What was said between the notes; saved in `chat.json`.
     var talk: [ChatTalkLine] { content.lines }

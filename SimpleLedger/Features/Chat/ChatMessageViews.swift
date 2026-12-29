@@ -19,9 +19,9 @@ struct ChatBubble: View {
         VStack(alignment: .trailing, spacing: 6) {
             VStack(alignment: .leading, spacing: 7) {
                 if let quote {
-                    Text(verbatim: quote.text ?? String(localized: "这句话已撤回"))
+                    Text(verbatim: quote.text ?? String(localized: "这句话已删除"))
                         .chatFont(13).foregroundStyle(ChatStyle.note).lineLimit(2)
-                        .accessibilityLabel("回复：\(quote.text ?? String(localized: "这句话已撤回"))")
+                        .accessibilityLabel("回复：\(quote.text ?? String(localized: "这句话已删除"))")
                         .accessibilityIdentifier("chatQuote")
                     ChatLine()
                 }
@@ -41,6 +41,11 @@ struct ChatBubble: View {
             .contentShape(shape)
             .contextMenu { ForEach(actions, id: \.self) { menuButton($0) } }
             .frame(maxWidth: 290, alignment: .trailing)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            // In the empty space on the left, so the sentence stays where it is.
+            .overlay(alignment: .leading) {
+                if let isTicked { ChatTick(isOn: isTicked) }
+            }
             if let failure = message.failure {
                 failureLine(failure)
             } else if let note {
@@ -50,10 +55,6 @@ struct ChatBubble: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        // In the empty space on the left, so the sentence stays where it is.
-        .overlay(alignment: .leading) {
-            if let isTicked { ChatTick(isOn: isTicked) }
-        }
     }
 
     private func failureLine(_ failure: String) -> some View {
@@ -62,7 +63,10 @@ struct ChatBubble: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("chatFailure")
-            if let onFill {
+            if onFill != nil, isTicked != nil {
+                // Its room is kept, so nothing moves while ticking.
+                Text("自己填").fontWeight(.medium).frame(minHeight: 44).hidden()
+            } else if let onFill {
                 Button("自己填", action: onFill)
                     .fontWeight(.medium)
                     .foregroundStyle(ChatStyle.link)
@@ -80,7 +84,8 @@ struct ChatBubble: View {
             switch action {
             case .reply: Button("回复", systemImage: "arrowshape.turn.up.left") { onAction(action) }
             case .edit: Button("编辑", systemImage: "pencil") { onAction(action) }
-            case .recall: Button("撤回", systemImage: "arrow.uturn.backward") { onAction(action) }
+            case .select: Button("选择多条", systemImage: "checkmark.circle") { onAction(action) }
+            case .delete: Button("删除", systemImage: "trash", role: .destructive) { onAction(action) }.tint(ChatStyle.danger)
             }
         }
         .accessibilityIdentifier("chatMenu-\(action)")

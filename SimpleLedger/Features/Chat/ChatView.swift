@@ -175,7 +175,7 @@ struct ChatView: View {
             Menu {
                 Button { chat.startSelecting() } label: {
                     Text("选择多条")
-                    Text("只转录选中的")
+                    Text("转录或删除选中的")
                 }
                 .disabled(chat.isTranscribing || chat.timeline.untranscribedIDs.isEmpty)
                 .accessibilityIdentifier("chatSelect")
@@ -234,8 +234,8 @@ struct ChatView: View {
                                 quote: chat.quote(for: message.id),
                                 actions: chat.selection == nil ? chat.actions(for: message) : [],
                                 isTicked: canTick ? chat.selection?.contains(message.id) : nil,
-                                onFill: chat.selection == nil && message.record.canTranscribe && !chat.isTranscribing
-                                    ? { chat.fill(message) } : nil) { chat.start($0, on: message) }
+                                onFill: message.record.canTranscribe && !chat.isTranscribing
+                                    ? { chat.fill(message) } : nil) { chat.start($0, on: message, in: container) }
         if canTick {
             Button { chat.toggle(message.id) } label: { bubble.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
@@ -362,12 +362,16 @@ private struct ChatPresentations: ViewModifier {
                     chat.load(in: modelContext.container)
                 }
             } message: { Text(verbatim: review.errorMessage ?? chat.errorMessage ?? "") }
-            .confirmationDialog("撤回这句话？", isPresented: Binding(
-                get: { chat.recallRequest != nil }, set: { if !$0 { chat.recallRequest = nil } }
-            ), titleVisibility: .visible, presenting: chat.recallRequest) { message in
-                Button("撤回", role: .destructive) { chat.recall(message, in: modelContext.container) }
+            .alert(deletionTitle, isPresented: $chat.isConfirmingDeletion, presenting: chat.deletion) { deletion in
                 Button("取消", role: .cancel) { }
-            } message: { _ in Text("撤回后就从聊天里拿掉，找不回来。") }
+                Button("删除", role: .destructive) { chat.delete(deletion, in: modelContext.container) }
+                    .accessibilityIdentifier("chatConfirmDelete")
+            } message: { _ in Text("删除后找不回来。") }
             .noticeToast($chat.notice)
+    }
+
+    private var deletionTitle: Text {
+        let count = chat.deletion?.request.count ?? 1
+        return count == 1 ? Text("删除这句话？") : Text("删除这 \(count) 条？")
     }
 }

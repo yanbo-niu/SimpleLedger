@@ -95,7 +95,7 @@ final class ReleaseChatInputTests {
         field.insertText("鸡饭 5")
         send()
         try await settle()
-        chat.start(.edit, on: try #require(chat.timeline.messages.first))
+        chat.start(.edit, on: try #require(chat.timeline.messages.first), in: store)
         chat.editText = "鸡饭 6"
         let context = ModelContext(store)
         for entry in try context.fetch(FetchDescriptor<RawEntry>()) { entry.status = .processing }
@@ -110,7 +110,7 @@ final class ReleaseChatInputTests {
         let field = try await field()
         field.insertText("鸡饭 5")
         send()
-        chat.start(.reply, on: try #require(chat.timeline.messages.first))
+        chat.start(.reply, on: try #require(chat.timeline.messages.first), in: store)
         try await settle()
         let reply = try await self.field()
         reply.insertText("在学校")

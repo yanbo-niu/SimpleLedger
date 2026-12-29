@@ -63,18 +63,41 @@ struct ChatInputBar: View {
             }
             .chatFont(16)
             .padding(.horizontal, 6)
-            Button { chat.askHowToTranscribe() } label: {
-                Text("转录 \(count) 条").chatFont(17, .semibold)
-                    .foregroundStyle(count > 0 ? Color.white : ChatStyle.note)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(count > 0 ? ChatStyle.action : ChatStyle.sendOff, in: Capsule())
-                    .contentShape(Capsule())
+            // Large text: one under the other, 转录 first.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { deleteSelected(count); transcribeSelected(count) }
+                VStack(spacing: 10) { transcribeSelected(count); deleteSelected(count) }
             }
-            .disabled(count == 0)
-            .accessibilityIdentifier("chatTranscribeSelected")
         }
         .buttonStyle(.plain)
         .padding(EdgeInsets(top: 8, leading: 14, bottom: 14, trailing: 14))
+    }
+
+    private func transcribeSelected(_ count: Int) -> some View {
+        Button { chat.askHowToTranscribe() } label: {
+            Text("转录 \(count) 条").chatFont(17, .semibold).lineLimit(1)
+                .foregroundStyle(count > 0 ? Color.white : ChatStyle.note)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(count > 0 ? ChatStyle.action : ChatStyle.sendOff, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .disabled(count == 0)
+        .accessibilityIdentifier("chatTranscribeSelected")
+    }
+
+    /// Outline only: 转录 is the main step.
+    private func deleteSelected(_ count: Int) -> some View {
+        Button { chat.askToDeleteSelected(in: container) } label: {
+            Text("删除 \(count) 条").chatFont(17, .medium).lineLimit(1)
+                .foregroundStyle(count > 0 ? ChatStyle.danger : ChatStyle.note)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .overlay { Capsule().strokeBorder(ChatStyle.line, lineWidth: 1) }
+                .contentShape(Capsule())
+        }
+        .disabled(count == 0)
+        .accessibilityIdentifier("chatDeleteSelected")
     }
 
     // MARK: Writing hint
