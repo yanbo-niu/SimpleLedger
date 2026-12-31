@@ -59,7 +59,7 @@ struct ChatTalkView: View {
                     }
                 }
         case .skipped:
-            words(Text("好，这次都不记。"), [Text("原话还在，想记的时候再点「转录」。")]) { EmptyView() }
+            words(Text("好，这句不记。"), [Text("原话还在，想记的时候再点「转录」。")]) { EmptyView() }
         case .recorded, .fare:
             // Shown as "已记 1 笔" and as a question by the timeline.
             EmptyView()

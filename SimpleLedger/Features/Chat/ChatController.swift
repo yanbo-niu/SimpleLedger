@@ -477,10 +477,15 @@ final class ChatController {
     func editorClosed(in container: ModelContainer) {
         let before = editing
         editing = nil
-        load(in: container)
-        closeSkippedCard()
+        // Only the results are read first: an account left open must be known
+        // before the chat is, or its question would take the card's place for
+        // a moment and the card would count as new.
+        review.load(sourceIDs: timeline.pendingIDs, in: container)
         guard let before, let group = review.group(for: before.sourceID),
-              group.snapshot.revision != before.revision else { return }
+              group.snapshot.revision != before.revision else {
+            load(in: container)
+            return closeSkippedCard()
+        }
         let candidates = group.snapshot.candidates
         leaveUnspecified(candidates.filter {
             ($0.id == before.candidateID || !before.known.contains($0.id)) && $0.movements.isEmpty
@@ -626,6 +631,7 @@ final class ChatController {
     }
 
     /// The card is gone when nothing waits any more: a last word in its place.
+    /// Only about this sentence; others of the same card may have been posted.
     private func closeSkippedCard() {
         guard let id = skippedNote else { return }
         skippedNote = nil

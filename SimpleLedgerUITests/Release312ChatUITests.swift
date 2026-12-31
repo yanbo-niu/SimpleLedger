@@ -84,7 +84,7 @@ final class Release312ChatUITests: XCTestCase {
         XCTAssertFalse(app.buttons["chatTranscribe"].exists)
         attach(app, "one left")
         skipFirst(app, shot: "skip last")
-        XCTAssertTrue(app.staticTexts["好，这次都不记。"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["好，这句不记。"].waitForExistence(timeout: 5))
         XCTAssertFalse(title.exists)
         XCTAssertFalse(app.buttons["chatAgree"].exists)
         XCTAssertEqual(app.buttons["chatTranscribe"].label, "转录 1 条")

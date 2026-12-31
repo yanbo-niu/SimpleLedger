@@ -2231,6 +2231,26 @@
         }
       }
     },
+    "修好了 Beta 版确认卡片：把一笔改成“未指定账户”后，马上点“同意”没反应的问题。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed the Beta confirmation card ignoring a tap on Agree right after a record was changed to no account."
+          }
+        }
+      }
+    },
+    "Beta 版里不记最后一句时，简记现在只说“这句不记”，不会让人以为已经记好的也没记。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you leave out the last message in the Beta chat, the reply now covers only that message, not records you already agreed to."
+          }
+        }
+      }
+    },
     "修好了 Beta 版聊天里逗号有时偏到中间的问题。" : {
       "localizations" : {
         "en" : {
@@ -2271,12 +2291,12 @@
         }
       }
     },
-    "好，这次都不记。" : {
+    "好，这句不记。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK, nothing is recorded this time."
+            "value" : "OK, this one won't be recorded."
           }
         }
       }

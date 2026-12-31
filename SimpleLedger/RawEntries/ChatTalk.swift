@@ -35,7 +35,7 @@ struct ChatTalkLine: Identifiable, Equatable {
         /// 阶段 4: an actual charge the user did not know yet, by its record.
         /// It can still be answered with a long press.
         case charge(UUID, String)
-        /// 3.12: every record of the card was left out with 不记这笔.
+        /// 3.12: the last waiting sentence was left out with 不记这笔.
         case skipped
     }
 
