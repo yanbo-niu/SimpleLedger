@@ -1,13 +1,13 @@
 # SimpleLedger（简记）开发进度
 
-最后更新：2026-12-31（Asia/Singapore）
+最后更新：2027-01-01（Asia/Singapore）
 写法规范见 `AGENTS.md`「progress.md 编写规范」。2026-11-13 整理前的完整原文（逐阶段测试日志、失败／补跑细节、手动验收步骤）保存在 [PROGRESS.backup.md](PROGRESS.backup.md)，需要查细节时去那里找。
 
 ---
 
 ## ① 当前状态
 
-- **当前版本：v3.13（聊天卡片两处修复）**，2026-12-31 在分支 `chat-interface` 完成，提交 `2df6818`；未合并 main、未打标签、未上传 GitHub、未装手机，见 ③ v3.13。
+- **当前版本：v3.13（聊天卡片两处修复）**，2026-12-31 在分支 `chat-interface` 完成，提交 `2df6818`；2027-01-01 合并 main、打标签 `v3.13`、上传 GitHub；还没装到手机，见 ③ v3.13。
 - **上一版 v3.12（聊天确认卡片直接点着改、回复逐行出现、逗号位置）**，2026-12-31 在分支 `chat-interface`（从 main `8d9aad3` 接着做）完成，同日合并 main、打标签 `v3.12`、上传 GitHub；还没装到手机，见 ③ v3.12。
 - **上一版 v3.11（Beta 版聊天界面）**，2026-12-29 定版（分支 `chat-interface`，从 main `3da85b5` 拉出），全量测试后合并 main、打标签 `v3.11`、上传 GitHub；手机上装的是同样的功能、版本号仍显示 3.10，见 ③ v3.11。
 - **上一版 v3.10（晚间交通费提醒和首页补记卡片）**，2026-12-27 在分支 `release-3.10`（从 main `f53f012` 拉出）完成，同日覆盖安装到用户 iPhone，合并 main、打标签 `v3.10`、上传 GitHub；见 ③ v3.10。
@@ -15,7 +15,7 @@
 - **上一版 v3.8（修改未转录的原文）**，2026-12-25 在分支 `release-3.8`（从 main `5f3eece` 拉出）完成，同日全量测试后合并 main（`e605c00`）、打标签 `v3.8`、上传 GitHub；见 ③ v3.8。之后在分支 `fix-account-keyboard` 修了新建账户页的遮挡（`825a32a`），2026-12-26 覆盖安装到用户 iPhone，用户确认数据都在；后来作为 v3.9 发布。
 - 更早 **v3.7（「其他 AI」提示词整理）**，2026-12-25 在分支 `release-3.7`（从 main `46e6723` 拉出）完成，同日全量测试后合并 main（`ab665d0`）、打标签 `v3.7`、上传 GitHub；未装手机（手机上仍是 3.6），见 ③ v3.7。
 - **上一版 v3.6（备份恢复、账本搜索、导入防重复等五项升级；日期按手机时间）**，2026-12-22 在分支 `release-3.6`（从 `release-3.5` 拉出）完成，提交 `76218f4`～`a15f91e`，2026-12-22 已覆盖安装到用户 iPhone；同日用户要求发布，已合并 main（`1210e2f`）、打标签 `v3.6` 并上传 GitHub，见 ③ v3.6。上一版 v3.5，2026-12-22 在分支 `release-3.5`（从 `release-3.4` 的 `5892cff` 拉出）完成，提交 `c6741a1`～`dbf872e`，未装到手机，未合并 main，见 ③ v3.5。上一版 v3.4，2026-12-21 在分支 `release-3.4`（从 `release-3.3` 的 `ac04e7d` 拉出）完成，提交 `d009ae3`，2026-12-22 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.4。上一版 v3.3（中文界面审查与修正）2026-12-18 在分支 `release-3.3`（从 `release-3.2` 的 `e985b4c` 拉出）完成，提交 `1497789`、`f15304f`，2026-12-18 已覆盖安装到用户 iPhone、等用户检查，未合并 main，见 ③ v3.3。上一版 v3.2 在分支 `release-3.2`（`2b8325f`），2026-12-17 已装到用户 iPhone、等用户检查。v3.2～v3.5 随 v3.6 一起进 main。v3.1：2026-12-13 用户真机验证通过，main 快进到 `release-3.1` 的发布提交并打标签 `v3.1`。上一版 v3.0（标签 `v3.0`，`193ddea`）。2.x 线停在 v2.12（`2.10-cleanup`，`b2f30db`）；回退点标签 `v2.12-before-3.0`（`b0e0cb2`）、`v2.9-before-2.10`（`50b2ca3`）。
-- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main；其他分支再加 `PUBLISH_TARGET=分支名`，传为 GitHub 的同名分支。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）、`v3.9`、`v3.10`、`v3.11`、`v3.12`。
+- 远程：本地仓库没有配置远程。GitHub 公开仓库 `github.com/yanbo-niu/SimpleLedger`（无开源许可）用 `scripts/publish_github.sh` 在临时副本里上传为 GitHub 的 `main`（提交邮箱换成隐私邮箱，GitHub 上的提交号与本地不同）；3.0 时上传 `multi-currency-3.0`，3.1 起用 `PUBLISH_BRANCH=main` 上传 main；其他分支再加 `PUBLISH_TARGET=分支名`，传为 GitHub 的同名分支。GitHub 上有附注标签 `v3.0`（`8d2c56a`）、`v3.1`（`6fb5c63`）、`v3.6`（`ce68818`）、`v3.7`（`a6cd864`）、`v3.8`（`ea0c7c6`）、`v3.9`、`v3.10`、`v3.11`、`v3.12`、`v3.13`。
 - 正在做：无。下一已批准阶段：无。
 - 之前：v3.1 分 4 个阶段在分支 `release-3.1` 开发（从 main `21cf1db` 拉出），过程见 ②「v3.1 进度」。
 - 权威文档：需求和规则 `PROJECT_PLAN.txt`（Version 4.10）；工作方式、数据红线、代码结构 `AGENTS.md`（2026-11-18 重写，之后追加第十节 3.0；第十一节交接摘要 2026-12-28 按用户要求删除）；真机安装 [DEVICE_DEPLOYMENT.md](DEVICE_DEPLOYMENT.md)（2026-12-09 缩成短安装说明，验收步骤看 ② 真机清单）。
@@ -524,6 +524,7 @@
 - 改动文件：`Features/Chat/ChatController.swift`、`ChatTalkView.swift`、`RawEntries/ChatTalk.swift`（只改注释）、文案、更新日志、版本号。
 - 测试：单元测试 4 个套件 39 项通过（新增 `Release313Tests` 2 项）；界面测试 13 项通过（`Release312ChatUITests`、`ReleaseChatAsksUITests`、`ChangelogUITests`）。全量未跑。
 - 未验证：真机。
+- 发布：2027-01-01 用户要求，快进合并到 main，打标签 `v3.13`，上传 GitHub。
 
 ### v3.12 — 2026-12-31 — 聊天确认卡片直接点着改、回复逐行出现、逗号位置
 - 提交：`a7517ae`，分支 `chat-interface`。用户要求；只改 Beta 版聊天，不改数据模型、AI 提示词和经典版。
