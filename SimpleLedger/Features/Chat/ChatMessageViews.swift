@@ -131,6 +131,7 @@ struct ChatPostedBlock: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("chatPosted")
+            .chatRevealBlock()
             ForEach(postings) { posting in
                 ChatRecordLayout {
                     ChatRecordText(title: posting.title, details: [posting.subtitle], changes: posting.movements,
@@ -141,6 +142,7 @@ struct ChatPostedBlock: View {
                 .padding(.leading, 26)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("chatPosting")
+                .chatRevealBlock()
             }
         }
     }

@@ -12,6 +12,11 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.12", date: "2026-12-31", notes: [
+            String(localized: "Beta 版的确认卡片：点任何一笔就能直接改，改完回到卡片，点“同意”才入账。不想记的，在编辑页里点“不记这笔”；原话还留在聊天里。"),
+            String(localized: "Beta 版里，简记的回复会从上到下一行一行出现；想马上看全，点一下聊天就行。手机打开“减弱动态效果”时只简单淡入。"),
+            String(localized: "修好了 Beta 版聊天里逗号有时偏到中间的问题。")
+        ]),
         ChangelogEntry(version: "3.11", date: "2026-12-29", notes: [
             String(localized: "设置最上面新增“界面”：可以选经典版或 Beta 版，随时能换，账目和原文是同一份。默认是经典版，样子和用法不变。"),
             String(localized: "Beta 版用聊天记账：花了什么就说一句，点“转录”后，缺金额或账户会一项一项问你，你点“同意”才入账。"),

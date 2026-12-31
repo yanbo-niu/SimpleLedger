@@ -4,6 +4,8 @@ import SwiftUI
 /// The form owns only a value draft; cancel, dismissal and app closure never post money.
 struct CandidateEditorView: View {
     let session: CandidateEditingSession
+    /// 不记这笔 in place of 删除此笔: only from the card of the chat (Beta 版).
+    var skip: Skip?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var draft: CandidateEditDraft
@@ -25,8 +27,15 @@ struct CandidateEditorView: View {
     /// Only the AI's doubts need a tick; field reminders clear when filled (2.3).
     private var doubts: [String] { draft.ambiguities.filter { !CandidateIssueText.isFieldCheck($0) } }
 
-    init(session: CandidateEditingSession) {
+    struct Skip {
+        /// What becomes of the original, asked before it happens.
+        let message: String
+        let action: () throws -> Void
+    }
+
+    init(session: CandidateEditingSession, skip: Skip? = nil) {
         self.session = session
+        self.skip = skip
         _draft = State(initialValue: session.draft)
         _showsMovements = State(initialValue: !session.draft.movementDrafts.isEmpty)
         _sameAsActual = State(initialValue: session.draft.movementDrafts.count == 1
@@ -95,7 +104,13 @@ struct CandidateEditorView: View {
                         .font(.caption).foregroundStyle(.secondary)
                         .accessibilityValue(RawEntryHistoryPresentation.timestampText(session.source.createdAt))
                 }
-                if !session.isNew {
+                if skip != nil {
+                    Section {
+                        Button("不记这笔", role: .destructive) { confirmsDelete = true }
+                            .frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("candidateSkip")
+                    }
+                } else if !session.isNew {
                     Section {
                         Button("删除此笔", role: .destructive) { confirmsDelete = true }
                             .frame(maxWidth: .infinity)
@@ -140,13 +155,19 @@ struct CandidateEditorView: View {
                     draft.movementDrafts[0].amountText = text
                 }
             }
-            .alert("删除此笔？", isPresented: $confirmsDelete) {
+            .alert("删除此笔？", isPresented: Binding(get: { confirmsDelete && skip == nil }, set: { confirmsDelete = $0 })) {
                 Button("取消", role: .cancel) { }
                 Button("删除", role: .destructive, action: removeCandidate)
                     .accessibilityIdentifier("candidateConfirmDelete")
             } message: {
                 Text("将删除“\(draft.description.isEmpty ? String(localized: "这一笔") : draft.description)”。原文和其他笔会保留，不影响账本。")
             }
+            .alert("不记这笔？", isPresented: Binding(get: { confirmsDelete && skip != nil }, set: { confirmsDelete = $0 }),
+                   presenting: skip) { skip in
+                Button("取消", role: .cancel) { }
+                Button("不记这笔", role: .destructive) { run(skip) }
+                    .accessibilityIdentifier("candidateConfirmSkip")
+            } message: { Text(verbatim: $0.message) }
             .alert("无法保存候选", isPresented: Binding(
                 get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
             )) {
@@ -385,6 +406,15 @@ struct CandidateEditorView: View {
         do {
             try store.removeCandidate(groupID: session.groupID, expectedRevision: session.revision,
                                       candidateID: draft.id, in: modelContext.container)
+            saved = true
+            dismiss()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func run(_ skip: Skip) {
+        guard !saved else { return }
+        do {
+            try skip.action()
             saved = true
             dismiss()
         } catch { errorMessage = error.localizedDescription }

@@ -35,6 +35,8 @@ struct ChatTalkLine: Identifiable, Equatable {
         /// 阶段 4: an actual charge the user did not know yet, by its record.
         /// It can still be answered with a long press.
         case charge(UUID, String)
+        /// 3.12: every record of the card was left out with 不记这笔.
+        case skipped
     }
 
     var id = UUID()
@@ -183,6 +185,7 @@ struct ChatTalkStore {
         case .recorded(let ids): make("recorded", records: ids)
         case .fare(let day): make("fare", day)
         case .charge(let id, let text): make("charge", text, records: [id])
+        case .skipped: make("skipped")
         }
     }
 
@@ -209,6 +212,7 @@ struct ChatTalkStore {
         case "charge":
             guard let id = line.records?.first else { return nil }
             kind = .charge(id, text)
+        case "skipped": kind = .skipped
         default: return nil
         }
         return ChatTalkLine(id: line.id, kind: kind, noteIDs: Set(line.notes), date: line.date)

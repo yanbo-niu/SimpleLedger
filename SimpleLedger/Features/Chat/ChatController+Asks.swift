@@ -27,7 +27,9 @@ extension ChatController {
                       in container: ModelContainer) {
         let kinds = [.question(question.text, detail: nil), .reply(reply)] + more
         if hint?.key == question.key { hint = nil }
-        setLines(talk + kinds.map { ChatTalkLine(kind: $0, noteIDs: []) })
+        let lines = kinds.map { ChatTalkLine(kind: $0, noteIDs: []) }
+        reveals.keepQuiet(lines[0].id.uuidString)
+        setLines(talk + lines)
         stopComposing()
         load(in: container)
         showEnd()
@@ -47,7 +49,7 @@ extension ChatController {
         let key = TransportFareDays.key(day)
         let isPlaced = old.count == 1 && old[0].kind == .fare(key) && LedgerClock.day(of: old[0].date) == LedgerClock.today
         if !isPlaced {
-            let isQuiet = loaded.question == nil && openLineID == nil && !isTranscribing && fixTarget == nil && composing == nil
+            let isQuiet = loaded.question == nil && openLineID == nil && !isTranscribing && composing == nil
             guard isQuiet || day == fareDay else { return nil }
             replaceFareLines(with: ChatTalkLine(kind: .fare(key), noteIDs: []), in: &loaded)
         }
@@ -190,8 +192,9 @@ extension ChatController {
         content.charges.removeAll { $0 == id }
         if hint?.key == question.key { hint = nil }
         let isKept = talk.contains { if case .charge(id, _) = $0.kind { true } else { false } }
-        setLines(talk + [ChatTalkLine(kind: isKept ? .question(question.text, detail: nil) : .charge(id, question.text), noteIDs: []),
-                         ChatTalkLine(kind: .reply(option.title), noteIDs: [])])
+        let asked = ChatTalkLine(kind: isKept ? .question(question.text, detail: nil) : .charge(id, question.text), noteIDs: [])
+        reveals.keepQuiet(asked.id.uuidString)
+        setLines(talk + [asked, ChatTalkLine(kind: .reply(option.title), noteIDs: [])])
         stopComposing()
         load(in: container)
         showEnd()

@@ -12,7 +12,7 @@ final class ReleaseChatUITests: XCTestCase {
         app.launchArguments = ["-skip-splash", "-stage14-account-test", "-stage22-transcription-test"]
             + (english ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_SG"]
                        : ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"])
-            + extra + (beta ? ["-stage-beta-interface"] : [])
+            + extra + (beta ? ["-stage-beta-interface", "-stage-chat-no-motion"] : [])
         app.launchEnvironment = environment
         app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
         app.launch()
@@ -49,33 +49,6 @@ final class ReleaseChatUITests: XCTestCase {
         app.buttons["chatTranscribe"].tap()
         XCTAssertTrue(app.buttons["chatWay-api"].waitForExistence(timeout: 5))
         app.buttons["chatWay-api"].tap()
-    }
-
-    /// 删掉 in the card asks in the middle of the screen, once cancelled.
-    @MainActor
-    func testRemovingARecordAsksInTheMiddle() {
-        let app = launch()
-        send("鸡饭 5.8", in: app)
-        transcribeWithAPI(app)
-        XCTAssertTrue(app.buttons["chatDisagree"].waitForExistence(timeout: 10))
-        app.buttons["chatDisagree"].tap()
-        let records = app.buttons.matching(identifier: "chatCandidate")
-        let count = records.count
-        records.firstMatch.tap()
-        app.buttons["chatFixRemove"].tap()
-        let alert = app.alerts["删掉这一笔？"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertEqual(alert.frame.midX, app.frame.midX, accuracy: 2)
-        Thread.sleep(forTimeInterval: 0.5)
-        attach(app, "remove asked")
-        alert.buttons["取消"].firstMatch.tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(records.count, count)
-        app.buttons["chatFixRemove"].tap()
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        alert.buttons["删掉"].firstMatch.tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(records.count, count - 1)
     }
 
     @MainActor
@@ -115,21 +88,19 @@ final class ReleaseChatUITests: XCTestCase {
         XCTAssertEqual(title.label, "一共 2 笔，对吗？")
         attach(app, "3 card")
 
-        app.buttons["chatDisagree"].tap()
-        XCTAssertEqual(title.label, "哪一笔不对？点它")
         app.buttons.matching(identifier: "chatCandidate").firstMatch.tap()
-        XCTAssertEqual(title.label, "改哪里？")
-        app.buttons["chatFix-category"].tap()
-        XCTAssertTrue(app.buttons["食材"].waitForExistence(timeout: 3))
-        attach(app, "4 fix category")
-        app.buttons["食材"].tap()
-        app.buttons["chatFix-amount"].tap()
-        input(app).typeText("9.5")
-        attach(app, "5 fix amount")
-        app.buttons["chatSend"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'chatCandidate' AND label CONTAINS '9.50' AND label CONTAINS '食材'"))
+        let amount = app.textFields["candidateActual"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["candidateDeleteInEditor"].exists)
+        // At the end of the number.
+        amount.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "9.5")
+        attach(app, "4 editor")
+        app.buttons["candidateSave"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'chatCandidate' AND label CONTAINS '9.50'"))
             .firstMatch.waitForExistence(timeout: 5))
-        app.buttons["chatFixDone"].tap()
+        XCTAssertEqual(title.label, "一共 2 笔，对吗？")
+        attach(app, "5 edited")
 
         app.buttons["chatAgree"].tap()
         XCTAssertTrue(app.staticTexts["已记 2 笔"].waitForExistence(timeout: 5)
@@ -257,19 +228,9 @@ final class ReleaseChatUITests: XCTestCase {
                 XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier == 'chatQuestion' AND label == %@", question))
                     .firstMatch.waitForNonExistence(timeout: 5))
             }
-            XCTAssertTrue(app.buttons["chatDisagree"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["chatAgree"].waitForExistence(timeout: 10))
             app.swipeUp()
             attach(app, large ? "large card" : "english card")
-            if !large {
-                app.buttons["chatDisagree"].tap()
-                app.buttons.matching(identifier: "chatCandidate").firstMatch.tap()
-                app.buttons["chatFix-account"].tap()
-                app.buttons["DBS Debit"].tap()
-                app.buttons["chatFix-account"].tap()
-                XCTAssertTrue(app.buttons["DBS Debit"].isSelected)
-                attach(app, "english account")
-                app.buttons["chatFixDone"].tap()
-            }
             app.buttons["chatAgree"].tap()
             XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].waitForExistence(timeout: 5))
             attach(app, large ? "large posted" : "english posted")
@@ -537,6 +498,7 @@ final class ReleaseChatAsksUITests: XCTestCase {
     private func launch(_ environment: [String: String] = [:], extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-skip-splash", "-stage14-account-test", "-stage22-transcription-test", "-stage-beta-interface",
+                               "-stage-chat-no-motion",
                                "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"] + extra
         app.launchEnvironment = environment
         app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString

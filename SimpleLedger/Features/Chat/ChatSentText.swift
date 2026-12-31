@@ -30,7 +30,6 @@ final class ChatSentText {
         // Left unconfirmed, the keyboard would write these characters again
         // after the field was cleared.
         if let field, field.markedTextRange != nil { field.unmarkText() }
-        if chat.isTypingFix { return chat.sendFix(in: container) }
         if case .edit = chat.composing { return chat.send(in: container) }
         chat.send(in: container)
         if chat.recorder.input.isEmpty { clear() }

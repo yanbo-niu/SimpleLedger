@@ -30,12 +30,6 @@ struct ChatInputBar: View {
                 ManualTransactionView(onSaved: { }, onNotice: { chat.notice = $0 },
                                       onRecorded: { chat.recorded($0, in: container) })
             }
-            // 金额 and 内容 are typed here, so the keyboard opens at once.
-            // Focus waits one turn: the new field replaces the old one first.
-            .onChange(of: chat.fixField) {
-                isTyping = false
-                if chat.isTypingFix { Task { isTyping = true } }
-            }
             // The keyboard does not open while the long-press menu is closing.
             .task(id: chat.focusRequest) {
                 guard chat.composing != nil else { return }
@@ -44,7 +38,7 @@ struct ChatInputBar: View {
                 if !Task.isCancelled, chat.composing != nil { isTyping = true }
             }
             .onChange(of: isTyping) { _, typing in
-                if typing && !chat.isTypingFix && !isEditing { chat.showEnd() }
+                if typing && !isEditing { chat.showEnd() }
             }
     }
 
@@ -104,7 +98,7 @@ struct ChatInputBar: View {
 
     /// Only for a new sentence, not for an answer.
     private var showsWritingHint: Bool {
-        isTyping && !chat.isTypingFix && chat.typedQuestion == nil && !chat.isWaitingForAnswer
+        isTyping && chat.typedQuestion == nil && !chat.isWaitingForAnswer
     }
 
     private var writingHint: some View {
@@ -179,11 +173,7 @@ struct ChatInputBar: View {
 
     @ViewBuilder
     private var input: some View {
-        if chat.fixField == .amount {
-            TextField("新的金额", text: $chat.fixText).keyboardType(.decimalPad)
-        } else if chat.fixField == .description {
-            TextField("新的内容", text: $chat.fixText, axis: .vertical).lineLimit(1...4)
-        } else if isEditing {
+        if isEditing {
             TextField("编辑", text: $chat.editText, axis: .vertical).lineLimit(1...5)
         } else {
             @Bindable var recorder = chat.recorder
@@ -198,15 +188,12 @@ struct ChatInputBar: View {
         return chat.timeline.noteIDs.isEmpty ? String(localized: "例如：麻辣香锅 9.3新币 DBS卡") : String(localized: "花了什么")
     }
 
-    private var canSend: Bool {
-        if chat.isTypingFix { return chat.canSendFix }
-        return isEditing ? chat.canSendEdit : chat.recorder.canSave
-    }
+    private var canSend: Bool { isEditing ? chat.canSendEdit : chat.recorder.canSave }
 
     @ViewBuilder
     private var trailingButton: some View {
         let count = chat.timeline.untranscribedIDs.count
-        if !canSend, !chat.isTypingFix, chat.composing == nil, !chat.isTranscribing, !chat.isAsking, count > 0 {
+        if !canSend, chat.composing == nil, !chat.isTranscribing, !chat.isAsking, count > 0 {
             // Blue belongs to 同意 while a card is waiting, and to 粘贴.
             let isNext = chat.review.groups.isEmpty && !chat.isWaitingForAnswer
             Button {
@@ -233,7 +220,7 @@ struct ChatInputBar: View {
             }
             .buttonStyle(.plain)
             .disabled(!canSend)
-            .accessibilityLabel(chat.isTypingFix ? "改好" : "发送")
+            .accessibilityLabel("发送")
             .accessibilityIdentifier("chatSend")
         }
     }

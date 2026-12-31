@@ -59,12 +59,17 @@ struct ChatAmount: View {
     let number: String
     let size: CGFloat
     var isIncome = false
+    /// The number rolls to a new value instead of being replaced.
+    var rolls = false
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(verbatim: currency).chatFont(12, .medium).foregroundStyle(ChatStyle.note)
             Text(verbatim: number).chatFont(size, .medium).monospacedDigit()
                 .foregroundStyle(isIncome ? ChatStyle.income : ChatStyle.text)
+                .contentTransition(rolls && !reducesMotion ? .numericText() : .identity)
+                .animation(rolls && !reducesMotion ? ChatMotion.amount : nil, value: number)
         }
         .lineLimit(1)
         .fixedSize()

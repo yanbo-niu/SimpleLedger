@@ -8,14 +8,16 @@ import SwiftData
 @MainActor
 @Observable
 final class ChatController {
-    /// The record being corrected in the card.
-    struct FixTarget: Equatable {
-        let sourceID: UUID
-        let candidateID: UUID
+    private(set) var timeline = ChatTimeline() {
+        didSet {
+            sections = timeline.sections()
+            reveals.update(sections.flatMap(\.items), isQuiet: isSettling)
+        }
     }
-    enum FixField: CaseIterable { case amount, category, account, date, description }
-
-    private(set) var timeline = ChatTimeline() { didSet { sections = timeline.sections() } }
+    /// Which replies are still appearing on screen.
+    let reveals = ChatReveals()
+    /// 同意 and 撤销 change the card in place; nothing is read out again.
+    @ObservationIgnored private var isSettling = false
     private(set) var sections = ChatTimeline().sections()
     private(set) var loadFailed = false
     /// A run the system continues for an earlier process: how many are left.
@@ -26,14 +28,10 @@ final class ChatController {
     var errorMessage: String?
     var notice: String?
 
-    /// 不同意 was tapped: the card asks which record is wrong.
-    private(set) var isFixing = false
-    private(set) var fixTarget: FixTarget?
-    private(set) var fixField: FixField?
-    /// Typed in the bottom input for 金额 or 内容.
-    var fixText = ""
     /// Grows by one whenever the chat should show its end.
     private(set) var scrollRequest = 0
+    /// The same for something that came by itself: not when scrolled up.
+    private(set) var followRequest = 0
 
     /// Replying to or editing one sentence; `editText` is what it becomes.
     var composing: Composing?
@@ -81,6 +79,7 @@ final class ChatController {
     @ObservationIgnored private var canSaveTalk = false
     @ObservationIgnored private var didResumeWaiting = false
     @ObservationIgnored private var editing: Editing?
+    @ObservationIgnored private var skippedNote: UUID?
 
     init(transcriber: RawEntryTranscriber? = nil, otherAI: OtherAITranscription? = nil, hasKey: (() -> Bool)? = nil,
          transport: TransportReminder? = nil) {
@@ -134,8 +133,6 @@ final class ChatController {
         }
         backgroundRemaining = transcriber.isProcessing ? nil
             : TranscriptionBatchStore.progress(in: container).map { $0.total - $0.done }
-        if review.groups.isEmpty { endFixing() }
-        if let fixTarget, candidate(fixTarget) == nil { clearTarget() }
         selection?.formIntersection(timeline.untranscribedIDs)
         checkComposing()
         // Its notes were transcribed or deleted some other way.
@@ -201,7 +198,7 @@ final class ChatController {
             await transcriber.transcribe(ids: ids, in: container)
             transcription = nil
             load(in: container)
-            showEnd()
+            followRequest += 1
         }
     }
 
@@ -348,9 +345,8 @@ final class ChatController {
     // MARK: Questions
 
     /// The question on screen stays until it is answered, also when results
-    /// of other notes arrive. Nothing is asked while a record is corrected.
+    /// of other notes arrive.
     private func nextQuestion() -> ChatQuestion? {
-        guard !isFixing else { return nil }
         let left = ChatQuestions.all(for: review, unspecified: content.unspecified)
         // What a foreign payment really cost is asked once nothing waits for 同意.
         let next = left.first { $0.key == question?.key } ?? left.first
@@ -441,8 +437,9 @@ final class ChatController {
     private func finish(_ question: ChatQuestion, reply: String, in container: ModelContainer) {
         if review.errorMessage == nil {
             let notes: Set<UUID> = [question.key.sourceID]
-            setLines(talk + [ChatTalkLine(kind: .question(question.text, detail: question.detail), noteIDs: notes),
-                             ChatTalkLine(kind: .reply(reply), noteIDs: notes)])
+            let asked = ChatTalkLine(kind: .question(question.text, detail: question.detail), noteIDs: notes)
+            reveals.keepQuiet(asked.id.uuidString)
+            setLines(talk + [asked, ChatTalkLine(kind: .reply(reply), noteIDs: notes)])
         }
         load(in: container)
         showEnd()
@@ -457,14 +454,16 @@ final class ChatController {
         let candidateID: UUID?
         let known: Set<UUID>
         let question: ChatQuestion?
+        var isFromCard = false
     }
 
     /// Without a record: the first one that needs something.
-    private func edit(_ candidateID: UUID?, in group: PendingReviewGroup, for question: ChatQuestion? = nil) {
+    private func edit(_ candidateID: UUID?, in group: PendingReviewGroup, for question: ChatQuestion? = nil,
+                      isFromCard: Bool = false) {
         if let candidateID { review.edit(candidateID: candidateID, in: group) } else { review.editFirst(in: group) }
         editing = Editing(sourceID: group.sourceID, revision: group.snapshot.revision,
                           candidateID: review.editingSession?.draft.id, known: Set(group.snapshot.candidates.map(\.id)),
-                          question: question)
+                          question: question, isFromCard: isFromCard)
     }
 
     func add(to group: PendingReviewGroup) {
@@ -479,13 +478,17 @@ final class ChatController {
         let before = editing
         editing = nil
         load(in: container)
+        closeSkippedCard()
         guard let before, let group = review.group(for: before.sourceID),
               group.snapshot.revision != before.revision else { return }
         let candidates = group.snapshot.candidates
         leaveUnspecified(candidates.filter {
             ($0.id == before.candidateID || !before.known.contains($0.id)) && $0.movements.isEmpty
         }.map(\.id))
-        guard let question = before.question else { return load(in: container) }
+        guard let question = before.question else {
+            changed = (before.candidateID ?? candidates.last?.id, changed.count + 1)
+            return load(in: container)
+        }
         let isRemoved = before.candidateID.map { id in !candidates.contains { $0.id == id } } ?? false
         finish(question, reply: isRemoved ? String(localized: "删掉这一笔") : String(localized: "自己改好了"), in: container)
     }
@@ -562,19 +565,24 @@ final class ChatController {
     func agree(in container: ModelContainer) {
         let groups = agreeable
         guard !groups.isEmpty, !isTranscribing else { return }
-        endFixing()
         review.confirm(groups, in: container)
         // Each reason is written next to its records instead.
         review.resultMessage = nil
-        load(in: container)
+        settle(in: container)
         let posted = Set(groups.map(\.sourceID))
         askCharges(of: timeline.messages.filter { posted.contains($0.id) }.flatMap(\.postings), in: container)
         showEnd()
     }
 
+    private func settle(in container: ModelContainer) {
+        isSettling = true
+        load(in: container)
+        isSettling = false
+    }
+
     func undo(in container: ModelContainer) {
         review.undoLastApproval(in: container)
-        load(in: container)
+        settle(in: container)
         showEnd()
     }
 
@@ -589,142 +597,57 @@ final class ChatController {
         load(in: container)
     }
 
-    // MARK: Correcting one record
+    // MARK: One record of the card
 
-    func disagree() { isFixing = true }
+    /// The record that was just changed in the editor; `count` grows with every
+    /// change, so the same record can light up again.
+    private(set) var changed: (id: UUID?, count: Int) = (nil, 0)
 
-    /// 改好了: something may have to be asked again.
-    func finishFixing(in container: ModelContainer) {
-        endFixing()
-        load(in: container)
+    /// A row of the card was tapped.
+    func open(_ candidate: ParsedTransactionCandidate, in group: PendingReviewGroup) {
+        guard !isTranscribing else { return }
+        edit(candidate.id, in: group, isFromCard: true)
     }
 
-    func endFixing() {
-        isFixing = false
-        clearTarget()
+    /// What 不记这笔 says first; nil when the editor was not opened from the card.
+    var skipMessage: String? {
+        guard let editing, editing.isFromCard, let group = review.group(for: editing.sourceID) else { return nil }
+        return group.candidateCount > 1
+            ? String(localized: "原话会留在聊天里。同一句话里的其他几笔照常等你同意；同意后，这句话不会再转录，免得记重。")
+            : String(localized: "原话会留在聊天里，变回还没转录。")
     }
 
-    private func clearTarget() {
-        fixTarget = nil
-        fixField = nil
-        fixText = ""
+    /// 不记这笔. The card follows once the editor has closed.
+    func skipRecord(in container: ModelContainer) throws {
+        guard let editing, editing.isFromCard, let id = editing.candidateID, let group = review.group(for: editing.sourceID),
+              group.snapshot.revision == editing.revision else { throw CandidateReviewError.changed }
+        let isUntranscribed = try review.skip(candidateID: id, in: group, container: container)
+        skippedNote = isUntranscribed ? editing.sourceID : nil
     }
 
-    func candidate(_ target: FixTarget) -> ParsedTransactionCandidate? {
-        review.group(for: target.sourceID)?.snapshot.candidates.first { $0.id == target.candidateID }
-    }
-
-    /// An ordinary expense or income is corrected in the card; anything with
-    /// its own account changes, or with something missing, opens the editor.
-    func pick(_ candidate: ParsedTransactionCandidate, in group: PendingReviewGroup) {
-        let target = FixTarget(sourceID: group.sourceID, candidateID: candidate.id)
-        guard isFixing, Self.isSimple(candidate), (group.issues[candidate.id] ?? []).isEmpty else {
-            clearTarget()
-            edit(candidate.id, in: group)
-            return
-        }
-        let closes = fixTarget == target
-        clearTarget()
-        if !closes { fixTarget = target }
-    }
-
-    static func isSimple(_ candidate: ParsedTransactionCandidate) -> Bool {
-        (candidate.type == .personalExpense || candidate.type == .personalIncome)
-            && candidate.currency != nil && candidate.paymentMethod != .rmb
-            && !candidate.hasCrossCurrencyMovement && !CandidatePresentation.movementsDiffer(candidate)
-    }
-
-    func choose(_ field: FixField) {
-        stopComposing()
-        fixField = fixField == field ? nil : field
-        fixText = ""
-    }
-
-    func stopFieldFix() {
-        fixField = nil
-        fixText = ""
-    }
-
-    /// 金额 and 内容 are typed in the bottom input.
-    var isTypingFix: Bool { fixField == .amount || fixField == .description }
-
-    var canSendFix: Bool { !fixText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-
-    func sendFix(in container: ModelContainer) {
-        guard canSendFix, let target = fixTarget, let group = review.group(for: target.sourceID) else { return }
-        let text = fixText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if fixField == .amount {
-            review.fillAmount(text, candidateID: target.candidateID, in: group, container: container)
-        } else {
-            review.change(candidateID: target.candidateID, in: group, container: container) { $0.description = text }
-        }
-        finishChange(in: container)
-    }
-
-    func choose(account: UUID?, in container: ModelContainer) {
-        guard let target = fixTarget, let group = review.group(for: target.sourceID) else { return }
-        review.chooseAccount(account, candidateID: target.candidateID, in: group, container: container)
-        if account == nil, review.errorMessage == nil { leaveUnspecified([target.candidateID]) }
-        finishChange(in: container)
-    }
-
-    func choose(category: TransactionCategory, in container: ModelContainer) {
-        change(in: container) { $0.category = category }
-    }
-
-    func choose(date: Date, in container: ModelContainer) {
-        change(in: container) { $0.date = LedgerTransaction.transactionCalendar.startOfDay(for: date) }
+    /// The card is gone when nothing waits any more: a last word in its place.
+    private func closeSkippedCard() {
+        guard let id = skippedNote else { return }
+        skippedNote = nil
+        if review.groups.isEmpty { say(.skipped, about: [id]) }
     }
 
     /// The record 删掉 was tapped for, and the question it was a choice of.
     struct Removal {
-        let target: FixTarget
-        var question: ChatQuestion?
-        var option: ChatQuestion.Option?
-    }
-
-    /// From 「改哪里？」.
-    func askToRemoveRecord() {
-        guard let fixTarget else { return }
-        removal = Removal(target: fixTarget)
-        isConfirmingRemoval = true
+        let question: ChatQuestion
+        let option: ChatQuestion.Option
     }
 
     /// From a question about the record.
     func askToRemove(_ option: ChatQuestion.Option, for question: ChatQuestion) {
-        guard let id = question.key.candidateID else { return }
-        removal = Removal(target: FixTarget(sourceID: question.key.sourceID, candidateID: id), question: question, option: option)
+        guard question.key.candidateID != nil else { return }
+        removal = Removal(question: question, option: option)
         isConfirmingRemoval = true
     }
 
-    /// Does nothing when that record is no longer the one on screen.
+    /// Does nothing when that question is no longer the one on screen.
     func remove(_ removal: Removal, in container: ModelContainer) {
         isConfirmingRemoval = false
-        if let question = removal.question, let option = removal.option {
-            choose(option, for: question, in: container)
-        } else if fixTarget == removal.target {
-            removeRecord(in: container)
-        }
-    }
-
-    private func removeRecord(in container: ModelContainer) {
-        guard let target = fixTarget, let group = review.group(for: target.sourceID) else { return }
-        review.remove(candidateID: target.candidateID, in: group, container: container)
-        finishChange(in: container)
-    }
-
-    private func change(in container: ModelContainer, _ edit: (inout CandidateEditDraft) -> Void) {
-        guard let target = fixTarget, let group = review.group(for: target.sourceID) else { return }
-        review.change(candidateID: target.candidateID, in: group, container: container, edit)
-        finishChange(in: container)
-    }
-
-    /// A refused change keeps what was typed and the open choice.
-    private func finishChange(in container: ModelContainer) {
-        if review.errorMessage == nil {
-            fixField = nil
-            fixText = ""
-        }
-        load(in: container)
+        choose(removal.option, for: removal.question, in: container)
     }
 }

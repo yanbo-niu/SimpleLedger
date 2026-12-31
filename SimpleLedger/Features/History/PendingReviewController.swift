@@ -284,6 +284,14 @@ final class PendingReviewController {
         } catch { errorMessage = error.localizedDescription }
     }
 
+    /// 不记这笔 (Beta 版): see `CandidateReviewStore.skipCandidate`.
+    func skip(candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer) throws -> Bool {
+        let isUntranscribed = try store.skipCandidate(groupID: group.snapshot.id, expectedRevision: group.snapshot.revision,
+                                                      candidateID: candidateID, in: container)
+        failures[group.sourceID] = nil
+        return isUntranscribed
+    }
+
     private func save(_ draft: CandidateEditDraft, group: PendingReviewGroup, in container: ModelContainer) throws {
         cancelConfirmations()
         failures[group.sourceID] = nil

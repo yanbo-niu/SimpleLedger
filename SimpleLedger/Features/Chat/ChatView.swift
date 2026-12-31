@@ -49,7 +49,11 @@ struct ChatView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
+            // A tap while a reply appears only shows the rest of it.
+            .allowsHitTesting(!chat.reveals.isBusy)
         }
+        .contentShape(Rectangle())
+        .gesture(TapGesture().onEnded { chat.reveals.finishAll() }, isEnabled: chat.reveals.isBusy)
         .scrollPosition($position)
         .defaultScrollAnchor(.bottom)
         .scrollDismissesKeyboard(.interactively)
@@ -101,8 +105,13 @@ struct ChatView: View {
             // One turn later, so the new rows are laid out.
             Task { scrollToEnd() }
         }
+        // What came by itself is followed only from the end of the chat.
+        .onChange(of: chat.followRequest) { if followsEnd { Task { scrollToEnd() } } }
         .task { await refresh() }
+        .onAppear { chat.reveals.watch(scenePhase == .active) }
+        .onDisappear { chat.reveals.watch(false) }
         .onChange(of: scenePhase) { _, phase in
+            chat.reveals.watch(phase == .active)
             if phase == .active { Task { await refresh() } }
         }
         .onChange(of: chat.transcriber.completedCount) { chat.load(in: container) }
@@ -114,7 +123,11 @@ struct ChatView: View {
             try? await Task.sleep(for: .seconds(CandidateReviewStore.undoWindow))
             if !Task.isCancelled { chat.review.expireUndo(id) }
         }
+        .sensoryFeedback(.success, trigger: chat.review.lastApproval?.id) { _, new in new != nil }
         .modifier(ChatPresentations(chat: chat))
+        // Text put together here carries no language of its own; a phone with
+        // Traditional Chinese in its languages would draw "，" in the middle.
+        .typesettingLanguage(.init(languageCode: .chinese, script: .hanSimplified))
     }
 
     private func refresh() async {
@@ -130,7 +143,7 @@ struct ChatView: View {
     }
 
     private func scrollToEnd() {
-        withAnimation { position.scrollTo(edge: .bottom) }
+        withAnimation(ChatMotion.scroll) { position.scrollTo(edge: .bottom) }
     }
 
     private var header: some View {
@@ -215,15 +228,16 @@ struct ChatView: View {
                 .padding(.vertical, 8)
                 .accessibilityAddTraits(.isHeader)
         case .message(let message):
-            bubble(message)
+            bubble(message).chatArrives(item.id, chat.reveals)
         case .talk(let line):
             ChatTalkView(line: line, chat: chat).padding(.vertical, 4)
         case .posted(_, let postings):
-            ChatPostedBlock(postings: postings).padding(.vertical, 6)
+            ChatReveal(item.id, chat.reveals) { ChatPostedBlock(postings: postings) }.padding(.vertical, 6)
         case .question(let question):
-            ChatQuestionView(question: question, chat: chat).padding(.vertical, 4)
+            ChatQuestionView(question: question, chat: chat, id: item.id).padding(.vertical, 4)
         case .card:
-            ChatResultCard(chat: chat).padding(.vertical, 6)
+            ChatResultCard(chat: chat, id: item.id).padding(.vertical, 6)
+                .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(ChatMotion.cardLeaves)))
         }
     }
 
@@ -340,7 +354,9 @@ private struct ChatPresentations: ViewModifier {
         @Bindable var review = chat.review
         content
             .sheet(item: $review.editingSession, onDismiss: { chat.editorClosed(in: modelContext.container) }) { session in
-                CandidateEditorView(session: session)
+                CandidateEditorView(session: session, skip: chat.skipMessage.map { message in
+                    .init(message: message) { try chat.skipRecord(in: modelContext.container) }
+                })
             }
             .sheet(item: $chat.fillingNote, onDismiss: { chat.noteFilled(in: modelContext.container) }) { note in
                 NoteEntriesView(source: RawEntrySourceSnapshot(id: note.id, originalText: note.originalText,

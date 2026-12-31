@@ -126,6 +126,35 @@ final class CandidateReviewStore {
         }
     }
 
+    /// 不记这笔 in the chat's card (3.12). True when nothing of the original is
+    /// left: its results are taken away and it is 未转录 again, in one save.
+    /// While other records remain, the original keeps its one group, so it can
+    /// neither be transcribed nor posted a second time.
+    func skipCandidate(groupID: UUID, expectedRevision: Int, candidateID: UUID,
+                       in container: ModelContainer) throws -> Bool {
+        var isUntranscribed = false
+        try mutate(groupID: groupID, in: container) { context, group in
+            let rows = try self.pendingRows(group, revision: expectedRevision, in: context)
+            guard let skipped = rows.first(where: { $0.id == candidateID }) else { throw CandidateReviewError.changed }
+            let remaining = rows.filter { $0.id != candidateID }
+            context.delete(skipped)
+            guard remaining.isEmpty else {
+                for (position, row) in remaining.enumerated() { row.position = position }
+                group.candidateIDs = remaining.map(\.id)
+                self.updateValidation(group, rows: remaining)
+                return try self.advance(group)
+            }
+            let source = try self.sourceForMutation(group, in: context)
+            context.delete(group)
+            source.status = .notTranscribed
+            source.errorMessage = nil
+            source.updatedAt = .now
+            isUntranscribed = true
+        }
+        if isUntranscribed { summaries.remove(groupID) }
+        return isUntranscribed
+    }
+
     func resolveGroupAmbiguities(groupID: UUID, expectedRevision: Int, in container: ModelContainer) throws {
         try mutate(groupID: groupID, in: container) { context, group in
             let rows = try self.pendingRows(group, revision: expectedRevision, in: context)

@@ -851,6 +851,26 @@
         }
       }
     },
+    "Beta 版的确认卡片：点任何一笔就能直接改，改完回到卡片，点“同意”才入账。不想记的，在编辑页里点“不记这笔”；原话还留在聊天里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beta confirmation card: tap any record to edit it, then come back to the card. Nothing is recorded until you tap Agree. To leave one out, tap Don't record this on the edit page; your message stays in the chat."
+          }
+        }
+      }
+    },
+    "Beta 版里，简记的回复会从上到下一行一行出现；想马上看全，点一下聊天就行。手机打开“减弱动态效果”时只简单淡入。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Beta interface, replies appear line by line from top to bottom. Tap the chat to see everything at once. With Reduce Motion on, they simply fade in."
+          }
+        }
+      }
+    },
     "CSV 导入 · %@ 导入" : {
       "localizations" : {
         "en" : {
@@ -1561,6 +1581,26 @@
         }
       }
     },
+    "不记这笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't record this"
+          }
+        }
+      }
+    },
+    "不记这笔？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't record this one?"
+          }
+        }
+      }
+    },
     "与上次同步持平" : {
       "localizations" : {
         "en" : {
@@ -2187,6 +2227,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "For example, salary card or daily card. Changing the name or alias doesn't affect past transactions."
+          }
+        }
+      }
+    },
+    "修好了 Beta 版聊天里逗号有时偏到中间的问题。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed commas that sometimes sat in the middle of the line in the Beta chat."
+          }
+        }
+      }
+    },
+    "原话会留在聊天里，变回还没转录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your message stays in the chat and goes back to not transcribed."
+          }
+        }
+      }
+    },
+    "原话会留在聊天里。同一句话里的其他几笔照常等你同意；同意后，这句话不会再转录，免得记重。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your message stays in the chat. The other records from it still wait for you to agree; after that it won't be transcribed again, so nothing is recorded twice."
+          }
+        }
+      }
+    },
+    "原话还在，想记的时候再点「转录」。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your message is still here. Tap Transcribe whenever you want to record it."
+          }
+        }
+      }
+    },
+    "好，这次都不记。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK, nothing is recorded this time."
           }
         }
       }
@@ -11171,6 +11261,16 @@
         }
       }
     },
+    "轻点修改" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to edit"
+          }
+        }
+      }
+    },
     "轻点修改 · 右滑确认 · 左滑编辑或删除" : {
       "localizations" : {
         "en" : {
@@ -13193,16 +13293,6 @@
         }
       }
     },
-    "不同意" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No"
-          }
-        }
-      }
-    },
     "同意" : {
       "localizations" : {
         "en" : {
@@ -13293,16 +13383,6 @@
         }
       }
     },
-    "哪一笔不对？点它" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Which one is wrong? Tap it"
-          }
-        }
-      }
-    },
     "已记 %lld 笔" : {
       "localizations" : {
         "en" : {
@@ -13331,56 +13411,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 recorded"
-          }
-        }
-      }
-    },
-    "改哪里？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What should change?"
-          }
-        }
-      }
-    },
-    "改好" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save change"
-          }
-        }
-      }
-    },
-    "改好了" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
-          }
-        }
-      }
-    },
-    "新的内容" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New description"
-          }
-        }
-      }
-    },
-    "新的金额" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New amount"
           }
         }
       }

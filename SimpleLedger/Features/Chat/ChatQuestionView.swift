@@ -6,21 +6,29 @@ import SwiftUI
 struct ChatQuestionView: View {
     let question: ChatQuestion
     let chat: ChatController
+    /// Its place in the chat (`ChatTimeline.Item.id`).
+    let id: String
     @Environment(\.modelContext) private var modelContext
     @State private var picksDate = false
 
     private var container: ModelContainer { modelContext.container }
 
     var body: some View {
+        ChatReveal(id, chat.reveals) { content }
+            .onChange(of: question.key) { picksDate = false }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: question.text).chatFont(18, .medium)
+                .chatRevealLines()
                 .accessibilityIdentifier("chatQuestion")
                 .contextMenu {
                     Button("回复", systemImage: "arrowshape.turn.up.left") { chat.reply(to: question) }
                         .accessibilityIdentifier("chatMenu-reply")
                 }
             if let detail = question.detail {
-                Text(verbatim: detail).chatFont(15).foregroundStyle(ChatStyle.note)
+                Text(verbatim: detail).chatFont(15).foregroundStyle(ChatStyle.note).chatRevealLines()
             }
             if let hint = chat.hint, hint.key == question.key {
                 Text(verbatim: hint.text).chatFont(15).foregroundStyle(ChatStyle.danger)
@@ -37,11 +45,11 @@ struct ChatQuestionView: View {
                     ForEach(question.options) { chip($0) }
                 }
                 .padding(.top, 8)
+                .chatRevealBlock()
             }
             if picksDate { datePicker }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: question.key) { picksDate = false }
     }
 
     private func chip(_ option: ChatQuestion.Option) -> some View {

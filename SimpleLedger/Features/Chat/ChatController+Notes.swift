@@ -33,7 +33,6 @@ extension ChatController {
     func reply(to question: ChatQuestion) { compose(.answer(question)) }
 
     private func compose(_ new: Composing) {
-        stopFieldFix()
         composing = new
         if case .edit(let message) = new { editText = message.record.originalText }
         focusRequest += 1

@@ -5,7 +5,11 @@ import SwiftData
 /// "STAGE_CHAT_OLD_NOTES": that many already posted notes, one every 6 hours
 /// before now, only in the isolated UI-test store.
 /// "-stage-chat-no-key": the chat behaves as if no API Key were saved.
+/// "-stage-chat-no-motion": replies are there at once, for tests about something else.
+/// "-stage-chat-slow-motion": replies appear 8 times slower, so a test can tap in between.
 enum StageChatTestSupport {
+    static var slowdown: Double { ProcessInfo.processInfo.arguments.contains("-stage-chat-slow-motion") ? 8 : 1 }
+    static var hasNoMotion: Bool { ProcessInfo.processInfo.arguments.contains("-stage-chat-no-motion") }
     static var hasNoKey: Bool { ProcessInfo.processInfo.arguments.contains("-stage-chat-no-key") }
 
     @MainActor

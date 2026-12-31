@@ -12,7 +12,7 @@ final class ReleaseChatPagesUITests: XCTestCase {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         app.launchArguments = ["-skip-splash", "-stage14-account-test", "-stage-demo-recording", "-stage-no-timecode",
-                               "-stage-beta-interface"]
+                               "-stage-beta-interface", "-stage-chat-no-motion"]
             + (english ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_SG"]
                        : ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"])
             + (largest ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : []) + extra

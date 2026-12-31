@@ -14,9 +14,11 @@ struct ChatTalkView: View {
     var body: some View {
         switch line.kind {
         case .ask:
-            VStack(alignment: .leading, spacing: 14) {
-                words(Text("这 \(line.noteIDs.count) 条怎么转录？"))
-                if isOpen { ways }
+            reveal {
+                VStack(alignment: .leading, spacing: 14) {
+                    title(Text("这 \(line.noteIDs.count) 条怎么转录？"))
+                    if isOpen { ways.chatRevealBlock() }
+                }
             }
         case .chosen(let way):
             bubble { Text(way.title) }
@@ -56,6 +58,8 @@ struct ChatTalkView: View {
                             .accessibilityIdentifier("chatMenu-reply")
                     }
                 }
+        case .skipped:
+            words(Text("好，这次都不记。"), [Text("原话还在，想记的时候再点「转录」。")]) { EmptyView() }
         case .recorded, .fare:
             // Shown as "已记 1 笔" and as a question by the timeline.
             EmptyView()
@@ -72,15 +76,26 @@ struct ChatTalkView: View {
 
     private func words<Buttons: View>(_ title: Text, _ details: [Text],
                                       @ViewBuilder buttons: () -> Buttons) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            title.chatFont(17, .medium).foregroundStyle(isOpen ? ChatStyle.text : ChatStyle.note)
-                .accessibilityIdentifier("chatWords")
-            ForEach(Array(details.enumerated()), id: \.offset) { _, detail in
-                detail.chatFont(15).foregroundStyle(ChatStyle.note)
+        reveal {
+            VStack(alignment: .leading, spacing: 6) {
+                self.title(title)
+                ForEach(Array(details.enumerated()), id: \.offset) { _, detail in
+                    detail.chatFont(15).foregroundStyle(ChatStyle.note).chatRevealLines()
+                }
+                if isOpen { ChatFlow { buttons() }.padding(.top, 8).chatRevealBlock() }
             }
-            if isOpen { ChatFlow { buttons() }.padding(.top, 8) }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func title(_ text: Text) -> some View {
+        text.chatFont(17, .medium).foregroundStyle(isOpen ? ChatStyle.text : ChatStyle.note)
+            .accessibilityIdentifier("chatWords")
+            .chatRevealLines()
+    }
+
+    private func reveal<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ChatReveal(line.id.uuidString, chat.reveals, content: content)
     }
 
     private var ways: some View {
@@ -148,6 +163,7 @@ struct ChatTalkView: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("chatAnswer")
+            .chatArrives(line.id.uuidString, chat.reveals)
     }
 }
 
