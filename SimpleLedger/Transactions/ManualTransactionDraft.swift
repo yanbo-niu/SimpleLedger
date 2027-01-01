@@ -43,6 +43,8 @@ struct ManualTransactionDraft: Codable {
     private(set) var preservesIndependentMovements = false
 
     var isPersonal: Bool { type == .personalExpense || type == .personalIncome }
+    /// 3.15: priced in a currency no account holds (`OutsideCurrencyTable`).
+    var hasOutsideCurrency: Bool { OutsideCurrencyTable.contains(currency) }
 
     /// Payment changes are explicit: a previous independent change must not
     /// silently return when switching away from RMB or an unspecified account.
@@ -399,6 +401,10 @@ struct ManualTransactionDraft: Codable {
                 values = TransactionFinancials(actualAmountCents: actual,
                     movements: movements, paymentMethod: baseline.paymentMethod)
             }
+        }
+        // 3.15: an account must be charged in its own currency.
+        if hasOutsideCurrency, !isPersonal || values.crossCurrencyAccountID == nil {
+            throw ManualTransactionError.needsChargedAccount
         }
         try SpecialFinancialValidation.validate(values, type: type,
             allowUnassignedNonPersonal: baseline?.actualAmountCents == 0 && baseline?.movements.isEmpty == true)

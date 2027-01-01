@@ -152,14 +152,18 @@ struct Release30PromptV1Tests {
         #expect(candidates[1].transactionDate == LedgerTransaction.transactionCalendar.startOfDay(for: created))
     }
 
-    @Test func aCurrencyOutsideTheTableFailsThisMemo() {
-        let text = "在香港吃饭花了80港币"
+    /// 3.15: a real currency prices a purchase; what is none still fails.
+    @Test func whatIsNoCurrencyFailsThisMemo() throws {
+        let text = "吃饭花了80比特币"
         #expect(throws: ParsingError.unsupportedCurrency) {
-            _ = try decode([row("-80", extra: ["unsupportedCurrencyText": "港币"], excerpt: text)], source(text))
+            _ = try decode([row("-80", extra: ["unsupportedCurrencyText": "比特币"], excerpt: text)], source(text))
         }
-        #expect(throws: ParsingError.unsupportedCurrency) {
-            _ = try decode([row("-12", currency: "USD", excerpt: "午饭 12")], source("午饭 12"))
-        }
+        let hong = try #require(try decode([row("-80", extra: ["unsupportedCurrencyText": "港币"], excerpt: "吃饭80港币")],
+                                           source("吃饭80港币")).first)
+        #expect(hong.currency == "HKD" && hong.actualAmountCents == -8_000)
+        // Claimed without any word for it in the note: asked, never recorded as USD.
+        let claimed = try #require(try decode([row("-12", currency: "USD", excerpt: "午饭 12")], source("午饭 12")).first)
+        #expect(claimed.currency == "SGD" && claimed.ambiguities.contains(CandidateIssueText.currencyUnverified))
     }
 
     @Test func dollarAndYenSymbolsFollowTheMemoLocation() throws {
@@ -401,7 +405,7 @@ struct Release30PromptV1Tests {
         // 英文本地化阶段 4（2026-12-07，用户确认）：提示词升到 1.1。
         // 1.2（2026-12-09，用户选修法 A）：资金往来没说账户时金额照填。
         #expect(ParsingContract.promptVersion == "1.7")
-        #expect(instructions.contains("提示词 1.6"))
+        #expect(instructions.contains("提示词 1.7"))
         #expect(instructions.contains("accountID=null、deltaAmount 照填"))
         #expect(instructions.contains("internalTransfer（兑换／转账）") && instructions.contains("nonPersonalPayment（资金往来）"))
         #expect(instructions.contains("unsupportedCurrencyText"))

@@ -38,12 +38,19 @@ enum PendingCandidateSafety {
         return try merge(group, verified: verified, source: source)
     }
 
+    /// At most two decimals, as the schema has them (three only for a few
+    /// outside currencies, which never come from an AI with a third digit).
+    private static func plain(_ cents: Int64, _ currency: String?) -> String {
+        let text = Money.formatted(cents, currency: currency ?? CurrencyTable.legacyCode)
+        return CurrencyTable.decimals(currency ?? CurrencyTable.legacyCode) == 3 && text.hasSuffix("0") ? String(text.dropLast()) : text
+    }
+
     private static func baseRow(_ candidate: ParsedTransactionCandidate, formatter: DateFormatter) -> [String: Any] {
             ["transactionDate": candidate.transactionDate.map { formatter.string(from: $0) } ?? NSNull() as Any,
              "type": candidate.type?.rawValue ?? NSNull() as Any,
              "category": candidate.category?.rawValue ?? NSNull() as Any,
              "description": candidate.transactionDescription,
-             "actualAmount": candidate.actualAmountCents.map { Money.formatted($0) } ?? NSNull() as Any,
+             "actualAmount": candidate.actualAmountCents.map { plain($0, candidate.currency) } ?? NSNull() as Any,
              "amountBasis": candidate.amountBasis.rawValue,
              "paymentMethod": candidate.paymentMethod?.rawValue ?? NSNull() as Any,
              "movements": candidate.movements.map { movement -> [String: Any] in

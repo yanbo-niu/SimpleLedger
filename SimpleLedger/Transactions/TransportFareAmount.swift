@@ -28,7 +28,10 @@ enum TransportFareAmount {
 
     /// Lowercase, longest first, so "S$" never leaves a part of a longer name.
     private static func names(of currency: String) -> [String] {
-        guard let entry = CurrencyTable.currency(currency) else { return [currency.lowercased()] }
+        guard let entry = CurrencyTable.currency(currency) else {
+            return (OutsideCurrencyTable.currency(currency)?.words ?? [currency]).map { $0.lowercased() }
+                .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
+        }
         return Set((entry.aiNames + [entry.name, entry.symbol, entry.code]).map { $0.lowercased() })
             .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
     }

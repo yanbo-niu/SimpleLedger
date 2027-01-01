@@ -79,8 +79,9 @@ enum OtherAIPrompt {
 
         CURRENCY
         - Codes: \(currencyList).
-        - A currency I state always wins: write its code, or the 3-letter code of any other currency. Never drop a row because its currency is not listed.
-        - Only a bare \(bareSymbols): copy that symbol. No currency named, or only "元" or "块": leave the cell empty; the app fills it in.
+        - A currency I state always wins: write its code.
+        - An expense or income in any other currency I name ("美元", "USD", "US$", "澳元") is fine: amount and currency = the price with its 3-letter code; account = the one that was charged, never a cash account. If the note gives no account or only cash, ask which account was charged. Fill to_amount and to_currency only if the note states the charge; never convert or estimate it.
+        - Only a bare \(bareSymbols): copy that symbol, never guess USD. No currency named, or only "元" or "块": leave the cell empty; the app fills it in.
 
         CSV
         - First line, exactly: \(OtherAICSVColumn.header)

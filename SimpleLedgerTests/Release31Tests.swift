@@ -211,11 +211,11 @@ struct Release31Tests {
 
     @Test func unsupportedCurrencyLeavesThatNoteUntranscribed() throws {
         let store = try container()
-        let hk = try memo("在香港吃饭 80 港币", in: store)
+        let hk = try memo("吃饭 80 比特币", in: store)
         let ok = try memo("奶茶 5.2", in: store)
         let csv = """
         source_id,type,amount,currency,content
-        \(try id(hk, in: store)),expense,80,HKD,吃饭
+        \(try id(hk, in: store)),expense,80,BTC,吃饭
         \(try id(ok, in: store)),expense,5.2,,奶茶
         """
         let outcome = try result(OtherAIImport.run(csv, in: store))

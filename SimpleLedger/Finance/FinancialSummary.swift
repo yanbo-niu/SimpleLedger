@@ -84,6 +84,9 @@ struct CurrencySummaries: Equatable {
     let entries: [Entry]
     /// Unapproved records in the range, in any currency.
     let excludedTransactionIDs: Set<UUID>
+    /// 3.15: purchases in an outside currency whose charge is not filled in
+    /// yet; in no total, but they did happen that day.
+    var uncountedExpenses = 0
 
     var currencies: [String] { entries.map(\.currency) }
     var expenseTransactionCount: Int { entries.reduce(0) { $0 + $1.summary.expenseTransactionCount } }

@@ -29,11 +29,14 @@ struct CandidateEditDraft: Identifiable {
         type = candidate.type
         category = candidate.category
         description = candidate.transactionDescription
-        actualAmountText = candidate.actualAmountCents.map { Money.formatted($0) } ?? ""
+        actualAmountText = candidate.actualAmountCents.map {
+            Money.formatted($0, currency: candidate.currency ?? CurrencyTable.legacyCode)
+        } ?? ""
         paymentMethod = candidate.paymentMethod
-        movementDrafts = candidate.movements.map {
-            ManualMovementDraft(accountID: $0.accountID,
-                                amountText: $0.deltaCents.map { Money.formatted($0) } ?? "")
+        movementDrafts = candidate.movements.enumerated().map { index, movement in
+            ManualMovementDraft(accountID: movement.accountID, amountText: movement.deltaCents.map {
+                Money.formatted($0, currency: candidate.currency(ofMovement: index))
+            } ?? "")
         }
         merchantOrLocation = candidate.merchantOrLocation ?? ""
         notes = candidate.notes ?? ""
@@ -62,7 +65,8 @@ struct CandidateEditDraft: Identifiable {
 
     /// 3.0: choosing a currency answers the AI's currency doubt.
     mutating func setCurrency(_ code: String) {
-        guard currency != nil, CurrencyTable.currency(code) != nil, code != currency else { return }
+        guard currency != nil, CurrencyTable.currency(code) != nil || OutsideCurrencyTable.contains(code),
+              code != currency else { return }
         currency = code
         ambiguities.removeAll { CandidateIssueText.currencyDoubts.contains($0) }
     }
@@ -116,6 +120,12 @@ struct CandidateEditDraft: Identifiable {
     /// those need (no personal amount or category; two ends for a transfer).
     mutating func applyTypeRules() {
         guard currency != nil else { return }
+        // 3.15: an outside currency is for spending (or income) only.
+        if type == .internalTransfer || type == .nonPersonalPayment, OutsideCurrencyTable.contains(currency) {
+            currency = secondCurrency ?? CurrencyTable.legacyCode
+            secondCurrency = nil
+            for index in movementDrafts.indices { movementDrafts[index].amountText = "" }
+        }
         switch type {
         case .internalTransfer:
             category = nil

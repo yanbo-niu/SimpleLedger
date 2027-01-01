@@ -25,23 +25,24 @@ enum CategoryDetailReader {
     }
 
     static func load(route: CategoryRoute, interval: DateInterval, in context: ModelContext) throws -> Result {
+        let lines = Dictionary(try context.fetch(FetchDescriptor<SGDAccount>()).map { ($0.id, $0.currencyCode) },
+                               uniquingKeysWith: { first, _ in first })
         let records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor).filter { record in
             // 3.0: the same currency and location as the tapped category row.
             guard FinancialSummaryCalendar.contains(record.transactionDate, in: interval),
-                  record.currencyCode == route.currency,
                   route.location == nil || record.locationCode == route.location,
                   FinancialLedgerReader.isApproved(record),
-                  let values = try? record.readFinancials(),
-                  let key = FinancialSummaryEngine.categoryKey(actualAmountCents: values.actualAmountCents,
+                  let counted = CountedAmount.of(record, lines: lines), counted.currency == route.currency,
+                  let key = FinancialSummaryEngine.categoryKey(actualAmountCents: counted.cents,
                                                                category: record.category) else { return false }
             return key.income == route.income && key.category == route.category
         }
-        return Result(records: records, totalCents: try magnitude(records))
+        return Result(records: records, totalCents: try magnitude(records, lines: lines))
     }
 
-    static func magnitude(_ records: [LedgerTransaction]) throws -> Int64 {
+    static func magnitude(_ records: [LedgerTransaction], lines: [UUID: String]) throws -> Int64 {
         try FinancialEngine.checkedSum(records.map { record in
-            let actual = try record.readFinancials().actualAmountCents
+            guard let actual = CountedAmount.of(record, lines: lines)?.cents else { throw FinancialError.incompleteRecord }
             let (value, overflow) = Int64.zero.subtractingReportingOverflow(actual)
             guard !overflow else { throw FinancialError.overflow }
             return actual < 0 ? value : actual

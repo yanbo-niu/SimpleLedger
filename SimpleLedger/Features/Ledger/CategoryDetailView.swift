@@ -88,7 +88,7 @@ struct CategoryDetailView: View {
                                 .accessibilityIdentifier("categoryTransactionRow")
                         }
                     } header: {
-                        let day = try? CategoryDetailReader.magnitude(group.transactions)
+                        let day = try? CategoryDetailReader.magnitude(group.transactions, lines: accountCurrencies)
                         if isBeta {
                             BetaSectionTitle(title: LedgerPresentation.dayTitle(group.date)) {
                                 if let day {

@@ -41,7 +41,8 @@ enum AccountLineResolver {
         if let line = group.lines.first(where: { $0.currency == currency }) { return .line(line.id) }
         if group.type.hasPrimaryCurrency { return .bankWithoutCurrency }
         if group.type.isSingleCurrency { return .blockedNoCurrency }
-        return incoming ? .newLine : .blockedNoCurrency
+        // 3.15: no account ever holds an outside currency.
+        return incoming && !OutsideCurrencyTable.contains(currency) ? .newLine : .blockedNoCurrency
     }
 
     /// Adds the currency line to a cash account inside the caller's write;

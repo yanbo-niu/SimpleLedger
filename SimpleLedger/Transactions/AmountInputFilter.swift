@@ -1,7 +1,7 @@
 import Foundation
 
 /// 3.0: cleans what is typed or pasted into an amount field: digits and one
-/// decimal point, at most `decimals` decimals (never more than two). A comma
+/// decimal point, at most `decimals` decimals (never more than three). A comma
 /// used as the decimal separator (some region settings show "," on the
 /// decimal pad) becomes "."; thousands separators in pasted text are dropped.
 /// Signed fields keep one leading "+"/"-". Only text changes here; parsing
@@ -9,7 +9,7 @@ import Foundation
 enum AmountInputFilter {
     static func sanitize(_ text: String, decimals: Int = 2, allowsSign: Bool = false,
                          locale: Locale = .current) -> String {
-        let maxDecimals = min(max(decimals, 0), 2)
+        let maxDecimals = min(max(decimals, 0), 3)
         var input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         var sign = ""
         if allowsSign, let first = input.first, first == "-" || first == "+" || first == "−" {

@@ -28,8 +28,12 @@ enum CandidateReviewValidation {
         let hasCurrency = candidate.currency != nil
         let isTransfer = hasCurrency && candidate.type == .internalTransfer
         let isCrossCurrency = candidate.hasCrossCurrencyMovement
+        // 3.15: an outside currency only prices a personal record, and the
+        // account is charged in its own currency.
+        let isOutside = OutsideCurrencyTable.contains(candidate.currency)
         if hasCurrency {
-            guard CurrencyTable.currency(candidate.currency!) != nil, candidate.paymentMethod != .rmb,
+            guard CurrencyTable.currency(candidate.currency!) != nil || isOutside && (candidate.type == nil || candidate.isPersonal),
+                  candidate.paymentMethod != .rmb,
                   candidate.type != .balanceAdjustment,
                   candidate.secondCurrency == nil || ((isTransfer && candidate.movements.count == 2 || isCrossCurrency)
                       && CurrencyTable.currency(candidate.secondCurrency!) != nil
@@ -78,6 +82,7 @@ enum CandidateReviewValidation {
             case nil: break
             }
         }
+        if isOutside, candidate.type != nil { require(isCrossCurrency, CandidateIssueText.needsChargedAccount) }
         var seen: Set<UUID> = []
         for movement in candidate.movements {
             if let id = movement.accountID {
@@ -191,6 +196,9 @@ enum CandidateIssueText {
     static let otherAICategoryNotFound = AppText.stored("其他 AI 写的分类在 App 里找不到，已先记为“其他”，请核对分类。")
     static let otherAIDateUnreadable = AppText.stored("其他 AI 写的日期读不出来，已先用原文保存的日期，请核对日期。")
 
+    // 3.15 表外币种 (用户 2027-01-01). Append only, never reword.
+    static let needsChargedAccount = AppText.stored("请选实际扣款的账户（不能是现金）。")
+
     static let fieldChecks: Set<String> = [
         AppText.stored("请明确交易日期。"),
         AppText.stored("请明确个人收支或资金往来的性质。"),
@@ -209,7 +217,7 @@ enum CandidateIssueText {
         AppText.stored("转账两边金额需要一正一负且相等，请核对。"),
         checkNature,
         needsType, needsAmount, needsAccount, needsAccountAmount, needsAccountChoice,
-        needsTransferEnds, needsTransferAmount
+        needsTransferEnds, needsTransferAmount, needsChargedAccount
     ]
 
     static func isFieldCheck(_ text: String) -> Bool { fieldChecks.contains(text) }
@@ -221,7 +229,7 @@ enum CandidateIssueText {
         case "请明确个人收支或资金往来的性质。", checkNature, needsType: String(localized: "收支性质")
         case "请填写交易描述。": String(localized: "内容")
         case "请确认个人收支分类。": String(localized: "分类")
-        case "请确认账户变化对应的真实 SGD 账户。", "请确认 SGD 账户及其变化建议。", needsAccount, needsAccountChoice: String(localized: "账户")
+        case "请确认账户变化对应的真实 SGD 账户。", "请确认 SGD 账户及其变化建议。", needsAccount, needsAccountChoice, needsChargedAccount: String(localized: "账户")
         case "请补充 SGD 账户变化金额。", needsAccountAmount: String(localized: "账户变化金额")
         case needsTransferAmount: String(localized: "转账金额")
         case "内部转账需要两个 SGD 账户的变化。", "内部转账需要补齐两个 SGD 账户的变化。",

@@ -41,14 +41,17 @@ enum FinancialSummaryReader {
         /// Keeps the fetched rows readable. Use within one synchronous call only.
         private let context: ModelContext
         private let rows: [(date: Date, transaction: LedgerTransaction)]
+        private let lines: [UUID: String]
 
         init(in container: ModelContainer) throws {
             context = ModelContext(container)
             context.autosaveEnabled = false
             var accounts = FetchDescriptor<SGDAccount>()
             accounts.includePendingChanges = false
-            let ids = try context.fetch(accounts).map(\.id)
+            let found = try context.fetch(accounts)
+            let ids = found.map(\.id)
             guard Set(ids).count == ids.count else { throw FinancialError.duplicateIdentity }
+            lines = Dictionary(uniqueKeysWithValues: found.map { ($0.id, $0.currencyCode) })
             accountIDs = Set(ids)
             rows = try context.fetch(LedgerTransaction.ledgerFetchDescriptor).map { ($0.transactionDate, $0) }
         }
@@ -56,16 +59,32 @@ enum FinancialSummaryReader {
         /// Filter before decoding financial values. An unrelated month's invalid
         /// financial structure or overflowing totals cannot contaminate this period.
         func records(in interval: DateInterval) throws -> [FinancialSummaryRecord] {
-            try rows.filter { FinancialSummaryCalendar.contains($0.date, in: interval) }.map { row in
-                FinancialSummaryRecord(record: try FinancialLedgerReader.record(row.transaction),
-                                       date: row.date, category: row.transaction.category,
-                                       currency: row.transaction.currencyCode, location: row.transaction.locationCode)
+            try rows.filter { FinancialSummaryCalendar.contains($0.date, in: interval) }.compactMap { row in
+                var record = try FinancialLedgerReader.record(row.transaction)
+                var currency = row.transaction.currencyCode
+                if let values = record.financials, OutsideCurrencyTable.contains(currency) {
+                    guard let counted = CountedAmount.of(row.transaction, lines: lines) else { return nil }
+                    currency = counted.currency
+                    record = FinancialRecord(id: record.id, financials: TransactionFinancials(
+                        actualAmountCents: counted.cents, movements: values.movements, paymentMethod: values.paymentMethod,
+                        crossCurrencyAccountID: values.crossCurrencyAccountID), isApproved: true)
+                }
+                return FinancialSummaryRecord(record: record, date: row.date, category: row.transaction.category,
+                                              currency: currency, location: row.transaction.locationCode)
             }
         }
 
         func summaries(interval: DateInterval, location: String? = nil) throws -> CurrencySummaries {
-            try FinancialSummaryEngine.calculateAll(records: records(in: interval), accountIDs: accountIDs,
-                                                    interval: interval, location: location)
+            var result = try FinancialSummaryEngine.calculateAll(records: records(in: interval), accountIDs: accountIDs,
+                                                                 interval: interval, location: location)
+            result.uncountedExpenses = rows.count { row in
+                FinancialSummaryCalendar.contains(row.date, in: interval) && row.transaction.type == .personalExpense
+                    && OutsideCurrencyTable.contains(row.transaction.currencyCode)
+                    && (location == nil || row.transaction.locationCode == location)
+                    && FinancialLedgerReader.isApproved(row.transaction)
+                    && CountedAmount.of(row.transaction, lines: lines) == nil
+            }
+            return result
         }
     }
 }

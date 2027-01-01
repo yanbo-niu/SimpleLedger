@@ -47,7 +47,7 @@ extension ManualTransactionDraft {
     /// another currency on a single-currency account (2026-11-23).
     func isBlockedByCurrency(in groups: [AccountGroupSnapshot]) -> Bool {
         guard let group = accountLackingCurrency(in: groups) else { return false }
-        return group.type.isSingleCurrency || type != .personalIncome
+        return group.type.isSingleCurrency || type != .personalIncome || hasOutsideCurrency
     }
 
     /// The account (a bank card, or 3.2 a transport card or "other" account)

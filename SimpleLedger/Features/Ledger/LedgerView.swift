@@ -261,7 +261,7 @@ struct LedgerView: View {
             // Matches are only some of a day's records: no day total.
             // 3.0: one right-aligned line per currency, never added up.
             VStack(alignment: .trailing, spacing: 2) {
-                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
+                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions, lines: accountCurrencies), id: \.currency) { total in
                     Text(Money.display(total.cents, currency: total.currency)).monospacedDigit()
                 }
             }
@@ -274,7 +274,7 @@ struct LedgerView: View {
     private func betaDayHeader(_ group: LedgerDateGroup) -> some View {
         BetaSectionTitle(title: LedgerPresentation.dayTitle(group.date)) {
             VStack(alignment: .trailing, spacing: 2) {
-                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions), id: \.currency) { total in
+                ForEach(isSearching ? [] : LedgerPresentation.dayExpenses(group.transactions, lines: accountCurrencies), id: \.currency) { total in
                     ChatAmount(currency: total.currency, number: Money.unsignedGrouped(total.cents, currency: total.currency),
                                size: 15)
                 }

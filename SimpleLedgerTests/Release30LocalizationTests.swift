@@ -41,7 +41,7 @@ struct Release30LocalizationTests {
         #expect(CandidateIssueText.needsAccount == "请确认账户。")
         #expect(CandidateIssueText.currencyAmbiguous == "原文的币种符号可能指不同币种（如“¥”“$”），请确认币种。")
         #expect(CandidateIssueText.fieldChecks.contains("请明确交易日期。"))
-        #expect(CandidateIssueText.fieldChecks.count == 23)
+        #expect(CandidateIssueText.fieldChecks.count == 24)
         #expect(WorkflowRecovery.interruptedMessage == "上次转录已中断，原文已保留。请主动选择记录后重新转录。")
         #expect(ParsingError.cancelled.storedMessage == "解析已取消，原文未改动。")
         #expect(TranscriptionError.sourceChanged.storedMessage == "记录状态或来源已变化，本次结果未保存，请重新查看历史记录。")

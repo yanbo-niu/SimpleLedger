@@ -46,15 +46,29 @@ enum ParsingCandidateValidator {
             }
             json = object
         }
-        // 提示词 1.0: the memo names a currency the table does not have. Never
-        // record it as another currency: this memo fails (用户确认), raw text kept.
-        for fields in currencyFields {
-            guard let quoted = fields?.unsupported else { continue }
+        // 3.15: a currency outside the table prices a purchase or income. Any
+        // other use, and a word that is no currency, still fails this memo
+        // (提示词 1.0, 用户确认); nothing is ever recorded in another currency.
+        let types = ((json as? [String: Any])?["candidates"] as? [[String: Any]])?.map { $0["type"] as? String } ?? []
+        for index in currencyFields.indices {
+            guard var fields = currencyFields[index] else { continue }
+            let type = index < types.count ? types[index] : nil
+            let isPersonal = type == nil || type == TransactionType.personalExpense.rawValue
+                || type == TransactionType.personalIncome.rawValue
+            if !isPersonal, [fields.text, fields.toText].contains(where: { outsideCode($0, in: source) != nil }) {
+                throw ParsingError.unsupportedCurrency
+            }
+            guard let quoted = fields.unsupported else { continue }
             // Quoted from the memo, or a currency code the model named outright.
             let isCode = quoted.count == 3 && quoted.allSatisfy { $0.isASCII && $0.isUppercase }
             guard isCode || source.originalText.range(of: quoted, options: .caseInsensitive) != nil else { continue }
-            if case .currency? = CurrencyMentions.classify(quoted) { continue }
-            throw ParsingError.unsupportedCurrency
+            guard case let .currency(code)? = CurrencyMentions.classify(quoted) else { throw ParsingError.unsupportedCurrency }
+            guard OutsideCurrencyTable.contains(code) else { continue }
+            guard isPersonal, fields.stated == nil else { throw ParsingError.unsupportedCurrency }
+            // A code without its word in the memo ("$100" read as USD) is asked.
+            fields = CurrencyFields(stated: code, text: isCode ? CurrencyMentions.word(for: code, in: source.originalText) ?? fields.text : quoted,
+                                    toStated: fields.toStated, toText: fields.toText)
+            currencyFields[index] = fields
         }
         try validateSchema(json, schema: ParsingContract.schema)
         guard let root = json as? [String: Any], let rows = root["candidates"] as? [[String: Any]],
@@ -75,6 +89,24 @@ enum ParsingCandidateValidator {
         var toStated: String? = nil
         var toText: String? = nil
         var unsupported: String? = nil
+    }
+
+    private static func outsideCode(_ text: String?, in source: RawEntrySourceSnapshot) -> String? {
+        guard let text, source.originalText.range(of: text, options: .caseInsensitive) != nil,
+              case let .currency(code)? = CurrencyMentions.classify(text), OutsideCurrencyTable.contains(code) else { return nil }
+        return code
+    }
+
+    /// Amounts are read with two decimals before the currency is known. nil:
+    /// the currency has no such decimals, so the amount is asked instead.
+    private static func rescaled(_ cents: Int64, to currency: String) -> Int64? {
+        switch CurrencyTable.decimals(currency) {
+        case 0: return cents % 100 == 0 ? cents / 100 : nil
+        case 3:
+            let (value, overflow) = cents.multipliedReportingOverflow(by: 10)
+            return overflow ? nil : value
+        default: return cents
+        }
     }
 
     private static func currencyFields(_ row: inout [String: Any], required: Bool) throws -> CurrencyFields? {
@@ -370,6 +402,13 @@ enum ParsingCandidateValidator {
             statedCurrency: fields.stated, currencyText: fields.text, originalText: source.originalText,
             account: account, location: source.locationCode)
         if let doubt = decision.doubt { issues.append(doubt) }
+        // 3.15: an outside currency needs one account charged in its own.
+        let isOutside = OutsideCurrencyTable.contains(decision.currency)
+        if isOutside {
+            actual = actual.flatMap { rescaled($0, to: decision.currency) }
+            movements = account.map { $0.type == .cash } ?? true ? [] : Array(movements.prefix(1))
+            method = movements.isEmpty ? nil : .sgdAccount
+        }
         // 3.2 (用户 2026-12-17): a personal record paid from (or into) an
         // account in another currency changes the account in its own currency.
         let accountCurrency = crossCurrency(type: type, account: account, movements: &movements,
@@ -378,7 +417,9 @@ enum ParsingCandidateValidator {
         // Money going out of a cash account that does not hold the currency
         // cannot be recorded (3.0 PROPOSAL 3.3); a transport card or "other"
         // account takes no other currency for a 资金往来 (2026-11-23).
-        if accountCurrency == nil, let account, !account.currencies.contains(decision.currency) {
+        if isOutside {
+            if accountCurrency == nil { issues.append(CandidateIssueText.needsChargedAccount) }
+        } else if accountCurrency == nil, let account, !account.currencies.contains(decision.currency) {
             let outgoing = type == .personalExpense || (movements.first?.deltaCents ?? 0) < 0
             if account.type.isSingleCurrency {
                 issues.append(CandidateIssueText.singleCurrencyAccount)

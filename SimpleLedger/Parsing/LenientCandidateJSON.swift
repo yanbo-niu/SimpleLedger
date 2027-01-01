@@ -70,7 +70,7 @@ enum LenientCandidateJSON {
             if CurrencyTable.currency(code) != nil {
                 row[key] = code
             } else {
-                // Not a table currency: never guess one; the validator fails this memo.
+                // Not a table currency: never guess one; the validator decides.
                 if text(row["unsupportedCurrencyText"]) == nil { row["unsupportedCurrencyText"] = code }
                 row[key] = NSNull()
             }

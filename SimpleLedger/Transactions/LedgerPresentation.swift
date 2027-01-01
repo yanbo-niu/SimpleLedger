@@ -35,22 +35,24 @@ enum LedgerPresentation {
     /// Unapproved or unreadable records are skipped; nil on overflow.
     /// Every currency's day total of approved personal expenses, in table
     /// order, leaving out currencies with none (3.0 day headers).
-    static func dayExpenses(_ transactions: [LedgerTransaction]) -> [(currency: String, cents: Int64)] {
-        Set(transactions.map(\.currencyCode))
+    static func dayExpenses(_ transactions: [LedgerTransaction], lines: [UUID: String] = [:]) -> [(currency: String, cents: Int64)] {
+        Set(transactions.compactMap { CountedAmount.of($0, lines: lines)?.currency })
             .sorted { CurrencyTable.order($0) < CurrencyTable.order($1) }
             .compactMap { code in
-                guard let cents = dayExpenseCents(transactions, currency: code), cents > 0 else { return nil }
+                guard let cents = dayExpenseCents(transactions, currency: code, lines: lines), cents > 0 else { return nil }
                 return (code, cents)
             }
     }
 
     /// 3.0: one currency per total (SGD by default); currencies never add up.
     static func dayExpenseCents(_ transactions: [LedgerTransaction],
-                                currency: String = CurrencyTable.legacyCode) -> Int64? {
+                                currency: String = CurrencyTable.legacyCode,
+                                lines: [UUID: String] = [:]) -> Int64? {
         var total: Int64 = 0
-        for transaction in transactions where FinancialLedgerReader.isApproved(transaction)
-            && transaction.currencyCode == currency {
-            guard let actual = try? transaction.readFinancials().actualAmountCents, actual < 0 else { continue }
+        for transaction in transactions where FinancialLedgerReader.isApproved(transaction) {
+            guard let counted = CountedAmount.of(transaction, lines: lines), counted.currency == currency,
+                  counted.cents < 0 else { continue }
+            let actual = counted.cents
             guard actual != .min else { return nil }
             let (next, overflow) = total.addingReportingOverflow(-actual)
             guard !overflow else { return nil }

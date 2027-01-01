@@ -7,7 +7,7 @@ import Foundation
 // 这里的每一条都照着当前实际规则写：`ParsingContract.instructions`（发给 AI
 // 的提示词）、`CandidateCurrencyDecision`（币种由代码判断）、
 // `ParsingCandidateValidator`（提示词 1.0：兑换／转账、资金往来由 AI 填，
-// 日期、分类、方向的兜底，表外币种转录失败）、
+// 日期、分类、方向的兜底，表外币种只记消费原价）、
 // `CandidateTransactionBuilder`（外币刷卡进待补充）、
 // `AITransactionParser.retriesInvalidContent`（所有服务商格式不对时重发一次）。
 // 币种、所在地、分类名从各自的表读取，不在这里写死。
@@ -48,7 +48,7 @@ enum AIBookkeepingGuide {
                 String(localized: "原文写了币种，就按写的记。"),
                 String(localized: "没写币种时：如果这笔用的是只有一个币种的现金账户，就用那个币种；否则按这条原文保存时的所在地的默认币种记（\(locationDefaults)）。在设置里改所在地，只影响之后保存的原文。"),
                 String(localized: "“块”“元”不算币种。“$”“¥”按所在地判断：所在地的币种用这个符号（比如在新加坡写“$”就是新币）就直接用；对不上时才请你确认。"),
-                String(localized: "原文写了 App 币种表里没有的币种（比如美元、港币），这条原文这次不会转录，标为转录失败，原文保留；可以改写后重试，或用“按原文自己填”。")
+                String(localized: "消费用的是 App 里没有的币种（比如美元、澳元）：照原价记下（USD 100.00），要选一个实际扣款的账户，不能是现金。没写实际扣了多少就标为“待补充”，不算进任何合计；填了以后，按实际扣的币种和金额，算在消费那天。App 不会换算。兑换、转账、代付不支持这些币种，会标为转录失败，原文保留。")
             ]),
             AIBookkeepingGuideSection(title: String(localized: "账户怎么推断"), points: [
                 String(localized: "原文写明的账户或支付方式最优先，包括“不用交通卡”这类排除。"),

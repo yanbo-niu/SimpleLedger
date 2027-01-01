@@ -80,7 +80,8 @@ final class PendingTransactionCandidate {
               categoryRaw == nil || categoryRaw.flatMap(TransactionCategory.init(rawValue:)) != nil,
               paymentMethodRaw == nil || paymentMethodRaw.flatMap(PaymentMethod.init(rawValue:)) != nil,
               let basis = CandidateAmountBasis(rawValue: amountBasisRaw),
-              currencyCodeRaw == nil || CurrencyTable.currency(currencyCodeRaw!) != nil,
+              currencyCodeRaw == nil || CurrencyTable.currency(currencyCodeRaw!) != nil
+                  || OutsideCurrencyTable.contains(currencyCodeRaw),
               secondCurrencyCodeRaw == nil || (currencyCodeRaw != nil
                   && (movementCount == 2 || (movementCount == 1 && (typeRaw == TransactionType.personalExpense.rawValue
                       || typeRaw == TransactionType.personalIncome.rawValue)))

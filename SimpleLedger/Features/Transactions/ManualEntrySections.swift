@@ -20,6 +20,7 @@ struct ManualEntrySections: View {
     var choice: Binding<NoteEntryChoice>?
     var missing: Set<NoteEntryField> = []
     @Environment(\.isBeta) private var isBeta
+    @State var picksOutsideCurrency = false
 
     enum EntryKind: Hashable { case expense, income, exchange }
 
@@ -321,7 +322,11 @@ struct ManualEntrySections: View {
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("manualCurrencyNotice")
         }
-        if let group = draft.accountLackingCurrency(in: groups) {
+        if draft.isPersonal, draft.hasOutsideCurrency, chargeCard == nil {
+            Text("App 的账户里没有 \(draft.currency)，请选实际扣款的账户（不能是现金或未指定）。实际扣了多少可以之后再补。")
+                .font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("manualCurrencyNotice")
+        } else if let group = draft.accountLackingCurrency(in: groups) {
             if group.type.isSingleCurrency {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)

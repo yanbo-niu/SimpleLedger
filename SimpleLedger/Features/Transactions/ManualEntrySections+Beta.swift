@@ -51,6 +51,13 @@ extension ManualEntrySections {
                 ForEach(CurrencyTable.all) { currency in
                     Button("\(currency.localizedName) \(currency.code)") { draft.currency = currency.code }
                 }
+                if draft.isPersonal {
+                    Divider()
+                    Button("其他币种…") { picksOutsideCurrency = true }
+                }
+            }
+            .sheet(isPresented: $picksOutsideCurrency) {
+                OutsideCurrencyPicker { draft.currency = $0 }
             }
             .accessibilityLabel("币种 \(draft.currency)")
             .accessibilityIdentifier("manualCurrency")
@@ -87,7 +94,7 @@ extension ManualEntrySections {
                 .accessibilityIdentifier("manualFinancialReview")
         }
         if draft.usesCustomMovements { movementFields }
-        let canCustomize = draft.isPersonal && draft.accountSelection != .rmb && chargeCard == nil
+        let canCustomize = draft.isPersonal && !draft.hasOutsideCurrency && draft.accountSelection != .rmb && chargeCard == nil
         let words = betaPreview
         if words != nil || canCustomize {
             HStack(alignment: .firstTextBaseline, spacing: 12) {

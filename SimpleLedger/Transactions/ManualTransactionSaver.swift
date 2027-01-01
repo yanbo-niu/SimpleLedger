@@ -18,6 +18,7 @@ enum ManualTransactionError: LocalizedError {
     case currencyNotInAccount
     case currencyMismatch
     case invalidCharge
+    case needsChargedAccount
 
     var errorDescription: String? {
         switch self {
@@ -36,6 +37,7 @@ enum ManualTransactionError: LocalizedError {
         case .currencyNotInAccount: String(localized: "所选账户里没有这个币种，不能这样记。请换一个账户，或把这笔的币种改成该账户的币种；也可以先记一笔兑换。")
         case .currencyMismatch: String(localized: "账户变化的币种与这笔交易的币种不同，请重新选择账户。")
         case .invalidCharge: String(localized: "请输入有效的实际扣款，最多两位小数；也可以先空着，之后再补。")
+        case .needsChargedAccount: String(localized: "账户里没有这个币种，请选实际扣款的账户（不能是现金或未指定），实际扣了多少可以之后再补。")
         }
     }
 }
@@ -96,6 +98,7 @@ enum ManualLinePreparation {
     static func prepare(_ draft: ManualTransactionDraft, in context: ModelContext) throws
         -> (ManualTransactionDraft, [UUID: (name: String, currency: String)]) {
         guard case let .newCurrencyLine(groupID) = draft.accountSelection else { return (draft, [:]) }
+        guard !draft.hasOutsideCurrency else { throw ManualTransactionError.needsChargedAccount }
         guard draft.type == .personalIncome else { throw ManualTransactionError.currencyNotInAccount }
         let id = try AccountLineResolver.addLine(currency: draft.currency, toGroup: groupID, in: context)
         var draft = draft

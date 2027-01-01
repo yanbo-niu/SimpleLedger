@@ -29,7 +29,7 @@ enum LedgerSearch {
         guard let number = number(word) else { return false }
         return amounts(record, currencies).contains { amount in
             // "12" finds 12.00–12.99, "12.5" finds 12.50–12.59.
-            number.contains(".") ? amount.hasPrefix(number) : amount.hasPrefix(number + ".")
+            number.contains(".") ? amount.hasPrefix(number) : amount == number || amount.hasPrefix(number + ".")
         }
     }
 

@@ -159,7 +159,8 @@ enum LedgerCSVImporter {
                 let movements = try row.movements.map { AccountMovement(accountID: try line($0), deltaCents: $0.cents) }
                 let values = TransactionFinancials(
                     actualAmountCents: row.actual, movements: movements,
-                    paymentMethod: row.rmb ? .rmb : (movements.isEmpty ? nil : .sgdAccount))
+                    paymentMethod: row.rmb ? .rmb : (movements.isEmpty ? nil : .sgdAccount),
+                    crossCurrencyAccountID: OutsideCurrencyTable.contains(row.currency) ? movements[0].accountID : nil)
                 let signed = row.actual != 0 ? row.actual : (movements.first?.deltaCents ?? 0)
                 let amount = row.type == .balanceAdjustment ? signed : (signed == .min ? .max : abs(signed))
                 let transaction = LedgerTransaction(
@@ -251,10 +252,10 @@ enum LedgerCSVImporter {
             let result = value(column)
             return result.isEmpty ? nil : result
         }
-        func currencyCode(_ column: LedgerCSVColumn) throws -> String {
+        func currencyCode(_ column: LedgerCSVColumn, allowsOutside: Bool = false) throws -> String {
             let code = value(column).uppercased()
             guard !code.isEmpty else { throw issue(String(localized: "缺少“\(column.header(.current))”这一列的值。")) }
-            guard CurrencyTable.currency(code) != nil else {
+            guard CurrencyTable.currency(code) != nil || allowsOutside && OutsideCurrencyTable.contains(code) else {
                 throw issue(String(localized: "币种 \(code) 不在支持的 \(CurrencyTable.all.count) 种里。"))
             }
             return code
@@ -283,7 +284,8 @@ enum LedgerCSVImporter {
             else { throw issue(String(localized: "资金往来的用途只能写“兑换／转账”“代付或非个人收付”或“余额调整”。")) }
         } else { throw issue(String(localized: "类型只能写“支出”“收入”或“资金往来”。")) }
         guard let description = text(.description) else { throw issue(String(localized: "缺少“内容”。")) }
-        let currency = try currencyCode(.currency)
+        let isPersonal = type == .personalExpense || type == .personalIncome
+        let currency = try currencyCode(.currency, allowsOutside: isPersonal)
         let actual = try money(.actual, currency: currency)
         switch type {
         case .personalExpense: guard actual < 0 else { throw issue(String(localized: "支出的金额应该是负数。")) }
@@ -332,6 +334,15 @@ enum LedgerCSVImporter {
                 movements.append(Movement(account: name, currency: lineCurrency, cents: cents))
             }
         }
+        // 3.15: a price in an outside currency counts by what was charged.
+        if OutsideCurrencyTable.contains(currency) {
+            guard movements.count == 1 else {
+                throw issue(String(localized: "\(currency) 的记录要写明实际扣款的账户、币种和金额，导入的记录不能留待补充。请在文件里补上或删掉这一行，再重新导入。"))
+            }
+            guard (movements[0].cents < 0) == (actual < 0) else {
+                throw issue(String(localized: "账户变化和类型对不上，请核对账户和金额。"))
+            }
+        }
         let rmb = match(value(.payment), "人民币支付") && movements.isEmpty && type == .personalExpense
         let values = TransactionFinancials(actualAmountCents: actual,
             movements: movements.map { AccountMovement(accountID: UUID(), deltaCents: $0.cents) },
@@ -373,12 +384,15 @@ enum LedgerCSVImporter {
         var expenses: [String: Int64] = [:], incomes: [String: Int64] = [:]
         for row in rows where row.type == .personalExpense || row.type == .personalIncome {
             let income = row.type == .personalIncome
-            let current = (income ? incomes : expenses)[row.currency, default: 0]
-            let (next, overflow) = current.addingReportingOverflow(income ? row.actual : -row.actual)
-            guard !overflow, row.actual != .min else {
+            let isOutside = OutsideCurrencyTable.contains(row.currency)
+            let counted = isOutside ? row.movements[0].cents : row.actual
+            let currency = isOutside ? row.movements[0].currency : row.currency
+            let current = (income ? incomes : expenses)[currency, default: 0]
+            let (next, overflow) = current.addingReportingOverflow(income || counted == .min ? counted : -counted)
+            guard !overflow, counted != .min else {
                 throw LedgerCSVImportFailure.format([LedgerCSVImportIssue(line: row.line, reason: String(localized: "金额合计超出可保存的范围。"))])
             }
-            if income { incomes[row.currency] = next } else { expenses[row.currency] = next }
+            if income { incomes[currency] = next } else { expenses[currency] = next }
         }
         let order: ([String: Int64]) -> [(currency: String, cents: Int64)] = { totals in
             totals.keys.sorted { CurrencyTable.order($0) < CurrencyTable.order($1) }.map { ($0, totals[$0]!) }

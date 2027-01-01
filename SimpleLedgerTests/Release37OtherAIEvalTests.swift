@@ -238,7 +238,7 @@ struct Release37OtherAIEvalTests {
                 ("fund_in,20.00", "income,20.00", "小王还我"),
                 ("expense,64.00,,日常购物,OCBC", "expense,64.00,,日常购物,DBS", "买鞋"),
                 ("微信,,64.80,CNY", "微信,,,", "打车花了12.5"),
-                ("expense,80,HKD", "expense,80,", "在香港"),
+                ("expense,80.00,HKD", "expense,80.00,", "在香港"),
                 // A bare "$" left empty in Japan is silently booked as yen.
                 ("expense,12.00,$", "expense,12.00,", "$12 snacks"),
             ]

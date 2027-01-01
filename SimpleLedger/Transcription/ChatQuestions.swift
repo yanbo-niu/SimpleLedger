@@ -122,9 +122,9 @@ enum ChatQuestions {
             let found = take(CandidateIssueText.currencyDoubts)
             if !found.isEmpty {
                 questions.append(ChatQuestion(key: key(.currency), text: String(localized: "\(subject)是哪种钱？"),
-                                              options: CurrencyTable.all.map {
-                                                  .init(answer: .currency($0.code), title: $0.localizedName)
-                                              }, settles: Set(found)))
+                                              options: (CurrencyTable.all.map(\.code) + outsideCodes(in: group))
+                                                  .map { .init(answer: .currency($0), title: CurrencyTable.localizedName($0)) },
+                                              settles: Set(found)))
             }
         }
         if items.contains(where: { if case .amount(candidate.id, _) = $0 { true } else { false } }) {
@@ -153,6 +153,8 @@ enum ChatQuestions {
             }
         }
         let accounts = review.accountChoices(for: candidate)
+        // 3.15: it must be charged somewhere, so 未指定 is no answer.
+        let isOutside = OutsideCurrencyTable.contains(candidate.currency)
         if isPersonal, candidate.paymentMethod != .rmb, candidate.movements.count <= 1, !accounts.isEmpty {
             let found = take(CandidateIssueText.accountCurrencyDoubts.union([CandidateIssueText.otherAIAccountNotFound]))
             let isMissing = items.contains { if case .account(candidate.id) = $0 { true } else { false } }
@@ -161,11 +163,12 @@ enum ChatQuestions {
             if isMissing || isOpen || !found.isEmpty {
                 questions.append(ChatQuestion(
                     key: key(.account),
-                    text: isIncome ? String(localized: "\(subject)，收到哪个账户？") : String(localized: "\(subject)，用什么付的？"),
+                    text: isIncome ? String(localized: "\(subject)，收到哪个账户？")
+                        : isOutside ? String(localized: "\(subject)，实际扣的是哪个账户的钱？") : String(localized: "\(subject)，用什么付的？"),
                     detail: shown(found),
                     options: accounts.map {
                         .init(answer: .account($0), title: review.accountNames[$0] ?? String(localized: "账户不可用"))
-                    } + [option(.unspecified, "未指定")],
+                    } + (isOutside ? [] : [option(.unspecified, "未指定")]),
                     settles: Set(found)))
             }
         }
@@ -187,6 +190,13 @@ enum ChatQuestions {
                                           options: [edit, remove]))
         }
         return questions
+    }
+
+    /// 3.15: outside currencies the note names.
+    private static func outsideCodes(in group: PendingReviewGroup) -> [String] {
+        CurrencyMentions.scan(group.snapshot.source.originalText).reduce(into: []) { codes, match in
+            if case let .currency(code) = match, OutsideCurrencyTable.contains(code), !codes.contains(code) { codes.append(code) }
+        }
     }
 
     /// "12月26日的火锅"; without a date only its name.
@@ -228,6 +238,11 @@ enum ChatQuestions {
         }
         let same = question.options.filter { $0.title.compare(typed, options: .caseInsensitive) == .orderedSame }
         if same.count == 1 { return .option(same[0]) }
+        // 美元, USD: any currency by its full name, also one not offered.
+        if question.key.topic == .currency, case let .currency(code)? = CurrencyMentions.classify(typed),
+           CurrencyMentions.isName(typed, of: code) {
+            return .option(.init(answer: .currency(code), title: CurrencyTable.localizedName(code)))
+        }
         // "DBS" for the account "DBS 储蓄卡", when only one fits.
         let accounts = question.options.filter {
             guard case .account = $0.answer, typed.count > 1 else { return false }

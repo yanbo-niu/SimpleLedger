@@ -19,6 +19,8 @@ struct CandidateEditorView: View {
     @State private var saved = false
     @State private var errorMessage: String?
     @State private var confirmsDelete = false
+    @State private var picksOutsideCurrency = false
+    @Environment(\.isBeta) private var isBeta
     @State private var confirmsDiscard = false
     /// How the draft looked when the form opened.
     @State private var openedState: [String]?
@@ -213,8 +215,16 @@ struct CandidateEditorView: View {
                     ForEach(CurrencyTable.all) { currency in
                         Text("\(currency.localizedName) \(currency.code)").tag(currency.code)
                     }
+                    if OutsideCurrencyTable.contains(code) { Text("\(CurrencyTable.localizedName(code)) \(code)").tag(code) }
                 }
                 .accessibilityIdentifier("candidateCurrency")
+                if isBeta, isPersonal {
+                    Button("其他币种") { picksOutsideCurrency = true }
+                        .accessibilityIdentifier("candidateOutsideCurrency")
+                        .sheet(isPresented: $picksOutsideCurrency) {
+                            OutsideCurrencyPicker { draft.setCurrency($0); syncAccountCurrency() }
+                        }
+                }
             }
             if !categories.isEmpty {
                 Picker("分类", selection: $draft.category) {

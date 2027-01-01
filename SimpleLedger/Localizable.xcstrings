@@ -3713,16 +3713,6 @@
         }
       }
     },
-    "原文写了 App 币种表里没有的币种（比如美元、港币），这条原文这次不会转录，标为转录失败，原文保留；可以改写后重试，或用“按原文自己填”。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If a note mentions a currency the app doesn't support (such as USD or HKD), it isn't converted this time and is marked as failed; the note is kept. Rewrite it and retry, or use Enter Manually."
-          }
-        }
-      }
-    },
     "原文写了币种，就按写的记。" : {
       "localizations" : {
         "en" : {
@@ -11451,16 +11441,6 @@
         }
       }
     },
-    "这笔记录的币种代码：%@。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Currency code of this record: %@."
-          }
-        }
-      }
-    },
     "这组记录已完成处理，不能再次修改候选或入账。" : {
       "localizations" : {
         "en" : {
@@ -15249,6 +15229,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The note was edited, or its replies changed, after the prompt was copied"
+          }
+        }
+      }
+    },
+    "消费用的是 App 里没有的币种（比如美元、澳元）：照原价记下（USD 100.00），要选一个实际扣款的账户，不能是现金。没写实际扣了多少就标为“待补充”，不算进任何合计；填了以后，按实际扣的币种和金额，算在消费那天。App 不会换算。兑换、转账、代付不支持这些币种，会标为转录失败，原文保留。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A purchase in a currency the app doesn't keep (such as USD or AUD) is recorded at its original price (USD 100.00) and needs the account that was charged, never cash. Until you fill in the charge it is marked as awaiting and is in no total; after that it counts in the currency and amount actually charged, on the day of the purchase. The app never converts. Exchanges, transfers and payments for others don't support these currencies: the note is marked as failed and kept."
+          }
+        }
+      }
+    },
+    "这笔记录的币种代码：%@；消费的原价也可以是其他 ISO 代码，如 USD。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency code of this record: %@; the price of a purchase may also have another ISO code, such as USD."
+          }
+        }
+      }
+    },
+    "请选实际扣款的账户（不能是现金）。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the account that was charged (not cash)."
+          }
+        }
+      }
+    },
+    "账户里没有这个币种，请选实际扣款的账户（不能是现金或未指定），实际扣了多少可以之后再补。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No account holds this currency. Choose the account that was charged (not cash or unspecified); you can add the charge later."
+          }
+        }
+      }
+    },
+    "%@，实际扣的是哪个账户的钱？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: which account was charged?"
+          }
+        }
+      }
+    },
+    "其他币种" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other currencies"
+          }
+        }
+      }
+    },
+    "其他币种…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other currencies…"
+          }
+        }
+      }
+    },
+    "名称或代码" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name or code"
+          }
+        }
+      }
+    },
+    "只用来记原价，不会有这个币种的余额或合计。统计按实际扣款的币种和金额算。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only for the original price: it has no balance or total. Statistics use the currency and amount actually charged."
+          }
+        }
+      }
+    },
+    "App 的账户里没有 %@，请选实际扣款的账户（不能是现金或未指定）。实际扣了多少可以之后再补。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No account in the app holds %@. Choose the account that was charged (not cash or unspecified). You can add the charge later."
+          }
+        }
+      }
+    },
+    "%@ 的记录要写明实际扣款的账户、币种和金额，导入的记录不能留待补充。请在文件里补上或删掉这一行，再重新导入。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A %@ record needs the account, currency and amount that were charged; imported records cannot be left awaiting. Add them in the file or delete this row, then import again."
           }
         }
       }

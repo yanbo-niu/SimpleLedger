@@ -41,7 +41,7 @@ enum DailyNotificationContentBuilder {
         }
         // Same wording as the home "昨天" row — approved personal expenses
         // only. 3.0: the count only, since amounts may be in several currencies.
-        let count = summary.expenseTransactionCount
+        let count = summary.expenseTransactionCount + summary.uncountedExpenses
         guard count > 0 else { return String(localized: "昨天无支出。如有遗漏，可现在补记。") }
         return String(localized: "昨天 \(count) 笔支出。轻点查看明细。")
     }

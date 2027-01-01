@@ -166,9 +166,9 @@ struct Release30ParsingTests {
         missing.removeValue(forKey: "currency")
         missing.removeValue(forKey: "currencyText")
         #expect(throws: ParsingError.invalidResponse) { _ = try decode([missing], source(text)) }
-        // 提示词 1.0: a currency outside the table fails this memo with its own message.
+        // 提示词 1.0: a code that is no currency fails this memo with its own message.
         #expect(throws: ParsingError.unsupportedCurrency) {
-            _ = try decode([row("-12", currency: "USD", currencyText: "美元", excerpt: text)], source(text))
+            _ = try decode([row("-12", currency: "BTC", excerpt: text)], source(text))
         }
     }
 

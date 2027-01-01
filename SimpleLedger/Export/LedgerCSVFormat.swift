@@ -91,7 +91,7 @@ enum LedgerCSVColumn: String, CaseIterable {
         case .category: String(localized: "支出或收入的分类名，资金往来留空。")
         case .description: String(localized: "交易内容（标题）。")
         case .actual: String(localized: "实际个人收支，按“币种”列的币种：支出为负、收入为正、资金往来为 0。")
-        case .currency: String(localized: "这笔记录的币种代码：\(CurrencyTable.all.map(\.code).joined(separator: LedgerCSVLanguage.current == .chinese ? "、" : ", "))。")
+        case .currency: String(localized: "这笔记录的币种代码：\(CurrencyTable.all.map(\.code).joined(separator: LedgerCSVLanguage.current == .chinese ? "、" : ", "))；消费的原价也可以是其他 ISO 代码，如 USD。")
         case .location: String(localized: "记录时的所在地：\(Self.regionList)。")
         case .payment: String(localized: "账户名、未指定账户，或以前的人民币支付。")
         case .account1, .account2: String(localized: "这笔记录动到的账户名，没有留空。")

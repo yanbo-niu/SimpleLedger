@@ -79,6 +79,7 @@ final class PendingReviewController {
     /// SGD rows for pre-3.0 candidates.
     private(set) var legacyAccountOrder: [UUID] = []
     private(set) var accountOrder: [UUID] = []
+    private var chargeable: Set<UUID> = []
     var editingSession: CandidateEditingSession?
     var pendingDiscard: [PendingReviewGroup] = []
     var showsDiscard = false
@@ -98,7 +99,9 @@ final class PendingReviewController {
 
     /// 3.0 candidates choose any account; pre-3.0 candidates SGD rows only.
     func accountChoices(for candidate: ParsedTransactionCandidate) -> [UUID] {
-        candidate.currency == nil ? legacyAccountOrder : accountOrder
+        // 3.15: an outside currency is never held, so cash cannot pay it.
+        candidate.currency == nil ? legacyAccountOrder
+            : OutsideCurrencyTable.contains(candidate.currency) ? accountOrder.filter(chargeable.contains) : accountOrder
     }
 
     func accountChoices(for candidateID: UUID, in group: PendingReviewGroup) -> [UUID] {
@@ -111,7 +114,9 @@ final class PendingReviewController {
         let accounts = ((try? AccountStore.load(in: container)) ?? []).filter { $0.currency == CurrencyTable.legacyCode }
         accountNames = (try? AccountStore.names(in: container)) ?? [:]
         legacyAccountOrder = accounts.map(\.id)
-        accountOrder = ((try? AccountStore.groups(in: container)) ?? []).map(\.id)
+        let accountGroups = (try? AccountStore.groups(in: container)) ?? []
+        accountOrder = accountGroups.map(\.id)
+        chargeable = Set(accountGroups.filter { AccountLineResolver.chargeLine(of: $0) != nil }.map(\.id))
         let accountIDs = Set(legacyAccountOrder).union(accountOrder)
         groups = sourceIDs.compactMap { sourceID in
             guard let snapshot = try? PendingCandidateReader.load(sourceID: sourceID, in: container),
@@ -321,7 +326,8 @@ final class PendingReviewController {
             }
             let accountTexts: Set<String> = [String(localized: "请确认 SGD 账户及其变化建议。"), String(localized: "请确认账户变化对应的真实 SGD 账户。"),
                                              String(localized: "请补充 SGD 账户变化金额。"), CandidateIssueText.needsAccountChoice,
-                                             CandidateIssueText.needsAccount, CandidateIssueText.needsAccountAmount]
+                                             CandidateIssueText.needsAccount, CandidateIssueText.needsAccountAmount,
+                                             CandidateIssueText.needsChargedAccount]
             if personal, candidate.paymentMethod != .rmb, candidate.movements.count <= 1,
                issues.contains(where: accountTexts.contains), !accountChoices(for: candidate).isEmpty {
                 items.append(.account(candidateID: candidate.id))

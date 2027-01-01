@@ -1,8 +1,8 @@
 import Foundation
 
 /// 3.0 (PROPOSAL 3.5 / 3.14, 用户 2026-11-21): finds currency words and symbols
-/// in text. Every name comes from `CurrencyTable`; nothing here lists a
-/// currency by itself.
+/// in text. Every name comes from `CurrencyTable` or (3.15)
+/// `OutsideCurrencyTable`; nothing here lists a currency by itself.
 /// - Longest name first, so "新台币"／"台币" are never read as "新币" and
 ///   "NT$"／"S$" are never read as a bare "$".
 /// - ASCII names match whole words only ("RM" does not match inside "RMB" or
@@ -22,10 +22,43 @@ nonisolated enum CurrencyMentions {
         return (counts.filter { $0.value > 1 }.map(\.key) + ["$", "＄", "￥"]).sorted { $0.count > $1.count }
     }
 
-    /// Every name with its currency, longest first.
-    private static var names: [(text: String, code: String)] {
-        CurrencyTable.all.flatMap { currency in currency.aiNames.map { (text: $0, code: currency.code) } }
-            .sorted { $0.text.count != $1.text.count ? $0.text.count > $1.text.count : $0.text < $1.text }
+    private struct Pattern {
+        let characters: [Character]
+        let match: Match
+        var capitalsOnly = false
+    }
+
+    /// Every name and shared symbol, longest first; a table name goes before
+    /// an equal outside one.
+    private static let patterns: [Pattern] = {
+        let table = CurrencyTable.all.flatMap { currency in
+            currency.aiNames.map { Pattern(characters: Array($0), match: .currency(currency.code)) }
+        }
+        let outside = OutsideCurrencyTable.all.flatMap { currency in
+            currency.words.map {
+                Pattern(characters: Array($0), match: .currency(currency.code),
+                        capitalsOnly: $0 == currency.code && OutsideCurrencyTable.capitalsOnly.contains($0))
+            }
+        }
+        let symbols = ambiguousSymbols.map { Pattern(characters: Array($0), match: .ambiguous($0)) }
+        return (table + outside + symbols).enumerated().sorted {
+            $0.element.characters.count != $1.element.characters.count
+                ? $0.element.characters.count > $1.element.characters.count : $0.offset < $1.offset
+        }.map(\.element)
+    }()
+
+    /// The text is a name of this currency and nothing else.
+    static func isName(_ text: String, of code: String) -> Bool {
+        (CurrencyTable.currency(code)?.aiNames ?? OutsideCurrencyTable.currency(code)?.words ?? [])
+            .contains { $0.caseInsensitiveCompare(text) == .orderedSame }
+    }
+
+    /// The word for a currency found in the text, or nil.
+    static func word(for code: String, in text: String) -> String? {
+        let words = CurrencyTable.currency(code).map { [$0.code, $0.symbol] + $0.aiNames }
+            ?? OutsideCurrencyTable.currency(code)?.words ?? []
+        guard scan(text).contains(.currency(code)) else { return nil }
+        return words.first { text.range(of: $0, options: .caseInsensitive) != nil && classify($0) == .currency(code) }
     }
 
     /// What a single piece of text names: one currency, an ambiguous symbol, or
@@ -45,14 +78,13 @@ nonisolated enum CurrencyMentions {
         let characters = Array(text)
         var used = Array(repeating: false, count: characters.count)
         var hits: [(start: Int, match: Match)] = []
-        let candidates = names.map { (Array($0.text), Match.currency($0.code)) }
-            + ambiguousSymbols.map { (Array($0), Match.ambiguous($0)) }
-        // Longest first across names and symbols alike.
-        for (pattern, match) in candidates.sorted(by: { $0.0.count > $1.0.count }) where !pattern.isEmpty {
+        for entry in patterns where !entry.characters.isEmpty {
+            let pattern = entry.characters, match = entry.match
             var index = 0
             while index + pattern.count <= characters.count {
                 let range = index..<(index + pattern.count)
-                if !used[range].contains(true), matches(pattern, characters, at: index) {
+                if !used[range].contains(true), matches(pattern, characters, at: index),
+                   !entry.capitalsOnly || Array(characters[range]) == pattern {
                     for position in range { used[position] = true }
                     hits.append((index, match))
                     index += pattern.count

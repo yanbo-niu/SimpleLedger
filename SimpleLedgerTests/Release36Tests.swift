@@ -162,10 +162,10 @@ struct Release36PasteTests {
     }
 
     @Test func extraEmptyCellsAreHarmlessAndCurrenciesNameTheirRow() throws {
-        let (store, notes) = try store(["奶茶 5.2", "吃饭 80 港币"])
-        let result = try run(["{0},expense,5.2,SGD,奶茶,,,", "{1},expense,80,HKD,吃饭,"], notes: notes, in: store)
+        let (store, notes) = try store(["奶茶 5.2", "吃饭 80 比特币"])
+        let result = try run(["{0},expense,5.2,SGD,奶茶,,,", "{1},expense,80,BTC,吃饭,"], notes: notes, in: store)
         #expect(result.addedRows == 1)
-        #expect(result.problems == [.init(row: 2, note: "吃饭 80 港币", reason: .unsupportedCurrency)])
+        #expect(result.problems == [.init(row: 2, note: "吃饭 80 比特币", reason: .unsupportedCurrency)])
     }
 }
 

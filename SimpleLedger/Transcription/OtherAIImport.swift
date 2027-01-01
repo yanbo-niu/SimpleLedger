@@ -238,6 +238,10 @@ enum OtherAIImport {
         }
 
         let (stated, quoted) = try currency(row.value(.currency), source: source)
+        // 3.15: an outside currency prices a purchase or income, nothing else.
+        if kind == .transfer || kind == .fundOut || kind == .fundIn, OutsideCurrencyTable.contains(stated) {
+            throw ParsingError.unsupportedCurrency
+        }
         value["currency"] = orNull(stated)
         value["currencyText"] = orNull(quoted)
         if kind == .expense || kind == .income || kind == nil,
@@ -250,6 +254,7 @@ enum OtherAIImport {
         }
         if kind == .transfer {
             let (toStated, toQuoted) = try currency(row.value(.toCurrency), source: source)
+            guard !OutsideCurrencyTable.contains(toStated) else { throw ParsingError.unsupportedCurrency }
             value["toCurrency"] = orNull(toStated)
             value["toCurrencyText"] = orNull(toQuoted)
         }
@@ -311,13 +316,13 @@ enum OtherAIImport {
         }
     }
 
-    /// The model's currency, as the in-app AI reports it: a table code plus the
-    /// word for it found verbatim in the note (code decides, `CandidateCurrencyDecision`).
-    /// A currency outside the table fails the note, never defaulting to another.
+    /// The model's currency, as the in-app AI reports it: a code plus the word
+    /// for it found verbatim in the note (code decides, `CandidateCurrencyDecision`).
+    /// What is no currency at all fails the note, never defaulting to another.
     private static func currency(_ cell: String?, source: RawEntrySourceSnapshot) throws -> (String?, String?) {
         guard let cell else { return (nil, nil) }
         let code: String
-        if CurrencyTable.currency(cell.uppercased()) != nil {
+        if CurrencyTable.currency(cell.uppercased()) != nil || OutsideCurrencyTable.contains(cell.uppercased()) {
             code = cell.uppercased()
         } else {
             switch CurrencyMentions.classify(cell) {
@@ -328,12 +333,7 @@ enum OtherAIImport {
             case nil: throw ParsingError.unsupportedCurrency
             }
         }
-        guard let currency = CurrencyTable.currency(code) else { throw ParsingError.unsupportedCurrency }
-        let word = ([currency.code, currency.symbol] + currency.aiNames).first { word in
-            source.originalText.range(of: word, options: .caseInsensitive) != nil
-                && CurrencyMentions.classify(word) == .currency(code)
-                && CurrencyMentions.scan(source.originalText).contains(.currency(code))
-        }
+        let word = CurrencyMentions.word(for: code, in: source.originalText)
         return (code, word)
     }
 

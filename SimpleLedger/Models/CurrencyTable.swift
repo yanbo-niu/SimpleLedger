@@ -61,16 +61,16 @@ nonisolated enum CurrencyTable {
 
     /// Unknown stored codes keep their raw text instead of being guessed.
     static func name(_ code: String) -> String {
-        currency(code)?.name ?? code
+        currency(code)?.name ?? OutsideCurrencyTable.currency(code)?.chinese ?? code
     }
 
     /// name(_:) in the current language, for the UI.
     static func localizedName(_ code: String) -> String {
-        currency(code)?.localizedName ?? code
+        currency(code)?.localizedName ?? OutsideCurrencyTable.currency(code)?.localizedName ?? code
     }
 
     static func decimals(_ code: String) -> Int {
-        currency(code)?.decimals ?? 2
+        currency(code)?.decimals ?? OutsideCurrencyTable.currency(code)?.decimals ?? 2
     }
 
     /// Position for sorting; unknown codes go last.
