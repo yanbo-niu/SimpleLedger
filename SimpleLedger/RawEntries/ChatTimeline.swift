@@ -343,8 +343,7 @@ enum ChatTimelineReader {
                            currency: amountCurrency,
                            number: ((actual ?? 0) > 0 ? "+" : "") + Money.unsignedGrouped(cents, currency: amountCurrency),
                            isIncome: (actual ?? 0) > 0, movements: movements,
-                           isAwaitingCharge: record.isAwaitingAmount
-                               && (record.type == .personalExpense || record.type == .personalIncome),
+                           isAwaitingCharge: record.isAwaitingCharge,
                            isAwaiting: record.isAwaitingAmount)
     }
 }

@@ -40,14 +40,17 @@ enum OtherAIPrompt {
         - Ask only when a transaction's amount is missing, it is unclear which number is the amount, or its account is missing or does not match exactly one of MY ACCOUNTS.
         - If a note names only one account, it covers every transaction in that note. If it names several, ask about each transaction that has none of its own. A general word such as "cash" or "刷卡" is enough when only one account fits its type and currency.
         - If anything must be asked, reply with only those short questions, no CSV, and wait. If I cannot answer, leave that cell empty.
+        - Never ask whether money given to or received from a person is spending, income or a loan; use TYPE.
         - Decide everything else yourself. A note without a transaction gets no row and no question.
 
         TYPE
-        - expense: my own spending, including treating others. "X减Y", "X扣了Y", "X付了Y", "X刷了Y" mean I paid Y from account X.
-        - income: money that is mine to keep. "X加Y", "X收到Y" mean account X received Y. Use the refund, cashback and deposit categories only when the note says so.
-        - transfer: between my own accounts, including cash withdrawal, card top-up and currency exchange. account and amount = what leaves; to_account = where it arrives; to_amount and to_currency = what arrives, only if different.
+        - expense: my own spending, including treating others, a gift ("给小明买礼物花了50") and money I give or send to a person when the note says nothing else ("我给小明20", "转给小明20"). A person's name, "给" or "转给" alone never means fund_out. "X减Y", "X扣了Y", "X付了Y", "X刷了Y" mean I paid Y from account X.
+        - Buying something is always an expense, also when it is priced in one currency and my account is charged in another.
+        - income: money that is mine to keep, including money a person gives or sends me when the note says nothing else ("小明给了我20"). "X加Y", "X收到Y" mean account X received Y. Use the refund, cashback and deposit categories only when the note says so.
+        - transfer: between my own accounts ("给交通卡充了50", "给微信转了100"), including cash withdrawal, card top-up and currency exchange, which is only changing my own money into another currency. account and amount = what leaves; to_account = where it arrives; to_amount and to_currency = what arrives, only if different.
         - fund_out: not my spending: paying for someone else, lending, or paying someone back.
         - fund_in: not my income: someone paying me back.
+        - If a note says both that I paid for someone and that they paid me back for it ("替小明买饭花了20，他微信给了我20"), write two rows: fund_out for what I paid, fund_in for what came back.
 
         CURRENCY
         - Codes: \(currencyList).

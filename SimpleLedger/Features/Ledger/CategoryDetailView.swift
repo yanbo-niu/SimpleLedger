@@ -19,6 +19,8 @@ struct CategoryDetailView: View {
     @State private var loaded = false
     @State private var loadFailed = false
     @State private var detailID: UUID?
+    /// A 待补充 purchase that was tapped (the chat interface).
+    @State private var fillingID: UUID?
     @State private var showsManualEntry = false
 
     init(route: CategoryRoute) {
@@ -77,10 +79,12 @@ struct CategoryDetailView: View {
                         ForEach(group.transactions, id: \.id) { record in
                             LedgerRecordRow(record: record, accountNames: accountNames, accountCurrencies: accountCurrencies,
                                             showsCategory: false)
-                                .onTapGesture { detailID = record.id }
+                                .onTapGesture {
+                                    if isBeta && record.isAwaitingCharge { fillingID = record.id } else { detailID = record.id }
+                                }
                                 .accessibilityElement(children: .combine)
                                 .accessibilityAddTraits(.isButton)
-                                .accessibilityHint("查看这笔交易的详情")
+                                .accessibilityHint(isBeta && record.isAwaitingCharge ? "填写实际扣款" : "查看这笔交易的详情")
                                 .accessibilityIdentifier("categoryTransactionRow")
                         }
                     } header: {
@@ -119,6 +123,7 @@ struct CategoryDetailView: View {
         .navigationDestination(item: $detailID) { id in
             TransactionDetailView(transactionID: id)
         }
+        .chargeEditor(for: $fillingID) { load(rangeChanged: false) }
         .sheet(isPresented: $showsManualEntry, onDismiss: { load(rangeChanged: true) }) {
             ManualTransactionView(draft: prefilledDraft) { }
         }

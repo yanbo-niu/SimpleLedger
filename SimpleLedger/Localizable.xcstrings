@@ -1841,16 +1841,6 @@
         }
       }
     },
-    "交通卡和“其他”账户只有一个币种：用别的币种消费时，账户按它自己的币种扣（比如微信是人民币），和银行卡一样先标“待补充”，之后在“外币往来”里填。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transit cards and “Other” accounts have one currency: when you spend in another currency, the account is charged in its own currency (e.g. WeChat in yuan). Like a bank card, it's marked Pending first and you fill it in later under Foreign Currency."
-          }
-        }
-      }
-    },
     "交通卡和“其他”账户只能有一个币种。" : {
       "localizations" : {
         "en" : {
@@ -8959,16 +8949,6 @@
         }
       }
     },
-    "用银行卡付了一笔卡里没有的币种：先按原币金额记下，实际扣款标为“待补充”，卡的余额暂时不变。银行实际扣款后，你在“外币往来”里按账单填上，填了才从卡里扣。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paid by card in a currency the card doesn't hold: record the original amount, and the amount charged is marked Pending with the card balance unchanged. Once the bank charges you, fill it in from your statement under Foreign Currency, and only then is it taken from the card."
-          }
-        }
-      }
-    },
     "目前没有交易候选。可添加遗漏项，或明确确认本条原文无需入账。" : {
       "localizations" : {
         "en" : {
@@ -15069,6 +15049,196 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Backups now include the questions and answers from the Beta chat. Older backups can still be restored."
+          }
+        }
+      }
+    },
+    "填写实际扣款" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the amount charged"
+          }
+        }
+      }
+    },
+    "已完成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed"
+          }
+        }
+      }
+    },
+    "已展开" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        }
+      }
+    },
+    "已折叠" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
+    "待补充的消费" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending Purchases"
+          }
+        }
+      }
+    },
+    "没有待补充的消费。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pending purchases."
+          }
+        }
+      }
+    },
+    "点一笔，填上实际扣了多少。填好之前已经算进支出，只是账户余额还没变。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to enter what was actually charged. It already counts as spending; only the account balance hasn't changed yet."
+          }
+        }
+      }
+    },
+    "没有待补充的兑换。换钱时只填了一边金额，这笔会出现在这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pending exchanges. An exchange with only one amount filled in appears here."
+          }
+        }
+      }
+    },
+    "点一笔，补上另一边的金额。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to fill in the other amount."
+          }
+        }
+      }
+    },
+    "还没有兑换记录。把一种币种换成另一种后，会出现在这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exchanges yet. They appear here once you change one currency into another."
+          }
+        }
+      }
+    },
+    "这里只有把自己的钱换成另一种币种的记录。用外币买东西是普通支出，在账本里看。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only your own money changed into another currency is listed here. Buying something in a foreign currency is ordinary spending; see it in the ledger."
+          }
+        }
+      }
+    },
+    "用一种币种买东西、账户扣了另一种币种，仍然是一笔普通支出，计入统计；只有把自己的钱换成另一种币种，才算兑换。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buying something in one currency while the account is charged in another is still ordinary spending and counts in your totals. Only changing your own money into another currency is an exchange."
+          }
+        }
+      }
+    },
+    "“给小明20”“转给小明20”“给小明买礼物花了50”都是你自己的支出；“小明给了我20”是收入。只有同时说了你替他付、他又把钱给回你（比如“替小明买饭花了20，他微信给了我20”），才按代付记成一出一进两笔。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Gave Ming 20”, “sent Ming 20” and “spent 50 on a gift for Ming” are your own spending; “Ming gave me 20” is income. Only when you say both that you paid for someone and that they paid you back (“paid 20 for Ming's lunch, he sent me 20 on WeChat”) is it recorded as paying for someone: two records, one out and one in."
+          }
+        }
+      }
+    },
+    "用银行卡付了一笔卡里没有的币种：先按原币金额记下，实际扣款标为“待补充”，卡的余额暂时不变。银行实际扣款后，在账本里点开这一笔，按账单填上，填了才从卡里扣。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid by card in a currency the card doesn't hold: record the original amount, and the amount charged is marked Pending with the card balance unchanged. Once the bank charges you, open the record in the ledger and fill it in from your statement; only then is it taken from the card."
+          }
+        }
+      }
+    },
+    "交通卡和“其他”账户只有一个币种：用别的币种消费时，账户按它自己的币种扣（比如微信是人民币），和银行卡一样先标“待补充”，之后在账本里点开这一笔填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transit cards and “Other” accounts have one currency: when you spend in another currency, the account is charged in its own currency (e.g. WeChat in yuan). Like a bank card, it's marked Pending first and you fill it in later by opening the record in the ledger."
+          }
+        }
+      }
+    },
+    "聊天里可以滑动回复了：把一句话或简记问你的问题往左或往右滑一下，就开始回复，和长按选“回复”一样。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe to reply in the chat: swipe a message of yours, or a question you are asked, to either side to start a reply, just like touch and hold › Reply."
+          }
+        }
+      }
+    },
+    "“给小明20”“转给小明20”现在记成你自己的支出，不再当成代付；“小明给了我20”记成收入。说了替他付、他又给回你的，仍按代付记。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Gave Ming 20” and “sent Ming 20” are now your own spending, no longer paying for someone else; “Ming gave me 20” is income. If you paid for someone and they paid you back, it is still recorded as paying for them."
+          }
+        }
+      }
+    },
+    "聊天界面里，用外币买东西就是普通支出，不再出现在“外币往来”；那里只放换汇。还没填实际扣款的，在账本的“待补充的消费”里，点一下就能填。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the chat interface, buying something in a foreign currency is ordinary spending and no longer appears under Foreign Currency, which now lists only exchanges. Purchases whose charge isn't filled in yet are under Pending Purchases in the ledger; tap one to fill it in."
+          }
+        }
+      }
+    },
+    "聊天界面的更新日志可以折叠了：每个版本一行，点一下展开或收起。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's New can be folded in the chat interface: one row per version, tap to open or close it."
           }
         }
       }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The user's own sentence. Solid until it is transcribed, then the same
-/// shape in outline. A long press opens its menu.
+/// shape in outline. A long press opens its menu; a swipe to either side replies.
 struct ChatBubble: View {
     let message: ChatMessage
     let isPending: Bool
@@ -14,6 +14,8 @@ struct ChatBubble: View {
     let onAction: (ChatController.NoteAction) -> Void
 
     private var shape: UnevenRoundedRectangle { ChatStyle.bubbleShape }
+    /// Only what the menu offers, so nothing while ticking.
+    private var reply: (() -> Void)? { actions.contains(.reply) ? { onAction(.reply) } : nil }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
@@ -30,6 +32,7 @@ struct ChatBubble: View {
                     .lineSpacing(4)
                     .accessibilityValue(message.isUntranscribed ? String(localized: "还没转录") : "")
                     .accessibilityIdentifier("chatBubble")
+                    .chatReplyAction(reply)
             }
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(message.isUntranscribed ? ChatStyle.text : ChatStyle.sentText)
@@ -40,8 +43,7 @@ struct ChatBubble: View {
             .contentShape(.contextMenuPreview, shape)
             .contentShape(shape)
             .contextMenu { ForEach(actions, id: \.self) { menuButton($0) } }
-            .frame(maxWidth: 290, alignment: .trailing)
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            .chatSwipeToReply(reply, maxWidth: 290, alignment: .trailing)
             // In the empty space on the left, so the sentence stays where it is.
             .overlay(alignment: .leading) {
                 if let isTicked { ChatTick(isOn: isTicked) }

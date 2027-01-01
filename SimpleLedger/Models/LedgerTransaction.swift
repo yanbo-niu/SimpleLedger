@@ -62,6 +62,8 @@ final class LedgerTransaction {
         guard let slot = crossCurrencySlot else { return false }
         return slot == 1 ? movement1DeltaCents == nil : movement2DeltaCents == nil
     }
+    /// A purchase (or income) whose actual charge is still to be filled in.
+    var isAwaitingCharge: Bool { isAwaitingAmount && (type == .personalExpense || type == .personalIncome) }
     var locationCode: String { locationCodeRaw ?? LocationTable.legacyCode }
 
     func setCurrencyCode(_ code: String) { currencyCodeRaw = code }

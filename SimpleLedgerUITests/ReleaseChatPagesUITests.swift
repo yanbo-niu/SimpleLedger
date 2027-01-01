@@ -136,12 +136,29 @@ final class ReleaseChatPagesUITests: XCTestCase {
         attach(app, "charge asked")
         later.tap()
         app.tabBars.buttons["账本"].tap()
+        // 3.14: a purchase is no exchange. It waits in the ledger, one tap from its charge.
         XCTAssertTrue(any("foreignEntry", app).waitForExistence(timeout: 5))
         attach(app, "ledger foreign")
         any("foreignEntry", app).tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'foreignRow-'")).firstMatch
-            .waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["foreignEmpty"].waitForExistence(timeout: 5))
         attach(app, "foreign")
+        app.navigationBars.buttons.firstMatch.tap()
+        any("awaitingEntry", app).tap()
+        let waiting = any("awaitingRow", app)
+        XCTAssertTrue(waiting.waitForExistence(timeout: 5))
+        attach(app, "awaiting")
+        waiting.tap()
+        let charge = any("manualActualCharge", app)
+        XCTAssertTrue(charge.waitForExistence(timeout: 5))
+        attach(app, "awaiting editor")
+        charge.tap()
+        charge.typeText("5.5")
+        app.buttons["keyboardDone"].tap()
+        app.buttons["manualSave"].tap()
+        XCTAssertTrue(app.staticTexts["awaitingEmpty"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(any("foreignEntry", app).waitForExistence(timeout: 5))
+        XCTAssertFalse(any("awaitingEntry", app).exists)
     }
 
     @MainActor

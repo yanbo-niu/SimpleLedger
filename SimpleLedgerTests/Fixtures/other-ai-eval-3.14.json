@@ -1,0 +1,333 @@
+{
+  "accounts": [
+    {
+      "name": "DBS",
+      "type": "bank",
+      "currency": "SGD"
+    },
+    {
+      "name": "OCBC",
+      "type": "bank",
+      "currency": "SGD"
+    },
+    {
+      "name": "现金",
+      "type": "cash",
+      "currency": "SGD"
+    },
+    {
+      "name": "日元现金",
+      "type": "cash",
+      "currency": "JPY"
+    },
+    {
+      "name": "微信",
+      "type": "other",
+      "currency": "CNY"
+    },
+    {
+      "name": "EZ-Link",
+      "type": "transportCard",
+      "currency": "SGD"
+    }
+  ],
+  "normal": [
+    {
+      "id": "P01",
+      "note": "325B11",
+      "text": "给小明20新币 DBS",
+      "location": "SG",
+      "savedAt": "2026-12-20T09:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "expense",
+          "amount": "20.00",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": [
+            "otherExpense"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "note": "336C22",
+      "text": "我转给小红35，用OCBC",
+      "location": "SG",
+      "savedAt": "2026-12-20T10:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "expense",
+          "amount": "35.00",
+          "currency": "SGD",
+          "account": "OCBC",
+          "categories": [
+            "otherExpense"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "note": "347D33",
+      "text": "给妈妈买礼物花了50 DBS",
+      "location": "SG",
+      "savedAt": "2026-12-20T11:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "expense",
+          "amount": "50.00",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": [
+            "shopping",
+            "otherExpense"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "note": "358E44",
+      "text": "请小红吃饭花了45 OCBC",
+      "location": "SG",
+      "savedAt": "2026-12-20T12:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "expense",
+          "amount": "45.00",
+          "currency": "SGD",
+          "account": "OCBC",
+          "categories": [
+            "meal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "note": "369F55",
+      "text": "小明给了我20 现金",
+      "location": "SG",
+      "savedAt": "2026-12-20T13:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "income",
+          "amount": "20.00",
+          "currency": "SGD",
+          "account": "现金",
+          "categories": [
+            "otherIncome"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "note": "37B066",
+      "text": "妈妈给了我200，转到DBS",
+      "location": "SG",
+      "savedAt": "2026-12-20T14:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "income",
+          "amount": "200.00",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": [
+            "familyTransfer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "note": "38C177",
+      "text": "替小明买饭花了20，DBS付的，他又转了20给我，到DBS",
+      "location": "SG",
+      "savedAt": "2026-12-20T15:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "fund_out",
+          "amount": "20.00",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": []
+        },
+        {
+          "type": "fund_in",
+          "amount": "20.00",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": []
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "note": "39D288",
+      "text": "替小明买票花了100人民币，微信付的，他微信给了我100人民币",
+      "location": "CN",
+      "savedAt": "2026-12-20T16:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "fund_out",
+          "amount": "100.00",
+          "currency": "CNY",
+          "account": "微信",
+          "categories": []
+        },
+        {
+          "type": "fund_in",
+          "amount": "100.00",
+          "currency": "CNY",
+          "account": "微信",
+          "categories": []
+        }
+      ]
+    },
+    {
+      "id": "P09",
+      "note": "3AE399",
+      "text": "给交通卡充了50，从DBS扣",
+      "location": "SG",
+      "savedAt": "2026-12-20T17:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "transfer",
+          "amount": "50.00",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": [],
+          "toAccount": "EZ-Link"
+        }
+      ]
+    },
+    {
+      "id": "P10",
+      "note": "3BF4AA",
+      "text": "给微信转了100人民币，DBS扣了18.9新币",
+      "location": "SG",
+      "savedAt": "2026-12-20T08:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "transfer",
+          "amount": "18.90",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": [],
+          "toAccount": "微信",
+          "toAmount": "100.00",
+          "toCurrency": "CNY"
+        }
+      ]
+    },
+    {
+      "id": "P11",
+      "note": "3D05BB",
+      "text": "吃饭花了30马币，微信付的，扣了48.5人民币",
+      "location": "MY",
+      "savedAt": "2026-12-20T09:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "expense",
+          "amount": "30.00",
+          "currency": "MYR",
+          "account": "微信",
+          "categories": [
+            "meal"
+          ],
+          "charge": "48.50",
+          "chargeCurrency": "CNY"
+        }
+      ]
+    },
+    {
+      "id": "P12",
+      "note": "3E16CC",
+      "text": "买水果12马币，微信付",
+      "location": "MY",
+      "savedAt": "2026-12-20T10:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "expense",
+          "amount": "12.00",
+          "currency": "MYR",
+          "account": "微信",
+          "categories": [
+            "groceries",
+            "drinksAndSnacks"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P13",
+      "note": "3F27DD",
+      "text": "用微信里的500人民币换了340马币，放进现金",
+      "location": "MY",
+      "savedAt": "2026-12-20T11:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "transfer",
+          "amount": "500.00",
+          "currency": "CNY",
+          "account": "微信",
+          "categories": [],
+          "toAccount": "现金",
+          "toAmount": "340.00",
+          "toCurrency": "MYR"
+        }
+      ]
+    },
+    {
+      "id": "P14",
+      "note": "4038EE",
+      "text": "借给小刚100 DBS",
+      "location": "SG",
+      "savedAt": "2026-12-20T12:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "fund_out",
+          "amount": "100.00",
+          "currency": "SGD",
+          "account": "DBS",
+          "categories": []
+        }
+      ]
+    },
+    {
+      "id": "P15",
+      "note": "4149FF",
+      "text": "小刚还了我50 现金",
+      "location": "SG",
+      "savedAt": "2026-12-20T13:15:00+08:00",
+      "outcome": "rows",
+      "rows": [
+        {
+          "type": "fund_in",
+          "amount": "50.00",
+          "currency": "SGD",
+          "account": "现金",
+          "categories": []
+        }
+      ]
+    }
+  ],
+  "ask": []
+}

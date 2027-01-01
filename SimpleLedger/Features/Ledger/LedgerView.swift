@@ -25,6 +25,8 @@ struct LedgerView: View {
     @State private var categoryCurrency: String?
     @State private var summaryError: String?
     @State private var detailID: UUID?
+    /// A 待补充 purchase that was tapped (the chat interface).
+    @State private var fillingID: UUID?
     @State private var showsExport = false
     @State private var categoryRoute: CategoryRoute?
     @State private var searchText = ""
@@ -189,6 +191,7 @@ struct LedgerView: View {
                 }
             }
         }
+        .chargeEditor(for: $fillingID, onDismiss: loadRecords)
         .sheet(isPresented: $showsExport, onDismiss: loadRecords) {
             NavigationStack { CSVExportView(isPresented: true) }
         }
@@ -369,7 +372,8 @@ struct LedgerView: View {
     private var summarySections: some View {
         if isBeta, let summaries {
             let currency = shownCategoryCurrency(summaries)
-            LedgerBetaSections(summaries: summaries, dateText: rangeText, foreignPending: foreignPending, currency: currency,
+            LedgerBetaSections(summaries: summaries, dateText: rangeText, foreignPending: foreignPending,
+                               awaitingCharges: records.count(where: \.isAwaitingCharge), currency: currency,
                                isDisabled: selection.isSelecting, chooseCurrency: { categoryCurrency = $0 }) { total, income in
                 categoryRoute = CategoryRoute(income: income, category: total.category, range: range,
                                               startDate: startDate, endDate: endDate, currency: currency)
@@ -580,6 +584,8 @@ struct LedgerView: View {
             if selection.isSelecting {
                 guard selectable else { return }
                 if selected { selection.selectedIDs.remove(record.id) } else { selection.selectedIDs.insert(record.id) }
+            } else if isBeta && record.isAwaitingCharge {
+                fillingID = record.id
             } else {
                 detailID = record.id
             }
@@ -587,7 +593,7 @@ struct LedgerView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(selection.isSelecting ? "" : "查看这笔交易的详情")
+        .accessibilityHint(selection.isSelecting ? "" : (isBeta && record.isAwaitingCharge ? "填写实际扣款" : "查看这笔交易的详情"))
         .accessibilityIdentifier("savedTransactionRow")
     }
 
@@ -642,7 +648,7 @@ struct LedgerView: View {
             records = try context.fetch(LedgerTransaction.ledgerFetchDescriptor)
             accountNames = (try? AccountStore.names(in: modelContext.container)) ?? [:]
             accountCurrencies = (try? AccountStore.currencies(in: modelContext.container)) ?? [:]
-            foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container)
+            foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container, exchangesOnly: isBeta)
             readContext = context
             loadFailed = false
             if isSearching { search() }

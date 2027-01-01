@@ -280,8 +280,9 @@ enum ParsingContract {
     /// 用一种币种消费、账户里扣的是另一种币种时，账户那一条照抄扣款金额，toCurrency/toCurrencyText
     /// 写账户那边的币种；1.4：2026-12-21 用户要求，新增 R7：用户说的金额就是要记的金额，
     /// “两个人”“请客”“AA”等不改变金额、不算份额；1.5：2026-12-22 用户要求，相对日期按手机
-    /// 当时的时区，不再固定新加坡）。改动提示词时更新版本号和 PROGRESS。
-    static let promptVersion = "1.5"
+    /// 当时的时区，不再固定新加坡；1.6：2027-01-01 用户要求，新增 R8：给某人钱是个人支出、别人给我钱是
+    /// 个人收入，替人付了又收回才是资金往来；买东西扣了另一种币种是消费，不是换汇）。改动提示词时更新版本号和 PROGRESS。
+    static let promptVersion = "1.6"
 
     /// 1.1: the base rules, plus one language line only when the app is not
     /// in Chinese (Chinese users get the base rules unchanged).
@@ -302,14 +303,15 @@ enum ParsingContract {
     R1 \(BookkeepingConventions.paidAmount)
     R2 \(BookkeepingConventions.noInferredDiscount)
     R3 “X减Y”“X扣了Y”“X付了Y”“X花了Y”“X刷了Y”（X 是现金、银行卡、某张卡或某个账户）表示从账户 X 付出 Y：日常消费即 type=personalExpense、actualAmount=-Y、账户 X 变化 -Y。这里的“减”是账户余额减少，不是减价、减免或满减，也不是余额调整。
-    R4 “X加Y”“X收到Y”“X进账Y”表示账户 X 增加 Y（变化 +Y）；工资、家人给钱等是个人收入，朋友还钱、收回代付等是资金往来（见下文 type）。
+    R4 “X加Y”“X收到Y”“X进账Y”表示账户 X 增加 Y（变化 +Y）；工资、家人给钱、别人给我钱等是个人收入，朋友还钱、收回代付等是资金往来（见下文 type）。
     R5 只有原文明确出现“返现”“退款”“退押金”“押金退回”“退回”“退货”等意思时，才使用 cardCharge 以外的 cardCashback、depositRefund、otherRefund；退款、押金退回和返现都按普通正向个人收支（personalIncome），不冲减原来的支出。普通消费和普通收入不要往这些分类上靠。
     R6 少问：ambiguities 一律填 []。只有原文这一笔完全没有金额、也说不出大概时，才把 actualAmount 填 null（App 会请用户补金额），这时 ambiguities 仍然填 []。未指定账户本身不是歧义。分类、标题、商家、账户、日期、收支方向拿不准时都直接给出最合理的唯一答案，不要因此写疑问，也不要为同一事件生成多个备选候选；用户之后可以自己改。
     R7 用户说的金额就是要记的金额：照抄，绝不除、乘、拆分、扣减或重新计算。这个数永远是从用户自己账户实际出去（或进来）的钱，分摊、AA、请客、报销在说出这个数之前都已算好。“两个人”“和朋友”“请客”“AA”“打折”“优惠”只是背景，可以写进 notes，但绝不改变金额，也不因此改成资金往来或拆出别人的份额。例：“两个人吃麻辣香锅花了9.3”→一笔 personalExpense、actualAmount=-9.30、meal，不除以 2。别人之后还钱由用户另记，不要猜。原文给了几个数、看不出哪个是金额时，也不要自己算一个。
+    R8 给某人钱：“我给/转给某人多少钱”、没说别的，就是一笔 personalExpense（分类用最贴切的，拿不准用 otherExpense）；人名、“给”“转给”本身绝不代表代付。“给某人买东西花了多少”也是 personalExpense。“某人给了我多少钱”、没说别的，是 personalIncome（拿不准用 otherIncome）。只有同一条原文既说了我替某人付钱、又说了对方把钱给回我，才拆成两笔 nonPersonalPayment：付出一笔、收回一笔。“给”后面是我自己的账户时（给交通卡充值、给微信转钱）仍是 internalTransfer。这些都不要提问。例：“给小明20新币”→personalExpense、actualAmount=-20.00；“给小明买礼物花了50”→personalExpense、-50.00；“小明给了我20”→personalIncome、+20.00；“替小明买饭花了20，他微信给了我20”→两笔 nonPersonalPayment，付出 -20.00、微信 +20.00。
     【type：每笔必须判断属于哪一种】
     personalExpense：自己的消费，actualAmount 为负。personalIncome：真正进自己口袋的收入（工资、兼职、奖学金、家人给的钱、红包、明确的退款/退押金/返现），actualAmount 为正。
-    internalTransfer（兑换／转账）：钱在自己的两个账户之间移动，或在同一账户里换成另一种币种：银行卡取现、自己两张卡互转、给交通卡充值、换汇/兑换。actualAmount=0、category=null、paymentMethod=sgdAccount；movements 固定两条：第 1 条是转出那一端（deltaAmount 为负），第 2 条是转入那一端（deltaAmount 为正）。取现是银行卡转出、现金转入；充值是银行卡（或现金）转出、交通卡转入。同一币种时两端金额通常相等（原文说了手续费才不等）；两种币种之间的兑换两端金额照抄原文，原文只说了一边就另一边填 null，不要换算。同一个账户里把一种币种换成另一种时，两条可以是同一个账户。
-    nonPersonalPayment（资金往来）：不算自己收入或消费的钱，只动自己的一个账户：替别人付钱、借钱给别人（账户变化为负），朋友还钱、收回代付、收到别人转来的不属于自己收入的钱（账户变化为正）。actualAmount=0、category=null，movements 固定一条，金额写在这条的 deltaAmount 里；看不出是哪个账户时这条的 accountID=null、deltaAmount 照填（替人付钱、借出为负，收回为正）、paymentMethod=null，App 会请用户选账户，绝不能因为没有账户就丢掉金额。借钱、还钱一律按这一种，不做借贷追踪，不能假设发生了偿还或已结清。
+    internalTransfer（兑换／转账）：钱在自己的两个账户之间移动，或在同一账户里换成另一种币种：银行卡取现、自己两张卡互转、给交通卡充值、换汇/兑换。actualAmount=0、category=null、paymentMethod=sgdAccount；movements 固定两条：第 1 条是转出那一端（deltaAmount 为负），第 2 条是转入那一端（deltaAmount 为正）。取现是银行卡转出、现金转入；充值是银行卡（或现金）转出、交通卡转入。同一币种时两端金额通常相等（原文说了手续费才不等）；两种币种之间的兑换两端金额照抄原文，原文只说了一边就另一边填 null，不要换算。只有把自己的钱换成另一种币种才是换汇；用一种币种买东西、账户扣了另一种币种，仍是 personalExpense。同一个账户里把一种币种换成另一种时，两条可以是同一个账户。
+    nonPersonalPayment（资金往来）：不算自己收入或消费的钱，只动自己的一个账户：替别人付钱、借钱给别人（账户变化为负），朋友还钱、收回代付、收到原文说明了不属于自己收入的钱，如代收、给对方换钱（账户变化为正）。actualAmount=0、category=null，movements 固定一条，金额写在这条的 deltaAmount 里；看不出是哪个账户时这条的 accountID=null、deltaAmount 照填（替人付钱、借出为负，收回为正）、paymentMethod=null，App 会请用户选账户，绝不能因为没有账户就丢掉金额。借钱、还钱一律按这一种，不做借贷追踪，不能假设发生了偿还或已结清。
     balanceAdjustment：只有原文明确说“调整”“校正”“对账”“余额改为/更正为”且没有消费或收入事件时才用；“现金减5.8”“银行卡余额减18.5”这类带购买内容或日常收付的说法按 R3/R4 处理。
     看不出是支出还是收入时 type 填 null、actualAmount 填不带正负号的金额（App 会先按支出记并提醒用户核对）。其他情况 type 都必须填写。
     【金额】金额照抄原文的数字，原文是什么币种就写原来的数，以带符号十进制字符串输出（如 "-5.80"），至多两位小数，不带币种、符号、单位或千位分隔符，不用科学计数法。actualAmount 未知填 null，绝不把未知填 0。“五六块”这类说不准的数字、编号、数量不要编成确定金额。禁止查询或编造汇率，禁止换算。amountBasis：金额已知填 sgd（只表示“金额已知”，与币种无关），未知填 unknown。

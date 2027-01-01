@@ -12,6 +12,12 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.14", date: "2027-01-01", notes: [
+            String(localized: "聊天里可以滑动回复了：把一句话或简记问你的问题往左或往右滑一下，就开始回复，和长按选“回复”一样。"),
+            String(localized: "“给小明20”“转给小明20”现在记成你自己的支出，不再当成代付；“小明给了我20”记成收入。说了替他付、他又给回你的，仍按代付记。"),
+            String(localized: "聊天界面里，用外币买东西就是普通支出，不再出现在“外币往来”；那里只放换汇。还没填实际扣款的，在账本的“待补充的消费”里，点一下就能填。"),
+            String(localized: "聊天界面的更新日志可以折叠了：每个版本一行，点一下展开或收起。")
+        ]),
         ChangelogEntry(version: "3.13", date: "2026-12-31", notes: [
             String(localized: "修好了 Beta 版确认卡片：把一笔改成“未指定账户”后，马上点“同意”没反应的问题。"),
             String(localized: "Beta 版里不记最后一句时，简记现在只说“这句不记”，不会让人以为已经记好的也没记。")

@@ -78,9 +78,39 @@ enum ForeignActivityReader {
         }
     }
 
+    /// 3.14, the chat interface: only my own money changed into another
+    /// currency, also when both ends were known at once, newest first. An end
+    /// still awaited is listed whatever its currency, so it can be filled in.
+    static func exchanges(in container: ModelContainer) throws -> [ForeignActivityItem] {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        var accountQuery = FetchDescriptor<SGDAccount>()
+        accountQuery.includePendingChanges = false
+        let rows = Dictionary(try context.fetch(accountQuery).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return try context.fetch(LedgerTransaction.ledgerFetchDescriptor).compactMap { record -> ForeignActivityItem? in
+            guard record.type == .internalTransfer, FinancialLedgerReader.isApproved(record),
+                  let values = try? record.readFinancials() else { return nil }
+            // The end shown second: the awaited or filled one, else where it arrived.
+            guard let cross = values.crossCurrencyAccountID ?? values.movements.first(where: { $0.deltaCents > 0 })?.accountID,
+                  let other = values.referencedAccountIDs.first(where: { $0 != cross }),
+                  let crossRow = rows[cross], let otherRow = rows[other],
+                  let known = values.movements.first(where: { $0.accountID == other }),
+                  values.isAwaitingAmount || crossRow.currencyCode != otherRow.currencyCode else { return nil }
+            return ForeignActivityItem(
+                id: record.id, kind: .exchange, title: record.transactionDescription,
+                date: record.transactionDate, categoryName: nil,
+                amountCents: magnitude(known.deltaCents), currency: otherRow.currencyCode,
+                chargeCents: values.movements.first { $0.accountID == cross }.map { magnitude($0.deltaCents) },
+                chargeCurrency: crossRow.currencyCode, chargeAccountName: crossRow.name, otherAccountName: otherRow.name,
+                chargeIsFrom: known.deltaCents > 0, groupKey: exchangeGroupKey, groupTitle: String(localized: "兑换 / 转账"),
+                filledAt: record.crossCurrencyFilledAt)
+        }
+        .sorted { $0.date > $1.date }
+    }
+
     /// Records still awaiting their cross-currency amount.
-    static func pendingCount(in container: ModelContainer) -> Int {
-        ((try? load(in: container)) ?? []).filter(\.isAwaiting).count
+    static func pendingCount(in container: ModelContainer, exchangesOnly: Bool = false) -> Int {
+        ((try? exchangesOnly ? exchanges(in: container) : load(in: container)) ?? []).count(where: \.isAwaiting)
     }
 
     /// Awaited card spends per bank-card account group (account page footer).

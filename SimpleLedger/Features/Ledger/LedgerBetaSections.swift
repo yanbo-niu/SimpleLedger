@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// 账本 in Beta 版 (screen 20): totals, 外币往来 and the categories as sections
+/// 账本 in Beta 版 (screen 20): totals, 待补充的消费, 外币往来 and the categories as sections
 /// of the page's list. Everything shown was calculated by the caller.
 struct LedgerBetaSections: View {
     let summaries: CurrencySummaries
     /// "12月27日"
     let dateText: String
     let foreignPending: Int
+    /// Purchases of all dates whose actual charge is not filled in yet.
+    let awaitingCharges: Int
     /// The currency the categories are shown in.
     let currency: String
     let isDisabled: Bool
@@ -15,6 +17,7 @@ struct LedgerBetaSections: View {
 
     var body: some View {
         totals
+        AwaitingChargesEntryRow(count: awaitingCharges)
         ForeignActivityEntryRow(pendingCount: foreignPending)
         let summary = summaries.summary(for: currency)
         categories(String(localized: "支出分类"), totals: summary?.expenseCategories ?? [], income: false,

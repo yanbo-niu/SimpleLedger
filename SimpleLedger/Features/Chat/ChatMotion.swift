@@ -20,6 +20,9 @@ nonisolated enum ChatMotion {
     /// 发出去的话从输入框弹上来：多久、从下面多远开始。
     static let send = Animation.spring(duration: 0.34, bounce: 0.22)
     static let sendDistance: CGFloat = 44
+    /// 滑动回复松手后，这句话弹回原位；“减弱动态效果”时不弹。
+    static let swipeBack = Animation.spring(duration: 0.32, bounce: 0.25)
+    static let swipeBackPlain = Animation.easeOut(duration: 0.15)
     /// 聊天滚到最下面。
     static let scroll = Animation.smooth(duration: 0.3)
     /// 点「同意」后，卡片变成“已记 N 笔”。

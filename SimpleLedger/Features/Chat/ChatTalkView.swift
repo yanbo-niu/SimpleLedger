@@ -51,13 +51,17 @@ struct ChatTalkView: View {
         case .reply(let text):
             bubble { Text(verbatim: text) }
         case .charge(let id, let text):
+            let question = chat.chargeQuestion(id)
+            let reply = question.flatMap { question in chat.selection == nil ? { chat.reply(to: question) } : nil }
             words(Text(verbatim: text))
+                .chatReplyAction(reply)
                 .contextMenu {
-                    if let question = chat.chargeQuestion(id) {
+                    if let question {
                         Button("回复", systemImage: "arrowshape.turn.up.left") { chat.reply(to: question) }
                             .accessibilityIdentifier("chatMenu-reply")
                     }
                 }
+                .chatSwipeToReply(reply)
         case .skipped:
             words(Text("好，这句不记。"), [Text("原话还在，想记的时候再点「转录」。")]) { EmptyView() }
         case .recorded, .fare:

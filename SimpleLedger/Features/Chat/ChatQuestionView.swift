@@ -20,20 +20,7 @@ struct ChatQuestionView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: question.text).chatFont(18, .medium)
-                .chatRevealLines()
-                .accessibilityIdentifier("chatQuestion")
-                .contextMenu {
-                    Button("回复", systemImage: "arrowshape.turn.up.left") { chat.reply(to: question) }
-                        .accessibilityIdentifier("chatMenu-reply")
-                }
-            if let detail = question.detail {
-                Text(verbatim: detail).chatFont(15).foregroundStyle(ChatStyle.note).chatRevealLines()
-            }
-            if let hint = chat.hint, hint.key == question.key {
-                Text(verbatim: hint.text).chatFont(15).foregroundStyle(ChatStyle.danger)
-                    .accessibilityIdentifier("chatQuestionHint")
-            }
+            words.chatSwipeToReply(reply)
             if !question.options.isEmpty {
                 ChatFlow {
                     // It has moved up behind other sentences: a number alone
@@ -50,6 +37,29 @@ struct ChatQuestionView: View {
             if picksDate { datePicker }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 选择多条 is about the user's own sentences only.
+    private var reply: (() -> Void)? { chat.selection == nil ? { chat.reply(to: question) } : nil }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: question.text).chatFont(18, .medium)
+                .chatRevealLines()
+                .accessibilityIdentifier("chatQuestion")
+                .chatReplyAction(reply)
+                .contextMenu {
+                    Button("回复", systemImage: "arrowshape.turn.up.left") { chat.reply(to: question) }
+                        .accessibilityIdentifier("chatMenu-reply")
+                }
+            if let detail = question.detail {
+                Text(verbatim: detail).chatFont(15).foregroundStyle(ChatStyle.note).chatRevealLines()
+            }
+            if let hint = chat.hint, hint.key == question.key {
+                Text(verbatim: hint.text).chatFont(15).foregroundStyle(ChatStyle.danger)
+                    .accessibilityIdentifier("chatQuestionHint")
+            }
+        }
     }
 
     private func chip(_ option: ChatQuestion.Option) -> some View {

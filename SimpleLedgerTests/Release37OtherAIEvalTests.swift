@@ -9,7 +9,9 @@ import Testing
 /// and the saved candidates are scored.
 ///
 /// Files are written only when a folder is given:
-///   TEST_RUNNER_SL_OTHER_AI_OUT=/path  → normal.txt, ask.txt, one-note.txt, ask-answers.txt
+///   TEST_RUNNER_SL_OTHER_AI_OUT=/path  → normal.txt, ask.txt, one-note.txt, ask-answers.txt, 3.14.txt
+/// 3.14.txt has the notes of `Fixtures/other-ai-eval-3.14.json`: money between people,
+/// and purchases charged in another currency.
 ///
 /// Scoring: a note passes only when the number and order of rows, type, amount,
 /// currency, account(s), actual charge and day are all right, the title keeps the
@@ -55,9 +57,9 @@ struct Release37OtherAIEvalTests {
         var rowCount = 0
     }
 
-    private static func fixture() throws -> Fixture {
+    private static func fixture(_ version: String = "3.7") throws -> Fixture {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/other-ai-eval-3.7.json")
+            .appendingPathComponent("Fixtures/other-ai-eval-\(version).json")
         return try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
     }
 
@@ -217,8 +219,8 @@ struct Release37OtherAIEvalTests {
     @Test(arguments: [false, true])
     func theStandardAnswersPassTheRealReaderAndImporter(alwaysNameCurrency: Bool) throws {
         try LedgerClock.$testZone.withValue(Self.singapore) {
-            let fixture = try Self.fixture()
-            for cases in [fixture.normal, fixture.ask] {
+            for (fixture, cases) in try [Self.fixture(), Self.fixture("3.14")].flatMap({ [($0, $0.normal), ($0, $0.ask)] })
+            where !cases.isEmpty {
                 let score = try Self.score(Self.perfectReply(cases, alwaysNameCurrency: alwaysNameCurrency), fixture, cases)
                 #expect(score.problems.isEmpty, "\(score.problems)")
                 #expect(score.categoryRight == score.categoryTotal, "\(score.categoryMisses)")
@@ -267,15 +269,15 @@ struct Release37OtherAIEvalTests {
     // MARK: Real replies brought back by the user
 
     /// TEST_RUNNER_SL_OTHER_AI_REPLIES=/path: every .txt there is one unedited final
-    /// reply; "ask" in the file name picks the asking notes. Prints one report per file.
+    /// reply; "ask" in the file name picks the asking notes, "3.14" the 3.14 ones. Prints one report per file.
     @Test(.enabled(if: environment["SL_OTHER_AI_REPLIES"] != nil))
     func scoreReplies() throws {
         try LedgerClock.$testZone.withValue(Self.singapore) {
             let folder = URL(fileURLWithPath: try #require(Self.environment["SL_OTHER_AI_REPLIES"]))
-            let fixture = try Self.fixture()
             let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
                 .filter { $0.pathExtension == "txt" }.sorted { $0.path < $1.path }
             for file in files {
+                let fixture = try Self.fixture(file.lastPathComponent.contains("3.14") ? "3.14" : "3.7")
                 let cases = file.lastPathComponent.contains("ask") ? fixture.ask : fixture.normal
                 let score = try Self.score(String(contentsOf: file, encoding: .utf8), fixture, cases)
                 print("REPLY \(file.lastPathComponent) 通过 \(cases.count - score.problems.count)/\(cases.count) 分类 \(score.categoryRight)/\(score.categoryTotal) \(score.categoryMisses) 标题错位 \(score.misplacedTitles.count)/\(score.rowCount) \(score.misplacedTitles.prefix(5))")
@@ -297,6 +299,8 @@ struct Release37OtherAIEvalTests {
             try Self.prompt(fixture, fixture.normal).write(to: folder.appendingPathComponent("normal.txt"), atomically: true, encoding: .utf8)
             try Self.prompt(fixture, fixture.ask).write(to: folder.appendingPathComponent("ask.txt"), atomically: true, encoding: .utf8)
             try Self.prompt(fixture, Array(fixture.normal.prefix(1))).write(to: folder.appendingPathComponent("one-note.txt"), atomically: true, encoding: .utf8)
+            let people = try Self.fixture("3.14")
+            try Self.prompt(people, people.normal).write(to: folder.appendingPathComponent("3.14.txt"), atomically: true, encoding: .utf8)
             let answers = fixture.ask.compactMap(\.answer).joined(separator: "\n") + "\n"
             try answers.write(to: folder.appendingPathComponent("ask-answers.txt"), atomically: true, encoding: .utf8)
         }

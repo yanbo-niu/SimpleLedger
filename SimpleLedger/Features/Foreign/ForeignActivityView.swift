@@ -5,6 +5,8 @@ import SwiftUI
 /// when anything awaits its amount, otherwise on 最近补充. Grouped by bank
 /// card, exchanges in their own group. 最近补充 shows 20 at a time and loads
 /// 20 more when scrolled to the end (用户确认). No badges, no overdue hints.
+/// 3.14: in the chat interface only exchanges are here; purchases charged in
+/// another currency are ordinary records of the ledger.
 struct ForeignActivityView: View {
     enum Segment: Hashable { case recent, pending }
 
@@ -25,7 +27,9 @@ struct ForeignActivityView: View {
 
     private var pending: [ForeignActivityItem] { items.filter(\.isAwaiting) }
     private var recent: [ForeignActivityItem] {
-        items.filter { !$0.isAwaiting }
+        // The chat interface reads them in the order of their dates.
+        if isBeta { return items.filter { !$0.isAwaiting } }
+        return items.filter { !$0.isAwaiting }
             .sorted { ($0.filledAt ?? .distantPast) > ($1.filledAt ?? .distantPast) }
     }
 
@@ -34,7 +38,7 @@ struct ForeignActivityView: View {
             if isBeta {
                 Section {
                     BetaTabs(items: [.init(value: Segment.pending, title: String(localized: "待补充"), id: "foreignPending"),
-                                     .init(value: .recent, title: String(localized: "最近补充"), id: "foreignRecent")],
+                                     .init(value: .recent, title: String(localized: "已完成"), id: "foreignRecent")],
                              selection: Binding(get: { segment ?? .recent }, set: { segment = $0 }), isSpread: false)
                         .listRowSeparator(.hidden)
                         .betaRowSpacing(top: 0, bottom: 0)
@@ -52,15 +56,15 @@ struct ForeignActivityView: View {
 
             if segment == .pending {
                 if pending.isEmpty {
-                    emptySection(String(localized: "没有待补充的交易。用账户里没有的币种付款、还没填实际扣款时，这笔会出现在这里。"))
+                    emptySection(isBeta ? String(localized: "没有待补充的兑换。换钱时只填了一边金额，这笔会出现在这里。") : String(localized: "没有待补充的交易。用账户里没有的币种付款、还没填实际扣款时，这笔会出现在这里。"))
                 }
-                groupedSections(pending, footer: String(localized: "轻点一条打开编辑，补上实际扣款，也可以顺便修改日期、内容和支付方式。填好后这笔会自动移出这里。"))
+                groupedSections(pending, footer: isBeta ? String(localized: "点一笔，补上另一边的金额。") : String(localized: "轻点一条打开编辑，补上实际扣款，也可以顺便修改日期、内容和支付方式。填好后这笔会自动移出这里。"))
             } else {
                 let shown = Array(recent.prefix(recentLimit))
                 if shown.isEmpty {
-                    emptySection(String(localized: "还没有补过实际扣款的交易。补上实际扣款后，这笔会出现在这里。"))
+                    emptySection(isBeta ? String(localized: "还没有兑换记录。把一种币种换成另一种后，会出现在这里。") : String(localized: "还没有补过实际扣款的交易。补上实际扣款后，这笔会出现在这里。"))
                 }
-                groupedSections(shown, footer: String(localized: "补上实际扣款的交易会出现在这里。没有待补充的时候，点进「外币往来」先看到的就是这一页。"))
+                groupedSections(shown, footer: isBeta ? String(localized: "这里只有把自己的钱换成另一种币种的记录。用外币买东西是普通支出，在账本里看。") : String(localized: "补上实际扣款的交易会出现在这里。没有待补充的时候，点进「外币往来」先看到的就是这一页。"))
                 if recent.count > recentLimit {
                     Section {
                         ProgressView()
@@ -199,7 +203,8 @@ struct ForeignActivityView: View {
     }
 
     private func load() {
-        items = (try? ForeignActivityReader.load(in: modelContext.container)) ?? []
+        items = (try? isBeta ? ForeignActivityReader.exchanges(in: modelContext.container)
+            : ForeignActivityReader.load(in: modelContext.container)) ?? []
         if segment == nil { segment = pending.isEmpty ? .recent : .pending }
     }
 }

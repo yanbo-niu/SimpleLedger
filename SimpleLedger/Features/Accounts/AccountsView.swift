@@ -146,7 +146,7 @@ struct AccountsView: View {
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) { adjustButton(line, in: group) }
         }
         if let count = cardPending[group.id], count > 0 {
-            NavigationLink { ForeignActivityView() } label: {
+            NavigationLink { AwaitingChargesView() } label: {
                 Text("\(count) 笔待补充").chatFont(15).foregroundStyle(group.type.betaNote)
             }
             .accessibilityIdentifier("accountPending-\(group.id)")
@@ -347,7 +347,7 @@ struct AccountsView: View {
     private func load() {
         do {
             groups = try AccountStore.groups(in: modelContext.container)
-            foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container)
+            foreignPending = ForeignActivityReader.pendingCount(in: modelContext.container, exchangesOnly: isBeta)
             cardPending = ForeignActivityReader.pendingCardSpends(in: modelContext.container)
             loadFailed = false
             let syncTime = BalanceSyncStore().refresh()
