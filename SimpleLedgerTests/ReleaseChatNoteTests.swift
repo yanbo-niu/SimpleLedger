@@ -95,10 +95,10 @@ final class ReleaseChatNoteTests {
         #expect(chat.actions(for: note) == [.reply, .edit, .select, .delete])
         let id = try pending("鸡饭 9.5", [Row(name: "鸡饭", amount: -950)], in: store)
         chat.load(in: store)
-        #expect(chat.actions(for: try #require(chat.timeline.messages.first { $0.id == id })) == [.reply])
+        #expect(chat.actions(for: try #require(chat.timeline.messages.first { $0.id == id })).isEmpty)
         chat.agree(in: store)
         let posted = try #require(chat.timeline.messages.first { $0.id == id })
-        #expect(posted.postings.count == 1 && chat.actions(for: posted) == [.reply])
+        #expect(posted.postings.count == 1 && chat.actions(for: posted).isEmpty)
         chat.askToDelete([posted.id], in: store)
         #expect(!chat.isConfirmingDeletion && chat.errorMessage != nil && chat.timeline.messages.count == 2)
         #expect(try ledger(store).count == 1)
@@ -109,7 +109,7 @@ final class ReleaseChatNoteTests {
         context.insert(RawEntry(originalText: "鸡饭 9.5", status: status))
         try context.save()
         let chat = loaded(store)
-        #expect(chat.actions(for: try #require(chat.timeline.messages.first)) == (status == .failed ? [.reply, .edit, .select, .delete] : [.reply]))
+        #expect(chat.actions(for: try #require(chat.timeline.messages.first)) == (status == .failed ? [.reply, .edit, .select, .delete] : []))
     }
 
     // MARK: Delete

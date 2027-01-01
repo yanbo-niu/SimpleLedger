@@ -51,7 +51,10 @@ final class RawEntryTranscriber {
     private static var liveBackgroundTokens: Set<UUID> = []
 
     fileprivate struct Claim {
+        /// What is sent: the note, or (3.15) a note with its replies as one.
         let source: RawEntrySourceSnapshot
+        /// The notes it stands for, the original first.
+        let notes: [RawEntrySourceSnapshot]
         let token: UUID
         let container: ModelContainer
     }
@@ -111,9 +114,15 @@ final class RawEntryTranscriber {
         saved = 0; failed = 0; skipped = 0
         runPersistenceFailed = false
         runMemoryUnavailable = false
-        let ordered = ids.sorted(by: { $0.uuidString < $1.uuidString })
+        // 3.15: a note and its replies are one request.
+        let links = LinkedNotes.replies(in: container)
+        let open = links.isEmpty ? [] : Self.openNotes(in: container)
+        let ids = LinkedNotes.expanded(ids, replies: links, open: open)
+        totalCount = ids.count
+        let all = ids.sorted(by: { $0.uuidString < $1.uuidString })
+        let ordered = all.filter { LinkedNotes.root(of: $0, replies: links, open: open) == $0 }
         if tracksBatchOverride {
-            TranscriptionBatchStore.begin(sourceIDs: ordered)
+            TranscriptionBatchStore.begin(sourceIDs: all)
             TranscriptionCompletionNotifier.requestPermissionIfNeeded()
             foregroundGuard.begin()
         }
@@ -167,6 +176,7 @@ final class RawEntryTranscriber {
     private func process(_ id: UUID, run: UUID, in container: ModelContainer) async {
         guard runID == run, !Task.isCancelled else { return }
         let claim: Claim
+        var noteCount = 1
         do {
             guard let value = try self.claim(id, in: container) else {
                 skipped += 1
@@ -174,6 +184,7 @@ final class RawEntryTranscriber {
                 return
             }
             claim = value
+            noteCount = claim.notes.count
             currentClaims[claim.token] = claim
             Self.activeAttempts.insert(claim.token)
         } catch {
@@ -215,9 +226,9 @@ final class RawEntryTranscriber {
             try Task.checkCancellation()
             guard runID == run else { throw ParsingError.cancelled }
             try save(result, for: claim)
-            saved += 1
+            saved += noteCount
         } catch {
-            failed += 1
+            failed += noteCount
             do {
                 try recordFailure(Self.storedMessage(error), for: claim)
             } catch {
@@ -230,7 +241,7 @@ final class RawEntryTranscriber {
         guard runID == run else { return }
         currentClaims[claim.token] = nil
         currentRequests[claim.token] = nil
-        completedCount += 1
+        completedCount += noteCount
         if tracksBatchOverride { TranscriptionBatchStore.finishIfDone(in: container) }
     }
 
@@ -292,7 +303,11 @@ final class RawEntryTranscriber {
         guard !activeAttempts.contains(tag.token),
               let entry = try? Self.entry(tag.sourceID, in: Self.context(in: container)),
               entry.status == .processing, entry.transcriptionAttemptID == tag.token else { return }
-        let claim = Claim(source: RawEntrySourceSnapshot(entry), token: tag.token, container: container)
+        // 3.15: the replies sent with it carry the same token.
+        let together = (try? Self.entries(claimedWith: tag.token, in: Self.context(in: container))) ?? [entry]
+        let notes = LinkedNotes.sorted(together, first: entry.id).map { RawEntrySourceSnapshot($0) }
+        let claim = Claim(source: RawEntrySourceSnapshot(thread: notes, replies: [:]), notes: notes,
+                          token: tag.token, container: container)
         let persist: (ModelContext) throws -> Void = { try $0.save() }
         do {
             let (data, response) = try result.get()
@@ -314,7 +329,9 @@ final class RawEntryTranscriber {
     private func claim(_ id: UUID, in container: ModelContainer) throws -> Claim? {
         // This call itself is explicit user intent. Reconcile only the selected
         // source locally; recovery never schedules a request on its own.
-        let report = try WorkflowRecovery.recover(in: container, activeAttemptIDs: Self.activeAttempts.union(Self.liveBackgroundTokens), sourceIDs: [id])
+        let links = LinkedNotes.replies(in: container)
+        let linked = LinkedNotes.expanded([id], replies: links, open: Self.openNotes(in: container))
+        let report = try WorkflowRecovery.recover(in: container, activeAttemptIDs: Self.activeAttempts.union(Self.liveBackgroundTokens), sourceIDs: linked)
         guard report.failedSourceIDs.isEmpty else { throw TranscriptionError.persistenceFailed }
         let context = Self.context(in: container)
         var token: UUID?
@@ -325,13 +342,19 @@ final class RawEntryTranscriber {
                   try !Self.hasGroup(sourceID: id, in: context),
                   try !Self.hasCandidate(sourceID: id, in: context),
                   try !Self.hasFormalSource(sourceID: id, in: context) else { return nil }
-            let result = Claim(source: RawEntrySourceSnapshot(entry), token: UUID(), container: container)
+            let thread = try LinkedNotes.thread(of: id, replies: links, in: context)
+            guard thread.first?.id == id else { return nil }
+            let notes = thread.map { RawEntrySourceSnapshot($0) }
+            let result = Claim(source: RawEntrySourceSnapshot(thread: notes, replies: links), notes: notes,
+                               token: UUID(), container: container)
             token = result.token
             Self.activeAttempts.insert(result.token)
-            entry.status = .processing
-            entry.transcriptionAttemptID = result.token
-            entry.errorMessage = nil
-            entry.updatedAt = .now
+            for entry in thread {
+                entry.status = .processing
+                entry.transcriptionAttemptID = result.token
+                entry.errorMessage = nil
+                entry.updatedAt = .now
+            }
             try persist(context)
             return result
         } catch {
@@ -351,17 +374,20 @@ final class RawEntryTranscriber {
         do {
             guard let entry = try Self.entry(claim.source.id, in: context),
                   entry.status == .processing, entry.transcriptionAttemptID == claim.token,
-                  RawEntrySourceSnapshot(entry) == claim.source,
+                  RawEntrySourceSnapshot(entry) == claim.notes[0],
                   entry.linkedTransactionIDs.isEmpty,
                   try !Self.hasGroup(sourceID: entry.id, in: context),
                   try !Self.hasCandidate(sourceID: entry.id, in: context),
                   try !Self.hasFormalSource(sourceID: entry.id, in: context) else {
                 throw TranscriptionError.sourceChanged
             }
+            let thread = LinkedNotes.sorted(try Self.entries(claimedWith: claim.token, in: context), first: entry.id)
+            guard thread.map({ RawEntrySourceSnapshot($0) }) == claim.notes else { throw TranscriptionError.sourceChanged }
             // Recheck safety and current account references at the persistence
             // boundary; valid but incomplete fields remain nil and pending.
             let accounts = try AccountStore.groups(in: claim.container).map(ParsingAccount.init)
             let safe = try PendingCandidateSafety.validate(parsed, source: claim.source, accounts: accounts)
+                .kept(for: claim.notes[0])
             let existingGroups = try context.fetch(FetchDescriptor<PendingCandidateGroup>())
             let existingCandidates = try context.fetch(FetchDescriptor<PendingTransactionCandidate>())
             guard !existingGroups.contains(where: { $0.id == safe.id }),
@@ -377,6 +403,7 @@ final class RawEntryTranscriber {
             entry.errorMessage = nil
             entry.transcriptionAttemptID = nil
             entry.updatedAt = .now
+            LinkedNotes.insertFollowers(thread.dropFirst(), of: entry.id, now: .now, in: context)
             try persist(context)
             summaries.save(safe.summary, for: safe.id)
         } catch {
@@ -384,7 +411,7 @@ final class RawEntryTranscriber {
             // A commit may have succeeded even if its acknowledgement was lost.
             // Inspect committed storage before reporting failure or retrying.
             if let committed = try? PendingCandidateReader.load(sourceID: claim.source.id, in: claim.container),
-               committed.id == parsed.id, committed.source == claim.source {
+               committed.id == parsed.id, committed.source == claim.notes[0] {
                 summaries.save(parsed.summary, for: parsed.id)
                 return
             }
@@ -415,10 +442,12 @@ final class RawEntryTranscriber {
                 guard report.failedSourceIDs.isEmpty else { throw TranscriptionError.persistenceFailed }
                 return
             }
-            entry.status = .failed
-            entry.errorMessage = message
-            entry.transcriptionAttemptID = nil
-            entry.updatedAt = .now
+            for entry in try Self.entries(claimedWith: claim.token, in: context) {
+                entry.status = .failed
+                entry.errorMessage = message
+                entry.transcriptionAttemptID = nil
+                entry.updatedAt = .now
+            }
             try persist(context)
         } catch {
             context.rollback()
@@ -451,6 +480,18 @@ final class RawEntryTranscriber {
         var descriptor = FetchDescriptor<RawEntry>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
+    }
+
+    private static func entries(claimedWith token: UUID, in context: ModelContext) throws -> [RawEntry] {
+        let id: UUID? = token
+        return try context.fetch(FetchDescriptor<RawEntry>(predicate: #Predicate { $0.transcriptionAttemptID == id }))
+            .filter { $0.status == .processing }
+    }
+
+    /// Notes that may still be transcribed, for finding those linked to them.
+    private static func openNotes(in container: ModelContainer) -> Set<UUID> {
+        let entries = (try? context(in: container).fetch(FetchDescriptor<RawEntry>())) ?? []
+        return Set(entries.filter { $0.status == .notTranscribed || $0.status == .failed }.map(\.id))
     }
 
     private static func hasGroup(sourceID: UUID, in context: ModelContext) throws -> Bool {

@@ -11,6 +11,10 @@ struct RawEntrySourceSnapshot: Equatable {
     /// 3.0: where the memo was saved (its default currency). nil: before 3.0,
     /// Singapore. Context only; not part of the source's identity.
     let location: String?
+    /// 3.15, only while transcribing a note with replies: `originalText` is
+    /// then the whole thread, and this is its first sentence.
+    var firstText: String?
+    var replies: [Reply] = []
 
     init(id: UUID, originalText: String, createdAt: Date, location: String? = nil) {
         self.id = id

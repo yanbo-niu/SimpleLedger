@@ -177,8 +177,14 @@ final class ChatController {
             return
         }
         var quoted: ChatMessage?
-        if case .reply(let message) = composing { quoted = message }
-        if quoted == nil, let asked = typedQuestion, answer(asked, typed: recorder.input, in: container) { return }
+        var isReply = false
+        if case .reply(let message) = composing {
+            isReply = true
+            // Its transcription may have begun a moment ago: then it is a sentence of its own.
+            load(in: container)
+            quoted = timeline.untranscribedIDs.contains(message.id) ? message : nil
+        }
+        if !isReply, let asked = typedQuestion, answer(asked, typed: recorder.input, in: container) { return }
         do {
             guard let id = try recorder.save(in: container) else { return }
             if let quoted {
@@ -222,10 +228,15 @@ final class ChatController {
         showEnd()
     }
 
+    /// 3.15: a sentence and its replies are always transcribed together.
+    private func withReplies(_ ids: Set<UUID>) -> Set<UUID> {
+        LinkedNotes.expanded(ids, replies: content.quotes.mapValues(\.noteID), open: timeline.untranscribedIDs)
+    }
+
     /// 「转录 N 条」: asks first, nothing is sent or copied yet.
     /// With 选择多条 on, only what is ticked.
     func askHowToTranscribe() {
-        let ids = (selection ?? timeline.untranscribedIDs).intersection(timeline.untranscribedIDs)
+        let ids = withReplies((selection ?? timeline.untranscribedIDs).intersection(timeline.untranscribedIDs))
         guard !isTranscribing, !isAsking, !ids.isEmpty else { return }
         selection = nil
         say(.ask, about: ids, isOpen: true)
@@ -241,7 +252,7 @@ final class ChatController {
     func choose(_ way: ChatTalkLine.Way, for line: ChatTalkLine, in container: ModelContainer) {
         guard line.id == openLineID, !isTranscribing else { return }
         load(in: container)
-        let ids = line.noteIDs.intersection(timeline.untranscribedIDs)
+        let ids = withReplies(line.noteIDs.intersection(timeline.untranscribedIDs))
         openLineID = nil
         guard !ids.isEmpty else { return }
         say(.chosen(way), about: ids)
@@ -257,7 +268,7 @@ final class ChatController {
 
     func copyAgain(for line: ChatTalkLine, in container: ModelContainer) {
         load(in: container)
-        let ids = line.noteIDs.intersection(timeline.untranscribedIDs)
+        let ids = withReplies(line.noteIDs.intersection(timeline.untranscribedIDs))
         guard line.id == openLineID, !ids.isEmpty, copyPrompt(for: ids, in: container) else { return }
         notice = String(localized: "已复制提示词")
     }

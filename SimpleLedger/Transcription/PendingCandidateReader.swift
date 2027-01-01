@@ -13,6 +13,8 @@ struct PendingCandidateSnapshot: Identifiable {
     let revision: Int
     let isCompleted: Bool
     let postedTransactionIDs: [UUID]
+    /// 3.15: a reply, whose records are those of this original.
+    var linkedOriginalID: UUID?
 }
 
 enum PendingCandidateReader {
@@ -68,6 +70,6 @@ enum PendingCandidateReader {
             createdAt: group.createdAt, updatedAt: group.updatedAt,
             validationStatus: group.validationStatusRaw == CandidateValidationState.needsReview ? .needsReview : .awaitingConfirmation,
             revision: group.revision ?? 0, isCompleted: completed,
-            postedTransactionIDs: group.postedTransactionIDs ?? [])
+            postedTransactionIDs: group.postedTransactionIDs ?? [], linkedOriginalID: LinkedNotes.original(in: group))
     }
 }

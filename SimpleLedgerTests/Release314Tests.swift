@@ -21,7 +21,7 @@ struct Release314Tests {
 
     @Test func bothPromptsSayWhenMoneyForAPersonIsSpending() {
         let app = ParsingContract.baseInstructions
-        #expect(ParsingContract.promptVersion == "1.6" && app.contains("\nR8 给某人钱："))
+        #expect(ParsingContract.promptVersion == "1.7" && app.contains("\nR8 给某人钱："))
         #expect(app.contains("人名、“给”“转给”本身绝不代表代付"))
         #expect(!app.contains("收到别人转来的不属于自己收入的钱"))
         #expect(app.contains("只有把自己的钱换成另一种币种才是换汇"))

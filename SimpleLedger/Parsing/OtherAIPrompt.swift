@@ -12,6 +12,24 @@ enum OtherAIPrompt {
         let createdAt: Date
         /// Location code the note was saved in (nil: before 3.0, Singapore).
         let location: String?
+        /// 3.15: what was said in reply to it, in order.
+        var replies: [RawEntrySourceSnapshot.Reply] = []
+        /// What the id's check is made of: the note and its replies.
+        var checkedText: String?
+
+        init(id: UUID, text: String, createdAt: Date, location: String?) {
+            self.id = id
+            self.text = text
+            self.createdAt = createdAt
+            self.location = location
+        }
+
+        init(_ source: RawEntrySourceSnapshot) {
+            self.init(id: source.id, text: source.firstText ?? source.originalText, createdAt: source.createdAt,
+                      location: source.location)
+            replies = source.replies
+            checkedText = source.originalText
+        }
     }
 
     /// The first line; the reader refuses a clipboard that still holds the prompt.
@@ -23,7 +41,8 @@ enum OtherAIPrompt {
             : accounts.map { accountLine($0) }.joined(separator: "\n")
         let noteBlocks = notes.map { note in
             let place = locationName(note.location ?? LocationTable.legacyCode)
-            return "[\(OtherAINoteID.make(for: note.id, text: note.text, among: allNoteIDs))] saved \(timestamp(note.createdAt)) in \(place)\n\(note.text)"
+            return "[\(OtherAINoteID.make(for: note.id, text: note.checkedText ?? note.text, among: allNoteIDs))] saved \(timestamp(note.createdAt)) in \(place)\n\(note.text)"
+                + replyLines(note)
         }.joined(separator: "\n\n")
 
         return """
@@ -51,6 +70,12 @@ enum OtherAIPrompt {
         - fund_out: not my spending: paying for someone else, lending, or paying someone back.
         - fund_in: not my income: someone paying me back.
         - If a note says both that I paid for someone and that they paid me back for it ("替小明买饭花了20，他微信给了我20"), write two rows: fund_out for what I paid, fund_in for what came back.
+
+        REPLIES
+        - REPLY lines under a note are my later messages about it. Read the note and its replies together, in order, before writing any row; what I say later wins.
+        - A reply corrects or completes the same transaction: take from it what it states and keep everything else. "稀饭花了3新币现金" with the reply "鸡饭" is one row: content "鸡饭", amount 3, SGD, cash. "鸡饭5块" with the reply "不对，是6块" is one row with 6.
+        - Only a reply that clearly adds another purchase or payment ("还有奶茶4块", "另外…") gets a row of its own; the earlier one stays. What it does not state, such as the account, is the same as in the note.
+        - Every row uses the note's source_id. Dates count from the note's saved day.
 
         CURRENCY
         - Codes: \(currencyList).
@@ -87,6 +112,14 @@ enum OtherAIPrompt {
         NOTES
         \(noteBlocks)
         """
+    }
+
+    /// "REPLY 2 to REPLY 1, saved 2027-01-01 12:03: 是5块".
+    private static func replyLines(_ note: Note) -> String {
+        note.replies.enumerated().map { index, reply in
+            let about = reply.about == 0 ? "the note" : "REPLY \(reply.about)"
+            return "\nREPLY \(index + 1) to \(about), saved \(timestamp(reply.createdAt)): \(reply.text)"
+        }.joined()
     }
 
     /// "SGD (新币, S$, …)": every word the app itself recognises for the currency.

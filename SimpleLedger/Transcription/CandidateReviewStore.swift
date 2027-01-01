@@ -149,6 +149,11 @@ final class CandidateReviewStore {
             source.status = .notTranscribed
             source.errorMessage = nil
             source.updatedAt = .now
+            for reply in try LinkedNotes.followers(of: source.id, in: context) {
+                context.delete(reply.group)
+                reply.note.status = .notTranscribed
+                reply.note.updatedAt = .now
+            }
             isUntranscribed = true
         }
         if isUntranscribed { summaries.remove(groupID) }
@@ -238,6 +243,10 @@ final class CandidateReviewStore {
             source.errorMessage = nil
             source.transcriptionAttemptID = nil
             source.updatedAt = now
+            // 3.15: its replies are part of these records and need none of their own.
+            for reply in try LinkedNotes.followers(of: source.id, in: context) {
+                LinkedNotes.complete(reply.group, reply.note, approvalID: request.id, now: now)
+            }
             guard group.hasValidCompletionReceipt else { throw CandidateReviewError.changed }
             // Evidence and posting share one commit and rollback boundary. A
             // replay returns above, so clearing memory cannot relearn old groups.
@@ -316,6 +325,16 @@ final class CandidateReviewStore {
             source.linkedTransactionIDs = []
             source.status = .needsReview
             source.updatedAt = now
+            for reply in try LinkedNotes.followers(of: source.id, approvalID: approvalID, in: context) {
+                reply.group.approvalID = nil
+                reply.group.approvedAt = nil
+                reply.group.approvedCandidateIDs = nil
+                reply.group.postedTransactionIDs = nil
+                reply.group.stateRaw = CandidateGroupState.pending
+                try advance(reply.group)
+                reply.note.status = .needsReview
+                reply.note.updatedAt = now
+            }
             try persist(context)
             if let summary { summaries.save(summary, for: groupID) }
         } catch {
@@ -348,6 +367,9 @@ final class CandidateReviewStore {
             source.errorMessage = nil
             source.transcriptionAttemptID = nil
             source.updatedAt = now
+            for reply in try LinkedNotes.followers(of: source.id, in: context) {
+                LinkedNotes.complete(reply.group, reply.note, approvalID: group.approvalID ?? UUID(), now: now)
+            }
             guard group.hasValidCompletionReceipt else { throw CandidateReviewError.changed }
         }
         summaries.remove(groupID)

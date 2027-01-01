@@ -24,6 +24,8 @@ struct ChatMessage: Identifiable, Equatable {
     /// Its posted records still in the ledger, in posting order.
     var postings: [ChatPosting] = []
     var approvedAt: Date?
+    /// 3.15: a reply whose records are those of its original.
+    var isLinked = false
 
     var id: UUID { record.id }
     /// Solid bubble: transcribing would include it (or is working on it).
@@ -205,10 +207,17 @@ enum ChatTimelineReader {
             predicate: #Predicate { $0.stateRaw == pendingState }, sortBy: [SortDescriptor(\.sourceCreatedAt)]))
         let notes = try notes(in: context)
         var timeline = ChatTimeline(messages: messages, hasOlder: found.count > limit,
-                                    untranscribedIDs: notes.untranscribed, pendingIDs: pending.map(\.sourceRawEntryID),
+                                    untranscribedIDs: notes.untranscribed, pendingIDs: withoutReplies(pending),
                                     noteIDs: notes.all, talk: talk)
         try readRecorded(of: &timeline, in: context, container: container)
         return timeline
+    }
+
+    /// Replies wait with their original; only one left alone is shown itself.
+    private static func withoutReplies(_ pending: [PendingCandidateGroup]) -> [UUID] {
+        let ids = Set(pending.map(\.sourceRawEntryID))
+        return pending.filter { group in LinkedNotes.original(in: group).map { !ids.contains($0) } ?? true }
+            .map(\.sourceRawEntryID)
     }
 
     /// Puts the page before the oldest loaded original in front. Only that
@@ -269,14 +278,15 @@ enum ChatTimelineReader {
                                   uniquingKeysWith: { first, _ in first })
         let groupsBySource = Dictionary(groups.map { ($0.sourceRawEntryID, $0) }, uniquingKeysWith: { first, _ in first })
         return records.map { record in
+            let isLinked = groupsBySource[record.id].map { LinkedNotes.original(in: $0) != nil } ?? false
             guard record.hasValidCompletionReceipt, let group = groupsBySource[record.id] else {
                 // A pre-receipt record has only its transactions to go by.
                 let old = linked.filter { $0.sourceRawEntryID == record.id }.sorted { $0.createdAt < $1.createdAt }
                 return ChatMessage(record: record, postings: record.candidateGroupID != nil ? []
-                                   : old.map { posting($0, names: names, currencies: currencies) })
+                                   : old.map { posting($0, names: names, currencies: currencies) }, isLinked: isLinked)
             }
             return ChatMessage(record: record, postings: (group.postedTransactionIDs ?? []).compactMap { postings[$0] },
-                               approvedAt: group.approvedAt)
+                               approvedAt: group.approvedAt, isLinked: isLinked)
         }
     }
 

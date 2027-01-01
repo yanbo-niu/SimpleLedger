@@ -24,7 +24,7 @@ struct Release37OtherAIPromptTests {
 
     @Test func sectionsComeOnceAndInOrder() {
         let lines = prompt().components(separatedBy: "\n")
-        let headings = ["AMOUNT (most important)", "WHEN TO ASK", "TYPE", "CURRENCY", "CSV", "FINAL MESSAGE",
+        let headings = ["AMOUNT (most important)", "WHEN TO ASK", "TYPE", "REPLIES", "CURRENCY", "CSV", "FINAL MESSAGE",
                         "MY ACCOUNTS (name | type | currencies)", "NOTES"]
         #expect(lines.filter(headings.contains) == headings)
         #expect(lines[0] == OtherAIPrompt.marker)

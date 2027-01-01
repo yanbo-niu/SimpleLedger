@@ -73,19 +73,22 @@ enum OtherAIImport {
             rowsByNote[id, default: []].append(row)
         }
 
-        var prepared: [(RawEntry, ParsedCandidateGroup)] = []
+        let links = LinkedNotes.replies(in: container)
+        var prepared: [([RawEntry], ParsedCandidateGroup)] = []
         for id in order {
             let noteRows = rowsByNote[id] ?? []
             guard let entry = byID[id], try isUntranscribed(entry, in: context) else {
                 result.skippedRows += noteRows.count
                 continue
             }
-            let source = RawEntrySourceSnapshot(entry)
+            // 3.15: with its replies, as the prompt had it.
+            let thread = try LinkedNotes.thread(of: id, replies: links, in: context)
+            let source = RawEntrySourceSnapshot(thread: thread.map { RawEntrySourceSnapshot($0) }, replies: links)
             // The answer describes the old text; an id without a check (copied
             // before 3.8, or shortened by the AI) cannot be compared.
             if let old = noteRows.first(where: { row in
-                OtherAINoteID.textCheck(in: row.sourceID).map { $0 != OtherAINoteID.textCheck(for: entry.originalText) } ?? false
-            }) {
+                OtherAINoteID.textCheck(in: row.sourceID).map { $0 != OtherAINoteID.textCheck(for: source.originalText) } ?? (thread.count > 1)
+            }) ?? (source.id == id ? nil : noteRows.first) {
                 result.editedNotes += 1
                 result.problems.append(Problem(row: old.number, note: excerpt(entry), reason: .noteEdited))
                 continue
@@ -98,7 +101,8 @@ enum OtherAIImport {
             }
             do {
                 let parsed = try group(noteRows, source: source, groups: groups, accounts: accounts)
-                prepared.append((entry, try PendingCandidateSafety.validate(parsed, source: source, accounts: accounts)))
+                prepared.append((thread, try PendingCandidateSafety.validate(parsed, source: source, accounts: accounts)
+                    .kept(for: RawEntrySourceSnapshot(entry))))
             } catch ParsingError.unsupportedCurrency {
                 result.unsupportedCurrencyNotes += 1
                 let bad = noteRows.first { (try? candidate($0, source: source, groups: groups)) == nil }
@@ -117,7 +121,8 @@ enum OtherAIImport {
 
         guard !prepared.isEmpty else { return .done(result) }
         do {
-            for (entry, safe) in prepared {
+            for (thread, safe) in prepared {
+                let entry = thread[0]
                 context.insert(PendingCandidateGroup(parsed: safe, createdAt: now))
                 for (position, candidate) in safe.candidates.enumerated() {
                     context.insert(PendingTransactionCandidate(parsed: candidate, groupID: safe.id,
@@ -127,7 +132,8 @@ enum OtherAIImport {
                 entry.errorMessage = nil
                 entry.updatedAt = now
                 result.addedRows += safe.candidates.count
-                result.transcribedNotes += 1
+                LinkedNotes.insertFollowers(thread.dropFirst(), of: entry.id, now: now, in: context)
+                result.transcribedNotes += thread.count
             }
             try persist(context)
         } catch {

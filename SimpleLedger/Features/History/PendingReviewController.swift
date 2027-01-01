@@ -164,6 +164,8 @@ final class PendingReviewController {
                     entries.append(.init(groupID: group.snapshot.id, approvalID: request.id, summary: group.aiSummary))
                 }
                 posted += result.transactionIDs.count
+            } catch CandidateReviewError.alreadyCompleted where group.snapshot.linkedOriginalID != nil {
+                // 3.15: a reply, completed with its original just now.
             } catch {
                 failures.append("「\(Self.excerpt(group.snapshot.source.originalText))」：\(error.localizedDescription)")
                 self.failures[group.sourceID] = error.localizedDescription

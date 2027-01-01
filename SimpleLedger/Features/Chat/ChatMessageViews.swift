@@ -42,7 +42,7 @@ struct ChatBubble: View {
             .overlay { if !message.isUntranscribed { shape.strokeBorder(ChatStyle.line, lineWidth: 0.5) } }
             .contentShape(.contextMenuPreview, shape)
             .contentShape(shape)
-            .contextMenu { ForEach(actions, id: \.self) { menuButton($0) } }
+            .chatMenu(actions.isEmpty ? nil : ForEach(actions, id: \.self) { menuButton($0) })
             .chatSwipeToReply(reply, maxWidth: 290, alignment: .trailing)
             // In the empty space on the left, so the sentence stays where it is.
             .overlay(alignment: .leading) {
@@ -95,7 +95,7 @@ struct ChatBubble: View {
 
     /// States that neither the card nor a 已记 block explains.
     private var note: String? {
-        guard !message.isUntranscribed, !isPending, message.postings.isEmpty else { return nil }
+        guard !message.isUntranscribed, !isPending, !message.isLinked, message.postings.isEmpty else { return nil }
         if message.record.hasValidCompletionReceipt, !message.record.completedWithoutPosting {
             return String(localized: "这条记的账已在账本里删除")
         }
@@ -183,5 +183,13 @@ struct ChatRecordText: View {
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private extension View {
+    /// No menu at all without anything to choose: a long press does nothing.
+    @ViewBuilder
+    func chatMenu(_ items: (some View)?) -> some View {
+        if let items { contextMenu { items } } else { self }
     }
 }

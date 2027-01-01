@@ -12831,16 +12831,6 @@
         }
       }
     },
-    "原文在复制提示词之后改过" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "the note was edited after the prompt was copied"
-          }
-        }
-      }
-    },
     "改过的原文还在「未转录」，请重新点「其他 AI」复制提示词。" : {
       "localizations" : {
         "en" : {
@@ -15249,6 +15239,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Record by chatting. Switch at any time; both use the same records and notes."
+          }
+        }
+      }
+    },
+    "原文在复制提示词之后改过，或者多了、少了回复" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note was edited, or its replies changed, after the prompt was copied"
           }
         }
       }

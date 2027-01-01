@@ -46,6 +46,9 @@ enum RawEntryManualPosting {
             throw RawEntryManualPostingError.sourceChanged
         }
 
+        // 3.15: what was filled in stands for the note and all its replies.
+        let linked = try LinkedNotes.thread(of: entry.id, replies: LinkedNotes.replies(in: context.container), in: context)
+            .filter { $0.id != entry.id }
         // The stored memo (with its location) is what the receipt keeps.
         let source = RawEntrySourceSnapshot(entry)
         // The receipt keeps what was posted, the way 已入账 shows AI postings.
@@ -78,6 +81,11 @@ enum RawEntryManualPosting {
         guard group.hasValidCompletionReceipt else { throw RawEntryManualPostingError.sourceChanged }
         context.insert(group)
         rows.forEach(context.insert)
+
+        LinkedNotes.insertFollowers(linked[...], of: entry.id, now: now, in: context)
+        for reply in try LinkedNotes.followers(of: entry.id, in: context) {
+            LinkedNotes.complete(reply.group, reply.note, approvalID: group.approvalID ?? UUID(), now: now)
+        }
 
         entry.linkedTransactionIDs = transactions.map(\.id)
         entry.status = .succeeded

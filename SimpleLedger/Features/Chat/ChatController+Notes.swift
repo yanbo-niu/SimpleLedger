@@ -2,8 +2,8 @@ import Foundation
 import SwiftData
 
 /// Long press on one sentence (Beta 版 阶段 3). Before it is transcribed it can
-/// be replied to, edited, ticked with others or deleted; afterwards only
-/// replied to: its records are corrected in the card or in the ledger.
+/// be replied to, edited, ticked with others or deleted. While it is transcribed
+/// and afterwards nothing (3.15): its records are corrected in the card or in the ledger.
 extension ChatController {
     enum NoteAction: CaseIterable { case reply, edit, select, delete }
 
@@ -16,7 +16,7 @@ extension ChatController {
     }
 
     func actions(for message: ChatMessage) -> [NoteAction] {
-        guard message.record.canTranscribe else { return [.reply] }
+        guard message.record.canTranscribe else { return [] }
         // Nothing is ticked while a run is going, as in 「更多」.
         return isTranscribing ? [.reply, .edit, .delete] : [.reply, .edit, .select, .delete]
     }
@@ -47,7 +47,7 @@ extension ChatController {
     func checkComposing() {
         switch composing {
         case .answer(let question) where !isOpen(question): stopComposing()
-        case .reply(let message) where !timeline.noteIDs.contains(message.id): stopComposing()
+        case .reply(let message) where !timeline.untranscribedIDs.contains(message.id): stopComposing()
         case .edit(let message) where !timeline.untranscribedIDs.contains(message.id): stopComposing()
         default: break
         }

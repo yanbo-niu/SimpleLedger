@@ -48,10 +48,17 @@ final class OtherAITranscription {
         let context = ModelContext(container)
         guard let entries = try? context.fetch(FetchDescriptor<RawEntry>()),
               let groups = try? AccountStore.groups(in: container) else { return false }
-        let notes = entries.filter { noteIDs.contains($0.id) }
+        // 3.15: a note comes with its replies, also when only one of them was chosen.
+        let links = LinkedNotes.replies(in: container)
+        let open = Set(entries.filter { $0.status == .notTranscribed || $0.status == .failed }.map(\.id))
+        let notes = entries
+            .filter { entry in noteIDs.contains { LinkedNotes.root(of: $0, replies: links, open: open) == entry.id } }
             .sorted { $0.createdAt < $1.createdAt }
-            .map { OtherAIPrompt.Note(id: $0.id, text: $0.originalText, createdAt: $0.createdAt,
-                                      location: $0.locationCodeRaw) }
+            .compactMap { entry -> OtherAIPrompt.Note? in
+                guard let thread = try? LinkedNotes.thread(of: entry.id, replies: links, in: context).map({ RawEntrySourceSnapshot($0) }),
+                      thread.first?.id == entry.id else { return nil }
+                return OtherAIPrompt.Note(RawEntrySourceSnapshot(thread: thread, replies: links))
+            }
         guard !notes.isEmpty else { return false }
         let prompt = OtherAIPrompt.text(notes: notes, allNoteIDs: entries.map(\.id), accounts: groups)
         clipboard.write(prompt)
@@ -120,7 +127,7 @@ final class OtherAITranscription {
             case .brokenQuote: String(localized: "引号没有配对")
             case .unsupportedCurrency: String(localized: "简记不支持这个币种")
             case .unreadable: String(localized: "内容读不出来")
-            case .noteEdited: String(localized: "原文在复制提示词之后改过")
+            case .noteEdited: String(localized: "原文在复制提示词之后改过，或者多了、少了回复")
             }
             return if let note = problem.note {
                 String(localized: "第 \(problem.row) 行（\(note)）：\(reason)")
