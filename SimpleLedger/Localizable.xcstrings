@@ -15043,16 +15043,6 @@
         }
       }
     },
-    "点一笔，填上实际扣了多少。填好之前已经算进支出，只是账户余额还没变。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap one to enter what was actually charged. It already counts as spending; only the account balance hasn't changed yet."
-          }
-        }
-      }
-    },
     "没有待补充的兑换。换钱时只填了一边金额，这笔会出现在这里。" : {
       "localizations" : {
         "en" : {
@@ -15339,6 +15329,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A %@ record needs the account, currency and amount that were charged; imported records cannot be left awaiting. Add them in the file or delete this row, then import again."
+          }
+        }
+      }
+    },
+    "点一笔，填上实际扣了多少。填好之前账户余额不变；App 里没有的币种（如 USD）填好后才计入支出。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one and enter what was actually charged. Until then the account balance does not change; a currency the app does not keep (such as USD) counts as spending only once it is filled in."
+          }
+        }
+      }
+    },
+    "ledger.categories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categories"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分类"
+          }
+        }
+      }
+    },
+    "明细" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions"
+          }
+        }
+      }
+    },
+    "全部 %lld 类" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All %lld"
+          }
+        }
+      }
+    },
+    "实际扣款未补充" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actual charge missing"
+          }
+        }
+      }
+    },
+    "待补充的消费，%lld 笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases awaiting their charge, %lld"
           }
         }
       }

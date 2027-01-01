@@ -29,6 +29,9 @@ struct LedgerView: View {
     @State private var fillingID: UUID?
     @State private var showsExport = false
     @State private var categoryRoute: CategoryRoute?
+    // The chat interface's page (3.15).
+    @State private var showsAllCategories = false
+    @State private var page: LedgerBetaPage?
     @State private var searchText = ""
     @State private var found = LedgerSearch.Result()
     /// Beta 版: the search field has taken the place of the title.
@@ -65,7 +68,9 @@ struct LedgerView: View {
 
     var body: some View {
         PageList {
-            if !isSearching && !isFinding { rangeSections }
+            if !isSearching && !isFinding {
+                if isBeta { betaRange } else { rangeSections }
+            }
 
             if !loadFailed && records.isEmpty {
                 Section {
@@ -128,8 +133,11 @@ struct LedgerView: View {
                 Section {
                     Text("所选时间范围内暂无交易。")
                         .foregroundStyle(.secondary)
+                        .listRowSeparator(isBeta ? .hidden : .automatic)
                         .accessibilityIdentifier("ledgerRangeEmpty")
                 }
+            } else if isBeta && !isSearching {
+                betaRecords
             } else {
                 ForEach(LedgerPresentation.groups(visibleRecords)) { group in
                     Section {
@@ -164,6 +172,12 @@ struct LedgerView: View {
         }
         .navigationDestination(item: $categoryRoute) { route in
             CategoryDetailView(route: route)
+        }
+        .navigationDestination(item: $page) { page in
+            switch page {
+            case .awaiting: AwaitingChargesView()
+            case .foreign: ForeignActivityView()
+            }
         }
         .sensoryFeedback(.selection, trigger: categoryRoute) { _, new in new != nil }
         .toolbar {
@@ -203,9 +217,9 @@ struct LedgerView: View {
             if phase == .active { loadRecords() }
             else { cancelSelection() }
         }
-        .onChange(of: range) { _, _ in loadSummary() }
-        .onChange(of: startDate) { _, _ in loadSummary() }
-        .onChange(of: endDate) { _, _ in loadSummary() }
+        .onChange(of: range) { _, _ in rangeChanged() }
+        .onChange(of: startDate) { _, _ in rangeChanged() }
+        .onChange(of: endDate) { _, _ in rangeChanged() }
         .alert("删除所选交易？", isPresented: $showsDeleteConfirmation, presenting: pendingDeletion) { request in
             Button("保留全部", role: .cancel, action: cancelConfirmation)
             Button("确认删除 \(request.count) 笔", role: .destructive) {
@@ -271,6 +285,38 @@ struct LedgerView: View {
         .textCase(nil)
     }
 
+    private func rangeChanged() {
+        showsAllCategories = false
+        loadSummary()
+    }
+
+    /// 3.15, the chat interface: the range as a capsule, 自定义 with two date blocks.
+    @ViewBuilder
+    private var betaRange: some View {
+        LedgerRangePicker(range: $range)
+            .disabled(selection.isSelecting)
+            .ledgerRow()
+        if range == .custom {
+            LedgerDateBlocks(start: $startDate, end: $endDate).ledgerRow(top: 8)
+        }
+    }
+
+    /// Cards, one per day. A single day is not named again: it is above already.
+    @ViewBuilder
+    private var betaRecords: some View {
+        let isOneDay = interval.map { LedgerTransaction.transactionCalendar.isDate($0.start, inSameDayAs: $0.end.addingTimeInterval(-1)) } ?? false
+        ForEach(LedgerPresentation.groups(visibleRecords)) { group in
+            LedgerDayHeader(title: isOneDay ? String(localized: "明细") : LedgerPresentation.dayTitle(group.date),
+                            totals: isOneDay ? [] : LedgerPresentation.dayExpenses(group.transactions, lines: accountCurrencies))
+                .ledgerRow(top: 14, bottom: 2)
+            ForEach(group.transactions, id: \.id) { record in
+                row(record)
+                    .ledgerCard(isFirst: record.id == group.transactions.first?.id, isLast: record.id == group.transactions.last?.id)
+                    .ledgerRow()
+            }
+        }
+    }
+
     private func betaDayHeader(_ group: LedgerDateGroup) -> some View {
         BetaSectionTitle(title: LedgerPresentation.dayTitle(group.date)) {
             VStack(alignment: .trailing, spacing: 2) {
@@ -286,17 +332,7 @@ struct LedgerView: View {
 
     @ViewBuilder
     private var rangeSections: some View {
-        if isBeta {
-            Section {
-                BetaTabs(items: LedgerRange.allCases.map { .init(value: $0, title: $0.title, id: "range-\($0)") },
-                         selection: $range)
-                    .disabled(selection.isSelecting)
-                    .listRowSeparator(.hidden)
-                    .betaRowSpacing(top: 0, bottom: 0)
-            }
-        } else {
-            classicRange
-        }
+        classicRange
         if range == .custom {
             Section {
                 dateField(String(localized: "开始"), selection: $startDate, id: "summaryStartDate")
@@ -372,9 +408,11 @@ struct LedgerView: View {
     private var summarySections: some View {
         if isBeta, let summaries {
             let currency = shownCategoryCurrency(summaries)
-            LedgerBetaSections(summaries: summaries, dateText: rangeText, foreignPending: foreignPending,
-                               awaitingCharges: records.count(where: \.isAwaitingCharge), currency: currency,
-                               isDisabled: selection.isSelecting, chooseCurrency: { categoryCurrency = $0 }) { total, income in
+            LedgerBetaSections(summaries: summaries, dateText: interval.map { LedgerPresentation.rangeText($0) } ?? "",
+                               foreignPending: foreignPending, awaitingCharges: records.count(where: \.isAwaitingCharge),
+                               currency: currency, showsAll: $showsAllCategories,
+                               chooseCurrency: { categoryCurrency = $0; showsAllCategories = false },
+                               openPage: { page = $0 }) { total, income in
                 categoryRoute = CategoryRoute(income: income, category: total.category, range: range,
                                               startDate: startDate, endDate: endDate, currency: currency)
             }
@@ -577,7 +615,11 @@ struct LedgerView: View {
             if selection.isSelecting {
                 SelectionCircle(state: selectable ? (selected ? .selected : .unselected) : .unavailable)
             }
-            LedgerRecordRow(record: record, accountNames: accountNames, accountCurrencies: accountCurrencies)
+            if isBeta && !isSearching {
+                LedgerCardRow(text: LedgerCardText(record, names: accountNames, currencies: accountCurrencies))
+            } else {
+                LedgerRecordRow(record: record, accountNames: accountNames, accountCurrencies: accountCurrencies)
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture {

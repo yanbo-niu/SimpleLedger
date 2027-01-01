@@ -322,7 +322,7 @@ struct ManualEntrySections: View {
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("manualCurrencyNotice")
         }
-        if draft.isPersonal, draft.hasOutsideCurrency, chargeCard == nil {
+        if !isBeta, draft.isPersonal, draft.hasOutsideCurrency, chargeCard == nil {
             Text("App 的账户里没有 \(draft.currency)，请选实际扣款的账户（不能是现金或未指定）。实际扣了多少可以之后再补。")
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("manualCurrencyNotice")

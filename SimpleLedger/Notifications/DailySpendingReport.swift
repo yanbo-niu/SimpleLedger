@@ -44,7 +44,7 @@ enum DailySpendingReportReader {
         if !summary.excludedTransactionIDs.isEmpty {
             state = .needsReview(transactionCount: summary.excludedTransactionIDs.count)
         } else {
-            state = .complete(expenseTransactionCount: summary.expenseTransactionCount,
+            state = .complete(expenseTransactionCount: summary.expenseTransactionCount + summary.uncountedExpenses,
                               expenseByCurrency: Dictionary(uniqueKeysWithValues: summary.expenses.map {
                                   ($0.currency, $0.summary.expenseCents) }))
         }

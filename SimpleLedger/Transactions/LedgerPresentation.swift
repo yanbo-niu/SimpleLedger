@@ -31,6 +31,23 @@ enum LedgerPresentation {
         AppDateFormat.string(date, "M月d日 EEEE")
     }
 
+    /// "12月27日", "12月1日 至 31日", "1月1日 至 12月31日".
+    static func rangeText(_ interval: DateInterval) -> String {
+        let calendar = LedgerTransaction.transactionCalendar
+        let first = interval.start, last = interval.end.addingTimeInterval(-1)
+        if calendar.isDate(first, inSameDayAs: last) { return AppDateFormat.string(first, "M月d日") }
+        let isSameYear = calendar.isDate(first, equalTo: last, toGranularity: .year)
+        guard AppDateFormat.usesChinese else {
+            let formatter = DateIntervalFormatter()
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.dateTemplate = isSameYear ? "MMMd" : "yMMMd"
+            return formatter.string(from: first, to: last).replacing(/\s*–\s*/, with: " to ")
+        }
+        let end = !isSameYear ? "yyyy年M月d日" : (calendar.isDate(first, equalTo: last, toGranularity: .month) ? "d日" : "M月d日")
+        return AppDateFormat.string(first, isSameYear ? "M月d日" : "yyyy年M月d日") + " 至 " + AppDateFormat.string(last, end)
+    }
+
     /// Display-only day total of approved personal expenses (positive cents).
     /// Unapproved or unreadable records are skipped; nil on overflow.
     /// Every currency's day total of approved personal expenses, in table

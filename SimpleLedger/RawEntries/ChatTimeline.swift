@@ -312,6 +312,18 @@ enum ChatTimelineReader {
             .filter(\.canTranscribe).map(\.id)))
     }
 
+    /// "正餐", "食堂", "DBS".
+    static func details(of record: LedgerTransaction, values: TransactionFinancials?, names: [UUID: String],
+                        showsCategory: Bool = true) -> [String] {
+        var details = LedgerPresentation.detailParts(for: record, accountNames: names, showsCategory: showsCategory)
+        // Not yet charged: the account itself says more than "账户支付".
+        if record.isAwaitingAmount, record.type != .internalTransfer, let account = values?.crossCurrencyAccountID,
+           let index = details.firstIndex(where: { $0 == LedgerPresentation.paymentText(for: record) }) {
+            details[index] = names[account] ?? String(localized: "账户不可用")
+        }
+        return details
+    }
+
     /// The ledger (Beta 版) shows the day in its headers instead.
     static func posting(_ record: LedgerTransaction, names: [UUID: String], currencies: [UUID: String],
                         showsDay: Bool = true, showsCategory: Bool = true) -> ChatPosting {
@@ -321,12 +333,7 @@ enum ChatTimelineReader {
         var cents = actual ?? record.amountCents
         var amountCurrency = code
         var movements: [String] = []
-        var details = LedgerPresentation.detailParts(for: record, accountNames: names, showsCategory: showsCategory)
-        // Not yet charged: the account itself says more than "账户支付".
-        if record.isAwaitingAmount, record.type != .internalTransfer, let account = values?.crossCurrencyAccountID,
-           let index = details.firstIndex(where: { $0 == LedgerPresentation.paymentText(for: record) }) {
-            details[index] = names[account] ?? String(localized: "账户不可用")
-        }
+        let details = details(of: record, values: values, names: names, showsCategory: showsCategory)
         if let values, actual == 0 || record.isAwaitingAmount
             || values.movements.contains(where: { $0.deltaCents != values.actualAmountCents }) {
             var changes = values.movements.map { movement in

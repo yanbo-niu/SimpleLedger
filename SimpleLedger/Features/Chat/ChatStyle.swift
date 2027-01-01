@@ -19,6 +19,12 @@ enum ChatStyle {
     static let danger = color(dark: 0xFF6961, light: 0xC4281F)
     static let income = color(dark: 0x30D158, light: 0x1B7F3B)
     static let warning = color(dark: 0xFFB340, light: 0x9A5B00)
+    // The ledger page (3.15).
+    static let tile = color(dark: 0x1F1F23, light: 0xFFFFFF)
+    static let rangeTrack = color(dark: 0x17171A, light: 0xE3E4EA)
+    static let rangeText = color(dark: 0xA6A6AE, light: 0x5C5C64)
+    static let hairline = Color(UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? 1 : 0, alpha: 0.1) })
+    static let arrow = color(dark: 0x6A6A6F, light: 0x8A8A92)
     static let bubbleShape = UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 7,
                                                     topTrailingRadius: 22, style: .continuous)
 

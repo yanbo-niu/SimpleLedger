@@ -44,7 +44,7 @@ struct AwaitingChargesView: View {
                     BetaSectionTitle(title: LedgerPresentation.dayTitle(group.date))
                 } footer: {
                     if group.id == groups.last?.id {
-                        Text("点一笔，填上实际扣了多少。填好之前已经算进支出，只是账户余额还没变。").pageNote()
+                        Text("点一笔，填上实际扣了多少。填好之前账户余额不变；App 里没有的币种（如 USD）填好后才计入支出。").pageNote()
                     }
                 }
             }
