@@ -43,10 +43,17 @@ struct Release37OtherAIEvalTests {
         let outcome: Outcome
         let rows: [Row]
         let answer: String?
+        /// 3.15: said in reply to it, each to the one before.
+        let replies: [String]?
 
         var uuid: UUID { UUID(uuidString: "\(note)00-0000-4000-8000-000000000000")! }
         var saved: Date { ISO8601DateFormatter().date(from: savedAt)! }
         var sourceID: String { "N" + note }
+        func replyID(_ index: Int) -> UUID { UUID(uuidString: "0\(index + 1)\(note)-0000-4000-8000-000000000000")! }
+        /// The id as the prompt writes it, with the check of the note and its replies.
+        var wholeID: String {
+            sourceID + "-" + OtherAINoteID.textCheck(for: ([text] + (replies ?? [])).joined(separator: "\n"))
+        }
     }
 
     struct Score {
@@ -64,8 +71,13 @@ struct Release37OtherAIEvalTests {
     }
 
     private static func store(_ fixture: Fixture, _ cases: [Case]) throws -> ModelContainer {
-        let store = try StoreUpgrader.openContainer(ModelConfiguration(
-            schema: SchemaV3.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        // Who replies to whom stands in a file beside the database.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("OtherAIEval-\(UUID())", isDirectory: true)
+        let hasReplies = cases.contains { $0.replies != nil }
+        if hasReplies { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let store = try StoreUpgrader.openContainer(hasReplies
+            ? StoreBackupMaker.configuration(folder.appendingPathComponent("ledger.store"))
+            : ModelConfiguration(schema: SchemaV3.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
         for account in fixture.accounts {
             var draft = AccountDraft(defaultCurrency: account.currency)
             draft.name = account.name
@@ -76,10 +88,21 @@ struct Release37OtherAIEvalTests {
             _ = try #require(try AccountSaver().save(draft, in: store))
         }
         let context = ModelContext(store)
+        var talk = ChatTalkContent()
         for item in cases {
             let entry = RawEntry(id: item.uuid, originalText: item.text, createdAt: item.saved)
             entry.locationCodeRaw = item.location
             context.insert(entry)
+            for (index, text) in (item.replies ?? []).enumerated() {
+                let reply = RawEntry(id: item.replyID(index), originalText: text,
+                                     createdAt: item.saved.addingTimeInterval(Double(index + 1) * 60))
+                reply.locationCodeRaw = item.location
+                context.insert(reply)
+                talk.quotes[reply.id] = ChatQuote(noteID: index == 0 ? item.uuid : item.replyID(index - 1), text: nil)
+            }
+        }
+        if hasReplies {
+            #expect(ChatTalkStore(url: ChatTalkStore.url(beside: folder.appendingPathComponent("ledger.store"))).save(talk))
         }
         try context.save()
         return store
@@ -88,13 +111,24 @@ struct Release37OtherAIEvalTests {
     static func prompt(_ fixture: Fixture, _ cases: [Case]) throws -> String {
         let store = try store(fixture, cases)
         return OtherAIPrompt.text(
-            notes: cases.map { .init(id: $0.uuid, text: $0.text, createdAt: $0.saved, location: $0.location) },
-            allNoteIDs: cases.map(\.uuid), accounts: try AccountStore.groups(in: store))
+            notes: cases.map { item in
+                let first = RawEntrySourceSnapshot(id: item.uuid, originalText: item.text, createdAt: item.saved, location: item.location)
+                let replies = (item.replies ?? []).enumerated().map { index, text in
+                    RawEntrySourceSnapshot(id: item.replyID(index), originalText: text,
+                                           createdAt: item.saved.addingTimeInterval(Double(index + 1) * 60), location: item.location)
+                }
+                let thread = [first] + replies
+                let links = Dictionary(uniqueKeysWithValues: zip(replies.map(\.id), thread.map(\.id)))
+                return .init(RawEntrySourceSnapshot(thread: thread, replies: links))
+            },
+            allNoteIDs: cases.flatMap { item in [item.uuid] + (item.replies ?? []).indices.map(item.replyID) }, accounts: try AccountStore.groups(in: store))
     }
 
     // MARK: Scoring
 
-    private static func cents(_ text: String?) -> Int64? { text.flatMap { try? Money.parseSigned($0) } }
+    private static func cents(_ text: String?, _ currency: String = CurrencyTable.legacyCode) -> Int64? {
+        text.flatMap { try? Money.parseSigned($0, currency: currency) }
+    }
 
     static func score(_ reply: String, _ fixture: Fixture, _ cases: [Case]) throws -> Score {
         let store = try store(fixture, cases)
@@ -118,7 +152,7 @@ struct Release37OtherAIEvalTests {
             let found = group?.candidates ?? []
             switch item.outcome {
             case .none:
-                if written.contains(item.sourceID) { problems.append("不该有记录") }
+                if written.contains(where: { $0.hasPrefix(item.sourceID) }) { problems.append("不该有记录") }
             case .unsupported:
                 let flagged = result.problems.contains {
                     $0.reason == .unsupportedCurrency && $0.note.map { item.text.hasPrefix($0.replacingOccurrences(of: "…", with: "")) } == true
@@ -144,7 +178,7 @@ struct Release37OtherAIEvalTests {
     private static func check(_ got: ParsedTransactionCandidate, _ expected: Case.Row, _ item: Case,
                               _ names: [UUID: String]) -> [String] {
         var problems: [String] = []
-        let amount = cents(expected.amount)!
+        let amount = cents(expected.amount, expected.currency)!
         let kind = OtherAIRowType(rawValue: expected.type)!
         let out = kind != .income && kind != .fundIn
         let signed = out ? -amount : amount
@@ -207,7 +241,7 @@ struct Release37OtherAIEvalTests {
                     : (alwaysNameCurrency || row.currency != local ? row.currency : "")
                 let day = LedgerTransaction.transactionCalendar.date(byAdding: .day, value: row.dayOffset ?? 0, to: item.saved)!
                 let category = row.categories.first.flatMap(TransactionCategory.init(rawValue:))?.displayName ?? ""
-                lines.append([item.sourceID, row.type, row.amount, currency, category, row.account, row.toAccount ?? "",
+                lines.append([item.wholeID, row.type, row.amount, currency, category, row.account, row.toAccount ?? "",
                               row.toAmount ?? row.charge ?? "", row.toCurrency ?? row.chargeCurrency ?? "",
                               row.dayOffset == nil ? "" : day.formatted(.iso8601.year().month().day().timeZone(separator: .omitted)).prefix(10).description,
                               cell(item.text), "", ""].joined(separator: ","))
@@ -219,7 +253,7 @@ struct Release37OtherAIEvalTests {
     @Test(arguments: [false, true])
     func theStandardAnswersPassTheRealReaderAndImporter(alwaysNameCurrency: Bool) throws {
         try LedgerClock.$testZone.withValue(Self.singapore) {
-            for (fixture, cases) in try [Self.fixture(), Self.fixture("3.14")].flatMap({ [($0, $0.normal), ($0, $0.ask)] })
+            for (fixture, cases) in try [Self.fixture(), Self.fixture("3.14"), Self.fixture("3.15")].flatMap({ [($0, $0.normal), ($0, $0.ask)] })
             where !cases.isEmpty {
                 let score = try Self.score(Self.perfectReply(cases, alwaysNameCurrency: alwaysNameCurrency), fixture, cases)
                 #expect(score.problems.isEmpty, "\(score.problems)")
@@ -269,7 +303,7 @@ struct Release37OtherAIEvalTests {
     // MARK: Real replies brought back by the user
 
     /// TEST_RUNNER_SL_OTHER_AI_REPLIES=/path: every .txt there is one unedited final
-    /// reply; "ask" in the file name picks the asking notes, "3.14" the 3.14 ones. Prints one report per file.
+    /// reply; "ask" in the file name picks the asking notes, "3.14" and "3.15" the notes of that version. Prints one report per file.
     @Test(.enabled(if: environment["SL_OTHER_AI_REPLIES"] != nil))
     func scoreReplies() throws {
         try LedgerClock.$testZone.withValue(Self.singapore) {
@@ -277,7 +311,7 @@ struct Release37OtherAIEvalTests {
             let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
                 .filter { $0.pathExtension == "txt" }.sorted { $0.path < $1.path }
             for file in files {
-                let fixture = try Self.fixture(file.lastPathComponent.contains("3.14") ? "3.14" : "3.7")
+                let fixture = try Self.fixture(["3.15", "3.14"].first { file.lastPathComponent.contains($0) } ?? "3.7")
                 let cases = file.lastPathComponent.contains("ask") ? fixture.ask : fixture.normal
                 let score = try Self.score(String(contentsOf: file, encoding: .utf8), fixture, cases)
                 print("REPLY \(file.lastPathComponent) 通过 \(cases.count - score.problems.count)/\(cases.count) 分类 \(score.categoryRight)/\(score.categoryTotal) \(score.categoryMisses) 标题错位 \(score.misplacedTitles.count)/\(score.rowCount) \(score.misplacedTitles.prefix(5))")
@@ -301,6 +335,9 @@ struct Release37OtherAIEvalTests {
             try Self.prompt(fixture, Array(fixture.normal.prefix(1))).write(to: folder.appendingPathComponent("one-note.txt"), atomically: true, encoding: .utf8)
             let people = try Self.fixture("3.14")
             try Self.prompt(people, people.normal).write(to: folder.appendingPathComponent("3.14.txt"), atomically: true, encoding: .utf8)
+            let latest = try Self.fixture("3.15")
+            try Self.prompt(latest, latest.normal).write(to: folder.appendingPathComponent("3.15.txt"), atomically: true, encoding: .utf8)
+            try Self.prompt(latest, latest.ask).write(to: folder.appendingPathComponent("3.15-ask.txt"), atomically: true, encoding: .utf8)
             let answers = fixture.ask.compactMap(\.answer).joined(separator: "\n") + "\n"
             try answers.write(to: folder.appendingPathComponent("ask-answers.txt"), atomically: true, encoding: .utf8)
         }

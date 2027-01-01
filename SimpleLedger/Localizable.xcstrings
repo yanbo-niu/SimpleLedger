@@ -15398,6 +15398,46 @@
           }
         }
       }
+    },
+    "聊天界面的账本换了新样子：时间范围和币种一眼看得出选了哪个，分类变成小方块，每天的账放在一张卡片里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Transactions page of the chat interface has a new look: you can see at a glance which range and currency are chosen, categories are tiles, and each day's records are on one card."
+          }
+        }
+      }
+    },
+    "回复自己还没转录的话，就是在更正或补充它：两句会一起转录，合成一笔账。比如“稀饭花了3新币现金”，回复“鸡饭”，就记鸡饭 3 新币。回复“还有……”才另记一笔。已经转录的话不能再回复。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replying to your own message before it is transcribed corrects or completes it: both are transcribed together as one record. For example, “porridge 3 SGD cash” with the reply “chicken rice” becomes chicken rice, SGD 3. Only “also …” adds another record. Transcribed messages can no longer be replied to."
+          }
+        }
+      }
+    },
+    "买东西可以用 App 里没有的币种了，比如美元、澳元：照原价记下，标为“待补充”，填了实际扣款后，按实际扣的币种和金额算进支出。App 不换算，也不会多出这个币种的账户。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now record purchases in currencies the app does not keep, such as USD or AUD: the original price is saved and marked as pending, and once you enter the actual charge it counts as spending in the currency charged. The app never converts and adds no account in that currency."
+          }
+        }
+      }
+    },
+    "“其他 AI”的提示词更新了，请重新复制一次再用。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prompt for other AIs has been updated. Please copy it again before using it."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

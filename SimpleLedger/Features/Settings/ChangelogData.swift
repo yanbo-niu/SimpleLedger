@@ -12,6 +12,12 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.15", date: "2027-01-02", notes: [
+            String(localized: "聊天界面的账本换了新样子：时间范围和币种一眼看得出选了哪个，分类变成小方块，每天的账放在一张卡片里。"),
+            String(localized: "回复自己还没转录的话，就是在更正或补充它：两句会一起转录，合成一笔账。比如“稀饭花了3新币现金”，回复“鸡饭”，就记鸡饭 3 新币。回复“还有……”才另记一笔。已经转录的话不能再回复。"),
+            String(localized: "买东西可以用 App 里没有的币种了，比如美元、澳元：照原价记下，标为“待补充”，填了实际扣款后，按实际扣的币种和金额算进支出。App 不换算，也不会多出这个币种的账户。"),
+            String(localized: "“其他 AI”的提示词更新了，请重新复制一次再用。")
+        ]),
         ChangelogEntry(version: "3.14", date: "2027-01-01", notes: [
             String(localized: "聊天里可以滑动回复了：把一句话或简记问你的问题往左或往右滑一下，就开始回复，和长按选“回复”一样。"),
             String(localized: "“给小明20”“转给小明20”现在记成你自己的支出，不再当成代付；“小明给了我20”记成收入。说了替他付、他又给回你的，仍按代付记。"),
