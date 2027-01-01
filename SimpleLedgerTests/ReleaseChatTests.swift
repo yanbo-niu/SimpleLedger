@@ -71,14 +71,14 @@ struct ReleaseChatTests {
 
     // MARK: 界面
 
-    @Test func interfaceDefaultsToClassicAndIsRemembered() throws {
+    @Test func interfaceDefaultsToTheChatAndIsRemembered() throws {
         let defaults = try #require(UserDefaults(suiteName: "chat-\(UUID())"))
-        #expect(InterfaceSettings(defaults: defaults).style == .classic)
-        InterfaceSettings(defaults: defaults).style = .beta
-        #expect(defaults.string(forKey: "interface.style") == "beta")
         #expect(InterfaceSettings(defaults: defaults).style == .beta)
-        defaults.set("future", forKey: "interface.style")
+        InterfaceSettings(defaults: defaults).style = .classic
+        #expect(defaults.string(forKey: "interface.style") == "classic")
         #expect(InterfaceSettings(defaults: defaults).style == .classic)
+        defaults.set("future", forKey: "interface.style")
+        #expect(InterfaceSettings(defaults: defaults).style == .beta)
     }
 
     // MARK: Timeline

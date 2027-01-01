@@ -192,4 +192,27 @@ final class Release314UITests: XCTestCase {
             app.terminate()
         }
     }
+
+    // MARK: 默认聊天界面
+
+    @MainActor
+    func testTheChatIsTheDefaultAndClassicSaysItIsNoLongerUpdated() {
+        for english in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-skip-splash", "-stage14-account-test", "-stage-default-interface"]
+                + (english ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_SG"]
+                           : ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_Hans_SG"])
+            app.launchEnvironment["STAGE14_STORE_ID"] = UUID().uuidString
+            app.launch()
+            XCTAssertTrue(any("chatInput", app).waitForExistence(timeout: 15))
+            app.tabBars.buttons.element(boundBy: 3).tap()
+            let classic = app.buttons["interface-classic"], chat = app.buttons["interface-beta"]
+            XCTAssertTrue(classic.waitForExistence(timeout: 5))
+            XCTAssertTrue(chat.isSelected)
+            XCTAssertEqual(chat.label, english ? "Chat" : "聊天界面")
+            XCTAssertEqual(classic.label, english ? "Classic (no updates after v3.14)" : "经典版（v3.14 之后不再更新）")
+            attach(app, english ? "interface en" : "interface zh")
+            app.terminate()
+        }
+    }
 }

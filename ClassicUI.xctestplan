@@ -1,0 +1,64 @@
+{
+  "configurations": [
+    {
+      "id": "3B1C6D0E-5F0A-4B52-9C61-31400000A002",
+      "name": "Configuration 1",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "language": "zh-Hans",
+    "region": "SG",
+    "targetForVariableExpansion": {
+      "containerPath": "container:SimpleLedger.xcodeproj",
+      "identifier": "7A8102B530975C790074CC1E",
+      "name": "SimpleLedger"
+    }
+  },
+  "testTargets": [
+    {
+      "selectedTests": [
+        "AccountManagementUITests",
+        "CSVExportUITests",
+        "CandidateApprovalUITests",
+        "ChangelogUITests",
+        "DailyNotificationUITests",
+        "ExportDeletionUITests",
+        "FinancialUITests",
+        "LedgerBatchDeletionUITests",
+        "LedgerRangeUITests",
+        "OpenAISettingsUITests",
+        "PaymentHabitUITests",
+        "Release30AccountEditorUITests",
+        "Release30EntryUITests",
+        "Release30GuideUITests",
+        "Release30ImportUITests",
+        "Release30InputUITests",
+        "Release30LocalizationUITests",
+        "Release30ManualFillUITests",
+        "Release30PendingUITests",
+        "Release30StatsUITests",
+        "Release310TransportCardUITests",
+        "Release310TransportReminderUITests",
+        "Release31NoteEntriesUITests",
+        "Release31OtherAIUITests",
+        "Release32CrossCurrencyUITests",
+        "Release33UITests",
+        "Release34UITests",
+        "Release36UITests",
+        "Release38EditNoteUITests",
+        "SimpleLedgerUITests",
+        "SpecialFinancialUITests",
+        "Stage29AccessibilityUITests",
+        "SummaryUITests",
+        "TranscriptionUITests"
+      ],
+      "target": {
+        "containerPath": "container:SimpleLedger.xcodeproj",
+        "identifier": "7A8102CE30975C7B0074CC1E",
+        "name": "SimpleLedgerUITests"
+      }
+    }
+  ],
+  "version": 1
+}

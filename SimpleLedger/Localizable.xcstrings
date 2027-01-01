@@ -13211,52 +13211,12 @@
         }
       }
     },
-    "Beta 版" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        }
-      }
-    },
-    "经典版" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Classic"
-          }
-        }
-      }
-    },
     "界面" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interface"
-          }
-        }
-      }
-    },
-    "一直以来的样子。随时可以换，账目和原文是同一份，不会变。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The look you know. Switch at any time: both use the same records and notes, and nothing changes."
-          }
-        }
-      }
-    },
-    "用聊天记账，还在试用。随时可以换，账目和原文是同一份，不会变。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record by chatting; still being tried out. Switch at any time: both use the same records and notes, and nothing changes."
           }
         }
       }
@@ -15239,6 +15199,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What's New can be folded in the chat interface: one row per version, tap to open or close it."
+          }
+        }
+      }
+    },
+    "默认改成聊天界面，不再叫 Beta 版。经典版还留着，可以在设置最上面换回去，但从下个版本起不再更新。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chat interface is now the default and no longer called Beta. Classic is still there and you can switch back at the top of Settings, but it gets no more updates after this version."
+          }
+        }
+      }
+    },
+    "经典版（v%@ 之后不再更新）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic (no updates after v%@)"
+          }
+        }
+      }
+    },
+    "聊天界面" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        }
+      }
+    },
+    "经典版照常能用，但新功能和修复只加在聊天界面。随时可以换，账目和原文是同一份，不会变。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic still works, but new features and fixes only go to the chat interface. Switch at any time; both use the same records and notes."
+          }
+        }
+      }
+    },
+    "用聊天记账。随时可以换，账目和原文是同一份，不会变。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record by chatting. Switch at any time; both use the same records and notes."
           }
         }
       }

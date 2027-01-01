@@ -8,8 +8,8 @@ struct InterfaceSettingsSection: View {
     var body: some View {
         Section {
             HStack(alignment: .top, spacing: 18) {
-                option(.classic, title: "经典版") { ClassicThumbnail() }
-                option(.beta, title: "Beta 版") { BetaThumbnail() }
+                option(.classic, title: "经典版（v\(InterfaceSettings.classicFrozenVersion) 之后不再更新）") { ClassicThumbnail() }
+                option(.beta, title: "聊天界面") { BetaThumbnail() }
             }
             .listRowInsets(isBeta ? nil : EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             .listRowSeparator(isBeta ? .hidden : .automatic)
@@ -18,8 +18,8 @@ struct InterfaceSettingsSection: View {
             Text("界面")
         } footer: {
             Text(settings.style == .classic
-                 ? "一直以来的样子。随时可以换，账目和原文是同一份，不会变。"
-                 : "用聊天记账，还在试用。随时可以换，账目和原文是同一份，不会变。").pageNote()
+                 ? "经典版照常能用，但新功能和修复只加在聊天界面。随时可以换，账目和原文是同一份，不会变。"
+                 : "用聊天记账。随时可以换，账目和原文是同一份，不会变。").pageNote()
                 .accessibilityIdentifier("interfaceNote")
         }
     }
@@ -38,6 +38,7 @@ struct InterfaceSettingsSection: View {
                     }
                     .accessibilityHidden(true)
                 Text(title).font(.callout.weight(.medium)).foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
                 SelectionCircle(state: isOn ? .selected : .unselected)
             }
             .contentShape(Rectangle())

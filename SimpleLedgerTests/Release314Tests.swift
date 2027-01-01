@@ -119,4 +119,17 @@ struct Release314Tests {
         #expect(ChangelogView.dayText("2026-12-09") == "12月9日")
         #expect(ChangelogView.dayText("2026-12-09", pattern: "yyyy年M月d日") == "2026年12月9日")
     }
+
+    // MARK: 默认聊天界面
+
+    @Test func aSavedClassicChoiceMovesToTheChatOnceOnly() throws {
+        let defaults = try #require(UserDefaults(suiteName: "interface-\(UUID())"))
+        defaults.set("classic", forKey: "interface.style")
+        #expect(InterfaceSettings(defaults: defaults).style == .beta)
+        #expect(defaults.bool(forKey: "interface.chatDefaultApplied"))
+        #expect(defaults.string(forKey: "interface.style") == "beta")
+        // Chosen again afterwards: kept.
+        InterfaceSettings(defaults: defaults).style = .classic
+        #expect(InterfaceSettings(defaults: defaults).style == .classic)
+    }
 }
