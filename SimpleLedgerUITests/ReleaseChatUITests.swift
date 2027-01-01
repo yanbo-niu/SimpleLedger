@@ -470,7 +470,8 @@ final class ReleaseChatUITests: XCTestCase {
         app.buttons["chatAgree"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["chatPosted"].firstMatch.waitForExistence(timeout: 5))
         edited.press(forDuration: 0.9)
-        XCTAssertTrue(app.buttons["chatMenu-reply"].waitForExistence(timeout: 5))
+        // 3.15: a transcribed note takes no reply either, so there is no menu.
+        XCTAssertFalse(app.buttons["chatMenu-reply"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["chatMenu-edit"].exists)
         XCTAssertFalse(app.buttons["chatMenu-delete"].exists)
         XCTAssertFalse(app.buttons["chatMenu-select"].exists)

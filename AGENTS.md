@@ -34,8 +34,9 @@
 
 - 不修改 SwiftData 数据模型（六个实体：`Item`、`LedgerTransaction`、`RawEntry`、`SGDAccount`、`PendingCandidateGroup`、`PendingTransactionCandidate`）、`ModelContainer` 配置、存储位置和 Bundle Identifier（`com.personal.SimpleLedger`）。确需改模型时先停下询问。模板 `Item` 虽然没用，但仍在库结构里，不能删。
 - 不重建、清空或擦除数据库；迁移必须保守、幂等、可回滚，先用真实旧 schema 的独立测试库验证。
-- 已经写进手机的值不能改：枚举原始值、`Models/CandidateStoredValues.swift` 里的状态字符串、分类代号（只能追加）、存进候选的提示原句（`CandidateIssueText`、`WorkflowRecovery` 的提示）、Keychain 服务名（`com.personal.SimpleLedger.openai`／`.deepseek`／`.anthropic`／`.qwen`／`.custom`）、AI 服务商原始值（`openai`、`deepseek`、`qwen`、`anthropic`、`custom`，只能追加）、UserDefaults 键（`ai.providerID`、各服务商模型键 `openai.supportedModelID`／`ai.model.deepseek`／`ai.model.anthropic`／`ai.model.qwen`／`ai.model.custom`、`ai.qwen.region`、`ai.custom.baseURL`、`accountBalanceLastSyncAt`、`transcription.rememberPaymentHabits`、`otherAI.waiting`（3.1「其他 AI」等待剪贴板：截止时间和剪贴板计数）、`transportReminder.state`（3.10 交通费提醒：开关、时间、默认账户、“没坐车”的日子、没存成功的内容；JSON，新增字段必须能读旧值）、`interface.style`（「界面」选择：`classic`／`beta`，只能追加））。改名只能改代码里的名字，不能改这些值。
+- 已经写进手机的值不能改：枚举原始值、`Models/CandidateStoredValues.swift` 里的状态字符串、分类代号（只能追加）、存进候选的提示原句（`CandidateIssueText`、`WorkflowRecovery` 的提示）、Keychain 服务名（`com.personal.SimpleLedger.openai`／`.deepseek`／`.anthropic`／`.qwen`／`.custom`）、AI 服务商原始值（`openai`、`deepseek`、`qwen`、`anthropic`、`custom`，只能追加）、UserDefaults 键（`ai.providerID`、各服务商模型键 `openai.supportedModelID`／`ai.model.deepseek`／`ai.model.anthropic`／`ai.model.qwen`／`ai.model.custom`、`ai.qwen.region`、`ai.custom.baseURL`、`accountBalanceLastSyncAt`、`transcription.rememberPaymentHabits`、`otherAI.waiting`（3.1「其他 AI」等待剪贴板：截止时间和剪贴板计数）、`transportReminder.state`（3.10 交通费提醒：开关、时间、默认账户、“没坐车”的日子、没存成功的内容；JSON，新增字段必须能读旧值）、`interface.style`（「界面」选择：`classic`／`beta`，只能追加）、`interface.chatDefaultApplied`（3.14：已把经典版的旧选择换成聊天界面一次））。改名只能改代码里的名字，不能改这些值。
 - SwiftData 之外还有几个本机小文件，改动时同样要兼容旧内容：`Application Support/CandidateSummaries/summaries.json`（AI 理解）、`Application Support/Transcription/batch.json`（转录批次）、`Application Support/DailyNotifications/state.json`（通知防重）、`Caches/TranscriptionUploads/`（后台上传临时文件）、`Application Support/PendingRestore/`（3.6：已确认、等下次打开时替换的备份）、`Application Support/Chat/chat.json`（Beta 版的问答、回复关系和聊天里手动记的账的编号）；用户保存的备份文件格式 `SimpleLedgerBackup` 第 1 版，以后的版本必须仍能读。新增这类文件要在这里登记。
+- 3.15：回复和原话一起转录时，回复那一句的空候选组用 `resolvedAmbiguities` 里的 `linked:<原话编号>` 记住它跟着哪一句（`RawEntries/LinkedNotes.swift`）；已存进手机，前缀不能改。
 - API Key 只存 Keychain（仅本机解锁可访问、不同步），不写进源码、普通偏好、导出文件或日志。
 - 所有金额用 `Int64` 分，任何环节不用 `Float`／`Double` 计算钱，所有求和防溢出。
 - AI 只产生候选；任何 AI 结果都要用户明确确认才入账。余额、汇总、CSV 只由本地确定性代码计算。
@@ -98,7 +99,9 @@
 - RMB 账户／余额、自动汇率查询、自动导入支付流水、复杂借贷／押金／AA 管理、XLSX。（完整备份恢复 3.6 已按用户批准实现。）
 - 保存原文时、后台或联网恢复后自动调用 AI。（多币种在 3.0 规划中，见 `Design/UI-3.0-MultiCurrency/`，未获开发授权前不做。）
 
-经典版的样子和规则不改（底层修复除外）；新功能只加在 Beta 版。
+聊天界面（代码里仍叫 `beta`）是默认界面，新功能和修复都只做在聊天界面。经典版自 v3.14 起不再更新（标签 `classic-final-v3.14`，用户 2027-01-01 决定）：
+- 经典版保留在 App 里、可以切换，必须仍能编译、能打开所有记录、不存错数据；如果某个改动会让它编译不过或存错数据，先停下问用户，不自行修它。
+- 只测经典版界面的测试留在仓库、不进默认测试：默认用 `SimpleLedger.xctestplan`，需要时用 `ClassicUI.xctestplan`。数据模型、余额、AI 导入等共用代码的测试照常都跑。
 
 ## 九、progress.md 编写规范（2026-11-13 用户要求，长期有效）
 
@@ -154,9 +157,9 @@
 1. 授权改数据模型，但必须做到：先备份（Git 标签＋用户导出 CSV）；首次启动自动快照；迁移前后条数、旧值、每账户余额一致，否则换回快照；用版本化迁移（`SchemaV1`／`SchemaV2`）；先在真实旧库上测试。已保存数据的含义不得改变。
 2. 数据红线改为：不重建、不擦除数据库；**只有经用户在 App 里明确确认后，才能清空一次旧的正式交易**（升级到 3.0 时），清空前各账户余额写成初始余额并核对不变，原文和未确认候选保留，失败则什么都不改。
 3. 不再属于“不做”：多币种账户、实际扣款／待补充、兑换／转账、所在地、只认 3.0 格式的 CSV 导入。仍然不做：汇率、换汇功能、手续费栏、逾期提醒、数字角标、单独的旅行页。
-4. 币种和所在地只在 `Models/CurrencyTable.swift` 的两张表里定义（醒目注释）；AI 提示词、CSV 取值说明都由表生成；新增币种或地点只改这个文件。完成后检查其他地方没有写死币种名。
+4. 币种和所在地只在 `Models/CurrencyTable.swift` 的两张表里定义（醒目注释）；AI 提示词、CSV 取值说明都由表生成；新增币种或地点只改这个文件。完成后检查其他地方没有写死币种名。3.15：表外币种（美元、澳元等）只能当一笔消费或退款的原价，名称和小数位在 `Models/OutsideCurrencyTable.swift`；它们不进币种表、账户、所在地、兑换和任何合计。
 5. 金额仍用 Int64 最小单位，小数位写在币种表里，不用浮点。`SGDAccount` 是库表名，不改名；`SGDAmount` 已改名为 `Money`。
-6. AI：模型只摘、代码来判（见 `PROJECT_PLAN.txt` 第十四节第 8 条）。一句话多笔各笔币种独立判断；币种不在表里或格式不对就重试一次，仍不行进失败流程，绝不默认成新币。
+6. AI：模型只摘、代码来判（见 `PROJECT_PLAN.txt` 第十四节第 8 条）。一句话多笔各笔币种独立判断；币种不是真实币种或格式不对就重试一次（3.15 起表外的真实币种可以记消费），仍不行进失败流程，绝不默认成新币。
 7. 界面：任何标记不得改变原排版；待补充用左侧细竖线；不加数字角标。
 8. 版本：3.0 期间主线可继续发 2.x，每次发完并入 3.0 分支，需要改数据结构时先问；3.0 内部阶段不升版本号，全部验收后发 3.0；用户确认前不合并主分支。
 9. 测试：覆盖币种、迁移、清空、待补充、兑换／转账、AI 含糊句子（PROPOSAL 第 10 节）；真实 AI 实测用 `SimpleLedgerTests/Fixtures/ai-eval-3.0.json` 和 `Release30LiveAIEvalTests`，只在用户提供 Key 时运行，Key 不进仓库。

@@ -1,0 +1,5 @@
+```csv
+source_id,type,amount,currency,category,account,to_account,to_amount,to_currency,date,content,merchant,note
+"NC85C60-F694","expense","50","USD","日常购物","DBS","","","","2027-01-01","买耳机","","网上买耳机"
+"NCF6045-6D77","expense","3","USD","饮料零食","OCBC","","","","2027-01-01","买咖啡","机场",""
+```
