@@ -13,6 +13,8 @@ import Foundation
 /// Singapore is SGD, "¥" saved in Japan is JPY); one that does not fit, or a
 /// currency the model claims without any matching word, keeps the fallback
 /// but asks the user to confirm.
+/// 3.16 (用户 2027-01-02): when no currency is written and the account does not
+/// hold the fallback ("小明微信给了我20" in Singapore, 微信 holds CNY), it asks too.
 /// 修改这里的币种规则时，同步更新 AI 记账说明（`AIBookkeepingGuide`）。
 enum CandidateCurrencyDecision {
     struct Result: Equatable {
@@ -21,7 +23,7 @@ enum CandidateCurrencyDecision {
     }
 
     static func decide(statedCurrency: String?, currencyText: String?, originalText: String,
-                       account: ParsingAccount?, location: String) -> Result {
+                       account: ParsingAccount?, location: String, records: Int = 1) -> Result {
         let fallback = fallbackCurrency(account: account, location: location)
         let quoted = currencyText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !quoted.isEmpty {
@@ -43,7 +45,22 @@ enum CandidateCurrencyDecision {
             // The model named a currency without quoting where it saw it.
             return Result(currency: fallback, doubt: CandidateIssueText.currencyUnverified)
         }
-        return Result(currency: fallback, doubt: nil)
+        let isHeld = account.map { $0.currencies.contains(fallback) } ?? true
+        let isClear = isHeld || isWritten(fallback, in: originalText, records: records)
+        return Result(currency: fallback, doubt: isClear ? nil : CandidateIssueText.currencyMissing)
+    }
+
+    /// 3.16: the note itself names this currency although the AI left it out.
+    /// With several records it cannot be told which of them a word belongs to,
+    /// so fewer words than records counts as not written.
+    static func isWritten(_ code: String, in text: String, records: Int) -> Bool {
+        let found = CurrencyMentions.scan(text)
+        return found.count >= records && found.contains {
+            switch $0 {
+            case .currency(let named): named == code
+            case .ambiguous(let symbol): symbolFits(symbol, currency: code)
+            }
+        }
     }
 
     /// Whether an ambiguous symbol can stand for this currency, read from the

@@ -16,6 +16,8 @@ struct CandidateEditDraft: Identifiable {
     var resolvesAmbiguities = false
     /// Only these stored doubts were answered (Beta 版 asks one at a time).
     var settledDoubts: Set<String> = []
+    /// 3.16: doubts this change brings up (an account without the currency).
+    var newDoubts: [String] = []
     var ambiguities: [String]
     /// 3.0: the amounts' currency; nil for a pre-3.0 SGD candidate.
     private(set) var currency: String?

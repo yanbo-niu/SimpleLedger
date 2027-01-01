@@ -83,6 +83,7 @@ final class CandidateReviewStore {
             }
             let settled = preserved.filter(draft.settledDoubts.contains)
             preserved.removeAll(where: draft.settledDoubts.contains)
+            preserved += draft.newDoubts.filter { !preserved.contains($0) }
             let candidate = try CandidateReviewValidation.validate(
                 draft.candidate(preserving: preserved), source: group.source,
                 accountIDs: Set(accounts.map(\.id)))

@@ -21,7 +21,7 @@ struct Release30LocalizationTests {
     private static var storedSentences: [String] {
         var all = Array(CandidateIssueText.fieldChecks) + [
             CandidateIssueText.checkAmount, CandidateIssueText.currencyAmbiguous,
-            CandidateIssueText.currencyUnverified, CandidateIssueText.recordTransferManually,
+            CandidateIssueText.currencyUnverified, CandidateIssueText.currencyMissing, CandidateIssueText.recordTransferManually,
             CandidateIssueText.cashLacksCurrency, CandidateIssueText.singleCurrencyAccount,
             CandidateIssueText.directionGuessed, CandidateIssueText.recordAdjustmentManually,
             "支付方式与收支方向或账户变化不一致，请核对。",

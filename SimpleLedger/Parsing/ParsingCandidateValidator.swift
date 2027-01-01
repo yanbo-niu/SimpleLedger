@@ -76,7 +76,7 @@ enum ParsingCandidateValidator {
         // All candidates must validate; never return a partially decoded group.
         let candidates = try rows.enumerated().map { index, row in
             try candidate(row, source: source, accounts: accounts,
-                          currencyFields: index < currencyFields.count ? currencyFields[index] : nil)
+                          currencyFields: index < currencyFields.count ? currencyFields[index] : nil, records: rows.count)
         }
         return ParsedCandidateGroup(id: UUID(), source: source, candidates: candidates, ambiguities: ambiguities,
                                     summary: summary)
@@ -132,7 +132,7 @@ enum ParsingCandidateValidator {
 
     private static func candidate(_ row: [String: Any], source: RawEntrySourceSnapshot,
                                   accounts: [ParsingAccount],
-                                  currencyFields: CurrencyFields?) throws -> ParsedTransactionCandidate {
+                                  currencyFields: CurrencyFields?, records: Int) throws -> ParsedTransactionCandidate {
         let accountIDs = Set(accounts.map(\.id))
         guard let description = row["description"] as? String,
               var excerpt = row["sourceExcerpt"] as? String,
@@ -152,7 +152,7 @@ enum ParsingCandidateValidator {
                 ?? LedgerClock.day(of: source.createdAt)
             return try currencyCandidate(row, date: date, description: description, excerpt: excerpt,
                                          issues: issues, movementRows: movementRows, source: source,
-                                         accounts: accounts, fields: currencyFields)
+                                         accounts: accounts, fields: currencyFields, records: records)
         }
         let date = try (row["transactionDate"] as? String).map { try parseDate($0) }
         var type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
@@ -306,7 +306,7 @@ enum ParsingCandidateValidator {
     private static func currencyCandidate(_ row: [String: Any], date: Date, description: String, excerpt: String,
                                           issues reported: [String], movementRows: [[String: Any]],
                                           source: RawEntrySourceSnapshot, accounts: [ParsingAccount],
-                                          fields: CurrencyFields) throws -> ParsedTransactionCandidate {
+                                          fields: CurrencyFields, records: Int) throws -> ParsedTransactionCandidate {
         var issues = reported
         var type = (row["type"] as? String).flatMap(TransactionType.init(rawValue:))
         var category = (row["category"] as? String).flatMap(TransactionCategory.init(rawValue:))
@@ -400,8 +400,8 @@ enum ParsingCandidateValidator {
         let account = movements.first?.accountID.flatMap { byID[$0] }
         let decision = CandidateCurrencyDecision.decide(
             statedCurrency: fields.stated, currencyText: fields.text, originalText: source.originalText,
-            account: account, location: source.locationCode)
-        if let doubt = decision.doubt { issues.append(doubt) }
+            account: account, location: source.locationCode, records: records)
+        if let doubt = decision.doubt, doubt != CandidateIssueText.currencyMissing { issues.append(doubt) }
         // 3.15: an outside currency needs one account charged in its own.
         let isOutside = OutsideCurrencyTable.contains(decision.currency)
         if isOutside {
@@ -414,6 +414,12 @@ enum ParsingCandidateValidator {
         let accountCurrency = crossCurrency(type: type, account: account, movements: &movements,
                                             recordCurrency: decision.currency, fields: fields,
                                             source: source, issues: &issues)
+        // 3.16: no question when the note gives what the account was charged
+        // in its own currency: the other amount is the price where I was.
+        if decision.doubt == CandidateIssueText.currencyMissing,
+           accountCurrency == nil || movements.first?.deltaCents == nil {
+            issues.append(CandidateIssueText.currencyMissing)
+        }
         // Money going out of a cash account that does not hold the currency
         // cannot be recorded (3.0 PROPOSAL 3.3); a transport card or "other"
         // account takes no other currency for a 资金往来 (2026-11-23).
@@ -514,9 +520,10 @@ enum ParsingCandidateValidator {
                 statedCurrency: fields.toStated, currencyText: fields.toText, originalText: source.originalText,
                 account: toAccount, location: source.locationCode)
             toCurrency = to.currency
-            if let doubt = to.doubt { issues.append(doubt) }
+            if let doubt = to.doubt, doubt != CandidateIssueText.currencyMissing { issues.append(doubt) }
         }
-        if let doubt = from.doubt { issues.append(doubt) }
+        // A missing currency shows below as an account that does not hold it.
+        if let doubt = from.doubt, doubt != CandidateIssueText.currencyMissing { issues.append(doubt) }
         if toCurrency == from.currency {
             if sent == nil, let received { sent = -received }
             if received == nil, let sent { received = -sent }

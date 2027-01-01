@@ -12,6 +12,9 @@ struct ChangelogEntry: Identifiable {
 enum ChangelogData {
     /// Newest first. Version numbers follow x.y; only the user decides a major release (2.0 on 2026-11-12).
     static let entries: [ChangelogEntry] = [
+        ChangelogEntry(version: "3.16", date: "2027-01-02", notes: [
+            String(localized: "没写是哪种钱、而账户里又没有当地的币种时，简记会先问一句再记。比如在新加坡写“小明微信给了我20”，微信里是人民币，就会问是新币还是人民币。")
+        ]),
         ChangelogEntry(version: "3.15", date: "2027-01-02", notes: [
             String(localized: "聊天界面的账本换了新样子：时间范围和币种一眼看得出选了哪个，分类变成小方块，每天的账放在一张卡片里。"),
             String(localized: "回复自己还没转录的话，就是在更正或补充它：两句会一起转录，合成一笔账。比如“稀饭花了3新币现金”，回复“鸡饭”，就记鸡饭 3 新币。回复“还有……”才另记一笔。已经转录的话不能再回复。"),

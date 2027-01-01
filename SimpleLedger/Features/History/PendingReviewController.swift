@@ -238,7 +238,7 @@ final class PendingReviewController {
     /// Picks the paying account (or 未指定) for an ordinary personal candidate;
     /// the account change defaults to the same amount, like manual entry.
     func chooseAccount(_ accountID: UUID?, candidateID: UUID, in group: PendingReviewGroup, container: ModelContainer,
-                       settling doubts: Set<String> = []) {
+                       settling doubts: Set<String> = [], asksCurrency: Bool = false) {
         guard let candidate = group.snapshot.candidates.first(where: { $0.id == candidateID }) else { return }
         var draft = CandidateEditDraft(candidate: candidate)
         draft.settledDoubts = doubts
@@ -247,7 +247,11 @@ final class PendingReviewController {
             draft.movementDrafts = [ManualMovementDraft(accountID: accountID)]
             // 3.5: as in the editor, an account without the record's currency
             // changes in its own currency and waits for the amount (待补充).
-            draft.syncAccountCurrency(groups: (try? AccountStore.groups(in: container)) ?? [])
+            let groups = (try? AccountStore.groups(in: container)) ?? []
+            draft.syncAccountCurrency(groups: groups)
+            if asksCurrency, ChatQuestions.isCurrencyMissing(candidate, in: group, account: groups.first { $0.id == accountID }) {
+                draft.newDoubts = [CandidateIssueText.currencyMissing]
+            }
             if !draft.hasCrossCurrencyMovement { draft.movementDrafts[0].amountText = draft.actualAmountText }
         } else {
             draft.paymentMethod = nil

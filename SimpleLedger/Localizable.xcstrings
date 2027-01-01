@@ -15438,6 +15438,36 @@
           }
         }
       }
+    },
+    "没写是哪种钱、而账户里又没有当地的币种时，简记会先问一句再记。比如在新加坡写“小明微信给了我20”，微信里是人民币，就会问是新币还是人民币。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a note does not say which currency it is and the account does not hold the local one, the app now asks before recording. For example, “Ming gave me 20 on WeChat” written in Singapore, where WeChat holds CNY, is asked about: SGD or CNY."
+          }
+        }
+      }
+    },
+    "没写币种、而付款或收款的账户里又没有所在地的币种时（比如在新加坡写“小明微信给了我20”，微信里只有人民币），会先问你是哪种钱，不替你猜。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When no currency is written and the account paid from or into does not hold the local one (for example “Ming gave me 20 on WeChat” written in Singapore, where WeChat holds only CNY), you are asked which currency it is. The app does not guess."
+          }
+        }
+      }
+    },
+    "原文没写币种，所选账户里也没有所在地的币种，请确认币种。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note names no currency and the chosen account does not hold the local one. Please confirm the currency."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

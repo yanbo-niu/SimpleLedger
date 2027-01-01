@@ -237,7 +237,8 @@ struct Release37OtherAIEvalTests {
             if item.outcome == .unsupported { lines.append("\(item.sourceID),expense,80,HKD,正餐,DBS,,,,,吃饭,,") }
             for row in item.rows {
                 let local = LocationTable.location(item.location)?.defaultCurrency
-                let currency = row.currencyDoubt == true ? "$"
+                // "$" that does not fit the place; a note without any word (3.16) has an empty cell.
+                let currency = row.currencyDoubt == true ? (item.text.contains("$") ? "$" : "")
                     : (alwaysNameCurrency || row.currency != local ? row.currency : "")
                 let day = LedgerTransaction.transactionCalendar.date(byAdding: .day, value: row.dayOffset ?? 0, to: item.saved)!
                 let category = row.categories.first.flatMap(TransactionCategory.init(rawValue:))?.displayName ?? ""
@@ -273,8 +274,6 @@ struct Release37OtherAIEvalTests {
                 ("expense,64.00,,日常购物,OCBC", "expense,64.00,,日常购物,DBS", "买鞋"),
                 ("微信,,64.80,CNY", "微信,,,", "打车花了12.5"),
                 ("expense,80.00,HKD", "expense,80.00,", "在香港"),
-                // A bare "$" left empty in Japan is silently booked as yen.
-                ("expense,12.00,$", "expense,12.00,", "$12 snacks"),
             ]
             for mistake in mistakes {
                 #expect(good.contains(mistake.from))

@@ -118,11 +118,14 @@ enum ChatQuestions {
                                           options: [option(.expense, "支出"), option(.income, "收入"), edit],
                                           settles: Set(take([CandidateIssueText.directionGuessed]))))
         }
-        if isPersonal, candidate.currency != nil {
+        // 3.16: asked for a 资金往来 too; an outside currency prices only purchases.
+        if isPersonal || candidate.type == .nonPersonalPayment, candidate.currency != nil {
             let found = take(CandidateIssueText.currencyDoubts)
             if !found.isEmpty {
+                // Choosing it settles this one as well, when the account holds it.
+                if !isPersonal { _ = take(CandidateIssueText.accountCurrencyDoubts) }
                 questions.append(ChatQuestion(key: key(.currency), text: String(localized: "\(subject)是哪种钱？"),
-                                              options: (CurrencyTable.all.map(\.code) + outsideCodes(in: group))
+                                              options: (CurrencyTable.all.map(\.code) + (isPersonal ? outsideCodes(in: group) : []))
                                                   .map { .init(answer: .currency($0), title: CurrencyTable.localizedName($0)) },
                                               settles: Set(found)))
             }
@@ -190,6 +193,17 @@ enum ChatQuestions {
                                           options: [edit, remove]))
         }
         return questions
+    }
+
+    /// 3.16: the note names no currency for this record, and the account chosen
+    /// now does not hold the one it was given by the place.
+    static func isCurrencyMissing(_ candidate: ParsedTransactionCandidate, in group: PendingReviewGroup,
+                                  account: AccountGroupSnapshot?) -> Bool {
+        let source = group.snapshot.source
+        guard let account, candidate.isPersonal, let currency = candidate.currency,
+              currency == CandidateCurrencyDecision.fallbackCurrency(account: nil, location: source.locationCode),
+              !account.lines.contains(where: { $0.currency == currency }) else { return false }
+        return !CandidateCurrencyDecision.isWritten(currency, in: source.originalText, records: group.snapshot.candidates.count)
     }
 
     /// 3.15: outside currencies the note names.
@@ -270,9 +284,14 @@ extension CandidateEditDraft {
 
     /// Another currency; the account's own change follows it as in the editor.
     mutating func changeCurrency(_ code: String, groups: [AccountGroupSnapshot]) {
+        // 3.16: an account that holds the chosen currency has no problem left.
+        if let id = movementDrafts.first?.accountID,
+           groups.first(where: { $0.id == id })?.lines.contains(where: { $0.currency == code }) == true {
+            settledDoubts.formUnion(CandidateIssueText.accountCurrencyDoubts)
+        }
         guard code != currency else { return }
         setCurrency(code)
         syncAccountCurrency(groups: groups)
-        if movementDrafts.count == 1, !hasCrossCurrencyMovement { movementDrafts[0].amountText = actualAmountText }
+        if movementDrafts.count == 1, type != .nonPersonalPayment, !hasCrossCurrencyMovement { movementDrafts[0].amountText = actualAmountText }
     }
 }

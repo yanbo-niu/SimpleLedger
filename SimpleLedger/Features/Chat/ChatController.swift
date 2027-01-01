@@ -424,7 +424,8 @@ final class ChatController {
         }
         switch option.answer {
         case .account(let account):
-            review.chooseAccount(account, candidateID: id, in: group, container: container, settling: question.settles)
+            review.chooseAccount(account, candidateID: id, in: group, container: container, settling: question.settles,
+                                 asksCurrency: true)
         case .unspecified:
             review.chooseAccount(nil, candidateID: id, in: group, container: container, settling: question.settles)
             if review.errorMessage == nil { leaveUnspecified([id]) }

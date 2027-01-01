@@ -183,7 +183,10 @@ enum CandidateIssueText {
     static let recordTransferManually = AppText.stored("取现、转账、换汇或替别人付钱，请到账户页「兑换／转账」手动记；这一笔不入账，可以删掉。")
     static let cashLacksCurrency = AppText.stored("所选账户里没有这个币种，请先记一笔兑换，或换一个账户。")
     static let singleCurrencyAccount = AppText.stored("交通卡和“其他”账户只有一个币种，请换一个账户，或改币种。")
-    static let currencyDoubts: Set<String> = [currencyAmbiguous, currencyUnverified]
+    /// 3.16 (用户 2027-01-02): no currency in the note, and the account does not
+    /// hold the place's own.
+    static let currencyMissing = AppText.stored("原文没写币种，所选账户里也没有所在地的币种，请确认币种。")
+    static let currencyDoubts: Set<String> = [currencyAmbiguous, currencyUnverified, currencyMissing]
     /// 3.2: answered once the account change is in the account's own currency.
     static let accountCurrencyDoubts: Set<String> = [cashLacksCurrency, singleCurrencyAccount]
     // 提示词 1.0 (2026-12-06, 用户确认). Append only, never reword.
